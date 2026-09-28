@@ -7,7 +7,7 @@
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
-    "test:ref": "echo \"Placeholder for reference tests. Exiting 0\" && exit 0",
+    "test:ref": "pnpm --filter @chess/core test -- run test/ref.test.ts",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\""
   },
   "devDependencies": {
