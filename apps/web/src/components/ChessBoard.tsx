@@ -195,7 +195,7 @@ export const ChessBoard: React.FC = () => {
       <div className="flex justify-between w-full max-w-2xl px-2 text-sm text-slate-500 font-medium">
         <div className="flex flex-col">
           {terminal !== 'none' && (
-            <span className="text-red-500 font-bold uppercase tracking-wider">
+            <span data-testid="game-over" className="text-red-500 font-bold uppercase tracking-wider">
               {terminal === 'checkmate' ? 'Checkmate' : 
                terminal === 'stalemate' ? 'Stalemate' : 
                terminal === 'insufficient' ? 'Draw (Insufficient Material)' :
@@ -204,7 +204,7 @@ export const ChessBoard: React.FC = () => {
             </span>
           )}
           {claimableDraw && terminal === 'none' && (
-            <span className="text-amber-500 font-semibold">
+            <span data-testid="claimable-draw" className="text-amber-500 font-semibold">
               Draw can be claimed ({claimableDraw === 'threefold' ? 'threefold repetition' : '50-move rule'})
             </span>
           )}

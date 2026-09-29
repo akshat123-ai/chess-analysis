@@ -84,10 +84,27 @@ export const useChessStore = create<ChessState>((set, get) => ({
     try {
       // Validate path
       getNodeAtPath(state.tree, path);
+      
+      let startMark: string;
+      if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+        startMark = `goto-${performance.now()}`;
+        performance.mark(startMark);
+      }
+
       set({
         currentPath: path,
         positionCounts: positionCountsForPath(state.tree, path)
       });
+
+      if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            performance.measure('chessboard-render', startMark);
+            const measures = performance.getEntriesByName('chessboard-render');
+            (window as any).__perf = measures;
+          });
+        });
+      }
     } catch (e) {
       console.warn('Invalid path traversal attempted');
     }

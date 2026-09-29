@@ -17,6 +17,9 @@ A web-based chess analysis product.
 - `lint`: Run linting
 - `typecheck`: Typecheck all projects
 
+## Dev Workflow
+During `pnpm dev`, `apps/web` will automatically pick up source changes in `@chess/core` without needing a manual build because `next.config.ts` uses `transpilePackages: ['@chess/core']`.
+
 ## Repo Layout
 - `apps/web`: Next.js frontend
 - `apps/server`: Fastify backend

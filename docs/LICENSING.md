@@ -1,19 +1,11 @@
 # Licensing
 
-## Component Licenses
-- **Stockfish**: GPLv3
-- **chess.js**: BSD-2-Clause
-- **chessops**: MIT
-- **stockfish (npm WASM)**: GPLv3
-- **Chess Pieces (cburnett)**: GPL / CC BY-SA 3.0 (Created by Colin M. Burnett, sourced from Wikimedia Commons)
+## Code
+All original code in this repository is proprietary and unlicensed unless otherwise specified.
 
-## GPL Implications
-Because Stockfish is GPLv3, any software that statically or dynamically links to it (or is deemed a combined work) typically must also be GPLv3. 
-
-- **Server-side process**: Running Stockfish as a separate process (via stdin/stdout UCI) is generally considered a separate work, allowing the server code itself to remain proprietary or under a different license. 
-- **WASM in browser**: Shipping a WASM compile of Stockfish to the browser bundle typically requires the encompassing client application to also be compatible with GPLv3, because they run in the same memory space and are tightly coupled.
-
-## Initial Decision
-For this project, we will rely on a server-side Stockfish process via standard UCI over stdin/stdout for engine integration to avoid forced GPLv3 infection of the web bundle, unless we explicitly decide to open-source the web app under GPLv3. 
-
-*Note: This is not legal advice.*
+## Assets
+### Chess Pieces (Cburnett Set)
+- **Source**: [Wikimedia Commons (Category:SVG chess pieces)](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces)
+- **Author**: Colin M. Burnett
+- **License**: Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0) and GNU Free Documentation License (GFDL).
+- **Attribution**: The UI includes a footer component acknowledging the author and linking to the CC BY-SA 3.0 license. Since the pieces are CC BY-SA 3.0, the UI rendering them must comply with attribution and ShareAlike provisions. This project acknowledges this and provides the required attribution. If the UI code itself is ever distributed, it must be carefully reviewed against the ShareAlike provisions of the images.

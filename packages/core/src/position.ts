@@ -7,11 +7,11 @@ export type TerminalState = 'checkmate' | 'stalemate' | 'insufficient' | 'fivefo
 export type ClaimableDraw = 'threefold' | 'fifty-move' | null;
 
 export class ChessPosition {
-  private readonly chess: Chess;
+  #chess: Chess;
   public readonly fenStr: string;
 
   private constructor(chess: Chess) {
-    this.chess = chess;
+    this.#chess = chess;
     this.fenStr = chess.fen();
   }
 
@@ -25,19 +25,19 @@ export class ChessPosition {
   }
 
   legalMoves(): string[] {
-    return this.chess.moves();
+    return this.#chess.moves();
   }
 
   legalMovesVerbose(): { from: string; to: string }[] {
-    return this.chess.moves({ verbose: true }).map(m => ({ from: m.from, to: m.to }));
+    return this.#chess.moves({ verbose: true }).map(m => ({ from: m.from, to: m.to }));
   }
 
   board(): Board {
-    return this.chess.board() as unknown as Board;
+    return this.#chess.board() as unknown as Board;
   }
 
   pieceAt(square: string): Piece | undefined {
-    const p = this.chess.get(square as ChessSquare);
+    const p = this.#chess.get(square as ChessSquare);
     return p ? { type: p.type as any, color: p.color as any } : undefined;
   }
 
@@ -76,27 +76,27 @@ export class ChessPosition {
   }
 
   turn(): 'w' | 'b' {
-    return this.chess.turn();
+    return this.#chess.turn();
   }
 
   isCheck(): boolean {
-    return this.chess.inCheck();
+    return this.#chess.inCheck();
   }
 
   isCheckmate(): boolean {
-    return this.chess.isCheckmate();
+    return this.#chess.isCheckmate();
   }
 
   isStalemate(): boolean {
-    return this.chess.isStalemate();
+    return this.#chess.isStalemate();
   }
 
   isInsufficientMaterial(): boolean {
-    return this.chess.isInsufficientMaterial();
+    return this.#chess.isInsufficientMaterial();
   }
 
   isDraw(): boolean {
-    return this.chess.isDraw();
+    return this.#chess.isDraw();
   }
 
   static normalizeFenForRepetition(fen: string): string {

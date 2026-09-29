@@ -92,6 +92,7 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               return (
                 <div
                   key={square}
+                  data-testid={`editor-square-${square}`}
                   onClick={() => handleSquareClick(square)}
                   className={`flex items-center justify-center cursor-pointer ${isLight ? 'bg-[#ebecd0]' : 'bg-[#739552]'} hover:opacity-80`}
                 >

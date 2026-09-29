@@ -70,6 +70,12 @@ export default function Page() {
         </aside>
 
       </main>
+
+      <footer className="w-full max-w-6xl mt-12 pt-4 border-t border-slate-200 text-center text-sm text-slate-500 pb-8" data-testid="attribution-footer">
+        Chess piece images ("Cburnett" set) created by Colin M. Burnett, used under the 
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline mx-1">CC BY-SA 3.0</a> 
+        license.
+      </footer>
     </div>
   );
 }
