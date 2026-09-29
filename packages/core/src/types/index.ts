@@ -42,19 +42,3 @@ export interface ClassificationConfig {
   };
 }
 
-export interface PlyNode {
-  san: string;
-  uci: string;
-  fenBefore: string;
-  fenAfter: string;
-  moveNumber: number;
-  color: 'w' | 'b';
-  comment?: string;
-  clock?: string;
-  isTerminal: boolean;
-  children: PlyNode[];
-}
-
-export interface GameTree {
-  root: PlyNode;
-}

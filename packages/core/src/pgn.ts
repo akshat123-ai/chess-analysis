@@ -30,7 +30,11 @@ export function parsePgn(pgnText: string): GameTree[] {
       startFen = headers.FEN;
     }
 
-    let position = ChessPosition.fromFen(startFen);
+    const position = ChessPosition.fromFen(startFen);
+
+    const initialCounts = new Map<string, number>();
+    const startNormalized = startFen.split(' ').slice(0, 4).join(' ');
+    initialCounts.set(startNormalized, 1);
 
     const root: PlyNode = {
       san: '',
@@ -39,27 +43,43 @@ export function parsePgn(pgnText: string): GameTree[] {
       fenAfter: startFen,
       moveNumber: 0,
       color: 'b', // root node before any move is technically just a placeholder
-      isTerminal: position.terminalState !== 'none',
-      terminalState: position.terminalState,
+      isTerminal: position.getTerminalState(initialCounts) !== 'none',
+      terminalState: position.getTerminalState(initialCounts),
       children: []
     };
 
-    function processMoves(moves: any[], parentNode: PlyNode, currentPosition: ChessPosition) {
+    function processMoves(moves: any[], parentNode: PlyNode, currentPosition: ChessPosition, positionCounts: Map<string, number>) {
       for (const move of moves) {
         const color = currentPosition.turn();
         let moveResult;
         try {
           moveResult = currentPosition.applyMove(move.notation.notation);
         } catch (e) {
-          throw new InvalidPgnError(`Game ${gameIndex}, ply ${move.turn || '?'}: Illegal move ${move.notation.notation} at FEN ${currentPosition.fenStr}`);
+          throw new InvalidPgnError(`Game ${gameIndex}, move ${parentNode.color === 'b' ? parentNode.moveNumber + 1 : parentNode.moveNumber}${color}: Illegal move ${move.notation.notation} at FEN ${currentPosition.fenStr}`);
         }
 
         const fenAfter = moveResult.position.fenStr;
         
-        let clock = move.commentDiag?.clk;
+        const clock = move.commentDiag?.clk;
         let commentStr = move.commentAfter || move.commentDiag?.comment || '';
+        if (move.commentDiag?.eval !== undefined) {
+          commentStr = `[%eval ${move.commentDiag.eval}] ${commentStr}`.trim();
+        }
 
-        const nags = move.nags || [];
+        const nags = move.nag ? move.nag.map((n: string) => parseInt(n.replace('$', ''), 10)) : [];
+
+        // For variations, we must clone the map
+        if (move.variations) {
+          for (const variation of move.variations) {
+            processMoves(variation, parentNode, currentPosition, new Map(positionCounts));
+          }
+        }
+
+        // Mutate map for the mainline of this loop
+        const nextNormalized = fenAfter.split(' ').slice(0, 4).join(' ');
+        positionCounts.set(nextNormalized, (positionCounts.get(nextNormalized) || 0) + 1);
+
+        const terminalState = moveResult.position.getTerminalState(positionCounts);
 
         const node: PlyNode = {
           san: moveResult.san,
@@ -71,17 +91,11 @@ export function parsePgn(pgnText: string): GameTree[] {
           comment: commentStr || undefined,
           clock,
           nags: nags.length > 0 ? nags : undefined,
-          isTerminal: moveResult.position.terminalState !== 'none',
-          terminalState: moveResult.position.terminalState,
+          isTerminal: terminalState !== 'none',
+          terminalState: terminalState,
           children: []
         };
         parentNode.children.push(node);
-
-        if (move.variations) {
-          for (const variation of move.variations) {
-            processMoves(variation, parentNode, currentPosition);
-          }
-        }
 
         currentPosition = moveResult.position;
         parentNode = node;
@@ -89,7 +103,7 @@ export function parsePgn(pgnText: string): GameTree[] {
     }
 
     if (game.moves && game.moves.length > 0) {
-      processMoves(game.moves, root, position);
+      processMoves(game.moves, root, position, initialCounts);
     }
 
     result.push({ headers, root });
@@ -143,7 +157,7 @@ export function exportPgn(tree: GameTree): string {
       str += node.nags.map(n => `$${n}`).join(' ') + ' ';
     }
 
-    let commentParts = [];
+    const commentParts = [];
     if (node.comment) commentParts.push(node.comment);
     if (node.clock) commentParts.push(`[%clk ${node.clock}]`);
     

@@ -28,6 +28,7 @@ export class ChessPosition {
 
   applyMove(move: string | { from: string; to: string; promotion?: string }): { position: ChessPosition; san: string; uci: string } {
     const nextChess = new Chess(this.fenStr);
+    
     let moveResult;
     try {
       moveResult = nextChess.move(move);
@@ -78,13 +79,25 @@ export class ChessPosition {
     return this.chess.isDraw();
   }
 
+  // Backwards compatibility for existing tests
   get terminalState(): TerminalState {
+    return this.getTerminalState();
+  }
+
+  getTerminalState(positionCounts?: Map<string, number>): TerminalState {
     if (this.isCheckmate()) return 'checkmate';
     if (this.isStalemate()) return 'stalemate';
-    if (this.isThreefoldRepetition()) return 'draw-repetition';
+    
+    if (positionCounts) {
+      const normalized = this.fenStr.split(' ').slice(0, 4).join(' ');
+      const count = positionCounts.get(normalized) || 0;
+      if (count >= 3) return 'draw-repetition';
+    } else if (this.isThreefoldRepetition()) {
+      return 'draw-repetition';
+    }
+
     if (this.isInsufficientMaterial()) return 'draw-insufficient';
-    // chess.js isDraw includes 50-move rule
-    if (this.isDraw()) return 'draw-fifty'; // fallback for draw if not caught by others
+    if (this.isDraw()) return 'draw-fifty';
     return 'none';
   }
 }
