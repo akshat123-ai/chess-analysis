@@ -28,5 +28,13 @@ The `@chess/core` package uses a typed error hierarchy deriving from `ChessError
 - `IllegalMoveError` ('ILLEGAL_MOVE'): Thrown when a move is attempted that violates chess rules in a given position.
 - `UnsupportedVariantError` ('UNSUPPORTED_VARIANT'): Thrown when parsing PGN with variants other than standard (e.g. `[Variant "Chess960"]`).
 
-## FEN Limitation
+## FEN Limitation and Repetition Semantics
 A single FEN string only encodes the immediate board state, castling rights, en passant target, and half-move clock. It does not encode move history. Therefore, it is mathematically impossible to detect threefold repetition from a raw FEN alone. `ChessPosition.getTerminalState()` supports passing an optional `positionCounts` Map to track repetition incrementally across a game tree; otherwise, threefold repetition checks will silently return false for single FEN initializations.
+
+For repetition checking, the `GameTree` intentionally drops the *en passant* target field from the FEN string. According to FIDE rules, two positions are only identical if the en passant possibilities are identical. However, `chess.js` (like many FEN generators) outputs a pseudo-legal en passant target for *any* double pawn push, even if no enemy pawn is adjacent to capture it. A true, legal en passant capture is only possible immediately after a double pawn push, meaning that specific board configuration (with the pawn on its starting square prior to the push) can never occur again in the game. Therefore, it is mathematically impossible for a position with a valid en passant capture to ever be repeated. Dropping the en passant field entirely is a deliberate, safe approximation that prevents pseudo-legal en passant targets from artificially breaking valid repetition claims, while preserving the mandatory checks for piece placement, side to move, and castling rights (the first three FEN fields).
+
+## Variations
+The `GameTree` structure fully supports nested variations of infinite depth.
+- Variation moves retain their own comments (`comment`), Numeric Annotation Glyphs (`nags`), and clock times (`clock`).
+- Variations are stored in the `children` array of a `PlyNode`, where `children[0]` is the mainline move and `children[1..n]` are alternative variation branches starting from the parent's `fenBefore`.
+- Threefold repetition is tracked independently down each variation branch without polluting sibling branches.

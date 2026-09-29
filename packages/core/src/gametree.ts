@@ -1,4 +1,4 @@
-import { TerminalState } from './position.js';
+import { TerminalState, ClaimableDraw } from './position';
 
 export interface PlyNode {
   san: string;
@@ -12,6 +12,7 @@ export interface PlyNode {
   nags?: number[];
   isTerminal: boolean;
   terminalState: TerminalState;
+  claimableDraw: ClaimableDraw;
   children: PlyNode[];
 }
 

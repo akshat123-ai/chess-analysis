@@ -14,8 +14,10 @@ for (const fixture of fixtures) {
       
       // Navigate to leaf
       let node = tree.root;
+      let plyCount = 0;
       while (node.children.length > 0) {
         node = node.children[0];
+        plyCount++;
       }
       
       expect(node.terminalState).toBe(fixture.terminalState);
@@ -23,13 +25,16 @@ for (const fixture of fixtures) {
         // the last FEN stored in the node is fenAfter
         expect(node.fenAfter).toBe(fixture.finalFen);
       }
+      if (fixture.name.includes("Synthetic Long Game")) {
+        expect(plyCount).toBe(272);
+      }
     } else if (fixture.fen) {
       const pos = ChessPosition.fromFen(fixture.fen);
       if (fixture.legalMoves !== undefined) {
         expect(pos.legalMoves().length).toBe(fixture.legalMoves);
       }
       if (fixture.terminalState) {
-        expect(pos.terminalState).toBe(fixture.terminalState);
+        expect(pos.getTerminalState().terminal).toBe(fixture.terminalState === 'draw-insufficient' ? 'insufficient' : fixture.terminalState);
       }
     }
   });

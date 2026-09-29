@@ -10,7 +10,7 @@ test('random legal playouts', () => {
       (moveIndices) => {
         let pos = ChessPosition.fromStart();
         for (const idx of moveIndices) {
-          if (pos.terminalState !== 'none') break;
+          if (pos.getTerminalState() !== 'none') break;
           const moves = pos.legalMoves();
           if (moves.length === 0) break;
           

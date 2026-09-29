@@ -70,9 +70,10 @@ test('Illegal move error formatting', () => {
     expect.fail('Should have thrown InvalidPgnError');
   } catch (e: any) {
     expect(e).toBeInstanceOf(InvalidPgnError);
-    expect(e.message).toContain('Game 0');
-    expect(e.message).toContain('move 2b'); // 2... Ra6 is Black's 2nd move
-    expect(e.message).toContain('Illegal move Ra6');
-    expect(e.message).toContain('FEN'); // should contain FEN
+    expect(e.message).toContain('Game 1');
+    expect(e.message).toContain('ply 4'); // 2... Ra6 is ply 4
+    expect(e.message).toContain('(2... Ra6)');
+    expect(e.message).toContain('illegal move "Ra6"');
+    expect(e.message).toContain('in position'); // should contain FEN
   }
 });

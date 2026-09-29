@@ -35,7 +35,9 @@ test('parse invalid PGN move', () => {
   const pgn = `1. e4 e5 2. Nf3 Ke7 3. Ke2`; // Ke7 is illegal because it exposes king to Nf3? Wait, Nf3 doesn't attack e7. Ke7 is legal!
   // Let's use a genuinely illegal move
   const invalidPgn = `1. e4 e5 2. Nf3 Ra6`; 
-  expect(() => parsePgn(invalidPgn)).toThrow(InvalidPgnError);
+  expect(() => parsePgn(invalidPgn)).toThrowError(
+    /Game 1, ply 4 \(2\.\.\. Ra6\): illegal move "Ra6" in position rnbqkbnr\/pppp1ppp\/8\/4p3\/4P3\/5N2\/PPPP1PPP\/RNBQKB1R b KQkq - 1 2/
+  );
 });
 
 test('unsupported variant', () => {

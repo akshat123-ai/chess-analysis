@@ -1,22 +1,75 @@
-import React from 'react';
+'use client';
+import React, { useState } from 'react';
+import { ChessBoard } from '../components/ChessBoard';
+import { GameInputs } from '../components/GameInputs';
+import { MoveList } from '../components/MoveList';
+import { MultiGamePicker } from '../components/MultiGamePicker';
+import { BoardEditor } from '../components/BoardEditor';
+import { useChessStore } from '../store/chessStore';
+import fixtures from '../../../../tests/reference/fixtures.json';
 
-export default async function Home() {
-  let health = 'unknown';
-  try {
-    const res = await fetch((process.env.SERVER_URL || 'http://localhost:3001') + '/health', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      health = data.status;
+export default function Page() {
+  const { loadFen, loadPgn } = useChessStore();
+  const [selectedGame, setSelectedGame] = useState('');
+  const [showEditor, setShowEditor] = useState(false);
+
+  const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = e.target.value;
+    setSelectedGame(val);
+    const fixture = fixtures.find((f: any) => f.name === val);
+    if (fixture) {
+      if ('pgn' in fixture) loadPgn(fixture.pgn as string);
+      else if ('fen' in fixture) loadFen(fixture.fen as string);
     }
-  } catch (e) {
-    console.error(e);
-    health = 'error';
-  }
+  };
 
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-bold">Chess Analysis</h1>
-      <p>Server Health: {health}</p>
-    </main>
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-4 md:p-8 flex flex-col items-center">
+      <header className="mb-8 text-center max-w-4xl w-full flex flex-col gap-4">
+        <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 drop-shadow-sm">
+          Chess Analysis
+        </h1>
+        <p className="text-slate-500 font-medium">Interactive board, engine evaluation, and mistake navigation.</p>
+        
+        {/* Game Picker */}
+        <div className="bg-white p-4 rounded-xl shadow border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <label className="font-semibold text-slate-700 mr-4">Select Fixture:</label>
+            <select 
+              value={selectedGame}
+              onChange={handleSelect}
+              className="p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none w-full md:w-auto"
+            >
+              <option value="" disabled>-- Load from Reference Fixtures --</option>
+              {fixtures.map((f: any, i: number) => (
+                <option key={i} value={f.name}>{f.name}</option>
+              ))}
+            </select>
+          </div>
+          <button 
+            onClick={() => setShowEditor(!showEditor)}
+            className="bg-indigo-600 text-white px-4 py-2 rounded font-semibold hover:bg-indigo-700 transition"
+          >
+            {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
+          </button>
+        </div>
+      </header>
+
+      <main className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Left Column: Board */}
+        <section className="lg:col-span-2 flex flex-col items-center gap-6">
+          <MultiGamePicker />
+          {showEditor ? <BoardEditor onClose={() => setShowEditor(false)} /> : <ChessBoard />}
+          <GameInputs />
+        </section>
+
+        {/* Right Column: Move List */}
+        <aside className="h-[600px] lg:h-auto lg:min-h-0 flex flex-col">
+          <MoveList />
+        </aside>
+
+      </main>
+    </div>
   );
 }

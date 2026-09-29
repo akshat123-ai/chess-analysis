@@ -5,6 +5,7 @@
 - **chess.js**: BSD-2-Clause
 - **chessops**: MIT
 - **stockfish (npm WASM)**: GPLv3
+- **Chess Pieces (cburnett)**: GPL / CC BY-SA 3.0 (Created by Colin M. Burnett, sourced from Wikimedia Commons)
 
 ## GPL Implications
 Because Stockfish is GPLv3, any software that statically or dynamically links to it (or is deemed a combined work) typically must also be GPLv3. 

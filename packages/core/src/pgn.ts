@@ -33,7 +33,7 @@ export function parsePgn(pgnText: string): GameTree[] {
     const position = ChessPosition.fromFen(startFen);
 
     const initialCounts = new Map<string, number>();
-    const startNormalized = startFen.split(' ').slice(0, 4).join(' ');
+    const startNormalized = ChessPosition.normalizeFenForRepetition(startFen);
     initialCounts.set(startNormalized, 1);
 
     const root: PlyNode = {
@@ -43,8 +43,9 @@ export function parsePgn(pgnText: string): GameTree[] {
       fenAfter: startFen,
       moveNumber: 0,
       color: 'b', // root node before any move is technically just a placeholder
-      isTerminal: position.getTerminalState(initialCounts) !== 'none',
-      terminalState: position.getTerminalState(initialCounts),
+      isTerminal: position.getTerminalState(initialCounts).terminal !== 'none',
+      terminalState: position.getTerminalState(initialCounts).terminal,
+      claimableDraw: position.getTerminalState(initialCounts).claimableDraw,
       children: []
     };
 
@@ -55,7 +56,10 @@ export function parsePgn(pgnText: string): GameTree[] {
         try {
           moveResult = currentPosition.applyMove(move.notation.notation);
         } catch (e) {
-          throw new InvalidPgnError(`Game ${gameIndex}, move ${parentNode.color === 'b' ? parentNode.moveNumber + 1 : parentNode.moveNumber}${color}: Illegal move ${move.notation.notation} at FEN ${currentPosition.fenStr}`);
+          const mNum = parentNode.color === 'b' ? parentNode.moveNumber + 1 : parentNode.moveNumber;
+          const ply = (mNum - 1) * 2 + (color === 'w' ? 1 : 2);
+          const movePrefix = color === 'w' ? `${mNum}.` : `${mNum}...`;
+          throw new InvalidPgnError(`Game ${gameIndex + 1}, ply ${ply} (${movePrefix} ${move.notation.notation}): illegal move "${move.notation.notation}" in position ${currentPosition.fenStr}`);
         }
 
         const fenAfter = moveResult.position.fenStr;
@@ -69,10 +73,11 @@ export function parsePgn(pgnText: string): GameTree[] {
         const nags = move.nag ? move.nag.map((n: string) => parseInt(n.replace('$', ''), 10)) : [];
 
         // Mutate map for the mainline of this loop
-        const nextNormalized = fenAfter.split(' ').slice(0, 4).join(' ');
+        // We use normalizeFenForRepetition which handles en passant correctly.
+        const nextNormalized = ChessPosition.normalizeFenForRepetition(fenAfter);
         positionCounts.set(nextNormalized, (positionCounts.get(nextNormalized) || 0) + 1);
 
-        const terminalState = moveResult.position.getTerminalState(positionCounts);
+        const ts = moveResult.position.getTerminalState(positionCounts);
 
         const node: PlyNode = {
           san: moveResult.san,
@@ -84,8 +89,9 @@ export function parsePgn(pgnText: string): GameTree[] {
           comment: commentStr || undefined,
           clock,
           nags: nags.length > 0 ? nags : undefined,
-          isTerminal: terminalState !== 'none',
-          terminalState: terminalState,
+          isTerminal: ts.terminal !== 'none',
+          terminalState: ts.terminal,
+          claimableDraw: ts.claimableDraw,
           children: []
         };
         parentNode.children.push(node);
@@ -129,8 +135,9 @@ export function buildGameTree(input: string): GameTree {
         fenAfter: input,
         moveNumber: 0,
         color: 'b',
-        isTerminal: position.terminalState !== 'none',
-        terminalState: position.terminalState,
+        isTerminal: position.getTerminalState().terminal !== 'none',
+        terminalState: position.getTerminalState().terminal,
+        claimableDraw: position.getTerminalState().claimableDraw,
         children: []
       }
     };

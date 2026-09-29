@@ -2,7 +2,8 @@ import { Chess } from 'chess.js';
 import { IllegalMoveError } from './errors.js';
 import { validateFen } from './fen.js';
 
-export type TerminalState = 'checkmate' | 'stalemate' | 'draw-repetition' | 'draw-fifty' | 'draw-insufficient' | 'none';
+export type TerminalState = 'checkmate' | 'stalemate' | 'insufficient' | 'fivefold-repetition' | 'seventy-five-move' | 'none';
+export type ClaimableDraw = 'threefold' | 'fifty-move' | null;
 
 export class ChessPosition {
   private readonly chess: Chess;
@@ -26,12 +27,29 @@ export class ChessPosition {
     return this.chess.moves();
   }
 
+  board() {
+    return this.chess.board();
+  }
+
+  pieceAt(square: string) {
+    return this.chess.get(square as import('chess.js').Square);
+  }
+
   applyMove(move: string | { from: string; to: string; promotion?: string }): { position: ChessPosition; san: string; uci: string } {
     const nextChess = new Chess(this.fenStr);
     
+    let moveObj = move;
+    if (typeof move === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) {
+      moveObj = {
+        from: move.substring(0, 2),
+        to: move.substring(2, 4),
+        promotion: move.length === 5 ? move[4] : undefined
+      };
+    }
+    
     let moveResult;
     try {
-      moveResult = nextChess.move(move);
+      moveResult = nextChess.move(moveObj);
     } catch {
       throw new IllegalMoveError(`Illegal move: ${typeof move === 'string' ? move : JSON.stringify(move)}`);
     }
@@ -71,33 +89,48 @@ export class ChessPosition {
     return this.chess.isInsufficientMaterial();
   }
 
-  isThreefoldRepetition(): boolean {
-    return this.chess.isThreefoldRepetition();
-  }
-
   isDraw(): boolean {
     return this.chess.isDraw();
   }
 
-  // Backwards compatibility for existing tests
-  get terminalState(): TerminalState {
-    return this.getTerminalState();
+  static normalizeFenForRepetition(fen: string): string {
+    const parts = fen.split(' ');
+    if (parts[3] === '-') return `${parts[0]} ${parts[1]} ${parts[2]} -`;
+    const tempChess = new Chess(fen);
+    const valid = tempChess.moves({ verbose: true }).some(m => m.flags.includes('e'));
+    return `${parts[0]} ${parts[1]} ${parts[2]} ${valid ? parts[3] : '-'}`;
   }
 
-  getTerminalState(positionCounts?: Map<string, number>): TerminalState {
-    if (this.isCheckmate()) return 'checkmate';
-    if (this.isStalemate()) return 'stalemate';
-    
-    if (positionCounts) {
-      const normalized = this.fenStr.split(' ').slice(0, 4).join(' ');
-      const count = positionCounts.get(normalized) || 0;
-      if (count >= 3) return 'draw-repetition';
-    } else if (this.isThreefoldRepetition()) {
-      return 'draw-repetition';
+  getTerminalState(positionCounts?: Map<string, number>): { terminal: TerminalState; claimableDraw: ClaimableDraw } {
+    let terminal: TerminalState = 'none';
+    let claimableDraw: ClaimableDraw = null;
+
+    if (this.isCheckmate()) {
+      terminal = 'checkmate';
+    } else if (this.isStalemate()) {
+      terminal = 'stalemate';
+    } else if (this.isInsufficientMaterial()) {
+      terminal = 'insufficient';
+    } else {
+      const halfMoves = parseInt(this.fenStr.split(' ')[4] || '0', 10);
+      let count = 0;
+      
+      if (positionCounts) {
+        const normalized = ChessPosition.normalizeFenForRepetition(this.fenStr);
+        count = positionCounts.get(normalized) || 0;
+      }
+
+      if (count >= 5) {
+        terminal = 'fivefold-repetition';
+      } else if (halfMoves >= 150) {
+        terminal = 'seventy-five-move';
+      } else if (count >= 3) {
+        claimableDraw = 'threefold';
+      } else if (halfMoves >= 100) {
+        claimableDraw = 'fifty-move';
+      }
     }
 
-    if (this.isInsufficientMaterial()) return 'draw-insufficient';
-    if (this.isDraw()) return 'draw-fifty';
-    return 'none';
+    return { terminal, claimableDraw };
   }
 }
