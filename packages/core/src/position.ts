@@ -27,6 +27,10 @@ export class ChessPosition {
     return this.chess.moves();
   }
 
+  legalMovesVerbose(): { from: string; to: string }[] {
+    return this.chess.moves({ verbose: true }).map(m => ({ from: m.from, to: m.to }));
+  }
+
   board() {
     return this.chess.board();
   }

@@ -10,17 +10,14 @@ test.describe('Board Performance & Interactions', () => {
   });
 
   test('1000-ply game performance', async ({ page }) => {
-    // Generate a 1000-ply game
-    let pos = ChessPosition.fromStart();
+    const pos = ChessPosition.fromStart();
     // Read the 272-ply synthetic game from fixtures
-    const fs = require('fs');
-    const path = require('path');
     const fixturesPath = path.resolve(__dirname, '../../../tests/reference/fixtures.json');
     const fixtures = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
     const longGame = fixtures.find((f: any) => f.name.includes('Synthetic Long Game'));
     
     // We duplicate the moves to create an even longer sequence for the 1000-ply test
-    let movesStr = longGame.pgn.split('\n\n')[1].replace('1/2-1/2', '').trim();
+    const movesStr = longGame.pgn.split('\n\n')[1].replace('1/2-1/2', '').trim();
     // A quick hack to just use the 272-ply game's PGN directly (it's sufficient for testing performance)
     const pgn = longGame.pgn;
 

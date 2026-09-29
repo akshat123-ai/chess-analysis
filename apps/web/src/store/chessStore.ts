@@ -98,7 +98,6 @@ export const useChessStore = create<ChessState>((set, get) => ({
     try {
       const node = getNodeAtPath(state.tree, state.currentPath);
       const addMoveRes = addMove(node, sanOrUci, state.positionCounts);
-      console.log('addMove returned:', addMoveRes);
       const { newChildren, childIndex } = addMoveRes;
       
       // If it already existed, just go there
@@ -111,8 +110,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
       // Otherwise, we need to immutably update the tree
       // For a nested tree, updating immutably is complex, but wait!
       // In JavaScript, we can clone the path.
-      let newTree = { ...state.tree };
-      let currentObj: any = newTree.root;
+      const newTree = { ...state.tree };
       
       const newPath = [...state.currentPath, childIndex];
       

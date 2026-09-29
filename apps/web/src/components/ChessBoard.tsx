@@ -164,7 +164,7 @@ export const ChessBoard: React.FC = () => {
 
   const selectedLegalTargets = new Set<string>();
   if (selectedSquare) {
-    const verboseMoves = (position as any).chess.moves({ verbose: true });
+    const verboseMoves = position.legalMovesVerbose();
     for (const m of verboseMoves) {
       if (m.from === selectedSquare) {
         selectedLegalTargets.add(m.to);

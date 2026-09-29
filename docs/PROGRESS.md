@@ -26,3 +26,11 @@
 - Stage 2 (Core Rules & PGN): **Completed**
 - Stage 3 (Board UI & Interactivity): **Completed**
 - Stage 4 (Engine Integration): Not Started
+
+## Handoff (2026-09-29)
+- Fixed all 9 ESLint errors in apps/web (prefer-const in MoveList.tsx, chessStore.ts, board.spec.ts; removed require() imports from board.spec.ts).
+- Fixed architecture violation: ChessBoard.tsx now calls position.legalMovesVerbose() instead of (position as any).chess internals.
+- Added legalMovesVerbose() to ChessPosition in packages/core.
+- Removed debug console.log from chessStore.ts.
+- Created docs/HANDOFF.md with honest per-stage state and open problems.
+- Final state: pnpm lint exit 0, pnpm typecheck exit 0, pnpm test 8 Playwright pass, pnpm test:ref 52 Vitest pass.
