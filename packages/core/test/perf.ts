@@ -1,8 +1,6 @@
-import * as fs from 'fs';
 import { parsePgn } from '../src/pgn.js';
 import { ChessPosition } from '../src/position.js';
 
-// Perft Depth 4
 function perft(position: ChessPosition, depth: number): number {
   if (depth === 0) return 1;
   const moves = position.legalMoves();
@@ -16,18 +14,33 @@ function perft(position: ChessPosition, depth: number): number {
   return nodes;
 }
 
-const start1 = performance.now();
-const pos = ChessPosition.fromStart();
-const nodes = perft(pos, 4);
-const end1 = performance.now();
-console.log(`Perft Depth 4: ${nodes} nodes in ${(end1 - start1).toFixed(2)}ms`);
+const startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const kiwipete = 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1';
+const pos3 = '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1';
+
+const cases = [
+  { name: 'Start Position', fen: startFen, depths: [1, 2, 3, 4], expected: [20, 400, 8902, 197281] },
+  { name: 'Kiwipete', fen: kiwipete, depths: [1, 2, 3], expected: [48, 2039, 97862] },
+  { name: 'Position 3', fen: pos3, depths: [1, 2, 3, 4, 5], expected: [14, 191, 2812, 43238, 674624] }
+];
+
+console.log('--- PERFT TABLE ---');
+for (const c of cases) {
+  for (let i = 0; i < c.depths.length; i++) {
+    const depth = c.depths[i];
+    const exp = c.expected[i];
+    const start = performance.now();
+    const pos = ChessPosition.fromFen(c.fen);
+    const act = perft(pos, depth);
+    const ms = performance.now() - start;
+    console.log(`${c.name} Depth ${depth}: Expected ${exp}, Actual ${act} (${ms.toFixed(2)}ms)`);
+  }
+}
+console.log('-------------------\n');
 
 // 300-ply game
 let pgn300 = '[Event "Long Game"]\n\n';
-const moves = [
-  'Nf3', 'Nf6', 'Ng1', 'Ng8' // 4 plies
-];
-// Repeat 75 times to get 300 plies
+const moves = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
 for (let i = 0; i < 75; i++) {
   pgn300 += `${i*2 + 1}. ${moves[0]} ${moves[1]} ${i*2 + 2}. ${moves[2]} ${moves[3]} `;
 }

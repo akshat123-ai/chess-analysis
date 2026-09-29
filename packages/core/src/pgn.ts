@@ -68,13 +68,6 @@ export function parsePgn(pgnText: string): GameTree[] {
 
         const nags = move.nag ? move.nag.map((n: string) => parseInt(n.replace('$', ''), 10)) : [];
 
-        // For variations, we must clone the map
-        if (move.variations) {
-          for (const variation of move.variations) {
-            processMoves(variation, parentNode, currentPosition, new Map(positionCounts));
-          }
-        }
-
         // Mutate map for the mainline of this loop
         const nextNormalized = fenAfter.split(' ').slice(0, 4).join(' ');
         positionCounts.set(nextNormalized, (positionCounts.get(nextNormalized) || 0) + 1);
@@ -96,6 +89,13 @@ export function parsePgn(pgnText: string): GameTree[] {
           children: []
         };
         parentNode.children.push(node);
+
+        // For variations, we must clone the map
+        if (move.variations) {
+          for (const variation of move.variations) {
+            processMoves(variation, parentNode, currentPosition, new Map(positionCounts));
+          }
+        }
 
         currentPosition = moveResult.position;
         parentNode = node;

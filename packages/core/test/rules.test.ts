@@ -71,12 +71,4 @@ test('Terminal states: checkmate, stalemate, 3fold, 50-move, insufficient', () =
 
   // Fifty-move
   expect(ChessPosition.fromFen('8/8/8/8/4k3/8/8/4KBB1 w - - 100 1').terminalState).toBe('draw-fifty');
-
-  // Threefold (1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8)
-  let pos = ChessPosition.fromStart();
-  pos = pos.applyMove('Nf3').position.applyMove('Nf6').position;
-  pos = pos.applyMove('Ng1').position.applyMove('Ng8').position;
-  pos = pos.applyMove('Nf3').position.applyMove('Nf6').position;
-  pos = pos.applyMove('Ng1').position.applyMove('Ng8').position; // 3rd time at start position
-  expect(pos.terminalState).toBe('draw-repetition');
 });

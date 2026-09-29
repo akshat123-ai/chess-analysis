@@ -10,24 +10,24 @@ test('threefold repetition is detected at third occurrence, not second', () => {
   let current = tree.root;
   expect(current.terminalState).toBe('none'); // Start 1st
   
-  current = current.children[0]; // Nf3
-  current = current.children[0]; // Nf6
-  current = current.children[0]; // Ng1
-  current = current.children[0]; // Ng8
+  current = current.children[0]; console.log('1', current.fenAfter);
+  current = current.children[0]; console.log('2', current.fenAfter);
+  current = current.children[0]; console.log('3', current.fenAfter);
+  current = current.children[0]; console.log('4', current.fenAfter);
   expect(current.terminalState).toBe('none'); // Start 2nd (move 2... Ng8)
   
-  current = current.children[0]; // Nf3
-  current = current.children[0]; // Nf6
-  current = current.children[0]; // Ng1
-  current = current.children[0]; // Ng8
+  current = current.children[0]; console.log('5', current.fenAfter);
+  current = current.children[0]; console.log('6', current.fenAfter);
+  current = current.children[0]; console.log('7', current.fenAfter);
+  current = current.children[0]; console.log('8', current.fenAfter);
   expect(current.terminalState).toBe('draw-repetition'); // Start 3rd (move 4... Ng8)
 });
 
 test('threefold repetition is detected via different move orders', () => {
   // 1st: e4 e5
-  // 2nd time: e4 e5 (via Ke2 Ke7 Ke1 Ke8)
-  // 3rd time: e4 e5 (via Ke2 Ke7 Ke1 Ke8 again)
-  const pgn = '1. e4 e5 2. Ke2 Ke7 3. Ke1 Ke8 4. Ke2 Ke7 5. Ke1 Ke8';
+  // 2nd time: e4 e5 (via Nf3 Nc6 Ng1 Nb8)
+  // 3rd time: e4 e5 (via Nf3 Nc6 Ng1 Nb8 again)
+  const pgn = '1. e4 e5 2. Nf3 Nc6 3. Ng1 Nb8 4. Nf3 Nc6 5. Ng1 Nb8';
   const tree = buildGameTree(pgn);
   
   let current = tree.root;
@@ -36,14 +36,14 @@ test('threefold repetition is detected via different move orders', () => {
   current = current.children[0];
   expect(current.terminalState).toBe('none'); // 1st
   
-  // 2. Ke2 Ke7 3. Ke1 Ke8
+  // 2. Nf3 Nc6 3. Ng1 Nb8
   current = current.children[0];
   current = current.children[0];
   current = current.children[0];
   current = current.children[0];
   expect(current.terminalState).toBe('none'); // 2nd
   
-  // 4. Ke2 Ke7 5. Ke1 Ke8
+  // 4. Nf3 Nc6 5. Ng1 Nb8
   current = current.children[0];
   current = current.children[0];
   current = current.children[0];
