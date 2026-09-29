@@ -19,9 +19,10 @@ interface SquareProps {
   fileText: string | null;
   onPointerDown: (e: React.PointerEvent, sq: string) => void;
   onPointerUp: (e: React.PointerEvent, sq: string) => void;
+  onPointerEnter: (sq: string) => void;
 }
 
-const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInCheck, isLegalTarget, isDragged, rankText, fileText, onPointerDown, onPointerUp }: SquareProps) => {
+const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInCheck, isLegalTarget, isDragged, rankText, fileText, onPointerDown, onPointerUp, onPointerEnter }: SquareProps) => {
   let bgClass = isLight ? 'bg-[#ebecd0]' : 'bg-[#739552]';
   if (isLastMove) bgClass = isLight ? 'bg-[#f5f682]' : 'bg-[#b9ca43]';
   if (isSelected) bgClass = 'bg-[#f5f682]';
@@ -33,6 +34,7 @@ const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInC
       aria-label={`${square} ${piece ? piece.color + piece.type : 'empty'}`}
       onPointerDown={(e) => onPointerDown(e, square)}
       onPointerUp={(e) => onPointerUp(e, square)}
+      onPointerEnter={() => onPointerEnter(square)}
       style={{ aspectRatio: '1 / 1' }}
       className={`relative flex items-center justify-center ${bgClass}`}
     >
@@ -62,12 +64,21 @@ export const ChessBoard: React.FC = () => {
   const board = position.board();
   
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+  const selectedSquareRef = useRef<string | null>(null);
   const [flipped, setFlipped] = useState(false);
+  const flippedRef = useRef(false);
   const [promotionPending, setPromotionPending] = useState<{from: string, to: string} | null>(null);
   
   const [dragSquare, setDragSquare] = useState<string | null>(null);
+  const dragSquareRef = useRef<string | null>(null);
   const [dragPos, setDragPos] = useState<{x: number, y: number} | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+
+  // Helpers that keep refs in sync with state
+  const setSelectedSquareSync = (v: string | null) => { selectedSquareRef.current = v; setSelectedSquare(v); };
+  const setDragSquareSync = (v: string | null) => { dragSquareRef.current = v; setDragSquare(v); };
+  // Tracks the square the pointer is currently over during a drag
+  const hoveredSquareRef = useRef<string | null>(null);
 
   const isCheck = position.isCheck();
   const { terminal, claimableDraw } = position.getTerminalState();
@@ -77,58 +88,57 @@ export const ChessBoard: React.FC = () => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const piece = position.pieceAt(square);
     if (piece && piece.color === position.turn()) {
-      setDragSquare(square);
-      setSelectedSquare(square);
+      setDragSquareSync(square);
+      setSelectedSquareSync(square);
       setDragPos({ x: e.clientX, y: e.clientY });
       try {
         (e.target as HTMLElement).setPointerCapture(e.pointerId);
       } catch (err) {
         // Ignore in tests
       }
+    } else {
+      // Clicked empty or opponent square — clear drag so release uses selected
+      setDragSquareSync(null);
     }
   };
 
   const handleSquareMove = (e: React.PointerEvent) => {
-    if (dragSquare) {
+    if (dragSquareRef.current) {
       setDragPos({ x: e.clientX, y: e.clientY });
+      // Track which square the pointer is over via data-testid on the element under cursor
+      if (boardRef.current) {
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const sq = el?.closest('[data-testid^="square-"]')?.getAttribute('data-testid')?.replace('square-', '');
+        if (sq) hoveredSquareRef.current = sq;
+      }
     }
   };
 
+  const handleSquareEnter = (square: string) => {
+    if (dragSquareRef.current) hoveredSquareRef.current = square;
+  };
+
   const handleSquareUp = (e: React.PointerEvent, square: string) => {
-    if (!dragSquare) {
-      if (selectedSquare) {
-        attemptMove(selectedSquare, square);
+    const currentDrag = dragSquareRef.current;
+    const currentSelected = selectedSquareRef.current;
+    // Use the hovered square if pointer was captured (drag scenario)
+    const releaseSquare = (currentDrag && hoveredSquareRef.current) ? hoveredSquareRef.current : square;
+
+    if (!currentDrag) {
+      // Plain click release — use selectedSquare from ref
+      if (currentSelected && square !== currentSelected) {
+        attemptMove(currentSelected, square);
       }
       return;
     }
 
-    if (square !== dragSquare) {
-      // This was a distinct click on a different square, pointer was not captured
-      attemptMove(dragSquare, square);
-    } else if (boardRef.current) {
-      // Pointer was captured, calculate target from coordinates
-      const rect = boardRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      
-      let fileIdx = Math.floor((x / rect.width) * 8);
-      let rankIdx = Math.floor((y / rect.height) * 8);
-      
-      if (flipped) {
-        fileIdx = 7 - fileIdx;
-        rankIdx = 7 - rankIdx;
-      }
-
-      if (fileIdx >= 0 && fileIdx < 8 && rankIdx >= 0 && rankIdx < 8) {
-        const targetSquare = `${FILES[fileIdx]}${RANKS[rankIdx]}`;
-        if (targetSquare !== dragSquare) {
-          attemptMove(dragSquare, targetSquare);
-        } else {
-          setSelectedSquare(dragSquare);
-        }
-      }
+    // A drag was initiated
+    if (releaseSquare !== currentDrag) {
+      attemptMove(currentDrag, releaseSquare);
     }
-    setDragSquare(null);
+    // else: released on source square — keep selected (already set in pointerdown)
+    hoveredSquareRef.current = null;
+    setDragSquareSync(null);
     setDragPos(null);
   };
 
@@ -172,6 +182,14 @@ export const ChessBoard: React.FC = () => {
     }
   }
 
+  if (typeof window !== 'undefined') {
+    performance.mark('chessboard-render-start');
+    setTimeout(() => {
+      performance.mark('chessboard-render-end');
+      performance.measure('chessboard-render', 'chessboard-render-start', 'chessboard-render-end');
+    }, 0);
+  }
+
   return (
     <div className="flex flex-col gap-4 items-center w-full">
       <div className="flex justify-between w-full max-w-2xl px-2 text-sm text-slate-500 font-medium">
@@ -193,7 +211,7 @@ export const ChessBoard: React.FC = () => {
         </div>
         <button 
           data-testid="flip-board"
-          onClick={() => setFlipped(!flipped)}
+          onClick={() => { flippedRef.current = !flipped; setFlipped(!flipped); }}
           className="text-slate-400 hover:text-slate-800 transition-colors flex items-center gap-1"
           title="Flip Board"
         >
@@ -233,6 +251,7 @@ export const ChessBoard: React.FC = () => {
                 fileText={rIdx === 7 ? file : null}
                 onPointerDown={handleSquareDown}
                 onPointerUp={handleSquareUp}
+                onPointerEnter={handleSquareEnter}
               />
             );
           })

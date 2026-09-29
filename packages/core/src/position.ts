@@ -1,6 +1,7 @@
-import { Chess } from 'chess.js';
+import { Chess, Square as ChessSquare } from 'chess.js';
 import { IllegalMoveError } from './errors.js';
 import { validateFen } from './fen.js';
+import { Board, Piece } from './types/index.js';
 
 export type TerminalState = 'checkmate' | 'stalemate' | 'insufficient' | 'fivefold-repetition' | 'seventy-five-move' | 'none';
 export type ClaimableDraw = 'threefold' | 'fifty-move' | null;
@@ -31,12 +32,13 @@ export class ChessPosition {
     return this.chess.moves({ verbose: true }).map(m => ({ from: m.from, to: m.to }));
   }
 
-  board() {
-    return this.chess.board();
+  board(): Board {
+    return this.chess.board() as unknown as Board;
   }
 
-  pieceAt(square: string) {
-    return this.chess.get(square as import('chess.js').Square);
+  pieceAt(square: string): Piece | undefined {
+    const p = this.chess.get(square as ChessSquare);
+    return p ? { type: p.type as any, color: p.color as any } : undefined;
   }
 
   applyMove(move: string | { from: string; to: string; promotion?: string }): { position: ChessPosition; san: string; uci: string } {
