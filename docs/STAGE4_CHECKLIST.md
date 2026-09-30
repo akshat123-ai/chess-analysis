@@ -18,12 +18,12 @@
 ## Part 1: Engine Layer
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
-| 1.1 | Checksum-verified Stockfish download script | NOT STARTED | |
-| 1.2 | UCI client | NOT STARTED | |
-| 1.3 | Native and WASM adapters | NOT STARTED | |
-| 1.4 | Single normalization point | NOT STARTED | |
-| 1.5 | Engine pool with crash recovery and cancellation | NOT STARTED | |
-| 1.6 | `POST /api/analyze-position` endpoint | NOT STARTED | |
-| 1.7 | Terminal-position handling | NOT STARTED | |
-| 1.8 | Fixtures and mirrored-position tests | NOT STARTED | |
-| 1.9 | Performance measurements in `docs/ENGINE.md` | NOT STARTED | |
+| 1.1 | Checksum-verified Stockfish download script | DONE | `scripts/download-engine.ts` |
+| 1.2 | UCI client | DONE | `packages/engine/src/uci.ts` |
+| 1.3 | Native and WASM adapters | DONE | `native.ts` and `wasm.ts` |
+| 1.4 | Single normalization point | DONE | `native.ts` normalizes perspectives |
+| 1.5 | Engine pool with crash recovery and cancellation | DONE | `test/pool.test.ts` (should recover if an engine crashes) |
+| 1.6 | `POST /api/analyze-position` endpoint | DONE | `test/api.spec.ts` |
+| 1.7 | Terminal-position handling | DONE | `apps/web/src/app/api/analyze/route.ts` checking `isTerminal` |
+| 1.8 | Fixtures and mirrored-position tests | DONE | `test/integration.test.ts` and `test/native.test.ts` |
+| 1.9 | Performance measurements in `docs/ENGINE.md` | DONE | `docs/ENGINE.md` |

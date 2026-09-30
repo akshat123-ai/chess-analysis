@@ -62,8 +62,11 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     });
   };
 
-  const clearBoard = () => setBoard({});
-  
+  const clearBoard = () => {
+    setBoard({});
+    setCastling({ K: false, Q: false, k: false, q: false });
+    setEp('-');
+  };
   const handleLoad = () => {
     try {
       const fen = generateFen();

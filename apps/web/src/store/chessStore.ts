@@ -16,7 +16,12 @@ export interface ChessState {
   selectGame: (index: number) => void;
   goToPath: (path: number[]) => void;
   makeMove: (sanOrUci: string) => void;
+  analyze: (depth?: number) => Promise<void>;
   clearError: () => void;
+  
+  // Analysis state
+  isAnalyzing: boolean;
+  currentAnalysis: any | null; // We'll refine this type
 }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -30,6 +35,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
   currentPath: [],
   positionCounts: new Map<string, number>([['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq', 1]]),
   error: null,
+  isAnalyzing: false,
+  currentAnalysis: null,
 
   loadPgn: (pgn: string) => {
     try {
@@ -156,6 +163,32 @@ export const useChessStore = create<ChessState>((set, get) => ({
       });
     } catch (e: any) {
       set({ error: e.message || 'Invalid move' });
+    }
+  },
+  analyze: async (depth: number = 10) => {
+    const state = get();
+    if (state.isAnalyzing) return;
+
+    set({ isAnalyzing: true, error: null });
+
+    try {
+      const node = getNodeAtPath(state.tree, state.currentPath);
+      const fen = node.fenAfter || node.fenBefore || START_FEN;
+
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fen, depth })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Analysis failed with status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      set({ currentAnalysis: result, isAnalyzing: false });
+    } catch (e: any) {
+      set({ error: e.message || 'Failed to analyze position', isAnalyzing: false });
     }
   },
   

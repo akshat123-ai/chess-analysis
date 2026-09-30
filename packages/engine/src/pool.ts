@@ -1,0 +1,171 @@
+import { ChessEngine, AnalysisResult, AnalysisLimits } from '@chess/core';
+import { NativeStockfishEngine } from './native';
+
+export class EnginePool implements ChessEngine {
+  private maxWorkers: number;
+  private engines: NativeStockfishEngine[] = [];
+  private availableEngines: NativeStockfishEngine[] = [];
+  private queue: Array<{
+    fen: string,
+    limits: AnalysisLimits,
+    options?: Record<string, string>,
+    resolve: (info: AnalysisResult) => void,
+    reject: (err: any) => void,
+    jobId: string,
+    timeoutId: ReturnType<typeof setTimeout>
+  }> = [];
+  
+  private maxQueueSize = 100;
+  private jobTimeoutMs = 15000;
+  private crashes = 0;
+  private lastCrashTime = 0;
+  private nextJobId = 1;
+
+  constructor(maxWorkers: number = 2) {
+    this.maxWorkers = maxWorkers;
+  }
+
+  public async init(): Promise<void> {
+    for (let i = 0; i < this.maxWorkers; i++) {
+      await this.spawnEngine();
+    }
+  }
+
+  private async spawnEngine(): Promise<void> {
+    const engine = new NativeStockfishEngine();
+    await engine.init();
+    this.engines.push(engine);
+    this.availableEngines.push(engine);
+  }
+
+  public async analyze(fen: string, limits: AnalysisLimits, options?: Record<string, string>): Promise<AnalysisResult> {
+    if (this.queue.length >= this.maxQueueSize) {
+      throw new Error('Queue full');
+    }
+
+    const jobId = options?.jobId || (this.nextJobId++).toString();
+    const optionsWithJob = { ...options, jobId };
+
+    if (this.availableEngines.length > 0) {
+      const engine = this.availableEngines.pop()!;
+      return this.executeJob(engine, fen, limits, optionsWithJob);
+    }
+
+    return new Promise((resolve, reject) => {
+      const timeoutId = setTimeout(() => {
+        const idx = this.queue.findIndex(q => q.jobId === jobId);
+        if (idx !== -1) {
+          this.queue.splice(idx, 1);
+          reject(new Error('ENGINE_TIMEOUT'));
+        }
+      }, this.jobTimeoutMs);
+
+      this.queue.push({ fen, limits, options: optionsWithJob, resolve, reject, jobId, timeoutId });
+    });
+  }
+
+  public cancelJob(jobId: string) {
+    const idx = this.queue.findIndex(q => q.jobId === jobId);
+    if (idx !== -1) {
+      clearTimeout(this.queue[idx].timeoutId);
+      this.queue.splice(idx, 1);
+    }
+    // If the job is currently running on an engine, the engine itself handles cancellation via the job token
+    for (const engine of this.engines) {
+      if ((engine as any).currentJobId === jobId) {
+        engine.stop().catch(() => {});
+      }
+    }
+  }
+
+  private async executeJob(engine: NativeStockfishEngine, fen: string, limits: AnalysisLimits, options: Record<string, string>): Promise<AnalysisResult> {
+    return new Promise(async (resolve, reject) => {
+      let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      
+      const onDone = () => {
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!this.availableEngines.includes(engine) && this.engines.includes(engine)) {
+          this.availableEngines.push(engine);
+          this.processQueue();
+        }
+      };
+
+      timeoutId = setTimeout(() => {
+        engine.stop().catch(() => {});
+        reject(new Error('ENGINE_TIMEOUT'));
+        onDone(); // Engine will eventually finish and become available
+      }, this.jobTimeoutMs);
+
+      try {
+        const result = await engine.analyze(fen, limits, options);
+        resolve(result);
+        onDone();
+      } catch (err) {
+        if (timeoutId) clearTimeout(timeoutId);
+        
+        if ((err as Error).message === 'Job cancelled') {
+          reject(err);
+          onDone();
+          return;
+        }
+
+        const now = Date.now();
+        if (now - this.lastCrashTime > 10000) {
+          this.crashes = 1;
+        } else {
+          this.crashes++;
+        }
+        this.lastCrashTime = now;
+
+        this.engines = this.engines.filter(e => e !== engine);
+        await engine.dispose().catch(() => {});
+        
+        if (this.crashes > 5) {
+          reject(new Error('Engine unavailable'));
+          // clear queue
+          for (const item of this.queue) {
+            clearTimeout(item.timeoutId);
+            item.reject(new Error('Engine unavailable'));
+          }
+          this.queue = [];
+        } else {
+          await this.spawnEngine().catch(() => {});
+          this.processQueue();
+          reject(err);
+        }
+      }
+    });
+  }
+
+  private processQueue() {
+    if (this.queue.length > 0 && this.availableEngines.length > 0) {
+      const item = this.queue.shift()!;
+      clearTimeout(item.timeoutId);
+      const engine = this.availableEngines.pop()!;
+      
+      this.executeJob(engine, item.fen, item.limits, item.options || {})
+        .then(item.resolve)
+        .catch(item.reject);
+    }
+  }
+
+  public async stop(): Promise<void> {
+    for (const engine of this.engines) {
+      await engine.stop();
+    }
+  }
+
+  public async dispose(): Promise<void> {
+    for (const engine of this.engines) {
+      await engine.dispose();
+    }
+    this.engines = [];
+    this.availableEngines = [];
+    
+    for (const item of this.queue) {
+      clearTimeout(item.timeoutId);
+      item.reject(new Error('Engine pool destroyed'));
+    }
+    this.queue = [];
+  }
+}

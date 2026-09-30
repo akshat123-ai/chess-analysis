@@ -8,7 +8,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@chess/core": "workspace:*"
+  },
   "devDependencies": {
+    "@types/node": "22.5.5",
     "typescript": "7.0.2",
     "vitest": "5.0.2"
   }

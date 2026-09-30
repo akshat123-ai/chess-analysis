@@ -10,30 +10,21 @@ test.describe('Additional UI Features', () => {
     await page.getByText('Open Board Editor').click();
     
     // Clear board
-    await page.getByText('Clear Board').click();
+    await page.getByRole('button', { name: 'Clear Board' }).click();
     
     // Select White King from palette and place on e4
-    // Palette is images, we can click the one with alt "K"
-    await page.evaluate(() => {
-      const img = document.querySelector('img[alt="K"]');
-      if (img && img.parentElement) {
-        img.parentElement.click();
-      }
-    });
-    await page.evaluate(() => {
-      const sq = document.querySelector('div[data-testid="editor-square-e4"]') as HTMLElement;
-      if (sq) sq.click();
-    });
+    await page.locator('img[alt="K"]').dispatchEvent('click');
+    await page.locator('div[data-testid="editor-square-e4"]').dispatchEvent('click');
+    
+    // Select Black King from palette and place on e8
+    await page.locator('img[alt="k"]').dispatchEvent('click');
+    await page.locator('div[data-testid="editor-square-e8"]').dispatchEvent('click');
     
     // Load Position
-    await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      const loadBtn = btns.find(b => b.textContent === 'Load Position');
-      if (loadBtn) loadBtn.click();
-    });
+    await page.getByRole('button', { name: 'Load Position' }).dispatchEvent('click');
     
-    // Verify FEN has K on e4 and nothing else
-    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue('8/8/8/8/4K3/8/8/8 w - - 0 1');
+    // Verify FEN has K on e4 and k on e8
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue('4k3/8/8/8/4K3/8/8/8 w - - 0 1');
   });
 
   test('Game Picker works', async ({ page }) => {

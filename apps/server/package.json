@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@chess/core": "workspace:*",
+    "@chess/engine": "workspace:*",
     "fastify": "5.12.5",
     "zod": "^3.23.0"
   },

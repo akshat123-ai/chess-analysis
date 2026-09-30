@@ -16,3 +16,7 @@
 ## End-of-Line normalization (CRLF/LF)
 - **Issue:** Windows machines checking out the repo had CRLF line endings, breaking snapshot and PGN string matching.
 - **Fix:** Created `.gitattributes` with `* text=auto eol=lf` to enforce LF on checkout across all platforms.
+
+## Engine Initialization (Stockfish)
+- **Issue:** Sending UCI commands to Stockfish via stdin too quickly before it completes its initialization handshake resulted in the commands being ignored. 
+- **Fix:** Wait for the `readyok` output after sending `isready` before sending `position fen` and `go` commands.
