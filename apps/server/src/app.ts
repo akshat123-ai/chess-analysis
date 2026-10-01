@@ -1,6 +1,6 @@
 import Fastify from 'fastify';
 import { z } from 'zod';
-import { ChessPosition } from '@chess/core';
+import { ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
 import { EnginePool } from '@chess/engine';
 import path from 'path';
 
@@ -46,27 +46,10 @@ export const buildApp = async () => {
 
     // E4: Terminal-position handling
     const { terminal, claimableDraw } = pos.getTerminalState();
-    if (terminal === 'checkmate') {
-      const isWhiteTurn = pos.turn() === 'w';
-      return reply.send({
-        evaluation: {
-          kind: 'mate',
-          value: 0,
-          depth: 0,
-          pv: [],
-          multipv: 1
-        }
-      });
-    } else if (terminal !== 'none' || claimableDraw) {
-      return reply.send({
-        evaluation: {
-          kind: 'cp',
-          value: 0,
-          depth: 0,
-          pv: [],
-          multipv: 1
-        }
-      });
+    const isWhiteTurn = pos.turn() === 'w';
+    const termEval = terminalEvalWhitePerspective(terminal, claimableDraw, isWhiteTurn);
+    if (termEval) {
+      return reply.send({ evaluation: termEval });
     }
 
     try {

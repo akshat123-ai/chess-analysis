@@ -1,4 +1,4 @@
-import { ChessEngine, AnalysisResult, AnalysisLimits } from '@chess/core';
+import { ChessEngine, AnalysisResult, AnalysisLimits, ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
 import { UciClient, UciInfo } from './uci';
 
 export class WasmStockfishEngine implements ChessEngine {
@@ -81,6 +81,15 @@ export class WasmStockfishEngine implements ChessEngine {
     }
     if (this.client.isAnalyzing()) {
       throw new Error('Engine is currently analyzing');
+    }
+
+    const pos = ChessPosition.fromFen(fen);
+    const { terminal, claimableDraw } = pos.getTerminalState();
+    const isWhiteTurn = pos.turn() === 'w';
+    
+    const termEval = terminalEvalWhitePerspective(terminal, claimableDraw, isWhiteTurn);
+    if (termEval) {
+      return { evaluation: termEval };
     }
 
     const parts = fen.split(' ');

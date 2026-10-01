@@ -79,61 +79,84 @@ export class EnginePool implements ChessEngine {
   }
 
   private async executeJob(engine: NativeStockfishEngine, fen: string, limits: AnalysisLimits, options: Record<string, string>): Promise<AnalysisResult> {
-    return new Promise(async (resolve, reject) => {
-      let timeoutId: ReturnType<typeof setTimeout> | null = null;
-      
-      const onDone = () => {
-        if (timeoutId) clearTimeout(timeoutId);
-        if (!this.availableEngines.includes(engine) && this.engines.includes(engine)) {
-          this.availableEngines.push(engine);
-          this.processQueue();
+    return new Promise((resolve, reject) => {
+      const executeAsync = async () => {
+        let timeoutId: ReturnType<typeof setTimeout> | null = null;
+        
+        const onDone = () => {
+          if (timeoutId) clearTimeout(timeoutId);
+          if (!this.availableEngines.includes(engine) && this.engines.includes(engine)) {
+            this.availableEngines.push(engine);
+            this.processQueue();
+          }
+        };
+
+        timeoutId = setTimeout(() => {
+          engine.stop().catch(() => {});
+          reject(new Error('ENGINE_TIMEOUT'));
+          onDone(); // Engine will eventually finish and become available
+        }, this.jobTimeoutMs);
+
+        try {
+          const result = await engine.analyze(fen, limits, options);
+          resolve(result);
+          onDone();
+        } catch (err) {
+          if (timeoutId) clearTimeout(timeoutId);
+          
+          if ((err as Error).message === 'Job cancelled') {
+            reject(err);
+            onDone();
+            return;
+          }
+
+          const now = Date.now();
+          if (now - this.lastCrashTime > 10000) {
+            this.crashes = 1;
+          } else {
+            this.crashes++;
+          }
+          this.lastCrashTime = now;
+
+          this.engines = this.engines.filter(e => e !== engine);
+          await engine.dispose().catch(() => {});
+          
+          const retries = Number(options.retries || 0);
+          const jobFailed = retries >= 1;
+          
+          if (jobFailed) {
+            reject(new Error('Job failed after retries'));
+          }
+          
+          if (this.crashes > 5) {
+            if (!jobFailed) reject(new Error('Engine unavailable'));
+            // clear queue
+            for (const item of this.queue) {
+              clearTimeout(item.timeoutId);
+              item.reject(new Error('Engine unavailable'));
+            }
+            this.queue = [];
+          } else {
+            await this.spawnEngine().catch(() => {});
+            
+            if (!jobFailed) {
+              const jobId = options.jobId || '';
+              const newTimeoutId = setTimeout(() => {
+                const idx = this.queue.findIndex(q => q.jobId === jobId);
+                if (idx !== -1) {
+                  this.queue.splice(idx, 1);
+                  reject(new Error('ENGINE_TIMEOUT'));
+                }
+              }, this.jobTimeoutMs);
+              const nextOptions = { ...options, retries: String(retries + 1) };
+              this.queue.unshift({ fen, limits, options: nextOptions, resolve, reject, jobId, timeoutId: newTimeoutId });
+            }
+            this.processQueue();
+          }
         }
       };
-
-      timeoutId = setTimeout(() => {
-        engine.stop().catch(() => {});
-        reject(new Error('ENGINE_TIMEOUT'));
-        onDone(); // Engine will eventually finish and become available
-      }, this.jobTimeoutMs);
-
-      try {
-        const result = await engine.analyze(fen, limits, options);
-        resolve(result);
-        onDone();
-      } catch (err) {
-        if (timeoutId) clearTimeout(timeoutId);
-        
-        if ((err as Error).message === 'Job cancelled') {
-          reject(err);
-          onDone();
-          return;
-        }
-
-        const now = Date.now();
-        if (now - this.lastCrashTime > 10000) {
-          this.crashes = 1;
-        } else {
-          this.crashes++;
-        }
-        this.lastCrashTime = now;
-
-        this.engines = this.engines.filter(e => e !== engine);
-        await engine.dispose().catch(() => {});
-        
-        if (this.crashes > 5) {
-          reject(new Error('Engine unavailable'));
-          // clear queue
-          for (const item of this.queue) {
-            clearTimeout(item.timeoutId);
-            item.reject(new Error('Engine unavailable'));
-          }
-          this.queue = [];
-        } else {
-          await this.spawnEngine().catch(() => {});
-          this.processQueue();
-          reject(err);
-        }
-      }
+      
+      executeAsync().catch(reject);
     });
   }
 

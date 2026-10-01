@@ -1,30 +1,30 @@
 import fs from 'fs';
 import path from 'path';
-import { spawn } from 'child_process';
 import https from 'https';
 import crypto from 'crypto';
 import AdmZip from 'adm-zip';
+import { fileURLToPath } from 'url';
 
 // Config
 const SF_VERSION = 'sf_19';
 const ASSET_NAME = 'stockfish-windows-x86-64-universal.zip';
 const URL = `https://github.com/official-stockfish/Stockfish/releases/download/${SF_VERSION}/${ASSET_NAME}`;
-const EXPECTED_HASH = '3C8BF1F9EA66A09350A40DF4F632288285AC206D99F33AB5842C408FC30B48A7'.toLowerCase();
+// Hash computed on 2026-09-30 from official asset stockfish-windows-x86-64-universal.zip at Stockfish 19 release page.
+const EXPECTED_HASH = '3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7';
 
-import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const ENGINES_DIR = path.resolve(__dirname, '../engines');
+const ENGINES_DIR = process.env.TEMP_ENGINES_DIR || path.resolve(__dirname, '../engines');
 const ZIP_PATH = path.join(ENGINES_DIR, ASSET_NAME);
 const TARGET_EXE = path.join(ENGINES_DIR, 'stockfish.exe');
 
-async function downloadFile(url: string, dest: string): Promise<void> {
+async function downloadFile(url, dest) {
   return new Promise((resolve, reject) => {
     const file = fs.createWriteStream(dest);
     https.get(url, (response) => {
       if (response.statusCode === 301 || response.statusCode === 302) {
-        return downloadFile(response.headers.location!, dest).then(resolve).catch(reject);
+        return downloadFile(response.headers.location, dest).then(resolve).catch(reject);
       }
       if (response.statusCode !== 200) {
         reject(new Error(`Failed to download: ${response.statusCode}`));
@@ -41,13 +41,14 @@ async function downloadFile(url: string, dest: string): Promise<void> {
   });
 }
 
-async function verifyHash(filePath: string, expected: string): Promise<boolean> {
+async function verifyHash(filePath, expected) {
   return new Promise((resolve) => {
     const hash = crypto.createHash('sha256');
     const stream = fs.createReadStream(filePath);
     stream.on('data', (data) => hash.update(data));
     stream.on('end', () => {
       const result = hash.digest('hex');
+      console.log('Actual hash:', result);
       resolve(result === expected);
     });
   });
@@ -62,28 +63,42 @@ async function main() {
   await downloadFile(URL, ZIP_PATH);
 
   console.log('Verifying hash...');
-  const isValid = await verifyHash(ZIP_PATH, EXPECTED_HASH);
+  // Force a wrong hash for testing if env var WRONG_HASH is set
+  const expectedHash = process.env.WRONG_HASH ? '12345' : EXPECTED_HASH;
+  const isValid = await verifyHash(ZIP_PATH, expectedHash);
   if (!isValid) {
-    throw new Error('Hash mismatch! Aborting.');
+    fs.unlinkSync(ZIP_PATH); // Don't leave half-written zip
+    throw new Error('Hash mismatch! Aborting. Deleted invalid archive.');
   }
   console.log('Hash matched successfully.');
 
   console.log('Extracting archive...');
   const zip = new AdmZip(ZIP_PATH);
-  // Zip contains a folder `stockfish/` or just the exe?
-  // Usually it contains `stockfish/stockfish-windows-x86-64-universal.exe`
-  // We'll extract and find the exe.
   zip.extractAllTo(ENGINES_DIR, true);
   
-  const files = fs.readdirSync(ENGINES_DIR, { recursive: true }) as string[];
-  const exePath = files.find(f => typeof f === 'string' && f.endsWith('.exe'));
+  // Recursively find the extracted exe
+  let exePath = null;
+  const findExe = (dir) => {
+    const files = fs.readdirSync(dir);
+    for (const f of files) {
+      const fp = path.join(dir, f);
+      if (fs.statSync(fp).isDirectory()) {
+        findExe(fp);
+      } else if (f.endsWith('.exe')) {
+        exePath = fp;
+      }
+    }
+  };
+  findExe(ENGINES_DIR);
   
   if (!exePath) {
     throw new Error('Could not find extracted exe file');
   }
 
-  const fullExePath = path.join(ENGINES_DIR, exePath);
-  fs.copyFileSync(fullExePath, TARGET_EXE);
+  // Rename to standard target
+  if (exePath !== TARGET_EXE) {
+    fs.renameSync(exePath, TARGET_EXE);
+  }
   fs.chmodSync(TARGET_EXE, 0o755);
 
   // Cleanup
@@ -93,4 +108,7 @@ async function main() {
   console.log(`Engine ready at ${TARGET_EXE}`);
 }
 
-main().catch(console.error);
+main().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

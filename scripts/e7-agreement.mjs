@@ -13,6 +13,7 @@ class TinyNative {
   process;
   currentAnalysisResolve;
   currentInfo;
+  versionStr = '';
   
   async init() {
     return new Promise(resolve => {
@@ -27,13 +28,19 @@ class TinyNative {
               let value = 0; let kind = 'cp';
               if (this.currentInfo.scoreCp !== undefined) { value = this.currentInfo.scoreCp; kind = 'cp'; }
               if (this.currentInfo.scoreMate !== undefined) { value = this.currentInfo.scoreMate; kind = 'mate'; }
-              this.currentAnalysisResolve({ evaluation: { kind, value, pv: this.currentInfo.pv || [] } });
+              this.currentAnalysisResolve({ evaluation: { kind, value, pv: this.currentInfo.pv || [] }, depth: this.currentInfo.depth });
               this.currentAnalysisResolve = null;
             }
           }
         }
       );
-      this.process.stdout.on('data', d => this.client.receive(d.toString()));
+      this.process.stdout.on('data', d => {
+        const text = d.toString();
+        if (text.includes('id name ')) {
+          this.versionStr = text.split('id name ')[1].split('\n')[0].trim();
+        }
+        this.client.receive(text);
+      });
       this.client.sendCommand('uci');
       this.client.sendCommand('isready');
     });
@@ -74,6 +81,16 @@ async function run() {
   await page.goto('http://localhost:3000/test-engine');
   await page.waitForFunction('window.engineReady === true', { timeout: 10000 });
 
+  const wasmVersionStr = await page.evaluate(async () => {
+    return new Promise(resolve => {
+      const w = new Worker('/stockfish-19-lite-single.js');
+      w.onmessage = e => {
+        if (e.data.includes('id name ')) resolve(e.data.split('id name ')[1].trim());
+      };
+      w.postMessage('uci');
+    });
+  });
+
   const results = [];
 
   for (const fix of fixtures) {
@@ -81,25 +98,31 @@ async function run() {
     const nativeRes = await nativeEngine.analyze(fix.fen, limits);
     
     const wasmRes = await page.evaluate(async ({ fen, limits }) => {
+      let currentInfo = null;
+      window.wasmEngine.client.callbacks.onInfo = (i) => { currentInfo = i; };
       const res = await window.wasmEngine.analyze(fen, limits);
-      return res;
+      return { res, depth: currentInfo ? currentInfo.depth : 0 };
     }, { fen: fix.fen, limits });
 
     const nativeEvalStr = nativeRes.evaluation.kind === 'mate' ? `M${nativeRes.evaluation.value}` : `${nativeRes.evaluation.value}`;
-    const wasmEvalStr = wasmRes.evaluation.kind === 'mate' ? `M${wasmRes.evaluation.value}` : `${wasmRes.evaluation.value}`;
+    const wasmEvalStr = wasmRes.res.evaluation.kind === 'mate' ? `M${wasmRes.res.evaluation.value}` : `${wasmRes.res.evaluation.value}`;
     
     const nativeMove = nativeRes.evaluation.pv[0];
-    const wasmMove = wasmRes.evaluation.pv[0];
+    const wasmMove = wasmRes.res.evaluation.pv[0];
 
-    const signAgree = Math.sign(nativeRes.evaluation.value) === Math.sign(wasmRes.evaluation.value);
+    const signAgree = Math.sign(nativeRes.evaluation.value) === Math.sign(wasmRes.res.evaluation.value);
     const moveAgree = nativeMove === wasmMove;
 
     results.push({
       Fixture: fix.name,
       'Native Best': nativeMove,
       'Native Eval': nativeEvalStr,
+      'Native Depth': nativeRes.depth,
+      'Native Version': nativeEngine.versionStr,
       'WASM Best': wasmMove,
       'WASM Eval': wasmEvalStr,
+      'WASM Depth': wasmRes.depth,
+      'WASM Version': wasmVersionStr,
       'Agree': signAgree && moveAgree ? 'Yes' : 'No'
     });
   }

@@ -19,7 +19,7 @@ describe('Chess Component Features', () => {
 
   it('renders board flip button and flips board', () => {
     render(<Page />);
-    const flipBtn = screen.getByText('Flip Board');
+    const flipBtn = screen.getByTestId('flip-board');
     expect(flipBtn).toBeInTheDocument();
     fireEvent.click(flipBtn);
     // Board gets flipped, which might change squares layout
@@ -30,13 +30,13 @@ describe('Chess Component Features', () => {
     render(<Page />);
     const fenInput = screen.getByTestId('fen-input');
     fireEvent.change(fenInput, { target: { value: 'invalid fen' } });
-    fireEvent.click(screen.getByText('Load FEN'));
+    fireEvent.click(screen.getByTestId('load-fen-btn'));
     expect(screen.getByTestId('error-banner')).toBeInTheDocument();
   });
 
   it('shows invalid PGN error banner', () => {
     render(<Page />);
-    const pgnInput = screen.getByRole('textbox', { name: '' }); // or whatever the textarea is
+    const pgnInput = screen.getByTestId('pgn-input');
     fireEvent.change(pgnInput, { target: { value: 'invalid pgn' } });
     fireEvent.click(screen.getByTestId('load-pgn-btn'));
     expect(screen.getByTestId('error-banner')).toBeInTheDocument();
@@ -45,21 +45,35 @@ describe('Chess Component Features', () => {
   it('game picker works', () => {
     useChessStore.getState().loadPgn('[Event "1"]\n\n1. e4 *\n\n[Event "2"]\n\n1. d4 *');
     render(<Page />);
-    const select = screen.getByRole('combobox');
+    const select = screen.getByTestId('game-picker');
     expect(select.children).toHaveLength(2);
     fireEvent.change(select, { target: { value: '1' } });
     expect((select as HTMLSelectElement).value).toBe('1');
   });
 
-  it('game-over vs claimable-draw display', () => {
+  it('king vs king shows game-over insufficient material', () => {
     useChessStore.getState().loadFen('8/8/8/8/8/4k3/8/4K3 w - - 0 1');
     render(<Page />);
-    expect(screen.getByTestId('status-draw-claimable')).toBeInTheDocument();
+    expect(screen.getByTestId('game-over')).toHaveTextContent('Draw (Insufficient Material)');
+  });
+
+  it('fifty-move rule shows claimable draw notice', () => {
+    useChessStore.getState().loadFen('4k3/8/8/8/8/8/8/R3K3 w - - 100 80');
+    render(<Page />);
+    expect(screen.getByTestId('claimable-draw')).toBeInTheDocument();
+  });
+
+  it('threefold repetition shows claimable draw notice', () => {
+    useChessStore.getState().loadPgn('1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 *');
+    // We must navigate to the end of the variation to see the 3rd repetition
+    useChessStore.getState().goToPath([0, 0, 0, 0, 0, 0, 0, 0]);
+    render(<Page />);
+    expect(screen.getByTestId('claimable-draw')).toBeInTheDocument();
   });
 
   it('copy buttons are present', () => {
     render(<Page />);
-    expect(screen.getByText('Copy FEN')).toBeInTheDocument();
-    expect(screen.getByText('Copy PGN')).toBeInTheDocument();
+    expect(screen.getByTestId('copy-fen')).toBeInTheDocument();
+    expect(screen.getByTestId('copy-pgn')).toBeInTheDocument();
   });
 });

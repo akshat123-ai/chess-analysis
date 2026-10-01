@@ -1,9 +1,8 @@
-import { test } from 'vitest';
 import { NativeStockfishEngine } from '../src/native';
 import path from 'path';
 import fs from 'fs';
 
-test('measure performance', async () => {
+async function measure() {
   process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish.exe');
   const engine = new NativeStockfishEngine();
   await engine.init();
@@ -27,7 +26,9 @@ test('measure performance', async () => {
 - Result: ${JSON.stringify(result.evaluation)}
 `;
 
-  fs.writeFileSync(path.resolve(__dirname, '../../../docs/ENGINE.md'), md);
-  console.log('Saved to docs/ENGINE.md');
+  fs.writeFileSync(path.resolve(__dirname, '../../../docs/ENGINE_PERFORMANCE.md'), md);
+  console.log('Saved to docs/ENGINE_PERFORMANCE.md');
   await engine.dispose();
-}, 20000);
+}
+
+measure().catch(console.error);

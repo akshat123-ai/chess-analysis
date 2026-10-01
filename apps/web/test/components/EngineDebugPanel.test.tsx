@@ -18,8 +18,6 @@ class MockEngine implements ChessEngine {
     // Simulate some delay for loading state
     await new Promise(resolve => setTimeout(resolve, 50));
     return {
-      fen,
-      depth: limits.depth || 10,
       evaluation: {
         kind: 'cp',
         value: 125,

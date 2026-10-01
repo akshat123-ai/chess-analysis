@@ -11,7 +11,7 @@ vi.mock('child_process', () => {
 
 class MockChildProcess extends EventEmitter {
   public stdout = new EventEmitter();
-  public stdin = { write: vi.fn() };
+  public stdin: any = Object.assign(new EventEmitter(), { write: vi.fn() });
   public kill = vi.fn();
 }
 

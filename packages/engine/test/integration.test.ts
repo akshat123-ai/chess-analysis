@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { NativeStockfishEngine } from '../src/native';
 import path from 'path';
-
+import fs from 'fs';
 describe('Engine Integration', () => {
   let engine: NativeStockfishEngine;
 
@@ -47,29 +47,45 @@ describe('Engine Integration', () => {
   });
 
   it('should evaluate mirrored pairs with opposite signs and same magnitude', async () => {
-    const pairs = [
-      ['4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', '4k3/4p3/8/8/8/8/8/4K3 b - - 0 1'],
-      ['rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', 'rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'],
-      ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1', 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1'],
-      ['4k3/R7/8/8/8/8/8/4K2R w K - 0 1', '4k2r/8/8/8/8/8/r7/4K3 b k - 0 1'],
-      ['8/8/8/4k3/8/4K2P/8/8 w - - 0 1', '8/8/4k2p/8/4K3/8/8/8 b - - 0 1']
-    ];
+    const jsonPath = path.resolve(__dirname, '../../../tests/reference/engine-positions.json');
+    const data = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
 
-    for (let i = 0; i < pairs.length; i++) {
-      const [fenW, fenB] = pairs[i];
-      console.log(`Analyzing pair ${i} W: ${fenW}`);
+    for (const key of Object.keys(data)) {
+      const { w: fenW, b: fenB, expected_sign, expected_mate, expected_cp, expected_small_cp } = data[key];
       const resW = await engine.analyze(fenW, { depth: 10 });
-      console.log(`Result W:`, resW.evaluation);
-      console.log(`Analyzing pair ${i} B: ${fenB}`);
       const resB = await engine.analyze(fenB, { depth: 10 });
-      console.log(`Result B:`, resB.evaluation);
 
       expect(resW.evaluation.kind).toBe(resB.evaluation.kind);
-      if (resW.evaluation.kind === 'mate') {
+      
+      if (expected_sign !== undefined) {
+        expect(Math.sign(resW.evaluation.value)).toBe(expected_sign);
+      }
+      
+      if (expected_small_cp) {
+        expect(resW.evaluation.kind).toBe('cp');
+        expect(Math.abs(resW.evaluation.value)).toBeLessThanOrEqual(50);
+      }
+
+      if (expected_mate !== undefined) {
+        expect(resW.evaluation.kind).toBe('mate');
+        expect(resW.evaluation.value).toBe(expected_mate);
+        expect(resB.evaluation.value).toBe(-expected_mate);
+      }
+      
+      if (expected_cp !== undefined) {
+        expect(resW.evaluation.kind).toBe('cp');
+        expect(resW.evaluation.value).toBe(expected_cp);
+        if (expected_cp === 0) {
+          expect(resB.evaluation.value).toBe(0);
+        } else {
+          expect(resB.evaluation.value).toBe(-expected_cp);
+        }
+      } else if (resW.evaluation.kind === 'mate') {
         expect(resW.evaluation.value).toBe(-resB.evaluation.value);
       } else {
         // cp should be very close, exactly negative, but engines might have slight asymmetry in search sometimes, so we allow a tolerance.
-        expect(resW.evaluation.value).toBeCloseTo(-resB.evaluation.value, -2); // tolerance of 50 cp
+        // We use a tolerance of 50 centipawns (delta 50) because search trees can be slightly asymmetrical and hash tables can cause small variations.
+        expect(Math.abs(resW.evaluation.value + resB.evaluation.value)).toBeLessThanOrEqual(50);
       }
     }
   }, 30000);

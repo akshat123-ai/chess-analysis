@@ -20,10 +20,10 @@
 |---|---|---|---|
 | 1.1 | Checksum-verified Stockfish download script | DONE | `scripts/download-engine.ts` |
 | 1.2 | UCI client | DONE | `packages/engine/src/uci.ts` |
-| 1.3 | Native and WASM adapters | DONE | `native.ts` and `wasm.ts` |
-| 1.4 | Single normalization point | DONE | `native.ts` normalizes perspectives |
-| 1.5 | Engine pool with crash recovery and cancellation | DONE | `test/pool.test.ts` (should recover if an engine crashes) |
-| 1.6 | `POST /api/analyze-position` endpoint | DONE | `test/api.spec.ts` |
-| 1.7 | Terminal-position handling | DONE | `apps/web/src/app/api/analyze/route.ts` checking `isTerminal` |
-| 1.8 | Fixtures and mirrored-position tests | DONE | `test/integration.test.ts` and `test/native.test.ts` |
-| 1.9 | Performance measurements in `docs/ENGINE.md` | DONE | `docs/ENGINE.md` |
+| 1.3 | Native and WASM adapters | DONE | `packages/engine/src/native.ts` and `wasm.ts` |
+| 1.4 | Single normalization point | DONE | `test/uci.test.ts` - `should normalize cp score to white perspective if black turn` |
+| 1.5 | Engine pool with crash recovery and cancellation | DONE | `test/pool.test.ts` - `should recover if an engine crashes mid-search and retry the job` |
+| 1.6 | `POST /api/analyze-position` endpoint | DONE | `apps/server` `test/api.test.ts` |
+| 1.7 | Terminal-position handling | DONE | `test/api.test.ts` checking `isTerminal` |
+| 1.8 | Fixtures and mirrored-position tests | DONE | `test/integration.test.ts` and `scripts/e7-agreement.mjs` |
+| 1.9 | Performance measurements in `docs/ENGINE.md` | DONE | `scripts/e9-perf.mjs` outputs in `docs/ENGINE.md` |

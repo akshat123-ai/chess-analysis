@@ -1,8 +1,42 @@
 {
-  "mateIn1": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
-  "mateIn2": "8/8/8/8/8/5K2/6Q1/7k w - - 0 1",
-  "stalemate": "7k/5K2/6Q1/8/8/8/8/8 b - - 0 1",
-  "winningWhite": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
-  "winningBlack": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2",
-  "equal": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+  "earlyMiddlegame": {
+    "w": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    "b": "rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "expected_sign": 1
+  },
+  "lateMiddlegame": {
+    "w": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1",
+    "b": "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "expected_sign": -1
+  },
+  "unbalancedEndgame": {
+    "w": "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",
+    "b": "4k3/4p3/8/8/8/8/8/4K3 b - - 0 1",
+    "expected_sign": 1
+  },
+  "forcedMate": {
+    "w": "4k3/R7/8/8/8/8/8/4K2R w K - 0 1",
+    "b": "4k2r/8/8/8/8/8/r7/4K3 b k - 0 1",
+    "expected_mate": 1
+  },
+  "stalemate": {
+    "w": "7k/5K2/6Q1/8/8/8/8/8 b - - 0 1",
+    "b": "8/8/8/8/8/6q1/5k2/7K w - - 0 1",
+    "expected_cp": 0
+  },
+  "mateIn2": {
+    "w": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
+    "b": "rnb1k1nr/pppp1ppp/8/2b1p3/4P2q/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 0 1",
+    "expected_mate": 1
+  },
+  "winningForBlack": {
+    "w": "rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/R1BQKBNR w KQkq - 0 1",
+    "b": "r1bqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    "expected_sign": -1
+  },
+  "equalPosition": {
+    "w": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "b": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "expected_small_cp": true
+  }
 }

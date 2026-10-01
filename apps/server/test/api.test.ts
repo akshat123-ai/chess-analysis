@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { buildApp, disposePool } from '../src/app';
+import { EnginePool } from '@chess/engine';
 
 let app: any;
 
@@ -116,5 +117,30 @@ describe('POST /api/analyze-position', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().evaluation).toHaveProperty('kind');
     expect(res.json().evaluation).toHaveProperty('value');
+  });
+
+  it('proves that checkmate and stalemate bypass the engine completely', async () => {
+    // Stub engine that throws if called
+    const spy = vi.spyOn(EnginePool.prototype, 'analyze').mockRejectedValue(new Error('Engine should not be called'));
+
+    const checkmateRes = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-position',
+      payload: { fen: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3', depth: 10 }
+    });
+    expect(checkmateRes.statusCode).toBe(200);
+    expect(checkmateRes.json().evaluation.kind).toBe('mate');
+
+    const stalemateRes = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-position',
+      payload: { fen: '7k/5K2/6Q1/8/8/8/8/8 b - - 0 1', depth: 10 }
+    });
+    expect(stalemateRes.statusCode).toBe(200);
+    expect(stalemateRes.json().evaluation.kind).toBe('cp');
+    expect(stalemateRes.json().evaluation.value).toBe(0);
+
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 });

@@ -3,4 +3,3 @@ packages:
   - 'apps/*'
 allowBuilds:
   esbuild: true
-  stockfish: set this to true or false

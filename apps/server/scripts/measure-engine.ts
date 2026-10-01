@@ -89,13 +89,13 @@ async function run() {
     
     // Warmup WASM
     await page.evaluate(async ({ fen }) => {
-      // @ts-ignore
+      // @ts-expect-error global wasmEngine
       await window.wasmEngine.analyze(fen, { depth: 5 });
     }, { fen: fix.fen });
 
     const startWasm = performance.now();
     const wasmRes = await page.evaluate(async ({ fen, limits }) => {
-      // @ts-ignore
+      // @ts-expect-error global wasmEngine
       const res = await window.wasmEngine.analyze(fen, limits);
       return res;
     }, { fen: fix.fen, limits });

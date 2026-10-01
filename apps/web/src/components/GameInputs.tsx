@@ -85,14 +85,14 @@ export const GameInputs: React.FC = () => {
           <label className="text-sm font-semibold text-slate-600">Current FEN</label>
           <div className="flex bg-white border border-slate-200 rounded overflow-hidden">
             <input data-testid="fen-display" type="text" readOnly value={currentFen} className="flex-1 p-2 text-xs font-mono outline-none text-slate-600 bg-transparent" />
-            <button onClick={() => copyToClipboard(currentFen)} className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Copy FEN"><Copy size={16} /></button>
+            <button data-testid="copy-fen" onClick={() => copyToClipboard(currentFen)} className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Copy FEN"><Copy size={16} /></button>
           </div>
         </div>
         <div className="flex flex-col gap-2">
           <label className="text-sm font-semibold text-slate-600">Current PGN</label>
           <div className="flex bg-white border border-slate-200 rounded overflow-hidden">
             <input type="text" readOnly value={currentPgn.replace(/\n/g, ' ')} className="flex-1 p-2 text-xs font-mono outline-none text-slate-600 bg-transparent truncate" />
-            <button onClick={() => copyToClipboard(currentPgn)} className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Copy PGN"><Copy size={16} /></button>
+            <button data-testid="copy-pgn" onClick={() => copyToClipboard(currentPgn)} className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Copy PGN"><Copy size={16} /></button>
           </div>
         </div>
       </div>
@@ -101,6 +101,7 @@ export const GameInputs: React.FC = () => {
         <label className="font-semibold text-slate-700">Load FEN</label>
         <div className="flex gap-2">
           <input 
+            data-testid="fen-input"
             type="text"
             className="flex-1 p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none transition font-mono text-sm"
             placeholder="rnbqkbnr/pppppppp/8..."
@@ -126,6 +127,7 @@ export const GameInputs: React.FC = () => {
           </label>
         </label>
         <textarea 
+          data-testid="pgn-input"
           className="w-full h-32 p-3 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none transition resize-none font-mono text-sm"
           placeholder="[Event &quot;?&quot;]&#10;&#10;1. e4 e5 2. Nf3 Nc6..."
           value={pgnInput}

@@ -59,7 +59,7 @@ export function EngineDebugPanel({ engine, fen, depth = 10 }: EngineDebugPanelPr
             Best Move: <span className="font-mono">{result.evaluation.pv[0] || 'none'}</span>
           </p>
           <p>
-            Depth: <span className="font-mono">{result.depth}</span>
+            Depth: <span className="font-mono">{result.evaluation.depth}</span>
           </p>
         </div>
       )}

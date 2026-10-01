@@ -57,7 +57,7 @@ const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInC
 });
 
 export const ChessBoard: React.FC = () => {
-  const { tree, currentPath, makeMove } = useChessStore();
+  const { tree, currentPath, makeMove, positionCounts } = useChessStore();
   const node = getNodeAtPath(tree, currentPath);
   
   const position = ChessPosition.fromFen(node.fenAfter);
@@ -81,7 +81,7 @@ export const ChessBoard: React.FC = () => {
   const hoveredSquareRef = useRef<string | null>(null);
 
   const isCheck = position.isCheck();
-  const { terminal, claimableDraw } = position.getTerminalState();
+  const { terminal, claimableDraw } = position.getTerminalState(positionCounts);
   const legalMoves = position.legalMoves();
   
   const handleSquareDown = (e: React.PointerEvent, square: string) => {

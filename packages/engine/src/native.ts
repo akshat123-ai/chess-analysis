@@ -1,5 +1,5 @@
 import { ChildProcess, spawn } from 'child_process';
-import { ChessEngine, AnalysisResult, AnalysisLimits } from '@chess/core';
+import { ChessEngine, AnalysisResult, AnalysisLimits, ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
 import { UciClient, UciInfo } from './uci';
 
 export class NativeStockfishEngine implements ChessEngine {
@@ -24,10 +24,22 @@ export class NativeStockfishEngine implements ChessEngine {
       this.process.on('error', (err) => {
         reject(err);
       });
+      this.process.on('exit', (code, signal) => {
+        if (this.currentAnalysisReject) {
+          this.currentAnalysisReject(new Error(`Process exited with code ${code} signal ${signal}`));
+        }
+      });
+      this.process.stdin?.on('error', () => {});
 
       this.client = new UciClient(
         (cmd) => {
-          if (this.process?.stdin) this.process.stdin.write(cmd);
+          if (this.process?.stdin && !this.process.killed) {
+            try {
+              this.process.stdin.write(cmd);
+            } catch (err: any) {
+              // Ignore EPIPE
+            }
+          }
         },
         {
           onReady: () => resolve(),
@@ -97,6 +109,15 @@ export class NativeStockfishEngine implements ChessEngine {
     }
     if (this.client.isAnalyzing()) {
       throw new Error('Engine is currently analyzing');
+    }
+
+    const pos = ChessPosition.fromFen(fen);
+    const { terminal, claimableDraw } = pos.getTerminalState();
+    const isWhiteTurn = pos.turn() === 'w';
+    
+    const termEval = terminalEvalWhitePerspective(terminal, claimableDraw, isWhiteTurn);
+    if (termEval) {
+      return { evaluation: termEval };
     }
 
     const parts = fen.split(' ');
