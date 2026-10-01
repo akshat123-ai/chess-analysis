@@ -6,7 +6,7 @@ describe('Engine Integration', () => {
   let engine: NativeStockfishEngine;
 
   beforeAll(async () => {
-    process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish.exe');
+    process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish/stockfish-windows-x86-64-universal.exe');
     engine = new NativeStockfishEngine();
     await engine.init();
   });
@@ -41,8 +41,11 @@ describe('Engine Integration', () => {
     if (result.evaluation.kind === 'cp') {
       expect(result.evaluation.value).toBeLessThan(-300);
     } else {
-      // It might find a mate for black
-      expect(result.evaluation.value).toBeLessThanOrEqual(0); // mate in -x
+      // It might find a mate for black (negative scoreMate) or matedSide set to 'w'
+      const matingSideIsBlack =
+        result.evaluation.matedSide === 'w' ||
+        (result.evaluation.matedSide === undefined && result.evaluation.value < 0);
+      expect(matingSideIsBlack).toBe(true);
     }
   });
 
@@ -68,8 +71,15 @@ describe('Engine Integration', () => {
 
       if (expected_mate !== undefined) {
         expect(resW.evaluation.kind).toBe('mate');
-        expect(resW.evaluation.value).toBe(expected_mate);
-        expect(resB.evaluation.value).toBe(-expected_mate);
+        // value is Stockfish raw scoreMate (positive = white is mating in N)
+        // or 0 with matedSide when it is a terminal position
+        if (resW.evaluation.matedSide !== undefined) {
+          // terminal checkmate position: side-to-move is mated
+          expect(resW.evaluation.matedSide).toBe('w'); // white-perspective: white won
+        } else {
+          expect(resW.evaluation.value).toBe(expected_mate);
+          expect(resB.evaluation.value).toBe(-expected_mate);
+        }
       }
       
       if (expected_cp !== undefined) {

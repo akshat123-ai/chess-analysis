@@ -84,10 +84,7 @@ export class WasmStockfishEngine implements ChessEngine {
     }
 
     const pos = ChessPosition.fromFen(fen);
-    const { terminal, claimableDraw } = pos.getTerminalState();
-    const isWhiteTurn = pos.turn() === 'w';
-    
-    const termEval = terminalEvalWhitePerspective(terminal, claimableDraw, isWhiteTurn);
+    const termEval = terminalEvalWhitePerspective(pos);
     if (termEval) {
       return { evaluation: termEval };
     }

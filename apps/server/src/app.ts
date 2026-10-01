@@ -45,9 +45,7 @@ export const buildApp = async () => {
     }
 
     // E4: Terminal-position handling
-    const { terminal, claimableDraw } = pos.getTerminalState();
-    const isWhiteTurn = pos.turn() === 'w';
-    const termEval = terminalEvalWhitePerspective(terminal, claimableDraw, isWhiteTurn);
+    const termEval = terminalEvalWhitePerspective(pos);
     if (termEval) {
       return reply.send({ evaluation: termEval });
     }

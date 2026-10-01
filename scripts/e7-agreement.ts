@@ -1,4 +1,5 @@
 import { chromium } from '@playwright/test';
+import path from 'path';
 import { NativeStockfishEngine } from '../packages/engine/src/native';
 
 const fixtures = [
@@ -11,7 +12,7 @@ const fixtures = [
 ];
 
 async function run() {
-  process.env.STOCKFISH_PATH = require('path').resolve(__dirname, '../engines/stockfish.exe');
+  process.env.STOCKFISH_PATH = path.resolve(__dirname, '../engines/stockfish.exe');
   const nativeEngine = new NativeStockfishEngine();
   await nativeEngine.init();
 
@@ -31,7 +32,7 @@ async function run() {
     
     console.log(`Analyzing ${fix.name} with WASM...`);
     const wasmRes = await page.evaluate(async ({ fen, limits }: { fen: string, limits: any }) => {
-      // @ts-ignore
+      // @ts-expect-error window.wasmEngine is injected by the test page
       const res = await window.wasmEngine.analyze(fen, limits);
       return res;
     }, { fen: fix.fen, limits });

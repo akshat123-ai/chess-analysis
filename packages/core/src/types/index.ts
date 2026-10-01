@@ -31,6 +31,7 @@ export interface EngineEval {
    */
   kind: 'cp' | 'mate';
   value: number;
+  matedSide?: 'w' | 'b';
   depth: number;
   pv: string[];
   multipv: number;

@@ -112,16 +112,16 @@ async function run() {
     const moveAgree = nativeMove === wasmMove;
 
     results.push({
-      Fixture: fix.name,
-      'Native Best': nativeMove,
-      'Native Eval': nativeEvalStr,
-      'Native Depth': nativeRes.depth,
-      'Native Version': nativeEngine.versionStr,
-      'WASM Best': wasmMove,
-      'WASM Eval': wasmEvalStr,
-      'WASM Depth': wasmRes.depth,
-      'WASM Version': wasmVersionStr,
-      'Agree': signAgree && moveAgree ? 'Yes' : 'No'
+      fixture: fix.name,
+      'native move': nativeMove,
+      'native eval': nativeEvalStr,
+      'native depth': nativeRes.depth,
+      'native version string': nativeEngine.versionStr,
+      'WASM move': wasmMove,
+      'WASM eval': wasmEvalStr,
+      'WASM depth': wasmRes.depth,
+      'WASM version string': wasmVersionStr,
+      'agree': signAgree && moveAgree ? 'yes' : 'no'
     });
   }
 

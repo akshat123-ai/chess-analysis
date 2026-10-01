@@ -52,7 +52,9 @@ export function EngineDebugPanel({ engine, fen, depth = 10 }: EngineDebugPanelPr
           <p>
             Evaluation:{' '}
             <span className="font-mono">
-              {result.evaluation.kind === 'mate' ? 'M' : ''}{result.evaluation.value}
+              {result.evaluation.kind === 'mate'
+                ? `${result.evaluation.matedSide === 'w' ? '-' : '+'}M0`
+                : result.evaluation.value}
             </span>
           </p>
           <p>
