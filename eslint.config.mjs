@@ -20,6 +20,6 @@ export default tseslint.config(
     }
   },
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/.next/**']
+    ignores: ['**/dist/**', '**/node_modules/**', '**/.next/**', '**/public/**']
   }
 );

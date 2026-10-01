@@ -175,7 +175,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const node = getNodeAtPath(state.tree, state.currentPath);
       const fen = node.fenAfter || node.fenBefore || START_FEN;
 
-      const response = await fetch('/api/analyze', {
+      const serverUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const response = await fetch(`${serverUrl}/api/analyze-position`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fen, depth })

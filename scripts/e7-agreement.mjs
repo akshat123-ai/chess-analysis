@@ -83,7 +83,7 @@ async function run() {
 
   const wasmVersionStr = await page.evaluate(async () => {
     return new Promise(resolve => {
-      const w = new Worker('/stockfish-19-lite-single.js');
+      const w = new Worker('/stockfish.js');
       w.onmessage = e => {
         if (e.data.includes('id name ')) resolve(e.data.split('id name ')[1].trim());
       };
@@ -98,10 +98,8 @@ async function run() {
     const nativeRes = await nativeEngine.analyze(fix.fen, limits);
     
     const wasmRes = await page.evaluate(async ({ fen, limits }) => {
-      let currentInfo = null;
-      window.wasmEngine.client.callbacks.onInfo = (i) => { currentInfo = i; };
       const res = await window.wasmEngine.analyze(fen, limits);
-      return { res, depth: currentInfo ? currentInfo.depth : 0 };
+      return { res, depth: res.evaluation.depth };
     }, { fen: fix.fen, limits });
 
     const nativeEvalStr = nativeRes.evaluation.kind === 'mate' ? `M${nativeRes.evaluation.value}` : `${nativeRes.evaluation.value}`;
