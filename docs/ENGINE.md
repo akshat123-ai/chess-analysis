@@ -13,8 +13,20 @@
 - **Headers Needed**: None. The single-threaded build does not require COOP/COEP headers because it does not use `SharedArrayBuffer`. Next.js configuration remains unchanged.
 - **License**: GPLv3.
 
-## Architecture
-The engine adapter architecture (via `@chess/core` and `@chess/engine` modules) strictly isolates these binaries from the web app. The web application only interfaces with the engines via the unified `ChessEngine` interface and parses standard UCI commands via the shared normalization layer `UciClient`. This prevents any engine logic or GPL-related execution code from leaking into the `@chess/core` logic or web layer.
+## Architecture & Orchestration
+The engine adapter architecture strictly isolates binaries from the web app. The web application only interfaces with the engines via the shared normalization layer `UciClient`. 
+Analysis jobs are managed by the standalone `Fastify` server located in `apps/server`, completely independent of the Next.js web application.
+
+- **Fastify Server**: Provides `POST /api/analyze-game`, `GET /api/jobs/:id`, `GET /api/jobs/:id/events`, and `DELETE /api/jobs/:id` for SSE streaming and job control.
+- **AnalysisOrchestrator**: Lives in `@chess/engine`. It receives an array of `AnalysisPosition`s, normalizes the FENs, skips terminal states (mates/draws bypass the engine), and delegates valid FENs to the `EnginePool`.
+- **EnginePool**: Manages concurrent Stockfish workers, maintaining a strict queue and processing concurrency limits. It also supports `AbortSignal`s to cancel mid-job analysis.
+
+## Cache Logic
+The analysis cache prevents redundant engine work by caching evaluations across games and across restarts.
+- **Deduplication**: `@chess/core` normalizes FENs (strips move numbers/clocks) so transposed positions in different branches hit the same cache entry.
+- **LRU Cache**: Results are cached in a simple LRU cache limited to the most recent positions. When the cache exceeds its maximum capacity (default 1000 items), the oldest (least recently used) entries are automatically evicted by Javascript garbage collection to free memory.
+- **Depth and Engine Isolation**: Cache keys are composed of `FEN`, `depth`, and `engineId`. If a higher depth is requested, it constitutes a cache miss. Results from the WASM engine are isolated from Native results.
+- **Immediate Yielding**: `AnalysisOrchestrator` immediately yields cached results without queueing them in the `EnginePool`, allowing the frontend to instantly display known evaluations.
 
 ## Performance
 

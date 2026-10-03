@@ -20,7 +20,8 @@ export class AnalysisOrchestrator {
   public async *analyzePositions(
     positions: AnalysisPosition[],
     limits: AnalysisLimits,
-    options?: Record<string, string>
+    options?: Record<string, string>,
+    signal?: AbortSignal
   ): AsyncGenerator<OrchestratorResult, void, unknown> {
     const queue: OrchestratorResult[] = [];
     let resolveNext: (() => void) | null = null;
@@ -36,15 +37,21 @@ export class AnalysisOrchestrator {
     };
 
     const processPosition = async (pos: AnalysisPosition, retries = 1) => {
-      const cached = this.cache.get(pos.fen);
+      const cached = this.cache.get(pos.fen, limits.depth || 1, options?.engineId);
       if (cached) {
         pushResult({ position: pos, result: cached, cached: true });
         return;
       }
-
       try {
-        const result = await this.pool.analyze(pos.fen, limits, options);
-        this.cache.set(pos.fen, result);
+        if (signal?.aborted) return;
+        const result = await this.pool.analyze(pos.fen, limits, options, signal);
+        
+        // ensure engineId is set if passed
+        if (options?.engineId && !result.engineId) {
+          result.engineId = options.engineId;
+        }
+        
+        this.cache.set(pos.fen, result, options?.engineId);
         pushResult({ position: pos, result, cached: false });
       } catch (err: any) {
         if (retries > 0 && err.message !== 'Job cancelled' && err.message !== 'Queue full') {

@@ -144,3 +144,62 @@ describe('POST /api/analyze-position', () => {
     spy.mockRestore();
   });
 });
+
+describe('POST /api/analyze-game', () => {
+  it('handles invalid PGN', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-game',
+      payload: { pgn: 'invalid stuff' }
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('INVALID_PGN');
+  });
+
+  it('handles too many plies', async () => {
+    const positions = Array(1001).fill({ fen: 'fen', ply: 1, moveNumber: 1, colorToMove: 'w' });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-game',
+      payload: { positions }
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('TOO_MANY_PLIES');
+  });
+
+  it('starts job and returns jobId for a valid PGN', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-game',
+      payload: { pgn: '1. e4' }
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().jobId).toBeDefined();
+    
+    const jobId = res.json().jobId;
+    
+    // Now delete it to cleanup
+    await app.inject({
+      method: 'DELETE',
+      url: `/api/jobs/${jobId}`
+    });
+  });
+
+  it('returns JOB_NOT_FOUND when deleting invalid job', async () => {
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/api/jobs/invalid-id`
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json().error).toBe('JOB_NOT_FOUND_OR_COMPLETED');
+  });
+
+  it('returns JOB_NOT_FOUND when getting events for invalid job', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/jobs/invalid-id/events`
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json().error).toBe('JOB_NOT_FOUND');
+  });
+});

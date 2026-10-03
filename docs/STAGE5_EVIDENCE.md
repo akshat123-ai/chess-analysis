@@ -43,8 +43,7 @@ Time for 100 single-ply advances (in-browser): 3333.50ms (Avg React Render: 40.3
 
 ## P1 Proof: Analysis Orchestrator, Cache, and Route
 Tests passed:
-\\n  ✓ test/analysis.test.ts (4 tests)
+  ✓ test/analysis.test.ts (4 tests)
   ✓ test/cache.test.ts (2 tests)
   ✓ test/orchestrator.test.ts (3 tests)
   ✓ test/api/analyze.test.ts (2 tests)
-\\n

@@ -9,20 +9,34 @@ export class AnalysisCache {
     this.maxItems = maxItems;
   }
 
-  get(fen: string): AnalysisResult | undefined {
-    if (!this.cache.has(fen)) {
+  get(fen: string, minDepth: number = 0, engineId: string = 'default'): AnalysisResult | undefined {
+    const key = `${fen}|${engineId}`;
+    if (!this.cache.has(key)) {
+      return undefined;
+    }
+    const val = this.cache.get(key)!;
+    if (val.evaluation.depth < minDepth) {
       return undefined;
     }
     // Refresh to most recently used
-    const val = this.cache.get(fen)!;
-    this.cache.delete(fen);
-    this.cache.set(fen, val);
+    this.cache.delete(key);
+    this.cache.set(key, val);
     return val;
   }
 
-  set(fen: string, result: AnalysisResult): void {
-    if (this.cache.has(fen)) {
-      this.cache.delete(fen);
+  set(fen: string, result: AnalysisResult, engineId: string = 'default'): void {
+    const key = `${fen}|${engineId}`;
+    
+    if (this.cache.has(key)) {
+      const existing = this.cache.get(key)!;
+      // Don't overwrite deeper results with shallower ones from the same engine
+      if (existing.evaluation.depth > result.evaluation.depth) {
+        // Just refresh LRU
+        this.cache.delete(key);
+        this.cache.set(key, existing);
+        return;
+      }
+      this.cache.delete(key);
     } else if (this.cache.size >= this.maxItems) {
       // Evict least recently used (first item in Map)
       const firstKey = this.cache.keys().next().value;
@@ -30,7 +44,7 @@ export class AnalysisCache {
         this.cache.delete(firstKey);
       }
     }
-    this.cache.set(fen, result);
+    this.cache.set(key, result);
   }
 
   clear(): void {

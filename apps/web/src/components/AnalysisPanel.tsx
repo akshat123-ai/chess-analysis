@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { getPositionsFromTree } from '@chess/core';
 
@@ -7,6 +7,9 @@ export const AnalysisPanel: React.FC = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
+  
+  const eventSourceRef = useRef<EventSource | null>(null);
 
   const startAnalysis = async () => {
     if (!tree) return;
@@ -18,60 +21,102 @@ export const AnalysisPanel: React.FC = () => {
     setProgress({ current: 0, total: 0 });
 
     try {
-      const res = await fetch('/api/analyze/stream', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const res = await fetch(`${apiUrl}/api/analyze-game`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ positions, depth: 10 }),
       });
 
-      if (!res.body) throw new Error('No readable stream');
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n\n');
-        buffer = lines.pop() || ''; // Keep the incomplete part in the buffer
-
-        for (const block of lines) {
-          const lines = block.split('\n');
-          const eventLine = lines.find(l => l.startsWith('event: '));
-          const dataLine = lines.find(l => l.startsWith('data: '));
-
-          if (eventLine && dataLine) {
-            const event = eventLine.replace('event: ', '');
-            const data = JSON.parse(dataLine.replace('data: ', ''));
-
-            if (event === 'start') {
-              setProgress(prev => ({ ...prev, total: data.total }));
-            } else if (event === 'result') {
-              setProgress(prev => ({ ...prev, current: prev.current + 1 }));
-              // Could also store the result in global store here
-            } else if (event === 'error') {
-              setError(data);
-              setAnalyzing(false);
-              return;
-            } else if (event === 'done') {
-              setAnalyzing(false);
-            }
-          }
-        }
+      if (!res.ok) {
+        throw new Error(await res.text());
       }
+      
+      const data = await res.json();
+      setJobId(data.jobId);
+      
+      const es = new EventSource(`${apiUrl}/api/jobs/${data.jobId}/events`);
+      eventSourceRef.current = es;
+      
+      es.addEventListener('start', (e: any) => {
+        const d = JSON.parse(e.data);
+        setProgress({ current: 0, total: d.total });
+      });
+      
+      es.addEventListener('progress', (e: any) => {
+        const d = JSON.parse(e.data);
+        setProgress({ current: d.current, total: d.total });
+        // NOTE: In a real app we'd dispatch this to global state
+      });
+      
+      es.addEventListener('complete', () => {
+        setAnalyzing(false);
+        setJobId(null);
+        es.close();
+      });
+      
+      es.addEventListener('error', (e: any) => {
+        const d = JSON.parse(e.data);
+        setError(d.message);
+        setAnalyzing(false);
+        setJobId(null);
+        es.close();
+      });
+      
+      es.addEventListener('cancelled', () => {
+        setAnalyzing(false);
+        setJobId(null);
+        es.close();
+      });
+
     } catch (err: any) {
       setError(err.message);
       setAnalyzing(false);
     }
   };
+  
+  const stopAnalysis = async () => {
+    if (jobId) {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      try {
+        await fetch(`${apiUrl}/api/jobs/${jobId}`, {
+          method: 'DELETE'
+        });
+      } catch (e) {
+        console.error('Failed to cancel job', e);
+      }
+    }
+    if (eventSourceRef.current) {
+      eventSourceRef.current.close();
+      eventSourceRef.current = null;
+    }
+    setAnalyzing(false);
+    setJobId(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+      }
+    };
+  }, []);
 
   return (
-    <div className="bg-white p-4 rounded-xl shadow border border-slate-200 mt-4 flex flex-col gap-4">
-      <h3 className="font-bold text-slate-800 text-lg">Batch Analysis</h3>
+    <div className="bg-slate-800 p-4 rounded-lg shadow-xl border border-slate-700">
+      <h2 className="text-xl font-bold text-white mb-4">Analysis</h2>
       
+      {error && (
+        <div className="bg-red-900 text-red-100 p-3 rounded mb-4 text-sm">
+          {error}
+          {error.includes('SERVER_BUSY') && (
+            <div className="mt-2 text-yellow-200">
+              Fallback notice: Server is currently busy. Please try again later.
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex items-center gap-4">
         <button
           onClick={startAnalysis}
@@ -80,15 +125,30 @@ export const AnalysisPanel: React.FC = () => {
         >
           {analyzing ? 'Analyzing...' : 'Start Full Analysis'}
         </button>
-        
-        {analyzing && progress.total > 0 && (
-          <span className="text-slate-700 font-medium">
-            Analyzed {progress.current} / {progress.total} positions
-          </span>
+        {analyzing && (
+          <button
+            onClick={stopAnalysis}
+            className="bg-red-600 text-white px-4 py-2 rounded font-semibold hover:bg-red-700 transition"
+          >
+            Cancel
+          </button>
         )}
       </div>
-
-      {error && <div className="text-red-600 font-medium">Error: {error}</div>}
+      
+      {analyzing && progress.total > 0 && (
+        <div className="mt-4">
+          <div className="flex justify-between text-sm text-slate-400 mb-1">
+            <span>Analyzing positions...</span>
+            <span>{progress.current} / {progress.total}</span>
+          </div>
+          <div className="w-full bg-slate-700 rounded-full h-2">
+            <div 
+              className="bg-green-500 h-2 rounded-full transition-all duration-300"
+              style={{ width: `${(progress.current / progress.total) * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

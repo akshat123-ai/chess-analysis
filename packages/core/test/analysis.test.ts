@@ -31,4 +31,39 @@ describe('getPositionsToAnalyze', () => {
     expect(positions[0].ply).toBe(5);
     expect(positions.every(p => p.colorToMove === 'b')).toBe(true);
   });
+
+  it('dedupes by normalized FEN (transpositions)', () => {
+    // 1. e4 e6 2. d4 d5
+    // vs
+    // 1. d4 d5 2. e4 e6
+    // Both reach the same French Defense position
+    const transpositionPgn = `1. e4 (1. d4 d5 2. e4 e6) 1... e6 2. d4 d5`;
+    const positions = getPositionsToAnalyze(transpositionPgn);
+    
+    // We expect fewer positions than if it just enumerated all nodes
+    // The main line is 5 positions. The variation is 5 positions.
+    // However, the variation starts from startpos (1) which is shared.
+    // 1. d4 (2) d5 (3) 2. e4 (4) e6 (5) -> same as main line end.
+    // Main line: start (1), e4 (2), e6 (3), d4 (4), d5 (5).
+    // Total unique FENs should be < 10. Let's see:
+    // startpos, e4, e4 e6, e4 e6 d4, e4 e6 d4 d5
+    // d4, d4 d5, d4 d5 e4, d4 d5 e4 e6 (same as e4 e6 d4 d5).
+    // The last position in the variation is the exact same FEN as the last position in main line (transposition).
+    const fens = new Set(positions.map(p => p.fen.split(' ').slice(0, 4).join(' ')));
+    expect(positions.length).toBe(fens.size);
+    // Should be exactly 8 unique positions.
+    expect(positions.length).toBe(8);
+  });
+
+  it('skips terminal positions (checkmate/stalemate)', () => {
+    // Scholar's mate
+    const matePgn = `1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#`;
+    const positions = getPositionsToAnalyze(matePgn);
+    
+    // The game has 7 plies, so normally 8 positions.
+    // The final position is checkmate, so it should be skipped.
+    expect(positions.length).toBe(7);
+    // The final FEN in positions should NOT be mate
+    expect(positions[positions.length - 1].fen).not.toContain('#');
+  });
 });

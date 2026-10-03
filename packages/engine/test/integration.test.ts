@@ -99,4 +99,49 @@ describe('Engine Integration', () => {
       }
     }
   }, 30000);
+  it('analyzes a short reference game, checks White-perspective signs, runs twice and asserts cache hits', async () => {
+    const { EnginePool } = await import('../src/pool');
+    const { AnalysisOrchestrator } = await import('../src/orchestrator');
+    const { AnalysisCache } = await import('@chess/core');
+    
+    const pool = new EnginePool(1);
+    await pool.init();
+    const cache = new AnalysisCache();
+    const orchestrator = new AnalysisOrchestrator(pool, cache);
+    
+    // A short game: 1. e4 e5 2. Nf3
+    const positions = [
+      { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ply: 0, moveNumber: 1, colorToMove: 'w' as const },
+      { fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1', ply: 1, moveNumber: 1, colorToMove: 'b' as const },
+      { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', ply: 4, moveNumber: 3, colorToMove: 'w' as const }
+    ];
+    
+    const run1 = [];
+    for await (const res of orchestrator.analyzePositions(positions, { depth: 5 })) {
+      run1.push(res);
+    }
+    
+    expect(run1.length).toBe(3);
+    // 0 cache hits on first run
+    expect(run1.filter(r => r.cached).length).toBe(0);
+    
+    // Check White-perspective signs
+    for (const r of run1) {
+      if (r.result?.evaluation.kind === 'cp') {
+        // e4 e5 is roughly equal, but slightly positive for white (+10 to +40)
+        expect(r.result.evaluation.value).toBeGreaterThan(-100);
+      }
+    }
+    
+    const run2 = [];
+    for await (const res of orchestrator.analyzePositions(positions, { depth: 5 })) {
+      run2.push(res);
+    }
+    
+    // 3 cache hits on second run
+    expect(run2.length).toBe(3);
+    expect(run2.filter(r => r.cached).length).toBe(3);
+    
+    await pool.dispose();
+  }, 30000);
 });

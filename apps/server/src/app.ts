@@ -1,16 +1,26 @@
 import Fastify from 'fastify';
 import { z } from 'zod';
-import { ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
-import { EnginePool } from '@chess/engine';
+import { ChessPosition, terminalEvalWhitePerspective, AnalysisCache, getPositionsToAnalyze } from '@chess/core';
+import { EnginePool, AnalysisOrchestrator } from '@chess/engine';
 import path from 'path';
+import { JobStore } from './jobStore';
 
 let pool: EnginePool | null = null;
+let orchestrator: AnalysisOrchestrator | null = null;
+let jobStore: JobStore | null = null;
+let cache: AnalysisCache | null = null;
 
-const analyzeSchema = z.object({
+const analyzePositionSchema = z.object({
   fen: z.string(),
   depth: z.number().int().min(1).max(30),
   multipv: z.number().int().min(1).max(5).optional(),
   movetime: z.number().int().min(100).max(10000).optional(),
+});
+
+const analyzeGameSchema = z.object({
+  pgn: z.string().optional(),
+  positions: z.array(z.any()).optional(),
+  depth: z.number().int().min(1).max(30).optional().default(12),
 });
 
 export const buildApp = async () => {
@@ -23,6 +33,9 @@ export const buildApp = async () => {
       process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe');
     }
     await pool.init();
+    cache = new AnalysisCache();
+    orchestrator = new AnalysisOrchestrator(pool, cache);
+    jobStore = new JobStore(orchestrator);
   }
 
   fastify.get('/health', async () => {
@@ -30,7 +43,7 @@ export const buildApp = async () => {
   });
 
   fastify.post('/api/analyze-position', async (request, reply) => {
-    const parsed = analyzeSchema.safeParse(request.body);
+    const parsed = analyzePositionSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'INVALID_REQUEST' });
     }
@@ -44,7 +57,6 @@ export const buildApp = async () => {
       return reply.status(400).send({ error: 'INVALID_FEN' });
     }
 
-    // E4: Terminal-position handling
     const termEval = terminalEvalWhitePerspective(pos);
     if (termEval) {
       return reply.send({ evaluation: termEval });
@@ -61,13 +73,133 @@ export const buildApp = async () => {
     }
   });
 
+  fastify.post('/api/analyze-game', async (request, reply) => {
+    const parsed = analyzeGameSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ error: 'INVALID_REQUEST' });
+    }
+
+    let positions = parsed.data.positions;
+    if (!positions && parsed.data.pgn) {
+      try {
+        positions = getPositionsToAnalyze(parsed.data.pgn);
+      } catch (err) {
+        return reply.status(400).send({ error: 'INVALID_PGN' });
+      }
+    }
+
+    if (!positions || positions.length === 0) {
+      return reply.status(400).send({ error: 'INVALID_REQUEST', message: 'No positions to analyze' });
+    }
+    
+    if (positions.length > 1000) {
+      return reply.status(400).send({ error: 'TOO_MANY_PLIES', message: 'Cannot analyze more than 1000 plies at once' });
+    }
+
+    try {
+      const ip = request.ip;
+      const job = jobStore!.createJob({
+        positions: positions as any,
+        depth: parsed.data.depth,
+        ip
+      });
+      
+      return reply.send({ jobId: job.id });
+    } catch (err: any) {
+      if (err.message === 'SERVER_BUSY') {
+        return reply.status(503).header('Retry-After', '30').send({ error: 'SERVER_BUSY' });
+      }
+      if (err.message === 'RATE_LIMIT') {
+        return reply.status(429).send({ error: 'RATE_LIMIT' });
+      }
+      return reply.status(500).send({ error: 'INTERNAL_ERROR' });
+    }
+  });
+
+  fastify.get<{ Params: { id: string }, Querystring: { lastEventId?: string } }>('/api/jobs/:id/events', async (request, reply) => {
+    const job = jobStore!.getJob(request.params.id);
+    if (!job) {
+      return reply.status(404).send({ error: 'JOB_NOT_FOUND' });
+    }
+
+    reply.raw.setHeader('Content-Type', 'text/event-stream');
+    reply.raw.setHeader('Cache-Control', 'no-cache');
+    reply.raw.setHeader('Connection', 'keep-alive');
+
+    const lastEventId = request.headers['last-event-id'] || request.query.lastEventId;
+    let startIndex = 0;
+    if (lastEventId) {
+      const idx = job.events.findIndex(e => e.id === lastEventId);
+      if (idx !== -1) {
+        startIndex = idx + 1;
+      }
+    }
+
+    const sendEvent = (event: any) => {
+      reply.raw.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event.data)}\n\n`);
+    };
+
+    for (let i = startIndex; i < job.events.length; i++) {
+      sendEvent(job.events[i]);
+    }
+
+    if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
+      reply.raw.end();
+      return;
+    }
+
+    const pollInterval = setInterval(() => {
+      for (let i = startIndex; i < job.events.length; i++) {
+        sendEvent(job.events[i]);
+      }
+      startIndex = job.events.length;
+      
+      if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
+        clearInterval(pollInterval);
+        reply.raw.end();
+      }
+    }, 100);
+
+    request.raw.on('close', () => {
+      clearInterval(pollInterval);
+      if (job.status === 'running') {
+        console.log(`Client disconnected mid-analysis. Cancelling job ${job.id}`);
+        jobStore!.cancelJob(job.id);
+      }
+    });
+    
+    // Fastify handles the reply as hijacked when we use raw
+    reply.hijack();
+  });
+
+  fastify.get<{ Params: { id: string } }>('/api/jobs/:id', async (request, reply) => {
+    const job = jobStore!.getJob(request.params.id);
+    if (!job) {
+      return reply.status(404).send({ error: 'JOB_NOT_FOUND' });
+    }
+    return reply.send({
+      id: job.id,
+      status: job.status,
+      totalPositions: job.totalPositions,
+      completedPositions: job.completedPositions,
+      results: job.results
+    });
+  });
+
+  fastify.delete<{ Params: { id: string } }>('/api/jobs/:id', async (request, reply) => {
+    const success = jobStore!.cancelJob(request.params.id);
+    if (!success) {
+      return reply.status(404).send({ error: 'JOB_NOT_FOUND_OR_COMPLETED' });
+    }
+    return reply.send({ success: true });
+  });
+
   return fastify;
 };
 
-// Graceful shutdown helper
 export const disposePool = async () => {
   if (pool) {
     await pool.dispose();
-    pool = null;
+    pool = null; // reload
   }
 };

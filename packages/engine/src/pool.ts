@@ -38,13 +38,23 @@ export class EnginePool implements ChessEngine {
     this.availableEngines.push(engine);
   }
 
-  public async analyze(fen: string, limits: AnalysisLimits, options?: Record<string, string>): Promise<AnalysisResult> {
+  public async analyze(fen: string, limits: AnalysisLimits, options?: Record<string, string>, signal?: AbortSignal): Promise<AnalysisResult> {
+    if (signal?.aborted) {
+      throw new Error('Job cancelled');
+    }
+
     if (this.queue.length >= this.maxQueueSize) {
       throw new Error('Queue full');
     }
 
     const jobId = options?.jobId || (this.nextJobId++).toString();
     const optionsWithJob = { ...options, jobId };
+    
+    if (signal) {
+      signal.addEventListener('abort', () => {
+        this.cancelJob(jobId);
+      });
+    }
 
     if (this.availableEngines.length > 0) {
       const engine = this.availableEngines.pop()!;
@@ -68,6 +78,7 @@ export class EnginePool implements ChessEngine {
     const idx = this.queue.findIndex(q => q.jobId === jobId);
     if (idx !== -1) {
       clearTimeout(this.queue[idx].timeoutId);
+      this.queue[idx].reject(new Error('Job cancelled'));
       this.queue.splice(idx, 1);
     }
     // If the job is currently running on an engine, the engine itself handles cancellation via the job token

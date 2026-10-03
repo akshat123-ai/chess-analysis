@@ -39,6 +39,8 @@ export interface EngineEval {
 
 export interface AnalysisResult {
   evaluation: EngineEval;
+  engineId?: string;
+  engineVersion?: string;
 }
 
 export interface ChessEngine {

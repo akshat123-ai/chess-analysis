@@ -6,7 +6,9 @@
     "build": "tsc",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --dir test"
+    "test": "vitest run --dir test",
+    "test:orchestrator": "vitest run test/orchestrator.test.ts",
+    "test:integration": "vitest run test/integration.test.ts"
   },
   "dependencies": {
     "@chess/core": "workspace:*"

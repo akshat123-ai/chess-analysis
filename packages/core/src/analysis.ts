@@ -17,50 +17,7 @@ export interface AnalysisFilterOptions {
 
 export function getPositionsToAnalyze(pgn: string, options: AnalysisFilterOptions = {}): AnalysisPosition[] {
   const game = parsePgn(pgn)[0];
-  const positions: AnalysisPosition[] = [];
-  
-  // We need to traverse the main line of the game and collect FENs.
-  // We also need the FEN after each move.
-  
-  const startPos = ChessPosition.fromFen(game.headers?.FEN || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-  
-  // The first position is the root
-  let currentPly = 0;
-  
-  const addPosition = (pos: ChessPosition, ply: number) => {
-    if (options.skipFirstNPlies !== undefined && ply < options.skipFirstNPlies) {
-      return;
-    }
-    if (options.onlyWhite && pos.turn() !== 'w') {
-      return;
-    }
-    if (options.onlyBlack && pos.turn() !== 'b') {
-      return;
-    }
-    
-    positions.push({
-      fen: pos.fenStr,
-      ply,
-      moveNumber: Math.floor(ply / 2) + 1,
-      colorToMove: pos.turn()
-    });
-  };
-  
-  addPosition(startPos, currentPly);
-  
-  let currentNode = game.root;
-  let currentPos = startPos;
-  
-  while (currentNode.children.length > 0) {
-    const nextNode = currentNode.children[0];
-    const { position: newPos } = currentPos.applyMove(nextNode.san);
-    currentPly++;
-    addPosition(newPos, currentPly);
-    currentNode = nextNode;
-    currentPos = newPos;
-  }
-  
-  return positions;
+  return getPositionsFromTree(game, options);
 }
 
 export function getPositionsFromTree(tree: GameTree, options: AnalysisFilterOptions = {}): AnalysisPosition[] {
@@ -68,7 +25,9 @@ export function getPositionsFromTree(tree: GameTree, options: AnalysisFilterOpti
   
   const startPos = ChessPosition.fromFen(tree.headers?.FEN || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
   
-  let currentPly = 0;
+  const currentPly = 0;
+  
+  const seenFens = new Set<string>();
   
   const addPosition = (pos: ChessPosition, ply: number) => {
     if (options.skipFirstNPlies !== undefined && ply < options.skipFirstNPlies) {
@@ -81,6 +40,19 @@ export function getPositionsFromTree(tree: GameTree, options: AnalysisFilterOpti
       return;
     }
     
+    // Terminal skipping
+    if (pos.isCheckmate() || pos.isStalemate() || pos.isDraw()) {
+      return;
+    }
+    
+    // Dedupe by normalized FEN (transpositions)
+    // Keep pieces, active color, castling, en passant (first 4 fields)
+    const normalizedFen = pos.fenStr.split(' ').slice(0, 4).join(' ');
+    if (seenFens.has(normalizedFen)) {
+      return;
+    }
+    seenFens.add(normalizedFen);
+    
     positions.push({
       fen: pos.fenStr,
       ply,
@@ -91,17 +63,16 @@ export function getPositionsFromTree(tree: GameTree, options: AnalysisFilterOpti
   
   addPosition(startPos, currentPly);
   
-  let currentNode = tree.root;
-  let currentPos = startPos;
+  // Also collect from all variations to handle transpositions correctly
+  const traverse = (node: any, pos: ChessPosition, ply: number) => {
+    for (const child of node.children) {
+      const { position: newPos } = pos.applyMove(child.san);
+      addPosition(newPos, ply + 1);
+      traverse(child, newPos, ply + 1);
+    }
+  };
   
-  while (currentNode.children.length > 0) {
-    const nextNode = currentNode.children[0];
-    const { position: newPos } = currentPos.applyMove(nextNode.san);
-    currentPly++;
-    addPosition(newPos, currentPly);
-    currentNode = nextNode;
-    currentPos = newPos;
-  }
+  traverse(tree.root, startPos, currentPly);
   
   return positions;
 }

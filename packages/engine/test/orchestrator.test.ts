@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { AnalysisOrchestrator } from '../src/orchestrator';
+import { AnalysisOrchestrator, OrchestratorResult } from '../src/orchestrator';
 import { EnginePool } from '../src/pool';
 import { AnalysisCache, AnalysisPosition, AnalysisResult } from '@chess/core';
 
@@ -51,9 +51,13 @@ describe('AnalysisOrchestrator', () => {
     expect(cache.get('fen2')).toBe(dummyResult);
   });
 
-  it('retries on failure and returns error if it still fails', async () => {
+  it('retries on failure and returns error if it still fails (partial failure)', async () => {
+    let calls = 0;
     const mockPool = {
-      analyze: vi.fn().mockRejectedValue(new Error('Pool Error'))
+      analyze: vi.fn().mockImplementation(async () => {
+        calls++;
+        throw new Error('Pool Error');
+      })
     } as unknown as EnginePool;
     const cache = new AnalysisCache();
     
@@ -66,6 +70,66 @@ describe('AnalysisOrchestrator', () => {
     
     expect(results.length).toBe(1);
     expect(results[0].error).toBe('Pool Error');
-    expect(mockPool.analyze).toHaveBeenCalledTimes(2); // 1 initial + 1 retry
+    expect(calls).toBe(2); // 1 initial + 1 retry
+  });
+
+  it('cancels mid-job and respects AbortSignal', async () => {
+    const mockPool = {
+      analyze: vi.fn().mockImplementation(async (fen, limits, options, signal) => {
+        return new Promise((resolve, reject) => {
+          if (signal?.aborted) return reject(new Error('Job cancelled'));
+          signal?.addEventListener('abort', () => reject(new Error('Job cancelled')));
+        });
+      })
+    } as unknown as EnginePool;
+    const cache = new AnalysisCache();
+    
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+    const results: OrchestratorResult[] = [];
+    
+    const controller = new AbortController();
+    
+    const promise = (async () => {
+      for await (const res of orchestrator.analyzePositions(dummyPositions, { depth: 10 }, {}, controller.signal)) {
+        results.push(res);
+      }
+    })();
+    
+    // allow some time to start
+    await new Promise(r => setTimeout(r, 10));
+    controller.abort();
+    
+    await promise;
+    // They are returned with error: 'Job cancelled'
+    expect(results.length).toBe(2);
+    expect(results[0].error).toBe('Job cancelled');
+    expect(results[1].error).toBe('Job cancelled');
+  });
+
+  it('two concurrent jobs do not contaminate each other', async () => {
+    const mockPool = {
+      analyze: vi.fn().mockImplementation(async (fen) => {
+        return { evaluation: { kind: 'cp', value: fen === 'fen1' ? 10 : 20 } };
+      })
+    } as unknown as EnginePool;
+    const cache = new AnalysisCache();
+    
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+    
+    const p1 = (async () => {
+      const res = [];
+      for await (const r of orchestrator.analyzePositions([{ fen: 'fen1', ply: 1, moveNumber: 1, colorToMove: 'w' }], { depth: 10 })) res.push(r);
+      return res;
+    })();
+    
+    const p2 = (async () => {
+      const res = [];
+      for await (const r of orchestrator.analyzePositions([{ fen: 'fen2', ply: 2, moveNumber: 1, colorToMove: 'b' }], { depth: 10 })) res.push(r);
+      return res;
+    })();
+    
+    const [res1, res2] = await Promise.all([p1, p2]);
+    expect(res1[0].result!.evaluation.value).toBe(10);
+    expect(res2[0].result!.evaluation.value).toBe(20);
   });
 });

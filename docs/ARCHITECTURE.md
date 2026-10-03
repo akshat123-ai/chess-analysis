@@ -2,16 +2,18 @@
 
 ## Components
 - **Core**: Pure logic, types, interfaces for chess engines, evaluation normalization, and PGN-to-game tree conversion.
-- **Engine**: Adapters for running UCI engines (like Stockfish).
-- **Server**: Fastify API serving endpoints.
-- **Web**: Next.js React frontend.
+- **Engine**: Adapters for running UCI engines (like Stockfish) and the AnalysisOrchestrator.
+- **Server**: Fastify server handling analysis job orchestration, background EnginePool management, caching, and Server-Sent Events (SSE) streaming to the client.
+- **Web**: Next.js React frontend. It only calls HTTP endpoints and does not run analysis orchestrators.
 
 ## Data Flow
 1. PGN/FEN input
 2. Validation
 3. Game reconstruction
-4. Engine analysis
-5. Evaluation processing
+4. Web client requests analysis via HTTP POST to Fastify server
+5. Fastify server routes positions through `AnalysisOrchestrator` and `AnalysisCache`
+6. `EnginePool` runs Stockfish for cache misses
+7. SSE streams progress back to Web client
 6. Move classification
 7. Statistics and Visualization
 
