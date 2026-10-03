@@ -127,6 +127,18 @@ export class NativeStockfishEngine implements ChessEngine {
       this.currentAnalysisReject = reject;
       this.currentInfo = null;
       
+      if (options) {
+        for (const [key, value] of Object.entries(options)) {
+          if (key !== 'jobId' && key !== 'retries') {
+            this.client!.sendCommand(`setoption name ${key} value ${value}`);
+          }
+        }
+      }
+      // Clear hash (isready is a good way to wait, but sendCommand just writes)
+      // Actually, standard way is ucinewgame
+      this.client!.sendCommand('ucinewgame');
+      this.client!.sendCommand('isready');
+      
       this.client!.sendCommand(`position fen ${fen}`);
       let goCmd = 'go';
       if (limits.depth !== undefined) goCmd += ` depth ${limits.depth}`;

@@ -3,7 +3,7 @@
 ## Native Engine
 - **Source**: Automatically downloaded via `scripts/download-engine.mjs` from official Stockfish releases.
 - **Version String**: `Stockfish 19` (Universal Windows x86-64 binary).
-- **Checksum**: Verified during the `pnpm engine:download` build step to match the expected SHA-256 hash.
+- **Checksum**: Verified during the `pnpm engine:download` build step to match the expected SHA-256 hash (computed on 2026-10-03 from the official asset `stockfish-windows-x86-64-universal.zip` at the Stockfish 19 Github release page).
 - **License**: GPLv3.
 
 ## WASM Engine

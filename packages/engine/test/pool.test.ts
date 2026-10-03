@@ -127,7 +127,7 @@ describe('EnginePool', () => {
     
     const promise = pool.analyze('fen', { depth: 10 });
     
-    vi.advanceTimersByTime(65000); // Exceeds 60000ms
+    vi.advanceTimersByTime(301000); // Exceeds 300000ms
     
     await expect(promise).rejects.toThrow('ENGINE_TIMEOUT');
   });

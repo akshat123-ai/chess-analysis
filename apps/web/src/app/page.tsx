@@ -5,6 +5,7 @@ import { GameInputs } from '../components/GameInputs';
 import { MoveList } from '../components/MoveList';
 import { MultiGamePicker } from '../components/MultiGamePicker';
 import { BoardEditor } from '../components/BoardEditor';
+import { AnalysisPanel } from '../components/AnalysisPanel';
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
 
@@ -62,6 +63,7 @@ export default function Page() {
           <MultiGamePicker />
           {showEditor ? <BoardEditor onClose={() => setShowEditor(false)} /> : <ChessBoard />}
           <GameInputs />
+          <AnalysisPanel />
         </section>
 
         {/* Right Column: Move List */}

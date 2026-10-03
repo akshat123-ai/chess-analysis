@@ -6,3 +6,5 @@ export * from './gametree';
 export * from './pgn';
 export * from './tree-utils';
 export * from './evaluation';
+export * from './analysis';
+export * from './cache';

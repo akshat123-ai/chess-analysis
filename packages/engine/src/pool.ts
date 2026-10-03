@@ -16,7 +16,7 @@ export class EnginePool implements ChessEngine {
   }> = [];
   
   private maxQueueSize = 100;
-  private jobTimeoutMs = 15000;
+  private jobTimeoutMs = 300000;
   private crashes = 0;
   private lastCrashTime = 0;
   private nextJobId = 1;
