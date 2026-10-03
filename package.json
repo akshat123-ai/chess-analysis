@@ -6,7 +6,7 @@
     "build": "pnpm -r run build",
     "lint": "pnpm -r run lint && eslint scripts",
     "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test",
+    "test": "pnpm -r run test && node scripts/check-test-counts.mjs",
     "test:ref": "pnpm --filter @chess/core test -- run test/ref.test.ts",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "engine:download": "node scripts/download-engine.mjs"

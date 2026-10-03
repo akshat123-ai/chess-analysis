@@ -8,7 +8,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "pnpm run test:unit && pnpm run test:e2e",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --reporter=default --reporter=json --outputFile=../../.test-results/web-unit.json",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -113,6 +113,7 @@ export class EnginePool implements ChessEngine {
           resolve(result);
           onDone();
         } catch (err) {
+          console.error('Engine error in pool:', err);
           if (timeoutId) clearTimeout(timeoutId);
           
           if ((err as Error).message === 'Job cancelled') {

@@ -1,9 +1,0 @@
-Scope: 4 of 5 workspace projects
-packages/core typecheck$ tsc --noEmit
-packages/core typecheck: Done
-packages/engine typecheck$ tsc --noEmit
-packages/engine typecheck: Done
-apps/server typecheck$ tsc --noEmit
-apps/web typecheck$ tsc --noEmit
-apps/server typecheck: Done
-apps/web typecheck: Done
