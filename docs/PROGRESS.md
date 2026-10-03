@@ -22,7 +22,7 @@
 - **Known limitations**: No engine evaluation features yet.
 
 ## Stage 4: Engine Integration & Web Workers (Completed)
-- **What changed**: Downloaded and integrated official Stockfish 16.1 WASM (NNUE) for browser evaluation. Unified Native and WASM engines behind a robust `ChessEngine` interface. Implemented `EnginePool` for the server with crash recovery and retry logic. Moved all engine evaluation parsing to White-perspective in the shared `@chess/core` library. Server acts as a pure proxy (`/api/analyze`) for the engine pool without game logic. Created a debug panel component in the web app for visual engine analysis.
+- **What changed**: Downloaded and integrated official Stockfish 19 WASM (NNUE) for browser evaluation and Stockfish 19 native. Unified Native and WASM engines behind a robust `ChessEngine` interface. Implemented `EnginePool` for the server with crash recovery and retry logic. Moved all engine evaluation parsing to White-perspective in the shared `@chess/core` library. Server acts as a pure proxy (`/api/analyze`) for the engine pool without game logic. Created a debug panel component in the web app for visual engine analysis.
 - **Why**: Ensures fair cross-environment evaluation analysis logic. Improves server robustness and concurrency handling for backend-driven analysis. Protects the web UI from heavy synchronous computation blocks.
 - **What was tested**: Engine pool recovery and concurrency tested rigorously. Cross-environment engine agreement verified with FEN suites. Component tests fixed and stable (`Playwright` & `Vitest`). Memory leaks and performance validated.
 - **What remains**: Stage 5 (Live game analysis pipeline).

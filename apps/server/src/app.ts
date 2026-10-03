@@ -20,7 +20,7 @@ export const buildApp = async () => {
     pool = new EnginePool(2);
     // Ensure stockfish path
     if (!process.env.STOCKFISH_PATH) {
-      process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish.exe');
+      process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe');
     }
     await pool.init();
   }

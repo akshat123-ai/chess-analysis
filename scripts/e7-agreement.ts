@@ -12,7 +12,7 @@ const fixtures = [
 ];
 
 async function run() {
-  process.env.STOCKFISH_PATH = path.resolve(__dirname, '../engines/stockfish.exe');
+  process.env.STOCKFISH_PATH = path.resolve(__dirname, '../engines/stockfish/stockfish.exe');
   const nativeEngine = new NativeStockfishEngine();
   await nativeEngine.init();
 

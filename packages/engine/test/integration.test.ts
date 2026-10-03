@@ -6,7 +6,7 @@ describe('Engine Integration', () => {
   let engine: NativeStockfishEngine;
 
   beforeAll(async () => {
-    process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish/stockfish-windows-x86-64-universal.exe');
+    process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe');
     engine = new NativeStockfishEngine();
     await engine.init();
   });

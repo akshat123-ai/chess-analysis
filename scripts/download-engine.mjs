@@ -16,8 +16,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const ENGINES_DIR = process.env.TEMP_ENGINES_DIR || path.resolve(__dirname, '../engines');
+const STOCKFISH_DIR = path.join(ENGINES_DIR, 'stockfish');
 const ZIP_PATH = path.join(ENGINES_DIR, ASSET_NAME);
-const TARGET_EXE = path.join(ENGINES_DIR, 'stockfish.exe');
+const TARGET_EXE = path.join(STOCKFISH_DIR, 'stockfish.exe');
 
 async function downloadFile(url, dest) {
   return new Promise((resolve, reject) => {
@@ -97,6 +98,9 @@ async function main() {
 
   // Rename to standard target
   if (exePath !== TARGET_EXE) {
+    if (!fs.existsSync(STOCKFISH_DIR)) {
+      fs.mkdirSync(STOCKFISH_DIR, { recursive: true });
+    }
     fs.renameSync(exePath, TARGET_EXE);
   }
   fs.chmodSync(TARGET_EXE, 0o755);

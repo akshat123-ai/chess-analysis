@@ -3,7 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const sfPath = path.resolve(__dirname, '../engines/stockfish/stockfish-windows-x86-64-universal.exe');
+const sfPath = path.resolve(__dirname, '../engines/stockfish/stockfish.exe');
 
 // Run Stockfish bench to get real NPS and time stats
 async function runBench(depth, threads = 1) {

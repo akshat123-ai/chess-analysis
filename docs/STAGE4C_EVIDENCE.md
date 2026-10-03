@@ -674,7 +674,7 @@ If it does not exist, say so: It does not exist (the file was created but no tab
 
 ## Native Engine
 - **Source**: Automatically downloaded via `scripts/download-engine.ts` from official Stockfish releases.
-- **Version**: Stockfish 16.1 (windows-x86-64-avx2).
+- **Version**: Stockfish 19 (windows-x86-64-universal).
 - **Checksum**: Verified during the `pnpm engine:download` build step to match the expected hash.
 - **License**: GPLv3.
 

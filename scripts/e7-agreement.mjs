@@ -70,7 +70,7 @@ const fixtures = [
 ];
 
 async function run() {
-  process.env.STOCKFISH_PATH = resolve(__dirname, '../engines/stockfish.exe');
+  process.env.STOCKFISH_PATH = resolve(__dirname, '../engines/stockfish/stockfish.exe');
   const nativeEngine = new TinyNative();
   await nativeEngine.init();
 

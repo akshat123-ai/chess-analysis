@@ -218,7 +218,7 @@ describe('EnginePool', () => {
   it('real-process test: recovers from external kill', async () => {
     mocks.useReal = true;
     mocks.useReal = true;
-    process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish.exe');
+    process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe');
     if (!fs.existsSync(process.env.STOCKFISH_PATH)) {
       console.warn('SKIPPING real-process test: binary missing');
       return;

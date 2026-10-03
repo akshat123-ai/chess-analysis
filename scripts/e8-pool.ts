@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-process.env.STOCKFISH_PATH = path.resolve(__dirname, '../engines/stockfish.exe');
+process.env.STOCKFISH_PATH = path.resolve(__dirname, '../engines/stockfish/stockfish.exe');
 
 async function main() {
   console.log('Starting pool of size 2...');

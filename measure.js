@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 async function main() {
-  process.env.STOCKFISH_PATH = path.resolve(__dirname, 'engines/stockfish.exe');
+  process.env.STOCKFISH_PATH = path.resolve(__dirname, 'engines/stockfish/stockfish.exe');
   const engine = new NativeStockfishEngine();
   await engine.init();
   

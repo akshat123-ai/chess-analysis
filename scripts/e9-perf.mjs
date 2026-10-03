@@ -8,7 +8,7 @@ const __dirname = dirname(__filename);
 
 async function runNative() {
   return new Promise((resolveResult) => {
-    const stockfishPath = resolve(__dirname, '../engines/stockfish.exe');
+    const stockfishPath = resolve(__dirname, '../engines/stockfish/stockfish.exe');
     const proc = spawn(stockfishPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
     let maxNps = 0;
     
