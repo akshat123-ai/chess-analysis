@@ -1,0 +1,462 @@
+{
+  "name": "Short Blunder Game",
+  "engine": "Stockfish 19",
+  "depth": 14,
+  "multipv": 2,
+  "pgn": "1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0",
+  "moves": [
+    {
+      "ply": 1,
+      "san": "e4",
+      "uci": "e2e4",
+      "color": "w",
+      "fenBefore": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "legalMoveCount": 20
+    },
+    {
+      "ply": 2,
+      "san": "e5",
+      "uci": "e7e5",
+      "color": "b",
+      "fenBefore": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "legalMoveCount": 20
+    },
+    {
+      "ply": 3,
+      "san": "Bc4",
+      "uci": "f1c4",
+      "color": "w",
+      "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+      "legalMoveCount": 29
+    },
+    {
+      "ply": 4,
+      "san": "Nc6",
+      "uci": "b8c6",
+      "color": "b",
+      "fenBefore": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+      "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+      "legalMoveCount": 29
+    },
+    {
+      "ply": 5,
+      "san": "Qh5",
+      "uci": "d1h5",
+      "color": "w",
+      "fenBefore": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+      "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "legalMoveCount": 33
+    },
+    {
+      "ply": 6,
+      "san": "Nf6",
+      "uci": "g8f6",
+      "color": "b",
+      "fenBefore": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "fenAfter": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+      "legalMoveCount": 28
+    },
+    {
+      "ply": 7,
+      "san": "Qxf7#",
+      "uci": "h5f7",
+      "color": "w",
+      "fenBefore": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+      "fenAfter": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+      "legalMoveCount": 43
+    }
+  ],
+  "positions": [
+    {
+      "ply": 0,
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "depth": 14,
+      "lines": [
+        {
+          "multipv": 1,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 27
+          },
+          "pv": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "g8f6",
+            "b1c3",
+            "b8c6",
+            "d2d4",
+            "e5d4",
+            "f3d4",
+            "f8b4",
+            "d4c6",
+            "b7c6",
+            "d1d4",
+            "d8e7",
+            "f1d3",
+            "e8g8",
+            "e1g1",
+            "f8e8",
+            "c1g5"
+          ]
+        },
+        {
+          "multipv": 2,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 17
+          },
+          "pv": [
+            "d2d4",
+            "g8f6",
+            "c2c4",
+            "e7e6",
+            "b1c3",
+            "d7d5",
+            "g1f3",
+            "c7c5",
+            "c4d5",
+            "c5d4",
+            "f3d4",
+            "f6d5",
+            "d1a4",
+            "b8c6",
+            "d4c6",
+            "b7c6",
+            "c3d5"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 1,
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "depth": 14,
+      "lines": [
+        {
+          "multipv": 1,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 34
+          },
+          "pv": [
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "d2d4",
+            "e5d4",
+            "f3d4",
+            "g8f6",
+            "d4c6",
+            "d7c6",
+            "d1d8",
+            "e8d8",
+            "b1c3"
+          ]
+        },
+        {
+          "multipv": 2,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 35
+          },
+          "pv": [
+            "c7c5",
+            "g1f3",
+            "b8c6",
+            "f1b5",
+            "g8f6",
+            "e4e5",
+            "f6d5",
+            "e1g1",
+            "d5c7",
+            "b5c6",
+            "d7c6",
+            "h2h3",
+            "c5c4"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 2,
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "depth": 14,
+      "lines": [
+        {
+          "multipv": 1,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 32
+          },
+          "pv": [
+            "g1f3",
+            "b8c6",
+            "f1b5",
+            "a7a6",
+            "b5a4",
+            "g8f6",
+            "e1g1",
+            "d7d6",
+            "a4c6",
+            "b7c6",
+            "d2d4",
+            "f6e4",
+            "d4e5"
+          ]
+        },
+        {
+          "multipv": 2,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 7
+          },
+          "pv": [
+            "b1c3",
+            "b8c6",
+            "g1f3",
+            "g8f6",
+            "f1b5",
+            "c6d4",
+            "f3d4",
+            "e5d4",
+            "e4e5",
+            "d4c3",
+            "e5f6",
+            "d8f6",
+            "d2c3",
+            "f6e5",
+            "d1e2",
+            "e5e2",
+            "b5e2",
+            "d7d6"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 3,
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+      "depth": 14,
+      "lines": [
+        {
+          "multipv": 1,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 10
+          },
+          "pv": [
+            "g8f6",
+            "d2d3",
+            "c7c6",
+            "g1f3",
+            "d7d5",
+            "c4b3",
+            "a7a5",
+            "a2a4",
+            "f8b4",
+            "c2c3",
+            "b4d6",
+            "c1g5",
+            "c8e6",
+            "e1g1"
+          ]
+        },
+        {
+          "multipv": 2,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 17
+          },
+          "pv": [
+            "b8c6",
+            "g1f3",
+            "f8c5",
+            "b1c3",
+            "g8f6",
+            "d2d3",
+            "h7h6",
+            "a2a3",
+            "d7d6"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 4,
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
+      "depth": 14,
+      "lines": [
+        {
+          "multipv": 1,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 28
+          },
+          "pv": [
+            "g1f3",
+            "g8f6",
+            "d2d3",
+            "f8c5",
+            "c2c3",
+            "a7a6",
+            "e1g1",
+            "d7d6",
+            "h2h3",
+            "c5a7",
+            "a2a4",
+            "h7h6",
+            "d3d4",
+            "e8g8",
+            "f1e1",
+            "e5d4",
+            "c3d4"
+          ]
+        },
+        {
+          "multipv": 2,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 14
+          },
+          "pv": [
+            "d2d3",
+            "g8f6",
+            "g1f3",
+            "f8c5",
+            "c2c3",
+            "a7a6",
+            "e1g1",
+            "c5a7",
+            "a2a4",
+            "d7d6",
+            "h2h3",
+            "h7h6",
+            "c1e3",
+            "a7e3"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 5,
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "depth": 14,
+      "lines": [
+        {
+          "multipv": 1,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": -19
+          },
+          "pv": [
+            "g7g6",
+            "h5f3",
+            "g8f6",
+            "g1e2",
+            "c6a5",
+            "d2d3",
+            "c7c6",
+            "b1c3",
+            "f8g7",
+            "a2a4",
+            "a5c4",
+            "d3c4",
+            "e8g8"
+          ]
+        },
+        {
+          "multipv": 2,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": 3
+          },
+          "pv": [
+            "d8e7",
+            "h5d1",
+            "g8f6",
+            "b1c3",
+            "c6d4",
+            "g1f3",
+            "c7c6",
+            "e1g1",
+            "b7b5"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 6,
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+      "depth": 14,
+      "lines": [
+        {
+          "multipv": 1,
+          "depth": 14,
+          "score": {
+            "kind": "mate",
+            "value": 1,
+            "matedSide": "b"
+          },
+          "pv": [
+            "h5f7"
+          ]
+        },
+        {
+          "multipv": 2,
+          "depth": 14,
+          "score": {
+            "kind": "cp",
+            "value": -239
+          },
+          "pv": [
+            "h5d1",
+            "f6e4",
+            "d2d3",
+            "e4f6",
+            "g1f3",
+            "d7d5",
+            "c4b3",
+            "a7a5",
+            "c2c3",
+            "b7b5",
+            "e1g1",
+            "a5a4"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 7,
+      "fen": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+      "depth": 14,
+      "lines": [
+        {
+          "multipv": 1,
+          "depth": 0,
+          "score": {
+            "kind": "mate",
+            "value": 0,
+            "matedSide": "b"
+          },
+          "pv": []
+        }
+      ]
+    }
+  ]
+}

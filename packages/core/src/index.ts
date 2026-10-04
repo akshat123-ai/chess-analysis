@@ -8,3 +8,4 @@ export * from './tree-utils';
 export * from './evaluation';
 export * from './analysis';
 export * from './cache';
+export * from './classification';

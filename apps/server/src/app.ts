@@ -113,6 +113,7 @@ export const buildApp = async (customPool?: EnginePool) => {
       const ip = request.ip;
       const job = jobStore!.createJob({
         positions: positions as any,
+        pgn: parsed.data.pgn,
         depth: parsed.data.depth,
         quickDepth: parsed.data.quickDepth,
         deepDepth: parsed.data.deepDepth,
@@ -157,6 +158,7 @@ export const buildApp = async (customPool?: EnginePool) => {
     for (let i = startIndex; i < job.events.length; i++) {
       sendEvent(job.events[i]);
     }
+    startIndex = job.events.length;
 
     if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
       reply.raw.end();
@@ -196,7 +198,9 @@ export const buildApp = async (customPool?: EnginePool) => {
       status: job.status,
       totalPositions: job.totalPositions,
       completedPositions: job.completedPositions,
-      results: job.results
+      results: job.results,
+      classification: job.classification,
+      summary: job.summary
     });
   });
 

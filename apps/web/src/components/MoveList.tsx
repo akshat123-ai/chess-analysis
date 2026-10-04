@@ -3,9 +3,28 @@ import { useChessStore } from '../store/chessStore';
 import { GameTree, PlyNode } from '@chess/core';
 import { ChevronRight, ChevronLeft, SkipBack, SkipForward } from 'lucide-react';
 
+interface MoveSpanProps {
+  testId: string;
+  label: string;
+  san: string;
+  isSelected: boolean;
+  onClick: () => void;
+}
+
+const MoveSpan = React.memo(({ testId, label, san, isSelected, onClick }: MoveSpanProps) => (
+  <span 
+    data-testid={testId}
+    onClick={onClick}
+    className={`cursor-pointer px-1 py-0.5 rounded hover:bg-slate-200 transition-colors ${isSelected ? 'bg-blue-500 text-white hover:bg-blue-600' : ''}`}
+  >
+    {label}{san}
+  </span>
+));
+
 export const MoveList: React.FC = () => {
   const { tree, currentPath, goToPath } = useChessStore();
-  
+  const currentPathKey = currentPath.join(',');
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't intercept if user is typing in an input/textarea
@@ -50,40 +69,55 @@ export const MoveList: React.FC = () => {
   }, [tree, currentPath, goToPath]);
 
   // Render moves line by line
-  const renderLine = (node: PlyNode, path: number[], isMainline: boolean = true) => {
+  const renderFromParent = (parentNode: PlyNode, parentPath: number[]) => {
     const elements: React.ReactNode[] = [];
-    let current = node;
-    let currPath = [...path];
-    
+    let current = parentNode;
+    let currPath = [...parentPath];
+
     while (current.children.length > 0) {
       const mainMove = current.children[0];
       const mainPath = [...currPath, 0];
-      
-      const isSelected = mainPath.join(',') === currentPath.join(',');
-      
+      const mainPathKey = mainPath.join(',');
+      const isSelected = mainPathKey === currentPathKey;
+      const label = mainMove.color === 'w' ? `${mainMove.moveNumber}. ` : (current === parentNode ? `${mainMove.moveNumber}... ` : '');
+
       elements.push(
-        <span 
-          key={mainPath.join(',')}
-          data-testid={`move-${mainPath.join('-')}`}
+        <MoveSpan
+          key={mainPathKey}
+          testId={`move-${mainPath.join('-')}`}
+          label={label}
+          san={mainMove.san}
+          isSelected={isSelected}
           onClick={() => goToPath(mainPath)}
-          className={`cursor-pointer px-1 py-0.5 rounded hover:bg-slate-200 transition-colors ${isSelected ? 'bg-blue-500 text-white hover:bg-blue-600' : ''}`}
-        >
-          {mainMove.color === 'w' ? `${mainMove.moveNumber}. ` : (current === node ? `${mainMove.moveNumber}... ` : '')}
-          {mainMove.san}
-        </span>
+        />
       );
-      
+
       // Handle variations
       if (current.children.length > 1) {
-        elements.push(<div className="pl-4 border-l-2 border-slate-300 my-1 text-sm text-slate-600 italic flex flex-wrap gap-1">
-          {current.children.slice(1).map((variation, vIdx) => (
-            <span key={vIdx} className="mr-2">
-              ( {renderLine(current, [...currPath, vIdx + 1], false)} )
-            </span>
-          ))}
-        </div>);
+        elements.push(
+          <div key={`vars-${mainPathKey}`} className="pl-4 border-l-2 border-slate-300 my-1 text-sm text-slate-600 italic flex flex-wrap gap-1">
+            {current.children.slice(1).map((variation, vIdx) => {
+              const varPath = [...currPath, vIdx + 1];
+              const varPathKey = varPath.join(',');
+              const isVarSelected = varPathKey === currentPathKey;
+              const varLabel = variation.color === 'w' ? `${variation.moveNumber}. ` : `${variation.moveNumber}... `;
+              return (
+                <span key={varPathKey} className="mr-2">
+                  ( <MoveSpan
+                      testId={`move-${varPath.join('-')}`}
+                      label={varLabel}
+                      san={variation.san}
+                      isSelected={isVarSelected}
+                      onClick={() => goToPath(varPath)}
+                    />
+                    {variation.children.length > 0 && renderFromParent(variation, varPath)} )
+                </span>
+              );
+            })}
+          </div>
+        );
       }
-      
+
       current = mainMove;
       currPath = mainPath;
     }
@@ -99,7 +133,7 @@ export const MoveList: React.FC = () => {
         {tree.root.children.length === 0 ? (
           <span className="text-slate-400 italic">No moves yet.</span>
         ) : (
-          renderLine(tree.root, [])
+          renderFromParent(tree.root, [])
         )}
       </div>
       

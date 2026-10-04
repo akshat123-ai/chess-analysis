@@ -1,19 +1,84 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useChessStore } from '../store/chessStore';
-import { getPositionsFromTree } from '@chess/core';
+import {
+  getPositionsFromTree,
+  findCriticalPlies,
+  MoveClassification,
+  GameClassificationSummary,
+} from '@chess/core';
 
-export const AnalysisPanel: React.FC = () => {
-  const { tree } = useChessStore();
+export const CLASS_SYMBOLS: Record<string, string> = {
+  Brilliant: '!!',
+  Great: '!',
+  Best: '★',
+  Excellent: '✓',
+  Good: '+',
+  Inaccuracy: '⁈',
+  Mistake: '?',
+  Blunder: '⁇',
+  'Missed Win': '✕',
+  Forced: '□',
+  Book: '📖',
+};
+
+interface AnalysisPanelProps {
+  initialClassification?: MoveClassification[];
+  initialSummary?: GameClassificationSummary;
+}
+
+export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
+  initialClassification,
+  initialSummary,
+}) => {
+  const { tree, currentPath, goToPath } = useChessStore();
   const [analyzing, setAnalyzing] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
-  
+  const [classification, setClassification] = useState<MoveClassification[]>(
+    initialClassification || []
+  );
+  const [summary, setSummary] = useState<GameClassificationSummary | null>(
+    initialSummary || null
+  );
+
   const eventSourceRef = useRef<EventSource | null>(null);
+
+  useEffect(() => {
+    if (initialClassification) setClassification(initialClassification);
+  }, [initialClassification]);
+
+  useEffect(() => {
+    if (initialSummary) setSummary(initialSummary);
+  }, [initialSummary]);
+
+  const currentPly = currentPath?.length ?? 0;
+
+  const mistakePlies = summary
+    ? findCriticalPlies(summary, 'all')
+    : classification
+        .filter(c => ['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win'].includes(c.class))
+        .map(c => c.ply)
+        .sort((a, b) => a - b);
+
+  const goToNextMistake = () => {
+    if (mistakePlies.length === 0) return;
+    const next = mistakePlies.find(p => p > currentPly);
+    const target = next !== undefined ? next : mistakePlies[0];
+    goToPath(Array(target).fill(0));
+  };
+
+  const goToPrevMistake = () => {
+    if (mistakePlies.length === 0) return;
+    const reversed = [...mistakePlies].reverse();
+    const prev = reversed.find(p => p < currentPly);
+    const target = prev !== undefined ? prev : mistakePlies[mistakePlies.length - 1];
+    goToPath(Array(target).fill(0));
+  };
 
   const startAnalysis = async () => {
     if (!tree) return;
-    
+
     const positions = getPositionsFromTree(tree);
 
     setAnalyzing(true);
@@ -31,56 +96,78 @@ export const AnalysisPanel: React.FC = () => {
       if (!res.ok) {
         throw new Error(await res.text());
       }
-      
+
       const data = await res.json();
       setJobId(data.jobId);
-      
+
       const es = new EventSource(`${apiUrl}/api/jobs/${data.jobId}/events`);
       eventSourceRef.current = es;
-      
+
       es.addEventListener('start', (e: any) => {
         const d = JSON.parse(e.data);
         setProgress({ current: 0, total: d.total });
       });
-      
+
       es.addEventListener('progress', (e: any) => {
         const d = JSON.parse(e.data);
         setProgress({ current: d.current, total: d.total });
-        // NOTE: In a real app we'd dispatch this to global state
       });
-      
+
+      es.addEventListener('classification', (e: any) => {
+        try {
+          const d = JSON.parse(e.data);
+          setClassification(d);
+        } catch {
+          /* ignore malformed classification event */
+        }
+      });
+
+      es.addEventListener('summary', (e: any) => {
+        try {
+          const d = JSON.parse(e.data);
+          setSummary(d);
+        } catch {
+          /* ignore malformed summary event */
+        }
+      });
+
       es.addEventListener('complete', () => {
         setAnalyzing(false);
         setJobId(null);
         es.close();
       });
-      
+
       es.addEventListener('error', (e: any) => {
-        const d = JSON.parse(e.data);
-        setError(d.message);
-        setAnalyzing(false);
-        setJobId(null);
-        es.close();
-      });
-      
-      es.addEventListener('cancelled', () => {
+        if (e && e.data) {
+          try {
+            const d = JSON.parse(e.data);
+            setError(d.message || 'Analysis error');
+          } catch {
+            setError(String(e.data));
+          }
+        }
         setAnalyzing(false);
         setJobId(null);
         es.close();
       });
 
+      es.addEventListener('cancelled', () => {
+        setAnalyzing(false);
+        setJobId(null);
+        es.close();
+      });
     } catch (err: any) {
       setError(err.message);
       setAnalyzing(false);
     }
   };
-  
+
   const stopAnalysis = async () => {
     if (jobId) {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
       try {
         await fetch(`${apiUrl}/api/jobs/${jobId}`, {
-          method: 'DELETE'
+          method: 'DELETE',
         });
       } catch {
         // ignore cancel error
@@ -105,7 +192,7 @@ export const AnalysisPanel: React.FC = () => {
   return (
     <div className="bg-slate-800 p-4 rounded-lg shadow-xl border border-slate-700">
       <h2 className="text-xl font-bold text-white mb-4">Analysis</h2>
-      
+
       {error && (
         <div className="bg-red-900 text-red-100 p-3 rounded mb-4 text-sm">
           {error}
@@ -117,7 +204,7 @@ export const AnalysisPanel: React.FC = () => {
         </div>
       )}
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 mb-4">
         <button
           onClick={startAnalysis}
           disabled={analyzing || !tree}
@@ -134,18 +221,142 @@ export const AnalysisPanel: React.FC = () => {
           </button>
         )}
       </div>
-      
+
       {analyzing && progress.total > 0 && (
-        <div className="mt-4">
+        <div className="mb-4">
           <div className="flex justify-between text-sm text-slate-400 mb-1">
             <span>Analyzing positions...</span>
-            <span>{progress.current} / {progress.total}</span>
+            <span>
+              {progress.current} / {progress.total}
+            </span>
           </div>
           <div className="w-full bg-slate-700 rounded-full h-2">
-            <div 
+            <div
               className="bg-green-500 h-2 rounded-full transition-all duration-300"
               style={{ width: `${(progress.current / progress.total) * 100}%` }}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Accuracy & Mistake Navigation */}
+      {summary && (
+        <div className="bg-slate-900/60 p-4 rounded-lg border border-slate-700/80 mb-4">
+          <div className="flex justify-between items-center mb-3">
+            <div>
+              <span className="text-slate-400 text-xs uppercase tracking-wider block">White Accuracy</span>
+              <span className="text-lg font-bold text-white" data-testid="white-accuracy">
+                {summary.white.accuracy}%
+              </span>
+              <span className="text-xs text-slate-400 ml-2">ACPL: {summary.white.acpl}</span>
+            </div>
+            <div className="text-right">
+              <span className="text-slate-400 text-xs uppercase tracking-wider block">Black Accuracy</span>
+              <span className="text-lg font-bold text-white" data-testid="black-accuracy">
+                {summary.black.accuracy}%
+              </span>
+              <span className="text-xs text-slate-400 mr-2">ACPL: {summary.black.acpl}</span>
+            </div>
+          </div>
+
+          {/* Navigation buttons */}
+          <div className="flex gap-2 justify-center mb-3">
+            <button
+              id="prev-mistake-btn"
+              data-testid="prev-mistake-btn"
+              onClick={goToPrevMistake}
+              disabled={mistakePlies.length === 0}
+              className="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-1.5 rounded transition disabled:opacity-40"
+            >
+              Previous Mistake
+            </button>
+            <button
+              id="next-mistake-btn"
+              data-testid="next-mistake-btn"
+              onClick={goToNextMistake}
+              disabled={mistakePlies.length === 0}
+              className="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-1.5 rounded transition disabled:opacity-40"
+            >
+              Next Mistake
+            </button>
+          </div>
+
+          {/* Class Counts Summary */}
+          <div className="grid grid-cols-2 gap-4 text-xs">
+            <div data-testid="white-counts">
+              <span className="font-semibold text-slate-300 block mb-1">White Move Counts:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(summary.white.counts)
+                  .filter(([_, count]) => count > 0)
+                  .map(([cls, count]) => (
+                    <span
+                      key={cls}
+                      className="bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-300"
+                    >
+                      {cls} {CLASS_SYMBOLS[cls] || ''}: {count}
+                    </span>
+                  ))}
+              </div>
+            </div>
+            <div data-testid="black-counts">
+              <span className="font-semibold text-slate-300 block mb-1">Black Move Counts:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(summary.black.counts)
+                  .filter(([_, count]) => count > 0)
+                  .map(([cls, count]) => (
+                    <span
+                      key={cls}
+                      className="bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-300"
+                    >
+                      {cls} {CLASS_SYMBOLS[cls] || ''}: {count}
+                    </span>
+                  ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Analysis Table showing moves and classifications */}
+      {classification.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-sm font-semibold text-slate-300 mb-2">Move Classifications</h3>
+          <div className="max-h-60 overflow-y-auto border border-slate-700 rounded">
+            <table className="w-full text-left text-xs text-slate-300">
+              <thead className="bg-slate-900 text-slate-400 sticky top-0">
+                <tr>
+                  <th className="p-2">Ply</th>
+                  <th className="p-2">Move</th>
+                  <th className="p-2">Class</th>
+                  <th className="p-2">Loss</th>
+                  <th className="p-2">Accuracy</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800">
+                {classification.map(c => {
+                  const symbol = CLASS_SYMBOLS[c.class] || '';
+                  const isCurrent = c.ply === currentPly;
+                  return (
+                    <tr
+                      key={c.ply}
+                      onClick={() => goToPath(Array(c.ply).fill(0))}
+                      className={`cursor-pointer hover:bg-slate-700/50 transition ${
+                        isCurrent ? 'bg-slate-700/80 font-bold' : ''
+                      }`}
+                      data-testid={`row-ply-${c.ply}`}
+                    >
+                      <td className="p-2 text-slate-400">{c.ply}</td>
+                      <td className="p-2 font-mono">{c.playedUci}</td>
+                      <td className="p-2 font-medium" data-testid={`class-label-${c.ply}`}>
+                        {c.class} {symbol}
+                      </td>
+                      <td className="p-2">{c.winPctLoss}%</td>
+                      <td className="p-2">{c.accuracy}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

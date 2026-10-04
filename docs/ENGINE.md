@@ -7,9 +7,9 @@
 - **License**: GPLv3.
 
 ## WASM Engine
-- **Source**: Official Stockfish WebAssembly build inside `apps/web/public/`.
+- **Source & NPM Package**: `stockfish.js` (Official Stockfish WebAssembly build inside `apps/web/public/`).
 - **Version String**: `Stockfish 19 Lite WASM` (Stockfish.wasm single-thread).
-- **Build Variant**: Single-thread, Lite NNUE (`stockfish.js` and `stockfish.wasm`).
+- **Build Variant**: Single-thread, Lite NNUE (`stockfish.js` JavaScript loader and `stockfish.wasm` binary).
 - **Headers Needed**: None. The single-threaded build does not require COOP/COEP headers because it does not use `SharedArrayBuffer`. Next.js configuration remains standard.
 - **License**: GPLv3.
 - **Recorded SHA-256 Checksums**:

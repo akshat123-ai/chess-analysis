@@ -1,6 +1,17 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Analysis E2E', () => {
+  test.beforeEach(async ({ page }) => {
+    page.on('console', msg => {
+      if (msg.type() === 'error' || msg.type() === 'warning') {
+        throw new Error(`Browser console ${msg.type()}: ${msg.text()}`);
+      }
+    });
+    page.on('pageerror', err => {
+      throw new Error(`Browser pageerror: ${err.message}`);
+    });
+  });
+
   test('loads a PGN, runs analysis, sees evals appear, and cancels', async ({ page }) => {
     // Mock the backend API
     await page.route('**/api/analyze-game', async route => {
@@ -21,14 +32,20 @@ test.describe('Analysis E2E', () => {
       }
     });
 
-    await page.route('**/api/jobs/mock-job-123/events', async route => {
-      // Mock SSE response - we can just leave it open or send one progress event
-      const sseBody = `id: 1\nevent: start\ndata: {"total":3}\n\nid: 2\nevent: progress\ndata: {"current":1,"total":3,"result":{"evaluation":{"kind":"cp","value":45}}}\n\n`;
-      await route.fulfill({
-        status: 200,
-        contentType: 'text/event-stream',
-        body: sseBody
-      });
+    await page.addInitScript(() => {
+      class MockEventSource extends EventTarget {
+        url: string;
+        constructor(url: string) {
+          super();
+          this.url = url;
+          setTimeout(() => {
+            this.dispatchEvent(new MessageEvent('start', { data: JSON.stringify({ total: 3 }) }));
+            this.dispatchEvent(new MessageEvent('progress', { data: JSON.stringify({ current: 1, total: 3, result: { evaluation: { kind: 'cp', value: 45 } } }) }));
+          }, 50);
+        }
+        close() {}
+      }
+      (window as any).EventSource = MockEventSource;
     });
 
     await page.route('**/api/jobs/mock-job-123', async route => {

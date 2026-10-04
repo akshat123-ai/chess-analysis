@@ -54,13 +54,5 @@ export interface ChessEngine {
   dispose(): Promise<void>;
 }
 
-export type MoveClassification = 'Best' | 'Excellent' | 'Good' | 'Inaccuracy' | 'Mistake' | 'Blunder' | 'Missed Win' | 'Great' | 'Brilliant';
-
-export interface ClassificationConfig {
-  thresholds: {
-    inaccuracy: number;
-    mistake: number;
-    blunder: number;
-  };
-}
+export type Evaluation = EngineEval;
 

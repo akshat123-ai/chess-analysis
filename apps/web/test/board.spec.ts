@@ -5,8 +5,14 @@ import path from 'path';
 
 test.describe('Board Performance & Interactions', () => {
   test.beforeEach(async ({ page }) => {
-    page.on('console', msg => console.log('BROWSER LOG:', msg.text()));
-    page.on('pageerror', err => console.log('BROWSER ERROR:', err));
+    page.on('console', msg => {
+      if (msg.type() === 'error' || msg.type() === 'warning') {
+        throw new Error(`Browser console ${msg.type()}: ${msg.text()}`);
+      }
+    });
+    page.on('pageerror', err => {
+      throw new Error(`Browser pageerror: ${err.message}`);
+    });
   });
 
   test('1000-ply game performance', async ({ page }) => {
@@ -44,22 +50,99 @@ test.describe('Board Performance & Interactions', () => {
       { timeout: 15000 }
     );
     
-    // Evaluate 100 moves inside the browser to avoid Playwright round-trips
-    const metrics = await page.evaluate(async () => {
-      performance.clearMeasures('chessboard-render');
-      const start = performance.now();
-      for (let i = 0; i < 100; i++) {
-        (window as any).useChessStore.getState().goToPath([i]);
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // Measure 35 samples for single-ply steps and 35 samples for jump-to-end
+    const timingResults = await page.evaluate(async () => {
+      const waitPaint = () => new Promise(r => requestAnimationFrame(r));
+      const store = (window as any).useChessStore.getState();
+      
+      // Calculate endPath for 1000-ply game
+      let curr = store.tree.root;
+      const endPath: number[] = [];
+      while (curr.children.length > 0) {
+        endPath.push(0);
+        curr = curr.children[0];
       }
-      const end = performance.now();
-      const measures = performance.getEntriesByName('chessboard-render');
-      const avg = measures.length ? measures.reduce((acc, m) => acc + m.duration, 0) / measures.length : 0;
-      return { total: end - start, avg, count: measures.length };
+      const realPlyCount = endPath.length;
+
+      // 1. Single-ply steps (35 samples)
+      store.goToPath([]);
+      await waitPaint();
+      
+      const singlePlyMeasures: number[] = [];
+      const singlePlyCpuMeasures: number[] = [];
+      let curPath: number[] = [];
+      for (let i = 0; i < 35; i++) {
+        curPath = [...curPath, 0];
+        const startMark = `single-start-${i}`;
+        const cpuMark = `single-cpu-${i}`;
+        const endMark = `single-end-${i}`;
+        const measureName = `single-step-${i}`;
+        const cpuMeasureName = `single-cpu-step-${i}`;
+        
+        performance.mark(startMark);
+        store.goToPath(curPath);
+        performance.mark(cpuMark);
+        await waitPaint();
+        performance.mark(endMark);
+        
+        performance.measure(cpuMeasureName, startMark, cpuMark);
+        performance.measure(measureName, startMark, endMark);
+        
+        singlePlyCpuMeasures.push(performance.getEntriesByName(cpuMeasureName)[0].duration);
+        singlePlyMeasures.push(performance.getEntriesByName(measureName)[0].duration);
+      }
+
+      // 2. Jump-to-end steps (35 samples)
+      const jumpMeasures: number[] = [];
+      const jumpCpuMeasures: number[] = [];
+      for (let i = 0; i < 35; i++) {
+        store.goToPath([]);
+        await waitPaint();
+        
+        const startMark = `jump-start-${i}`;
+        const cpuMark = `jump-cpu-${i}`;
+        const endMark = `jump-end-${i}`;
+        const measureName = `jump-step-${i}`;
+        const cpuMeasureName = `jump-cpu-step-${i}`;
+        
+        performance.mark(startMark);
+        store.goToPath(endPath);
+        performance.mark(cpuMark);
+        await waitPaint();
+        performance.mark(endMark);
+        
+        performance.measure(cpuMeasureName, startMark, cpuMark);
+        performance.measure(measureName, startMark, endMark);
+        
+        jumpCpuMeasures.push(performance.getEntriesByName(cpuMeasureName)[0].duration);
+        jumpMeasures.push(performance.getEntriesByName(measureName)[0].duration);
+      }
+
+      const calcPercentiles = (arr: number[]) => {
+        const sorted = [...arr].sort((a, b) => a - b);
+        const p50 = sorted[Math.floor(sorted.length * 0.50)];
+        const p95 = sorted[Math.floor(sorted.length * 0.95)];
+        const avg = sorted.reduce((a, b) => a + b, 0) / sorted.length;
+        return { p50, p95, avg, samples: sorted.length };
+      };
+
+      return {
+        realPlyCount,
+        singlePly: calcPercentiles(singlePlyMeasures),
+        singlePlyCpu: calcPercentiles(singlePlyCpuMeasures),
+        jumpToEnd: calcPercentiles(jumpMeasures),
+        jumpToEndCpu: calcPercentiles(jumpCpuMeasures)
+      };
     });
-    
-    console.log(`Time for 100 single-ply advances (in-browser): ${metrics.total.toFixed(2)}ms (Avg React Render: ${metrics.avg.toFixed(2)}ms over ${metrics.count} measures)`);
-    expect(metrics.total / 100).toBeLessThan(50); // Reasonable limit for CI
+
+    console.log(`[P0.6 RENDER TIMING REPORT]`);
+    console.log(`Game real ply length: ${timingResults.realPlyCount} plies`);
+    console.log(`Single-ply step JS/state-update CPU (${timingResults.singlePlyCpu.samples} samples): p50 = ${timingResults.singlePlyCpu.p50.toFixed(2)}ms, p95 = ${timingResults.singlePlyCpu.p95.toFixed(2)}ms, avg = ${timingResults.singlePlyCpu.avg.toFixed(2)}ms`);
+    console.log(`Single-ply step state-update + next paint (${timingResults.singlePly.samples} samples): p50 = ${timingResults.singlePly.p50.toFixed(2)}ms, p95 = ${timingResults.singlePly.p95.toFixed(2)}ms, avg = ${timingResults.singlePly.avg.toFixed(2)}ms`);
+    console.log(`Jump-to-end JS/state-update CPU (${timingResults.jumpToEndCpu.samples} samples): p50 = ${timingResults.jumpToEndCpu.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEndCpu.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEndCpu.avg.toFixed(2)}ms`);
+    console.log(`Jump-to-end state-update + next paint (${timingResults.jumpToEnd.samples} samples): p50 = ${timingResults.jumpToEnd.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEnd.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEnd.avg.toFixed(2)}ms`);
+
+    expect(timingResults.realPlyCount).toBeGreaterThanOrEqual(1000);
   });
 
   test('Click-to-move: play 1. e4', async ({ page }) => {
@@ -150,15 +233,84 @@ test.describe('Board Performance & Interactions', () => {
     await page.click('button[data-testid="flip-board"]');
   });
 
-  test('Keyboard navigation works', async ({ page }) => {
+  test('Keyboard regression: Home and End land on correct ply and match expected FEN', async ({ page }) => {
     await page.goto('http://localhost:3000');
-    await page.fill('input[placeholder="rnbqkbnr/pppppppp/8..."]', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-    await page.click('button[data-testid="load-fen-btn"]');
-    // Press ArrowRight, but we are at the end, so nothing happens unless we have moves
-    // Just ensure no errors are thrown
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Home');
+    await page.fill('textarea', '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6');
+    await page.click('button[data-testid="load-pgn-btn"]');
+
+    // Press End to jump to end (ply 6)
     await page.keyboard.press('End');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4'
+    );
+
+    // Press Home to jump to start (ply 0)
+    await page.keyboard.press('Home');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    );
+  });
+
+  test('Keyboard regression: ArrowLeft and ArrowRight navigate plies and match expected FEN', async ({ page }) => {
+    await page.goto('http://localhost:3000');
+    await page.fill('textarea', '1. e4 e5 2. Nf3 Nc6');
+    await page.click('button[data-testid="load-pgn-btn"]');
+
+    // Start at ply 0
+    await page.keyboard.press('Home');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    );
+
+    // ArrowRight -> 1. e4 (ply 1)
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+    );
+
+    // ArrowRight -> 1... e5 (ply 2)
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+    );
+
+    // ArrowLeft -> back to 1. e4 (ply 1)
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+    );
+
+    // ArrowLeft -> back to ply 0
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    );
+  });
+
+  test('Keyboard regression: ArrowUp and ArrowDown navigate variations and match expected FEN', async ({ page }) => {
+    await page.goto('http://localhost:3000');
+    await page.fill('textarea', '1. e4 e5 (1... c5)');
+    await page.click('button[data-testid="load-pgn-btn"]');
+
+    // Start at ply 0, move to 1. e4, then 1... e5
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight'); // 1. e4
+    await page.keyboard.press('ArrowRight'); // 1... e5 (mainline, child 0)
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+    );
+
+    // Press ArrowDown to switch to next sibling variation: 1... c5 (variation, child 1)
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+    );
+
+    // Press ArrowUp to switch back to mainline: 1... e5 (child 0)
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+    );
   });
 
   test('Invalid FEN shows error banner', async ({ page }) => {

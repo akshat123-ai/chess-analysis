@@ -9,6 +9,7 @@ export class NativeStockfishEngine implements ChessEngine {
   private currentAnalysisReject: ((err: any) => void) | null = null;
   private currentAnalysisInfo: Partial<AnalysisResult> = {};
   private currentInfo: UciInfo | null = null;
+  private currentInfosByMultipv: Map<number, UciInfo> = new Map();
   private currentTurn: 'w' | 'b' = 'w';
   public currentJobId: string | null = null;
 
@@ -59,8 +60,11 @@ export class NativeStockfishEngine implements ChessEngine {
 
   private handleInfo(info: UciInfo) {
     if (!this.currentAnalysisResolve) return;
-    // Just keep the latest info
-    this.currentInfo = info;
+    const mp = info.multipv || 1;
+    this.currentInfosByMultipv.set(mp, info);
+    if (mp === 1) {
+      this.currentInfo = info;
+    }
   }
 
   private handleBestMove(bestMove: string, ponder?: string) {
@@ -71,19 +75,33 @@ export class NativeStockfishEngine implements ChessEngine {
       let pv: string[] = [];
       let multipv = 1;
       
-      if (this.currentInfo) {
-        depth = this.currentInfo.depth || 0;
-        pv = this.currentInfo.pv || [];
-        multipv = this.currentInfo.multipv || 1;
+      const topInfo = this.currentInfosByMultipv.get(1) || this.currentInfo;
+      if (topInfo) {
+        depth = topInfo.depth || 0;
+        pv = topInfo.pv || [];
+        multipv = topInfo.multipv || 1;
         
-        if (this.currentInfo.scoreCp !== undefined) {
+        if (topInfo.scoreCp !== undefined) {
           kind = 'cp';
-          value = this.currentInfo.scoreCp;
-        } else if (this.currentInfo.scoreMate !== undefined) {
+          value = topInfo.scoreCp;
+        } else if (topInfo.scoreMate !== undefined) {
           kind = 'mate';
-          value = this.currentInfo.scoreMate;
+          value = topInfo.scoreMate;
         }
       }
+
+      const variations = Array.from(this.currentInfosByMultipv.values())
+        .sort((a, b) => (a.multipv || 1) - (b.multipv || 1))
+        .map(inf => ({
+          multipv: inf.multipv || 1,
+          depth: inf.depth || depth,
+          score: {
+            kind: (inf.scoreCp !== undefined ? 'cp' : 'mate') as 'cp' | 'mate',
+            value: inf.scoreCp !== undefined ? inf.scoreCp : (inf.scoreMate || 0),
+            matedSide: inf.scoreMate !== undefined ? (inf.scoreMate < 0 ? 'w' : (inf.scoreMate > 0 ? 'b' : undefined)) : undefined,
+          },
+          pv: inf.pv || [],
+        }));
 
       const result: AnalysisResult = {
         evaluation: {
@@ -91,14 +109,18 @@ export class NativeStockfishEngine implements ChessEngine {
           value,
           depth,
           pv,
-          multipv
-        }
+          multipv: 1
+        },
+        variations,
+        depth,
+        multipv: variations.length || 1,
       };
       
       this.currentAnalysisResolve(result);
       this.currentAnalysisResolve = null;
       this.currentAnalysisReject = null;
       this.currentInfo = null;
+      this.currentInfosByMultipv.clear();
       this.currentJobId = null;
     }
   }

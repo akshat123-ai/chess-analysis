@@ -18,8 +18,8 @@ We are building a **web-based chess analysis application** that lets users:
 | Layer | Package | Version |
 |---|---|---|
 | Monorepo | pnpm workspaces | 12.6.0 |
-| Language | TypeScript | 5.6.3 (root), 7.0.2 (packages) |
-| Chess rules | chess.js (via @chess/core) | ^1.4.0 |
+| Language | TypeScript | 5.6.3 |
+| Chess rules | chess.js (via @chess/core) | 1.4.0 |
 | PGN parsing | @mliebelt/pgn-parser | ^1.4.19 |
 | Property testing | fast-check | ^4.10.2 |
 | Frontend | Next.js | 16.3.6 |

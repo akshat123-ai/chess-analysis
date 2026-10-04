@@ -141,7 +141,19 @@ describe('Engine Integration', () => {
     // 3 cache hits on second run
     expect(run2.length).toBe(3);
     expect(run2.filter(r => r.cached).length).toBe(3);
+    expect(cache.hits).toBe(3);
+    expect(cache.misses).toBe(3);
     
     await pool.dispose();
   }, 30000);
+
+  it('analyzes mate-in-2 fixture: mate 2, first move d2h6, White-perspective sign positive', async () => {
+    const fen = 'r1bq2r1/b4pk1/p1pp1p2/1p2pP2/1P2P1PB/3P4/1PPQ2P1/R3K2R w - - 0 1';
+    const result = await engine.analyze(fen, { depth: 12 });
+    
+    expect(result.evaluation).toBeDefined();
+    expect(result.evaluation.kind).toBe('mate');
+    expect(result.evaluation.value).toBe(2);
+    expect(result.evaluation.pv[0]).toBe('d2h6');
+  });
 });

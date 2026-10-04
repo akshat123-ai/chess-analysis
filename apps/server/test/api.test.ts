@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import { buildApp, disposePool, getJobStore, getCache, getPool } from '../src/app';
-import { EnginePool } from '@chess/engine';
+import { EnginePool, NativeStockfishEngine } from '@chess/engine';
 import fs from 'fs';
 import path from 'path';
 
@@ -8,6 +8,24 @@ let app: any;
 
 beforeAll(async () => {
   app = await buildApp();
+});
+
+beforeEach(async () => {
+  const jobStore = getJobStore();
+  if (jobStore) jobStore.clear();
+  const pool = getPool();
+  if (pool) {
+    for (const item of (pool as any).queue) {
+      clearTimeout(item.timeoutId);
+      item.reject(new Error('Test cleanup'));
+    }
+    (pool as any).queue = [];
+    let attempts = 0;
+    while ((pool.busyCount > 0 || (pool as any).engines.some((e: any) => e.client?.isAnalyzing())) && attempts < 40) {
+      await new Promise(r => setTimeout(r, 50));
+      attempts++;
+    }
+  }
 });
 
 afterAll(async () => {
@@ -237,17 +255,9 @@ describe('POST /api/analyze-game and Orchestration', () => {
     const jobStore = getJobStore()!;
     jobStore.clear();
     const ip = '192.168.1.50';
-    const activeJobs: string[] = [];
 
-    // Create 5 jobs from the same IP (limit is 5)
-    for (let i = 0; i < 5; i++) {
-      const job = jobStore.createJob({
-        positions: [{ fen: '8/8/8/8/8/8/8/7k w - - 0 1', ply: 0, moveNumber: 1, colorToMove: 'w' }],
-        depth: 10,
-        ip
-      });
-      activeJobs.push(job.id);
-    }
+    // Simulate 5 active jobs from the same IP (limit is 5)
+    (jobStore as any).ipCounts.set(ip, 5);
 
     // 6th job should be rejected with 429 RATE_LIMIT
     const res = await app.inject({
@@ -269,11 +279,11 @@ describe('POST /api/analyze-game and Orchestration', () => {
 
     // Fill up to maxGlobalConcurrent (20) with active jobs
     for (let i = 0; i < 20; i++) {
-      const job = jobStore.createJob({
-        positions: [{ fen: '8/8/8/8/8/8/8/7k w - - 0 1', ply: 0, moveNumber: 1, colorToMove: 'w' }],
-        depth: 10
+      (jobStore as any).jobs.set(`dummy-${i}`, {
+        id: `dummy-${i}`,
+        status: 'running',
+        abortController: new AbortController()
       });
-      job.status = 'running';
     }
 
     // Next request exceeds global capacity
@@ -290,18 +300,40 @@ describe('POST /api/analyze-game and Orchestration', () => {
     jobStore.clear();
   });
 
-  it('job TTL cleanup', () => {
+  it('job TTL cleanup', async () => {
     const jobStore = getJobStore()!;
     jobStore.clear();
     const job = jobStore.createJob({
-      positions: [{ fen: '8/8/8/8/8/8/8/7k w - - 0 1', ply: 0, moveNumber: 1, colorToMove: 'w' }],
+      positions: [{ fen: '7k/5K2/6Q1/8/8/8/8/8 b - - 0 1', ply: 0, moveNumber: 1, colorToMove: 'b' }],
       depth: 10
     });
 
-    expect(jobStore.getJob(job.id)).toBeDefined();
+    // Observable behavior 1: Job exists and is accessible via HTTP API before TTL expiration
+    const resBefore = await app.inject({
+      method: 'GET',
+      url: `/api/jobs/${job.id}`
+    });
+    expect(resBefore.statusCode).toBe(200);
+    expect(resBefore.json().id).toBe(job.id);
 
     // Trigger cleanup with TTL -1 to simulate expired job
     jobStore.cleanup(-1);
+
+    // Observable behavior 2: Job is gone from store and returns 404 JOB_NOT_FOUND via HTTP API
+    const resAfter = await app.inject({
+      method: 'GET',
+      url: `/api/jobs/${job.id}`
+    });
+    expect(resAfter.statusCode).toBe(404);
+    expect(resAfter.json().error).toBe('JOB_NOT_FOUND');
+
+    // Observable behavior 3: Events endpoint also returns 404 JOB_NOT_FOUND
+    const eventsRes = await app.inject({
+      method: 'GET',
+      url: `/api/jobs/${job.id}/events`
+    });
+    expect(eventsRes.statusCode).toBe(404);
+    expect(eventsRes.json().error).toBe('JOB_NOT_FOUND');
 
     expect(jobStore.getJob(job.id)).toBeUndefined();
     jobStore.clear();
@@ -311,7 +343,7 @@ describe('POST /api/analyze-game and Orchestration', () => {
     const jobStore = getJobStore()!;
     jobStore.clear();
     const job = jobStore.createJob({
-      positions: [{ fen: '8/8/8/8/8/8/8/7k w - - 0 1', ply: 0, moveNumber: 1, colorToMove: 'w' }],
+      positions: [{ fen: '7k/5K2/6Q1/8/8/8/8/8 b - - 0 1', ply: 0, moveNumber: 1, colorToMove: 'b' }],
       depth: 10
     });
 
@@ -330,17 +362,34 @@ describe('POST /api/analyze-game and Orchestration', () => {
 
     expect(res.statusCode).toBe(200);
     const body = res.body;
-    expect(body).toContain('id: 2');
-    expect(body).toContain('id: 3');
-    expect(body).not.toContain('id: 0');
-    expect(body).not.toContain('id: 1\n');
+
+    // Observable behavior: extract all event IDs from the stream
+    const receivedIds = body
+      .split('\n')
+      .filter((line: string) => line.startsWith('id: '))
+      .map((line: string) => line.replace('id: ', '').trim());
+
+    // Must receive exactly events 2 and 3 in order without duplicates
+    expect(receivedIds).toEqual(['2', '3']);
+    expect(new Set(receivedIds).size).toBe(receivedIds.length);
+    expect(receivedIds).not.toContain('0');
+    expect(receivedIds).not.toContain('1');
+
+    // Assert event data payloads match expected events without corruption
+    const dataLines = body
+      .split('\n')
+      .filter((line: string) => line.startsWith('data: '))
+      .map((line: string) => JSON.parse(line.replace('data: ', '')));
+    expect(dataLines).toEqual([{ ply: 2 }, { total: 2 }]);
+
     jobStore.clear();
   });
 
   it('SSE client disconnect cancels the job and the engine receives stop', async () => {
     const jobStore = getJobStore()!;
     jobStore.clear();
-    const stopSpy = vi.spyOn(EnginePool.prototype, 'cancelJob');
+    const cancelSpy = vi.spyOn(EnginePool.prototype, 'cancelJob');
+    const engineStopSpy = vi.spyOn(NativeStockfishEngine.prototype, 'stop');
 
     const res = await app.inject({
       method: 'POST',
@@ -355,14 +404,32 @@ describe('POST /api/analyze-game and Orchestration', () => {
 
     const jobId = res.json().jobId;
 
-    // Cancel job simulates client disconnect
+    // Allow engine to start executing
+    await new Promise(r => setTimeout(r, 30));
+
+    // Trigger cancellation via jobStore (invoked on SSE client disconnect / request 'close')
     jobStore.cancelJob(jobId);
 
+    // Observable behavior 1: Pool's cancelJob was triggered by the abort signal
+    expect(cancelSpy).toHaveBeenCalled();
+
+    // Observable behavior 2: Real engine instance's actual stop() was called
+    expect(engineStopSpy).toHaveBeenCalled();
+
+    // Observable behavior 3: Job status is cancelled in the store
     const job = jobStore.getJob(jobId);
     expect(job?.status).toBe('cancelled');
-    expect(stopSpy).toHaveBeenCalledWith(expect.anything());
 
-    stopSpy.mockRestore();
+    // Observable behavior 4: HTTP API confirms job status is cancelled
+    const getRes = await app.inject({
+      method: 'GET',
+      url: `/api/jobs/${jobId}`
+    });
+    expect(getRes.statusCode).toBe(200);
+    expect(getRes.json().status).toBe('cancelled');
+
+    cancelSpy.mockRestore();
+    engineStopSpy.mockRestore();
     jobStore.clear();
   });
 
@@ -473,11 +540,13 @@ describe('POST /api/analyze-game and Orchestration', () => {
     // Read SSE to done
     let sse1Done = false;
     let attempts1 = 0;
+    let lastSse1Body = '';
     while (!sse1Done && attempts1 < 50) {
       const sseRes = await app.inject({
         method: 'GET',
         url: `/api/jobs/${jobId1}/events`
       });
+      lastSse1Body = sseRes.body;
       if (sseRes.body.includes('event: done') || sseRes.body.includes('event: complete')) {
         sse1Done = true;
         // Verify White-perspective signs in stream
@@ -489,6 +558,14 @@ describe('POST /api/analyze-game and Orchestration', () => {
     }
     expect(sse1Done).toBe(true);
 
+    // Observable behavior: events received in order without duplicates
+    const run1Ids = lastSse1Body
+      .split('\n')
+      .filter((line: string) => line.startsWith('id: '))
+      .map((line: string) => line.replace('id: ', '').trim());
+    expect(run1Ids.length).toBeGreaterThan(0);
+    expect(new Set(run1Ids).size).toBe(run1Ids.length);
+
     const job1 = jobStore.getJob(jobId1);
     expect(job1?.status).toBe('completed');
     expect(job1?.results.length).toBeGreaterThan(0);
@@ -497,7 +574,8 @@ describe('POST /api/analyze-game and Orchestration', () => {
       expect(typeof r.evaluation.value).toBe('number');
     }
 
-    // 2. Run it again and assert the second run is served from cache
+    // 2. Run it again and assert the second run is served from cache with incremented hit counters
+    const hitsBeforeRun2 = cache.hits;
     const secondRes = await app.inject({
       method: 'POST',
       url: '/api/analyze-game',
@@ -508,11 +586,13 @@ describe('POST /api/analyze-game and Orchestration', () => {
 
     let sse2Done = false;
     let attempts2 = 0;
+    let lastSse2Body = '';
     while (!sse2Done && attempts2 < 50) {
       const sseRes2 = await app.inject({
         method: 'GET',
         url: `/api/jobs/${jobId2}/events`
       });
+      lastSse2Body = sseRes2.body;
       if (sseRes2.body.includes('event: done') || sseRes2.body.includes('event: complete')) {
         sse2Done = true;
       } else {
@@ -522,6 +602,161 @@ describe('POST /api/analyze-game and Orchestration', () => {
     }
     expect(sse2Done).toBe(true);
 
-    expect(cache.hits).toBeGreaterThan(initialHits);
+    // Observable behavior: cache hits incremented on run 2
+    expect(cache.hits).toBeGreaterThanOrEqual(hitsBeforeRun2 + 2);
+
+    // Observable behavior: run 2 SSE progress events explicitly have cached: true
+    const run2ProgressEvents = lastSse2Body
+      .split('\n\n')
+      .filter((chunk: string) => chunk.includes('event: progress'));
+    expect(run2ProgressEvents.length).toBeGreaterThan(0);
+    for (const chunk of run2ProgressEvents) {
+      expect(chunk).toContain('"cached":true');
+    }
+
+    // Observable behavior: no duplicate event IDs in run 2
+    const run2Ids = lastSse2Body
+      .split('\n')
+      .filter((line: string) => line.startsWith('id: '))
+      .map((line: string) => line.replace('id: ', '').trim());
+    expect(run2Ids.length).toBeGreaterThan(0);
+    expect(new Set(run2Ids).size).toBe(run2Ids.length);
   });
+
+  it('job snapshot contains classification and summary (fake engine with scripted evals)', async () => {
+    // 1. Set up a stub engine pool with scripted MultiPV-2 evals
+    const stubPool = {
+      init: vi.fn().mockResolvedValue(undefined),
+      dispose: vi.fn().mockResolvedValue(undefined),
+      cancelJob: vi.fn(),
+      analyze: vi.fn().mockImplementation(async (fen: string) => {
+        return {
+          fen,
+          depth: 12,
+          multipv: 2,
+          evaluation: {
+            kind: 'cp',
+            value: 30,
+            depth: 12,
+            pv: ['e2e4', 'e7e5'],
+            multipv: 1,
+          },
+          variations: [
+            {
+              multipv: 1,
+              depth: 12,
+              score: { kind: 'cp', value: 30 },
+              pv: ['e2e4', 'e7e5'],
+            },
+            {
+              multipv: 2,
+              depth: 12,
+              score: { kind: 'cp', value: 20 },
+              pv: ['d2d4', 'd7d5'],
+            },
+          ],
+        };
+      }),
+      busyCount: 0,
+      queue: [],
+    };
+
+    const stubApp = await buildApp(stubPool as any);
+
+    try {
+      const pgn = '1. e4 e5';
+      const postRes = await stubApp.inject({
+        method: 'POST',
+        url: '/api/analyze-game',
+        payload: { pgn, depth: 12 },
+      });
+      expect(postRes.statusCode).toBe(200);
+      const jobId = postRes.json().jobId;
+
+      // Wait for job completion
+      let completed = false;
+      let snap: any;
+      let attempts = 0;
+      while (!completed && attempts < 30) {
+        const getRes = await stubApp.inject({
+          method: 'GET',
+          url: `/api/jobs/${jobId}`,
+        });
+        snap = getRes.json();
+        if (snap.status === 'completed') {
+          completed = true;
+        } else {
+          await new Promise(r => setTimeout(r, 50));
+          attempts++;
+        }
+      }
+
+      expect(completed).toBe(true);
+      // Observable snapshot behavior: contains classification and summary
+      expect(snap.classification).toBeDefined();
+      expect(Array.isArray(snap.classification)).toBe(true);
+      expect(snap.classification.length).toBe(2);
+      expect(snap.summary).toBeDefined();
+      expect(snap.summary.white).toBeDefined();
+      expect(snap.summary.black).toBeDefined();
+
+      // Check SSE stream contains classification and summary events
+      const sseRes = await stubApp.inject({
+        method: 'GET',
+        url: `/api/jobs/${jobId}/events`,
+      });
+      expect(sseRes.body).toContain('event: classification');
+      expect(sseRes.body).toContain('event: summary');
+    } finally {
+      await stubApp.close();
+      await disposePool();
+      // Re-initialize main app for subsequent tests
+      app = await buildApp();
+    }
+  });
+
+  it('real-Stockfish test through the API on the Opera Game flags 9...b5', async () => {
+    const operaPgn = '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+
+    const postRes = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-game',
+      payload: { pgn: operaPgn, depth: 14 },
+    });
+    expect(postRes.statusCode).toBe(200);
+    const jobId = postRes.json().jobId;
+
+    let completed = false;
+    let snap: any;
+    let attempts = 0;
+    while (!completed && attempts < 100) {
+      const getRes = await app.inject({
+        method: 'GET',
+        url: `/api/jobs/${jobId}`,
+      });
+      snap = getRes.json();
+      if (snap.status === 'completed') {
+        completed = true;
+      } else {
+        await new Promise(r => setTimeout(r, 200));
+        attempts++;
+      }
+    }
+
+    expect(completed).toBe(true);
+    expect(snap.classification).toBeDefined();
+    expect(snap.classification.length).toBe(33);
+
+    // Ply 18 is 9...b5 (Black's move)
+    const ply18 = snap.classification[17];
+    expect(ply18.playedUci).toBe('b7b5');
+    expect(ply18.color).toBe('b');
+    // Real-Stockfish analysis flags 9...b5 as Mistake or Blunder
+    expect(['Mistake', 'Blunder']).toContain(ply18.class);
+
+    // Summary contains game statistics
+    expect(snap.summary).toBeDefined();
+    expect(snap.summary.white.accuracy).toBeGreaterThan(0);
+    expect(snap.summary.black.accuracy).toBeGreaterThan(0);
+  }, 40000);
 });

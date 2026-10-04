@@ -18,7 +18,10 @@ A web-based chess analysis product.
 - `typecheck`: Typecheck all projects
 
 ## Dev Workflow
-During `pnpm dev`, `apps/web` will automatically pick up source changes in `@chess/core` without needing a manual build because `next.config.ts` uses `transpilePackages: ['@chess/core']`.
+During `pnpm dev`, `apps/web` automatically picks up source changes in `@chess/core` without needing a manual rebuild via:
+1. `transpilePackages: ['@chess/core']` in `apps/web/next.config.ts`
+2. Continuous watch compilation (`tsc --watch`) run concurrently via `pnpm dev` for `@chess/core`
+Any edits in `packages/core/src` trigger immediate recompilation and Fast Refresh in the web development server.
 
 ## Repo Layout
 - `apps/web`: Next.js frontend

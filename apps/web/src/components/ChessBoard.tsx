@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, memo } from 'react';
+import React, { useState, useEffect, useRef, memo, useCallback } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { getNodeAtPath, ChessPosition } from '@chess/core';
 import { PromotionDialog } from './PromotionDialog';
@@ -82,9 +82,8 @@ export const ChessBoard: React.FC = () => {
 
   const isCheck = position.isCheck();
   const { terminal, claimableDraw } = position.getTerminalState(positionCounts);
-  const legalMoves = position.legalMoves();
-  
-  const handleSquareDown = (e: React.PointerEvent, square: string) => {
+
+  const handleSquareDown = useCallback((e: React.PointerEvent, square: string) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const piece = position.pieceAt(square);
     if (piece && piece.color === position.turn()) {
@@ -100,9 +99,9 @@ export const ChessBoard: React.FC = () => {
       // Clicked empty or opponent square — clear drag so release uses selected
       setDragSquareSync(null);
     }
-  };
+  }, [position]);
 
-  const handleSquareMove = (e: React.PointerEvent) => {
+  const handleSquareMove = useCallback((e: React.PointerEvent) => {
     if (dragSquareRef.current) {
       setDragPos({ x: e.clientX, y: e.clientY });
       // Track which square the pointer is over via data-testid on the element under cursor
@@ -112,13 +111,13 @@ export const ChessBoard: React.FC = () => {
         if (sq) hoveredSquareRef.current = sq;
       }
     }
-  };
+  }, []);
 
-  const handleSquareEnter = (square: string) => {
+  const handleSquareEnter = useCallback((square: string) => {
     if (dragSquareRef.current) hoveredSquareRef.current = square;
-  };
+  }, []);
 
-  const handleSquareUp = (e: React.PointerEvent, square: string) => {
+  const handleSquareUp = useCallback((e: React.PointerEvent, square: string) => {
     const currentDrag = dragSquareRef.current;
     const currentSelected = selectedSquareRef.current;
     // Use the hovered square if pointer was captured (drag scenario)
@@ -140,7 +139,7 @@ export const ChessBoard: React.FC = () => {
     hoveredSquareRef.current = null;
     setDragSquareSync(null);
     setDragPos(null);
-  };
+  }, [position]);
 
   const attemptMove = (from: string, to: string) => {
     const piece = position.pieceAt(from);
@@ -238,7 +237,7 @@ export const ChessBoard: React.FC = () => {
               <Square
                 key={square}
                 square={square}
-                piece={piece ? { type: piece.type, color: piece.color } : undefined}
+                piece={piece || undefined}
                 isLight={isLight}
                 isSelected={selectedSquare === square}
                 isLastMove={lastMoveFrom === square || lastMoveTo === square}

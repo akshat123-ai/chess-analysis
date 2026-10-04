@@ -1,9 +1,22 @@
-import { AnalysisPosition, AnalysisLimits, AnalysisResult } from '@chess/core';
+import {
+  AnalysisPosition,
+  AnalysisLimits,
+  AnalysisResult,
+  ChessPosition,
+  parsePgn,
+  classifyMove,
+  summarizeGame,
+  MoveClassification,
+  GameClassificationSummary,
+  PositionEvalContext,
+  MoveClassificationInput,
+} from '@chess/core';
 import { AnalysisOrchestrator } from '@chess/engine';
 import { randomUUID } from 'crypto';
 
 export interface JobConfig {
   positions: AnalysisPosition[];
+  pgn?: string;
   depth?: number;
   quickDepth?: number;
   deepDepth?: number;
@@ -12,7 +25,7 @@ export interface JobConfig {
 
 export interface JobEvent {
   id: string;
-  type: 'start' | 'progress' | 'complete' | 'done' | 'error' | 'cancelled';
+  type: 'start' | 'progress' | 'complete' | 'done' | 'error' | 'cancelled' | 'classification' | 'summary';
   data: any;
 }
 
@@ -28,6 +41,8 @@ export interface JobState {
   createdAt: number;
   lastAccessed: number;
   abortController: AbortController;
+  classification?: MoveClassification[];
+  summary?: GameClassificationSummary;
 }
 
 export class JobStore {
@@ -116,7 +131,7 @@ export class JobStore {
           config.positions,
           { depth: config.quickDepth },
           { depth: config.deepDepth },
-          {},
+          { MultiPV: '2' },
           job.abortController.signal
         );
       } else {
@@ -124,7 +139,7 @@ export class JobStore {
         generator = this.orchestrator.analyzePositions(
           config.positions,
           { depth },
-          {},
+          { MultiPV: '2' },
           job.abortController.signal
         );
       }
@@ -153,12 +168,95 @@ export class JobStore {
             error: result.error,
             pass: result.pass,
             swing: result.swing,
+            cached: Boolean((result as any).cached),
             hasPartialFailure: job.hasPartialFailure,
           }
         });
       }
       
       if (!job.abortController.signal.aborted) {
+        // Compute classification and summary from cached MultiPV-2 results
+        try {
+          const gameMoves = config.pgn
+            ? getMovesFromPgn(config.pgn)
+            : inferMovesFromPositions(config.positions);
+
+          if (gameMoves.length > 0) {
+            const getContext = (fen: string): PositionEvalContext => {
+              const cached =
+                this.orchestrator.getCache().get(fen, 1, undefined, 2) ||
+                this.orchestrator.getCache().get(fen, 1) ||
+                job.results.find(r => r.fen === fen);
+
+              if (cached?.variations && cached.variations.length > 0) {
+                return {
+                  fen,
+                  depth: cached.depth || cached.evaluation?.depth || 12,
+                  lines: cached.variations.map((v: any, idx: number) => ({
+                    multipv: v.multipv || idx + 1,
+                    depth: v.depth || cached.depth || 12,
+                    score: v.score || { kind: 'cp', value: 0 },
+                    pv: v.pv || [],
+                  })),
+                };
+              }
+
+              if (cached?.evaluation) {
+                return {
+                  fen,
+                  depth: cached.depth || cached.evaluation.depth || 12,
+                  lines: [
+                    {
+                      multipv: 1,
+                      depth: cached.evaluation.depth || 12,
+                      score: cached.evaluation,
+                      pv: cached.evaluation.pv || [],
+                    },
+                  ],
+                };
+              }
+
+              return {
+                fen,
+                depth: 12,
+                lines: [{ multipv: 1, depth: 12, score: { kind: 'cp', value: 0, depth: 12, pv: [], multipv: 1 }, pv: [] }],
+              };
+            };
+
+            const classifications: MoveClassification[] = [];
+            for (const m of gameMoves) {
+              const input: MoveClassificationInput = {
+                fenBefore: m.fenBefore,
+                fenAfter: m.fenAfter,
+                before: getContext(m.fenBefore),
+                after: getContext(m.fenAfter),
+                playedUci: m.uci,
+                color: m.color,
+                legalMoveCount: m.legalMoveCount,
+              };
+              const res = classifyMove(input, m.ply);
+              classifications.push(res);
+            }
+
+            const summary = summarizeGame(classifications);
+            job.classification = classifications;
+            job.summary = summary;
+
+            job.events.push({
+              id: String(eventCounter++),
+              type: 'classification',
+              data: classifications,
+            });
+            job.events.push({
+              id: String(eventCounter++),
+              type: 'summary',
+              data: summary,
+            });
+          }
+        } catch (err) {
+          console.error('Failed to compute classification and summary:', err);
+        }
+
         job.status = 'completed';
         job.events.push({
           id: String(eventCounter++),
@@ -232,4 +330,118 @@ export class JobStore {
       }
     }
   }
+}
+
+function getMovesFromPgn(pgn: string): Array<{
+  ply: number;
+  san: string;
+  uci: string;
+  color: 'w' | 'b';
+  fenBefore: string;
+  fenAfter: string;
+  legalMoveCount: number;
+}> {
+  try {
+    const parsed = parsePgn(pgn);
+    const tree = parsed && parsed[0];
+    if (!tree || !tree.root) return [];
+    const moves: Array<{
+      ply: number;
+      san: string;
+      uci: string;
+      color: 'w' | 'b';
+      fenBefore: string;
+      fenAfter: string;
+      legalMoveCount: number;
+    }> = [];
+
+    let current = tree.root;
+    let ply = 1;
+    while (current.children && current.children.length > 0) {
+      const nextNode = current.children[0];
+      let legalMoveCount = 20;
+      try {
+        const pos = ChessPosition.fromFen(nextNode.fenBefore);
+        legalMoveCount = pos.legalMoves().length;
+      } catch {
+        /* fallback to default legalMoveCount */
+      }
+
+      moves.push({
+        ply,
+        san: nextNode.san,
+        uci: nextNode.uci,
+        color: nextNode.color,
+        fenBefore: nextNode.fenBefore,
+        fenAfter: nextNode.fenAfter,
+        legalMoveCount,
+      });
+      current = nextNode;
+      ply++;
+    }
+    return moves;
+  } catch {
+    return [];
+  }
+}
+
+function inferMovesFromPositions(positions: AnalysisPosition[]): Array<{
+  ply: number;
+  san: string;
+  uci: string;
+  color: 'w' | 'b';
+  fenBefore: string;
+  fenAfter: string;
+  legalMoveCount: number;
+}> {
+  const sorted = [...positions].sort((a, b) => a.ply - b.ply);
+  const moves: Array<{
+    ply: number;
+    san: string;
+    uci: string;
+    color: 'w' | 'b';
+    fenBefore: string;
+    fenAfter: string;
+    legalMoveCount: number;
+  }> = [];
+
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const p1 = sorted[i];
+    const p2 = sorted[i + 1];
+    try {
+      const pos1 = ChessPosition.fromFen(p1.fen);
+      const legals = pos1.legalMoves();
+      let foundUci = '';
+      let foundSan = '';
+      for (const m of legals) {
+        try {
+          const applied = pos1.applyMove(m);
+          if (
+            applied.position.fenStr.split(' ').slice(0, 4).join(' ') ===
+            p2.fen.split(' ').slice(0, 4).join(' ')
+          ) {
+            foundUci = applied.uci;
+            foundSan = applied.san;
+            break;
+          }
+        } catch {
+          /* ignore illegal attempt */
+        }
+      }
+      if (foundUci) {
+        moves.push({
+          ply: p2.ply,
+          san: foundSan,
+          uci: foundUci,
+          color: pos1.turn(),
+          fenBefore: p1.fen,
+          fenAfter: p2.fen,
+          legalMoveCount: legals.length,
+        });
+      }
+    } catch {
+      /* ignore invalid fen transition */
+    }
+  }
+  return moves;
 }
