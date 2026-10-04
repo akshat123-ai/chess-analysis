@@ -2,7 +2,7 @@ import { ChessPosition } from './position.js';
 import { AnalysisResult } from './types/index.js';
 
 export function terminalEvalWhitePerspective(pos: ChessPosition): AnalysisResult['evaluation'] | null {
-  const { terminal, claimableDraw } = pos.getTerminalState();
+  const { terminal } = pos.getTerminalState();
   const isWhiteTurn = pos.turn() === 'w';
 
   if (terminal === 'checkmate') {
@@ -14,7 +14,7 @@ export function terminalEvalWhitePerspective(pos: ChessPosition): AnalysisResult
       pv: [],
       multipv: 1
     };
-  } else if (terminal !== 'none' || claimableDraw) {
+  } else if (terminal !== 'none') {
     return {
       kind: 'cp',
       value: 0,
@@ -23,6 +23,6 @@ export function terminalEvalWhitePerspective(pos: ChessPosition): AnalysisResult
       multipv: 1
     };
   }
-  
+
   return null;
 }

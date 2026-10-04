@@ -144,11 +144,9 @@ export const ChessBoard: React.FC = () => {
 
   const attemptMove = (from: string, to: string) => {
     const piece = position.pieceAt(from);
-    console.log(`attemptMove from ${from} to ${to}, piece:`, piece);
     if (!piece) return;
     
     if (piece.type === 'p' && ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'))) {
-      console.log('Setting promotion pending!');
       setPromotionPending({ from, to });
       return;
     }

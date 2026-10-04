@@ -82,8 +82,8 @@ export const AnalysisPanel: React.FC = () => {
         await fetch(`${apiUrl}/api/jobs/${jobId}`, {
           method: 'DELETE'
         });
-      } catch (e) {
-        console.error('Failed to cancel job', e);
+      } catch {
+        // ignore cancel error
       }
     }
     if (eventSourceRef.current) {

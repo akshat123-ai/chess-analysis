@@ -4,13 +4,15 @@ import { randomUUID } from 'crypto';
 
 export interface JobConfig {
   positions: AnalysisPosition[];
-  depth: number;
+  depth?: number;
+  quickDepth?: number;
+  deepDepth?: number;
   ip?: string;
 }
 
 export interface JobEvent {
   id: string;
-  type: 'start' | 'progress' | 'complete' | 'error' | 'cancelled';
+  type: 'start' | 'progress' | 'complete' | 'done' | 'error' | 'cancelled';
   data: any;
 }
 
@@ -20,6 +22,7 @@ export interface JobState {
   status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
   totalPositions: number;
   completedPositions: number;
+  hasPartialFailure?: boolean;
   results: AnalysisResult[];
   events: JobEvent[];
   createdAt: number;
@@ -33,13 +36,39 @@ export class JobStore {
   private readonly maxGlobalConcurrent = 20;
   private readonly maxPerIpConcurrent = 5;
   private readonly jobTtl = 5 * 60 * 1000; // 5 mins
+  private cleanupInterval: NodeJS.Timeout | null = null;
 
   constructor(private orchestrator: AnalysisOrchestrator) {
-    setInterval(() => this.cleanup(), 60000);
+    this.cleanupInterval = setInterval(() => this.cleanup(), 60000);
+    if (this.cleanupInterval && typeof this.cleanupInterval.unref === 'function') {
+      this.cleanupInterval.unref();
+    }
+  }
+
+  dispose() {
+    if (this.cleanupInterval) {
+      clearInterval(this.cleanupInterval);
+      this.cleanupInterval = null;
+    }
+    this.clear();
+  }
+
+  clear() {
+    for (const job of this.jobs.values()) {
+      job.abortController.abort();
+    }
+    this.jobs.clear();
+    this.ipCounts.clear();
   }
 
   createJob(config: JobConfig): JobState {
-    if (this.jobs.size >= this.maxGlobalConcurrent) {
+    let activeJobCount = 0;
+    for (const job of this.jobs.values()) {
+      if (job.status === 'pending' || job.status === 'running') {
+        activeJobCount++;
+      }
+    }
+    if (activeJobCount >= this.maxGlobalConcurrent) {
       throw new Error('SERVER_BUSY');
     }
     if (config.ip) {
@@ -51,14 +80,18 @@ export class JobStore {
     }
 
     const id = randomUUID();
+    const isTwoPass = Boolean(config.quickDepth && config.deepDepth);
+    const totalCount = isTwoPass ? config.positions.length * 2 : config.positions.length;
+
     const job: JobState = {
       id,
       ip: config.ip,
       status: 'pending',
-      totalPositions: config.positions.length,
+      totalPositions: totalCount,
       completedPositions: 0,
+      hasPartialFailure: false,
       results: [],
-      events: [{ id: '0', type: 'start', data: { total: config.positions.length } }],
+      events: [{ id: '0', type: 'start', data: { total: totalCount } }],
       createdAt: Date.now(),
       lastAccessed: Date.now(),
       abortController: new AbortController(),
@@ -67,16 +100,34 @@ export class JobStore {
     this.jobs.set(id, job);
     
     // Start job in background
-    this.runJob(job, config.positions, { depth: config.depth }).catch(console.error);
+    this.runJob(job, config).catch(console.error);
 
     return job;
   }
 
-  private async runJob(job: JobState, positions: AnalysisPosition[], limits: AnalysisLimits) {
+  private async runJob(job: JobState, config: JobConfig) {
     job.status = 'running';
     try {
       let eventCounter = 1;
-      const generator = this.orchestrator.analyzePositions(positions, limits, {}, job.abortController.signal);
+      let generator;
+
+      if (config.quickDepth && config.deepDepth) {
+        generator = this.orchestrator.analyzePositionsTwoPass(
+          config.positions,
+          { depth: config.quickDepth },
+          { depth: config.deepDepth },
+          {},
+          job.abortController.signal
+        );
+      } else {
+        const depth = config.depth || 12;
+        generator = this.orchestrator.analyzePositions(
+          config.positions,
+          { depth },
+          {},
+          job.abortController.signal
+        );
+      }
       
       for await (const result of generator) {
         if (job.abortController.signal.aborted) {
@@ -86,6 +137,9 @@ export class JobStore {
         job.completedPositions++;
         if (result.result) {
           job.results.push(result.result);
+        }
+        if (result.error) {
+          job.hasPartialFailure = true;
         }
         
         job.events.push({
@@ -97,6 +151,9 @@ export class JobStore {
             position: result.position,
             result: result.result,
             error: result.error,
+            pass: result.pass,
+            swing: result.swing,
+            hasPartialFailure: job.hasPartialFailure,
           }
         });
       }
@@ -106,7 +163,18 @@ export class JobStore {
         job.events.push({
           id: String(eventCounter++),
           type: 'complete',
-          data: { total: job.completedPositions }
+          data: {
+            total: job.completedPositions,
+            hasPartialFailure: job.hasPartialFailure,
+          }
+        });
+        job.events.push({
+          id: String(eventCounter++),
+          type: 'done',
+          data: {
+            total: job.completedPositions,
+            hasPartialFailure: job.hasPartialFailure,
+          }
         });
       }
     } catch (err: any) {
@@ -152,10 +220,11 @@ export class JobStore {
     return true;
   }
 
-  private cleanup() {
+  cleanup(customTtl?: number) {
+    const ttl = customTtl !== undefined ? customTtl : this.jobTtl;
     const now = Date.now();
     for (const [id, job] of this.jobs.entries()) {
-      if (now - job.lastAccessed > this.jobTtl) {
+      if (now - job.lastAccessed > ttl) {
         if (job.status === 'pending' || job.status === 'running') {
           this.cancelJob(id);
         }

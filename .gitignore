@@ -12,5 +12,9 @@ engines/
 engines_temp/
 temp_engines_clean/
 *.log
-*.txt
+core_vitest_output.txt
+engine_vitest_output.txt
+server_vitest_output.txt
+web_vitest_output.txt
+playwright_output.txt
 .temp_*

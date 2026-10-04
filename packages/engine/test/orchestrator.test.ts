@@ -100,7 +100,6 @@ describe('AnalysisOrchestrator', () => {
     controller.abort();
     
     await promise;
-    // They are returned with error: 'Job cancelled'
     expect(results.length).toBe(2);
     expect(results[0].error).toBe('Job cancelled');
     expect(results[1].error).toBe('Job cancelled');
@@ -131,5 +130,101 @@ describe('AnalysisOrchestrator', () => {
     const [res1, res2] = await Promise.all([p1, p2]);
     expect(res1[0].result!.evaluation.value).toBe(10);
     expect(res2[0].result!.evaluation.value).toBe(20);
+  });
+
+  it('quick pass completes before the deep pass, and deep-pass order follows eval swing', async () => {
+    const evals: Record<string, number> = {
+      pos0: 20,   // ply 0: swing = 0
+      pos1: 40,   // ply 1: swing = |40 - 20| = 20
+      pos2: 400,  // ply 2: swing = |400 - 40| = 360 (largest swing)
+      pos3: 380,  // ply 3: swing = |380 - 400| = 20
+    };
+
+    const mockPool = {
+      analyze: vi.fn().mockImplementation(async (fen, limits) => {
+        return {
+          fen,
+          depth: limits.depth,
+          evaluation: { kind: 'cp', value: evals[fen] ?? 0, depth: limits.depth, pv: [], multipv: 1 },
+          multipv: 1
+        };
+      })
+    } as unknown as EnginePool;
+
+    const cache = new AnalysisCache();
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+
+    const positions: AnalysisPosition[] = [
+      { fen: 'pos0', ply: 0, moveNumber: 1, colorToMove: 'w' },
+      { fen: 'pos1', ply: 1, moveNumber: 1, colorToMove: 'b' },
+      { fen: 'pos2', ply: 2, moveNumber: 2, colorToMove: 'w' },
+      { fen: 'pos3', ply: 3, moveNumber: 2, colorToMove: 'b' },
+    ];
+
+    const results: any[] = [];
+    for await (const res of orchestrator.analyzePositionsTwoPass(positions, { depth: 10 }, { depth: 18 })) {
+      results.push(res);
+    }
+
+    // 4 quick pass + 4 deep pass = 8 results
+    expect(results.length).toBe(8);
+
+    // Quick pass completes before deep pass
+    const quickResults = results.slice(0, 4);
+    const deepResults = results.slice(4);
+
+    expect(quickResults.every(r => r.pass === 'quick')).toBe(true);
+    expect(deepResults.every(r => r.pass === 'deep')).toBe(true);
+
+    // Deep pass order follows eval swing (pos2 with swing 360 must come first)
+    expect(deepResults[0].position.fen).toBe('pos2');
+    expect(deepResults[0].swing).toBe(360);
+  });
+
+  it('true terminal states bypass the engine pool', async () => {
+    const mockPool = { analyze: vi.fn() } as unknown as EnginePool;
+    const cache = new AnalysisCache();
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+
+    // Scholar's mate checkmate FEN
+    const checkmateFen = 'r1bqk1nr/pppp1Qpp/2n5/2b1p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4';
+    const positions: AnalysisPosition[] = [
+      { fen: checkmateFen, ply: 7, moveNumber: 4, colorToMove: 'b' }
+    ];
+
+    const results = [];
+    for await (const res of orchestrator.analyzePositions(positions, { depth: 10 })) {
+      results.push(res);
+    }
+
+    expect(results.length).toBe(1);
+    expect(results[0].result?.evaluation.kind).toBe('mate');
+    expect(results[0].result?.evaluation.value).toBe(0);
+    expect(mockPool.analyze).not.toHaveBeenCalled();
+  });
+
+  it('claimable draw positions (halfmove 100, threefold) are sent to engine pool', async () => {
+    const mockPool = {
+      analyze: vi.fn().mockResolvedValue({
+        evaluation: { kind: 'mate', value: 1, depth: 10, pv: ['a1a8'], multipv: 1 }
+      })
+    } as unknown as EnginePool;
+    const cache = new AnalysisCache();
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+
+    // Halfmove clock = 100: claimable draw, but White can mate in 1
+    const halfmove100Fen = '7k/8/6K1/8/8/8/8/R7 w - - 100 1';
+    const positions: AnalysisPosition[] = [
+      { fen: halfmove100Fen, ply: 100, moveNumber: 51, colorToMove: 'w' }
+    ];
+
+    const results = [];
+    for await (const res of orchestrator.analyzePositions(positions, { depth: 10 })) {
+      results.push(res);
+    }
+
+    expect(results.length).toBe(1);
+    expect(mockPool.analyze).toHaveBeenCalledWith(halfmove100Fen, expect.objectContaining({ depth: 10 }), undefined, undefined);
+    expect(results[0].result?.evaluation.kind).toBe('mate');
   });
 });

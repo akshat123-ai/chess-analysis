@@ -3,29 +3,46 @@ import { AnalysisResult } from './types';
 export class AnalysisCache {
   private cache: Map<string, AnalysisResult>;
   private maxItems: number;
+  public hits: number = 0;
+  public misses: number = 0;
+  public evictions: number = 0;
 
   constructor(maxItems: number = 1000) {
     this.cache = new Map();
     this.maxItems = maxItems;
   }
 
-  get(fen: string, minDepth: number = 0, engineId: string = 'default'): AnalysisResult | undefined {
-    const key = `${fen}|${engineId}`;
+  get(
+    fen: string,
+    minDepth: number = 0,
+    engineId: string = 'default',
+    multipv: number = 1
+  ): AnalysisResult | undefined {
+    const key = `${fen}|${engineId}|${multipv}`;
     if (!this.cache.has(key)) {
+      this.misses++;
       return undefined;
     }
     const val = this.cache.get(key)!;
     if (val.evaluation.depth < minDepth) {
+      this.misses++;
       return undefined;
     }
+    this.hits++;
     // Refresh to most recently used
     this.cache.delete(key);
     this.cache.set(key, val);
     return val;
   }
 
-  set(fen: string, result: AnalysisResult, engineId: string = 'default'): void {
-    const key = `${fen}|${engineId}`;
+  set(
+    fen: string,
+    result: AnalysisResult,
+    engineId: string = 'default',
+    multipv?: number
+  ): void {
+    const mp = multipv || result.multipv || result.evaluation.multipv || 1;
+    const key = `${fen}|${engineId}|${mp}`;
     
     if (this.cache.has(key)) {
       const existing = this.cache.get(key)!;
@@ -42,6 +59,7 @@ export class AnalysisCache {
       const firstKey = this.cache.keys().next().value;
       if (firstKey !== undefined) {
         this.cache.delete(firstKey);
+        this.evictions++;
       }
     }
     this.cache.set(key, result);
@@ -49,6 +67,20 @@ export class AnalysisCache {
 
   clear(): void {
     this.cache.clear();
+  }
+
+  resetStats(): void {
+    this.hits = 0;
+    this.misses = 0;
+    this.evictions = 0;
+  }
+
+  get stats() {
+    return {
+      hits: this.hits,
+      misses: this.misses,
+      evictions: this.evictions,
+    };
   }
 
   get size(): number {

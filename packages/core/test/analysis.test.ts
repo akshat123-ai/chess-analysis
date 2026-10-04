@@ -66,4 +66,13 @@ describe('getPositionsToAnalyze', () => {
     // The final FEN in positions should NOT be mate
     expect(positions[positions.length - 1].fen).not.toContain('#');
   });
+
+  it('does NOT skip claimable draws (threefold repetition, 50-move rule)', () => {
+    // Game with moves repeating
+    const repetitionPgn = `1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8`;
+    const positions = getPositionsToAnalyze(repetitionPgn);
+    // Claimable draws are not skipped; all unique positions are analyzed
+    expect(positions.length).toBe(4); // startpos, Nf3, Nf3 Nf6, Nf3 Nf6 Ng1 (Ng8 transposes back to startpos)
+    expect(positions.some(p => p.ply === 0)).toBe(true);
+  });
 });

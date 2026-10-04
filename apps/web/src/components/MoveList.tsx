@@ -21,7 +21,7 @@ export const MoveList: React.FC = () => {
         goToPath([]);
       } else if (e.key === 'End') {
         let node = tree.root;
-        const p = [...currentPath];
+        const p: number[] = [];
         while (node.children.length > 0) {
           p.push(0);
           node = node.children[0];
@@ -116,7 +116,7 @@ export const MoveList: React.FC = () => {
         }}><ChevronRight size={20}/></button>
         <button data-testid="nav-last" className="p-2 rounded hover:bg-slate-200 transition" onClick={() => {
           let node = tree.root;
-          const p = [...currentPath];
+          const p: number[] = [];
           while (node.children.length > 0) {
             p.push(0);
             node = node.children[0];

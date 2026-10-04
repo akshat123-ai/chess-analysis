@@ -41,6 +41,10 @@ export interface AnalysisResult {
   evaluation: EngineEval;
   engineId?: string;
   engineVersion?: string;
+  fen?: string;
+  depth?: number;
+  multipv?: number;
+  variations?: any[];
 }
 
 export interface ChessEngine {

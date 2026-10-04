@@ -14,8 +14,8 @@
 5. Fastify server routes positions through `AnalysisOrchestrator` and `AnalysisCache`
 6. `EnginePool` runs Stockfish for cache misses
 7. SSE streams progress back to Web client
-6. Move classification
-7. Statistics and Visualization
+8. Move classification
+9. Statistics and Visualization
 
 ## Core Rules
 - **Single Source of Truth**: The `GameTree` built in `packages/core` is the single source of truth for game state.
@@ -29,6 +29,11 @@ The `@chess/core` package uses a typed error hierarchy deriving from `ChessError
 - `InvalidPgnError` ('INVALID_PGN'): Thrown when PGN syntax is invalid or moves are illegal within the PGN context.
 - `IllegalMoveError` ('ILLEGAL_MOVE'): Thrown when a move is attempted that violates chess rules in a given position.
 - `UnsupportedVariantError` ('UNSUPPORTED_VARIANT'): Thrown when parsing PGN with variants other than standard (e.g. `[Variant "Chess960"]`).
+
+## Terminal States vs Claimable Draws
+`@chess/core` strictly distinguishes between true terminal states and claimable draws:
+- **True Terminals**: Checkmate, stalemate, insufficient material, fivefold repetition (count >= 5), and the seventy-five-move rule (halfmove clock >= 150) are true terminal states (`terminal !== 'none'`). The game is immediately over under FIDE rules. These positions bypass engine evaluation in both `@chess/core` (`getPositionsToAnalyze`, `terminalEvalWhitePerspective`) and the server/orchestrator pipelines, returning standard terminal evaluations (checkmate: mate 0, others: 0 cp).
+- **Claimable Draws**: Threefold repetition (count >= 3) and the fifty-move rule (halfmove clock >= 100) are claimable draws (`claimableDraw !== null`, while `terminal === 'none'`). The game continues unless a player actively claims the draw; tactical continuations and mating attacks remain fully playable. Therefore, claimable draw positions are never bypassed—they are sent to the engine for real analysis and return their real White-perspective evaluation.
 
 ## FEN Limitation and Repetition Semantics
 A single FEN string only encodes the immediate board state, castling rights, en passant target, and half-move clock. It does not encode move history. Therefore, it is mathematically impossible to detect threefold repetition from a raw FEN alone. `ChessPosition.getTerminalState()` supports passing an optional `positionCounts` Map to track repetition incrementally across a game tree; otherwise, threefold repetition checks will silently return false for single FEN initializations.

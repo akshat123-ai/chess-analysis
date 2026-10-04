@@ -21,12 +21,24 @@ const analyzeGameSchema = z.object({
   pgn: z.string().optional(),
   positions: z.array(z.any()).optional(),
   depth: z.number().int().min(1).max(30).optional().default(12),
+  quickDepth: z.number().int().min(1).max(30).optional(),
+  deepDepth: z.number().int().min(1).max(30).optional(),
 });
 
-export const buildApp = async () => {
-  const fastify = Fastify({ logger: false });
+export const getJobStore = () => jobStore;
+export const getOrchestrator = () => orchestrator;
+export const getCache = () => cache;
+export const getPool = () => pool;
 
-  if (!pool) {
+export const buildApp = async (customPool?: EnginePool) => {
+  const fastify = Fastify({ logger: false, trustProxy: true });
+
+  if (customPool) {
+    pool = customPool;
+    cache = new AnalysisCache();
+    orchestrator = new AnalysisOrchestrator(pool, cache);
+    jobStore = new JobStore(orchestrator);
+  } else if (!pool) {
     pool = new EnginePool(2);
     // Ensure stockfish path
     if (!process.env.STOCKFISH_PATH) {
@@ -57,6 +69,7 @@ export const buildApp = async () => {
       return reply.status(400).send({ error: 'INVALID_FEN' });
     }
 
+    // Only true terminals skip the engine. Claimable draws return null and proceed to engine.
     const termEval = terminalEvalWhitePerspective(pos);
     if (termEval) {
       return reply.send({ evaluation: termEval });
@@ -83,7 +96,7 @@ export const buildApp = async () => {
     if (!positions && parsed.data.pgn) {
       try {
         positions = getPositionsToAnalyze(parsed.data.pgn);
-      } catch (err) {
+      } catch {
         return reply.status(400).send({ error: 'INVALID_PGN' });
       }
     }
@@ -101,6 +114,8 @@ export const buildApp = async () => {
       const job = jobStore!.createJob({
         positions: positions as any,
         depth: parsed.data.depth,
+        quickDepth: parsed.data.quickDepth,
+        deepDepth: parsed.data.deepDepth,
         ip
       });
       
@@ -129,7 +144,7 @@ export const buildApp = async () => {
     const lastEventId = request.headers['last-event-id'] || request.query.lastEventId;
     let startIndex = 0;
     if (lastEventId) {
-      const idx = job.events.findIndex(e => e.id === lastEventId);
+      const idx = job.events.findIndex(e => String(e.id) === String(lastEventId));
       if (idx !== -1) {
         startIndex = idx + 1;
       }
@@ -162,8 +177,7 @@ export const buildApp = async () => {
 
     request.raw.on('close', () => {
       clearInterval(pollInterval);
-      if (job.status === 'running') {
-        console.log(`Client disconnected mid-analysis. Cancelling job ${job.id}`);
+      if (job.status === 'running' || job.status === 'pending') {
         jobStore!.cancelJob(job.id);
       }
     });
@@ -198,8 +212,14 @@ export const buildApp = async () => {
 };
 
 export const disposePool = async () => {
+  if (jobStore) {
+    jobStore.dispose();
+    jobStore = null;
+  }
   if (pool) {
     await pool.dispose();
-    pool = null; // reload
+    pool = null;
   }
+  orchestrator = null;
+  cache = null;
 };

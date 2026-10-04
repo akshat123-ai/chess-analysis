@@ -94,7 +94,9 @@ export class EnginePool implements ChessEngine {
       const executeAsync = async () => {
         let timeoutId: ReturnType<typeof setTimeout> | null = null;
         
+        (engine as any).currentJobId = options?.jobId;
         const onDone = () => {
+          (engine as any).currentJobId = undefined;
           if (timeoutId) clearTimeout(timeoutId);
           if (!this.availableEngines.includes(engine) && this.engines.includes(engine)) {
             this.availableEngines.push(engine);
@@ -202,5 +204,13 @@ export class EnginePool implements ChessEngine {
       item.reject(new Error('Engine pool destroyed'));
     }
     this.queue = [];
+  }
+
+  public get busyCount(): number {
+    return this.engines.length - this.availableEngines.length;
+  }
+
+  public get queueLength(): number {
+    return this.queue.length;
   }
 }

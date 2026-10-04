@@ -9,7 +9,10 @@
     "test": "pnpm -r run test && node scripts/check-test-counts.mjs",
     "test:ref": "pnpm --filter @chess/core test -- run test/ref.test.ts",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
-    "engine:download": "node scripts/download-engine.mjs"
+    "engine:download": "node scripts/download-engine.mjs",
+    "e7:agreement": "node scripts/e7-agreement.mjs",
+    "e8:pool": "node scripts/e8-pool.mjs",
+    "e9:perf": "node scripts/e9-perf.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -40,8 +40,10 @@ export function getPositionsFromTree(tree: GameTree, options: AnalysisFilterOpti
       return;
     }
     
-    // Terminal skipping
-    if (pos.isCheckmate() || pos.isStalemate() || pos.isDraw()) {
+    // Terminal skipping: Only true terminals (checkmate, stalemate, insufficient material, 5-fold, 75-move) skip analysis.
+    // Claimable draws (threefold repetition, 50-move) must still be analyzed.
+    const { terminal } = pos.getTerminalState();
+    if (terminal !== 'none') {
       return;
     }
     

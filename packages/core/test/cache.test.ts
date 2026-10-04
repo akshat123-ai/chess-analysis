@@ -62,4 +62,78 @@ describe('AnalysisCache', () => {
     expect(cache.get('fen1', 10, 'sf1')).toBe(resultSF);
     expect(cache.get('fen1', 10, 'komodo')).toBe(resultK);
   });
+
+  it('cache key includes multipv', () => {
+    const cache = new AnalysisCache();
+    const resMP1: AnalysisResult = {
+      evaluation: { kind: 'cp', value: 30, depth: 12, pv: ['e2e4'], multipv: 1 },
+      multipv: 1
+    };
+    const resMP3: AnalysisResult = {
+      evaluation: { kind: 'cp', value: 30, depth: 12, pv: ['e2e4'], multipv: 3 },
+      multipv: 3
+    };
+
+    cache.set('fen_start', resMP1, 'default', 1);
+    cache.set('fen_start', resMP3, 'default', 3);
+
+    // Stored separately
+    expect(cache.get('fen_start', 10, 'default', 1)).toBe(resMP1);
+    expect(cache.get('fen_start', 10, 'default', 3)).toBe(resMP3);
+    // Requesting multipv 2 should miss
+    expect(cache.get('fen_start', 10, 'default', 2)).toBeUndefined();
+  });
+
+  it('a shallower cached entry does not satisfy a deeper request', () => {
+    const cache = new AnalysisCache();
+    const resultDepth10: AnalysisResult = {
+      evaluation: { kind: 'cp', value: 50, depth: 10, pv: [], multipv: 1 }
+    };
+    cache.set('pos1', resultDepth10);
+
+    // Requesting depth 15 misses
+    expect(cache.get('pos1', 15)).toBeUndefined();
+    // Requesting depth 10 or less hits
+    expect(cache.get('pos1', 10)).toBe(resultDepth10);
+    expect(cache.get('pos1', 8)).toBe(resultDepth10);
+  });
+
+  it('hit, miss, and eviction counters are correct', () => {
+    const cache = new AnalysisCache(2);
+    expect(cache.hits).toBe(0);
+    expect(cache.misses).toBe(0);
+    expect(cache.evictions).toBe(0);
+
+    const r1: AnalysisResult = { evaluation: { kind: 'cp', value: 10, depth: 10, pv: [], multipv: 1 } };
+    const r2: AnalysisResult = { evaluation: { kind: 'cp', value: 20, depth: 10, pv: [], multipv: 1 } };
+    const r3: AnalysisResult = { evaluation: { kind: 'cp', value: 30, depth: 10, pv: [], multipv: 1 } };
+
+    // Miss on pos1
+    expect(cache.get('pos1')).toBeUndefined();
+    expect(cache.misses).toBe(1);
+    expect(cache.hits).toBe(0);
+
+    // Insert pos1, pos2
+    cache.set('pos1', r1);
+    cache.set('pos2', r2);
+    expect(cache.evictions).toBe(0);
+
+    // Hit on pos1
+    expect(cache.get('pos1')).toBe(r1);
+    expect(cache.hits).toBe(1);
+    expect(cache.misses).toBe(1);
+
+    // Miss due to depth request too high
+    expect(cache.get('pos1', 15)).toBeUndefined();
+    expect(cache.misses).toBe(2);
+
+    // Adding 3rd item triggers explicit LRU eviction (pos2 was LRU since pos1 was accessed)
+    cache.set('pos3', r3);
+    expect(cache.evictions).toBe(1);
+    expect(cache.get('pos2')).toBeUndefined();
+    expect(cache.misses).toBe(3);
+
+    // Stats getter matches
+    expect(cache.stats).toEqual({ hits: 1, misses: 3, evictions: 1 });
+  });
 });

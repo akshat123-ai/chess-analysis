@@ -112,8 +112,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
           });
         });
       }
-    } catch (e) {
-      console.warn('Invalid path traversal attempted');
+    } catch {
+      // Invalid path traversal ignored
     }
   },
 
