@@ -346,11 +346,15 @@ describe('POST /api/analyze-game and Orchestration', () => {
       positions: [{ fen: '7k/5K2/6Q1/8/8/8/8/8 b - - 0 1', ply: 0, moveNumber: 1, colorToMove: 'b' }],
       depth: 10
     });
+    job.abortController.abort();
 
     // Manually add events to verify resume behavior
-    job.events.push({ id: '1', type: 'progress', data: { ply: 1 } });
-    job.events.push({ id: '2', type: 'progress', data: { ply: 2 } });
-    job.events.push({ id: '3', type: 'complete', data: { total: 2 } });
+    job.events = [
+      { id: '0', type: 'start', data: { total: 2 } },
+      { id: '1', type: 'progress', data: { ply: 1 } },
+      { id: '2', type: 'progress', data: { ply: 2 } },
+      { id: '3', type: 'complete', data: { total: 2 } },
+    ];
     job.status = 'completed';
 
     // Request with Last-Event-ID: 1 should return events 2 and 3 only (no duplicate 0 or 1)

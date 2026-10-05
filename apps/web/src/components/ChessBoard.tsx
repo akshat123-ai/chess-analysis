@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, memo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, memo, useCallback, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { getNodeAtPath, ChessPosition } from '@chess/core';
 import { PromotionDialog } from './PromotionDialog';
@@ -23,6 +23,9 @@ interface SquareProps {
 }
 
 const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInCheck, isLegalTarget, isDragged, rankText, fileText, onPointerDown, onPointerUp, onPointerEnter }: SquareProps) => {
+  if (typeof window !== 'undefined') {
+    (window as any).__renderedSquares = ((window as any).__renderedSquares || 0) + 1;
+  }
   let bgClass = isLight ? 'bg-[#ebecd0]' : 'bg-[#739552]';
   if (isLastMove) bgClass = isLight ? 'bg-[#f5f682]' : 'bg-[#b9ca43]';
   if (isSelected) bgClass = 'bg-[#f5f682]';
@@ -54,14 +57,31 @@ const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInC
       {fileText && <span className={`absolute bottom-0.5 right-1 text-[10px] sm:text-xs font-bold ${isLight ? 'text-[#739552]' : 'text-[#ebecd0]'}`}>{fileText}</span>}
     </div>
   );
+}, (prev, next) => {
+  return (
+    prev.square === next.square &&
+    prev.isLight === next.isLight &&
+    prev.isSelected === next.isSelected &&
+    prev.isLastMove === next.isLastMove &&
+    prev.isKingInCheck === next.isKingInCheck &&
+    prev.isLegalTarget === next.isLegalTarget &&
+    prev.isDragged === next.isDragged &&
+    prev.rankText === next.rankText &&
+    prev.fileText === next.fileText &&
+    prev.piece?.type === next.piece?.type &&
+    prev.piece?.color === next.piece?.color
+  );
 });
 
 export const ChessBoard: React.FC = () => {
-  const { tree, currentPath, makeMove, positionCounts } = useChessStore();
-  const node = getNodeAtPath(tree, currentPath);
-  
-  const position = ChessPosition.fromFen(node.fenAfter);
-  const board = position.board();
+  const tree = useChessStore(s => s.tree);
+  const currentPath = useChessStore(s => s.currentPath);
+  const makeMove = useChessStore(s => s.makeMove);
+  const positionCounts = useChessStore(s => s.positionCounts);
+
+  const node = useMemo(() => getNodeAtPath(tree, currentPath), [tree, currentPath]);
+  const position = useMemo(() => ChessPosition.fromFen(node.fenAfter), [node.fenAfter]);
+  const board = useMemo(() => position.board(), [position]);
   
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const selectedSquareRef = useRef<string | null>(null);
@@ -74,6 +94,11 @@ export const ChessBoard: React.FC = () => {
   const [dragPos, setDragPos] = useState<{x: number, y: number} | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
 
+  const positionRef = useRef(position);
+  positionRef.current = position;
+  const makeMoveRef = useRef(makeMove);
+  makeMoveRef.current = makeMove;
+
   // Helpers that keep refs in sync with state
   const setSelectedSquareSync = (v: string | null) => { selectedSquareRef.current = v; setSelectedSquare(v); };
   const setDragSquareSync = (v: string | null) => { dragSquareRef.current = v; setDragSquare(v); };
@@ -83,10 +108,30 @@ export const ChessBoard: React.FC = () => {
   const isCheck = position.isCheck();
   const { terminal, claimableDraw } = position.getTerminalState(positionCounts);
 
+  const executeMove = useCallback((uci: string) => {
+    makeMoveRef.current(uci);
+    setSelectedSquareSync(null);
+    setPromotionPending(null);
+  }, []);
+
+  const attemptMove = useCallback((from: string, to: string) => {
+    const pos = positionRef.current;
+    const piece = pos.pieceAt(from);
+    if (!piece) return;
+    
+    if (piece.type === 'p' && ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'))) {
+      setPromotionPending({ from, to });
+      return;
+    }
+    
+    executeMove(`${from}${to}`);
+  }, [executeMove]);
+
   const handleSquareDown = useCallback((e: React.PointerEvent, square: string) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const piece = position.pieceAt(square);
-    if (piece && piece.color === position.turn()) {
+    const pos = positionRef.current;
+    const piece = pos.pieceAt(square);
+    if (piece && piece.color === pos.turn()) {
       setDragSquareSync(square);
       setSelectedSquareSync(square);
       setDragPos({ x: e.clientX, y: e.clientY });
@@ -99,7 +144,7 @@ export const ChessBoard: React.FC = () => {
       // Clicked empty or opponent square — clear drag so release uses selected
       setDragSquareSync(null);
     }
-  }, [position]);
+  }, []);
 
   const handleSquareMove = useCallback((e: React.PointerEvent) => {
     if (dragSquareRef.current) {
@@ -139,25 +184,7 @@ export const ChessBoard: React.FC = () => {
     hoveredSquareRef.current = null;
     setDragSquareSync(null);
     setDragPos(null);
-  }, [position]);
-
-  const attemptMove = (from: string, to: string) => {
-    const piece = position.pieceAt(from);
-    if (!piece) return;
-    
-    if (piece.type === 'p' && ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'))) {
-      setPromotionPending({ from, to });
-      return;
-    }
-    
-    executeMove(`${from}${to}`);
-  };
-
-  const executeMove = (uci: string) => {
-    makeMove(uci);
-    setSelectedSquare(null);
-    setPromotionPending(null);
-  };
+  }, [attemptMove]);
 
   const ranks = flipped ? [...RANKS].reverse() : RANKS;
   const files = flipped ? [...FILES].reverse() : FILES;
@@ -177,14 +204,6 @@ export const ChessBoard: React.FC = () => {
         selectedLegalTargets.add(m.to);
       }
     }
-  }
-
-  if (typeof window !== 'undefined') {
-    performance.mark('chessboard-render-start');
-    setTimeout(() => {
-      performance.mark('chessboard-render-end');
-      performance.measure('chessboard-render', 'chessboard-render-start', 'chessboard-render-end');
-    }, 0);
   }
 
   return (

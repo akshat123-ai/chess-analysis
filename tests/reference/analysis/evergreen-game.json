@@ -3,6 +3,7 @@
   "engine": "Stockfish 19",
   "depth": 14,
   "multipv": 2,
+  "date": "2026-10-05T06:53:03.900Z",
   "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O d3 8. Qb3 Qf6 9. e5 Qg6 10. Re1 Nge7 11. Ba3 b5 12. Qxb5 Rb8 13. Qa4 Bb6 14. Nbd2 Bb7 15. Ne4 Qf5 16. Bxd3 Qh5 17. Nf6+ gxf6 18. exf6 Rg8 19. Rad1 Qxf3 20. Rxe7+ Nxe7 21. Qxd7+ Kxd7 22. Bf5+ Ke8 23. Bd7+ Kf8 24. Bxe7# 1-0",
   "moves": [
     {
@@ -434,10 +435,12 @@
       "ply": 0,
       "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
       "depth": 14,
+      "nodes": 96860,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 96860,
           "score": {
             "kind": "cp",
             "value": 27
@@ -467,6 +470,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 96860,
           "score": {
             "kind": "cp",
             "value": 17
@@ -497,10 +501,12 @@
       "ply": 1,
       "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
       "depth": 14,
+      "nodes": 132961,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 132961,
           "score": {
             "kind": "cp",
             "value": 34
@@ -523,6 +529,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 132961,
           "score": {
             "kind": "cp",
             "value": 35
@@ -549,10 +556,12 @@
       "ply": 2,
       "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
       "depth": 14,
+      "nodes": 143620,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 143620,
           "score": {
             "kind": "cp",
             "value": 32
@@ -576,6 +585,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 143620,
           "score": {
             "kind": "cp",
             "value": 7
@@ -607,10 +617,12 @@
       "ply": 3,
       "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
       "depth": 14,
+      "nodes": 154561,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 154561,
           "score": {
             "kind": "cp",
             "value": 31
@@ -631,6 +643,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 154561,
           "score": {
             "kind": "cp",
             "value": 46
@@ -670,10 +683,12 @@
       "ply": 4,
       "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
       "depth": 14,
+      "nodes": 222152,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 222152,
           "score": {
             "kind": "cp",
             "value": 24
@@ -697,6 +712,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 222152,
           "score": {
             "kind": "cp",
             "value": 21
@@ -724,10 +740,12 @@
       "ply": 5,
       "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
       "depth": 14,
+      "nodes": 138588,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 138588,
           "score": {
             "kind": "cp",
             "value": 7
@@ -744,6 +762,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 138588,
           "score": {
             "kind": "cp",
             "value": 16
@@ -766,10 +785,12 @@
       "ply": 6,
       "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
       "depth": 14,
+      "nodes": 141194,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 141194,
           "score": {
             "kind": "cp",
             "value": 16
@@ -790,6 +811,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 141194,
           "score": {
             "kind": "cp",
             "value": 14
@@ -813,10 +835,12 @@
       "ply": 7,
       "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/1PB1P3/5N2/P1PP1PPP/RNBQK2R b KQkq - 0 4",
       "depth": 14,
+      "nodes": 217416,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 217416,
           "score": {
             "kind": "cp",
             "value": -20
@@ -846,6 +870,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 217416,
           "score": {
             "kind": "cp",
             "value": 35
@@ -873,10 +898,12 @@
       "ply": 8,
       "fen": "r1bqk1nr/pppp1ppp/2n5/4p3/1bB1P3/5N2/P1PP1PPP/RNBQK2R w KQkq - 0 5",
       "depth": 14,
+      "nodes": 196252,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 196252,
           "score": {
             "kind": "cp",
             "value": -22
@@ -903,6 +930,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 196252,
           "score": {
             "kind": "cp",
             "value": -58
@@ -927,10 +955,12 @@
       "ply": 9,
       "fen": "r1bqk1nr/pppp1ppp/2n5/4p3/1bB1P3/2P2N2/P2P1PPP/RNBQK2R b KQkq - 0 5",
       "depth": 14,
+      "nodes": 113528,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 113528,
           "score": {
             "kind": "cp",
             "value": -38
@@ -956,6 +986,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 113528,
           "score": {
             "kind": "cp",
             "value": -8
@@ -982,10 +1013,12 @@
       "ply": 10,
       "fen": "r1bqk1nr/pppp1ppp/2n5/b3p3/2B1P3/2P2N2/P2P1PPP/RNBQK2R w KQkq - 1 6",
       "depth": 14,
+      "nodes": 218746,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 218746,
           "score": {
             "kind": "cp",
             "value": -1
@@ -1011,6 +1044,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 218746,
           "score": {
             "kind": "cp",
             "value": -12
@@ -1047,10 +1081,12 @@
       "ply": 11,
       "fen": "r1bqk1nr/pppp1ppp/2n5/b3p3/2BPP3/2P2N2/P4PPP/RNBQK2R b KQkq - 0 6",
       "depth": 14,
+      "nodes": 225616,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 225616,
           "score": {
             "kind": "cp",
             "value": -2
@@ -1069,6 +1105,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 225616,
           "score": {
             "kind": "cp",
             "value": -1
@@ -1096,10 +1133,12 @@
       "ply": 12,
       "fen": "r1bqk1nr/pppp1ppp/2n5/b7/2BpP3/2P2N2/P4PPP/RNBQK2R w KQkq - 0 7",
       "depth": 14,
+      "nodes": 174014,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 174014,
           "score": {
             "kind": "cp",
             "value": -8
@@ -1131,6 +1170,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 174014,
           "score": {
             "kind": "cp",
             "value": -13
@@ -1162,10 +1202,12 @@
       "ply": 13,
       "fen": "r1bqk1nr/pppp1ppp/2n5/b7/2BpP3/2P2N2/P4PPP/RNBQ1RK1 b kq - 1 7",
       "depth": 14,
+      "nodes": 196129,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 196129,
           "score": {
             "kind": "cp",
             "value": -15
@@ -1192,6 +1234,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 196129,
           "score": {
             "kind": "cp",
             "value": -9
@@ -1219,10 +1262,12 @@
       "ply": 14,
       "fen": "r1bqk1nr/pppp1ppp/2n5/b7/2B1P3/2Pp1N2/P4PPP/RNBQ1RK1 w kq - 0 8",
       "depth": 14,
+      "nodes": 160745,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 160745,
           "score": {
             "kind": "cp",
             "value": 31
@@ -1250,6 +1295,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 160745,
           "score": {
             "kind": "cp",
             "value": -24
@@ -1290,10 +1336,12 @@
       "ply": 15,
       "fen": "r1bqk1nr/pppp1ppp/2n5/b7/2B1P3/1QPp1N2/P4PPP/RNB2RK1 b kq - 1 8",
       "depth": 14,
+      "nodes": 72216,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 72216,
           "score": {
             "kind": "cp",
             "value": 41
@@ -1320,6 +1368,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 72216,
           "score": {
             "kind": "cp",
             "value": 117
@@ -1349,10 +1398,12 @@
       "ply": 16,
       "fen": "r1b1k1nr/pppp1ppp/2n2q2/b7/2B1P3/1QPp1N2/P4PPP/RNB2RK1 w kq - 2 9",
       "depth": 14,
+      "nodes": 181837,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 181837,
           "score": {
             "kind": "cp",
             "value": 36
@@ -1378,6 +1429,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 181837,
           "score": {
             "kind": "cp",
             "value": 0
@@ -1395,10 +1447,12 @@
       "ply": 17,
       "fen": "r1b1k1nr/pppp1ppp/2n2q2/b3P3/2B5/1QPp1N2/P4PPP/RNB2RK1 b kq - 0 9",
       "depth": 14,
+      "nodes": 160463,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 160463,
           "score": {
             "kind": "cp",
             "value": 34
@@ -1425,6 +1479,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 160463,
           "score": {
             "kind": "cp",
             "value": 36
@@ -1456,10 +1511,12 @@
       "ply": 18,
       "fen": "r1b1k1nr/pppp1ppp/2n3q1/b3P3/2B5/1QPp1N2/P4PPP/RNB2RK1 w kq - 1 10",
       "depth": 14,
+      "nodes": 176078,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 176078,
           "score": {
             "kind": "cp",
             "value": 25
@@ -1484,6 +1541,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 176078,
           "score": {
             "kind": "cp",
             "value": 23
@@ -1509,10 +1567,12 @@
       "ply": 19,
       "fen": "r1b1k1nr/pppp1ppp/2n3q1/b3P3/2B5/1QPp1N2/P4PPP/RNB1R1K1 b kq - 2 10",
       "depth": 14,
+      "nodes": 268243,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 268243,
           "score": {
             "kind": "cp",
             "value": -4
@@ -1543,6 +1603,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 268243,
           "score": {
             "kind": "cp",
             "value": 69
@@ -1571,10 +1632,12 @@
       "ply": 20,
       "fen": "r1b1k2r/ppppnppp/2n3q1/b3P3/2B5/1QPp1N2/P4PPP/RNB1R1K1 w kq - 3 11",
       "depth": 14,
+      "nodes": 303978,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 303978,
           "score": {
             "kind": "cp",
             "value": -17
@@ -1602,6 +1665,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 303978,
           "score": {
             "kind": "cp",
             "value": -45
@@ -1633,10 +1697,12 @@
       "ply": 21,
       "fen": "r1b1k2r/ppppnppp/2n3q1/b3P3/2B5/BQPp1N2/P4PPP/RN2R1K1 b kq - 4 11",
       "depth": 14,
+      "nodes": 247267,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 247267,
           "score": {
             "kind": "cp",
             "value": -77
@@ -1669,6 +1735,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 247267,
           "score": {
             "kind": "cp",
             "value": -75
@@ -1692,10 +1759,12 @@
       "ply": 22,
       "fen": "r1b1k2r/p1ppnppp/2n3q1/bp2P3/2B5/BQPp1N2/P4PPP/RN2R1K1 w kq - 0 12",
       "depth": 14,
+      "nodes": 286682,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 286682,
           "score": {
             "kind": "cp",
             "value": 75
@@ -1720,6 +1789,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 286682,
           "score": {
             "kind": "cp",
             "value": 42
@@ -1747,10 +1817,12 @@
       "ply": 23,
       "fen": "r1b1k2r/p1ppnppp/2n3q1/bQ2P3/2B5/B1Pp1N2/P4PPP/RN2R1K1 b kq - 0 12",
       "depth": 14,
+      "nodes": 357408,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 357408,
           "score": {
             "kind": "cp",
             "value": 41
@@ -1776,6 +1848,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 357408,
           "score": {
             "kind": "cp",
             "value": 89
@@ -1809,10 +1882,12 @@
       "ply": 24,
       "fen": "1rb1k2r/p1ppnppp/2n3q1/bQ2P3/2B5/B1Pp1N2/P4PPP/RN2R1K1 w k - 1 13",
       "depth": 14,
+      "nodes": 202781,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 202781,
           "score": {
             "kind": "cp",
             "value": 99
@@ -1841,6 +1916,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 202781,
           "score": {
             "kind": "cp",
             "value": -270
@@ -1866,10 +1942,12 @@
       "ply": 25,
       "fen": "1rb1k2r/p1ppnppp/2n3q1/b3P3/Q1B5/B1Pp1N2/P4PPP/RN2R1K1 b k - 2 13",
       "depth": 14,
+      "nodes": 138191,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 138191,
           "score": {
             "kind": "cp",
             "value": 58
@@ -1897,6 +1975,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 138191,
           "score": {
             "kind": "cp",
             "value": 76
@@ -1934,10 +2013,12 @@
       "ply": 26,
       "fen": "1rb1k2r/p1ppnppp/1bn3q1/4P3/Q1B5/B1Pp1N2/P4PPP/RN2R1K1 w k - 3 14",
       "depth": 14,
+      "nodes": 149227,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 149227,
           "score": {
             "kind": "cp",
             "value": 109
@@ -1973,6 +2054,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 149227,
           "score": {
             "kind": "cp",
             "value": 106
@@ -2004,10 +2086,12 @@
       "ply": 27,
       "fen": "1rb1k2r/p1ppnppp/1bn3q1/4P3/Q1B5/B1Pp1N2/P2N1PPP/R3R1K1 b k - 4 14",
       "depth": 14,
+      "nodes": 198821,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 198821,
           "score": {
             "kind": "cp",
             "value": 59
@@ -2031,6 +2115,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 198821,
           "score": {
             "kind": "cp",
             "value": 219
@@ -2060,10 +2145,12 @@
       "ply": 28,
       "fen": "1r2k2r/pbppnppp/1bn3q1/4P3/Q1B5/B1Pp1N2/P2N1PPP/R3R1K1 w k - 5 15",
       "depth": 14,
+      "nodes": 178005,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 178005,
           "score": {
             "kind": "cp",
             "value": 195
@@ -2090,6 +2177,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 178005,
           "score": {
             "kind": "cp",
             "value": 170
@@ -2128,10 +2216,12 @@
       "ply": 29,
       "fen": "1r2k2r/pbppnppp/1bn3q1/4P3/Q1B1N3/B1Pp1N2/P4PPP/R3R1K1 b k - 6 15",
       "depth": 14,
+      "nodes": 174778,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 174778,
           "score": {
             "kind": "cp",
             "value": 204
@@ -2157,6 +2247,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 174778,
           "score": {
             "kind": "cp",
             "value": 237
@@ -2185,10 +2276,12 @@
       "ply": 30,
       "fen": "1r2k2r/pbppnppp/1bn5/4Pq2/Q1B1N3/B1Pp1N2/P4PPP/R3R1K1 w k - 7 16",
       "depth": 14,
+      "nodes": 134767,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 134767,
           "score": {
             "kind": "cp",
             "value": 485
@@ -2208,6 +2301,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 134767,
           "score": {
             "kind": "cp",
             "value": 428
@@ -2241,10 +2335,12 @@
       "ply": 31,
       "fen": "1r2k2r/pbppnppp/1bn5/4Pq2/Q3N3/B1PB1N2/P4PPP/R3R1K1 b k - 0 16",
       "depth": 14,
+      "nodes": 199876,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 199876,
           "score": {
             "kind": "cp",
             "value": 525
@@ -2270,6 +2366,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 199876,
           "score": {
             "kind": "cp",
             "value": 638
@@ -2305,10 +2402,12 @@
       "ply": 32,
       "fen": "1r2k2r/pbppnppp/1bn5/4P2q/Q3N3/B1PB1N2/P4PPP/R3R1K1 w k - 1 17",
       "depth": 14,
+      "nodes": 202717,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 202717,
           "score": {
             "kind": "cp",
             "value": 613
@@ -2330,6 +2429,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 202717,
           "score": {
             "kind": "cp",
             "value": 600
@@ -2360,10 +2460,12 @@
       "ply": 33,
       "fen": "1r2k2r/pbppnppp/1bn2N2/4P2q/Q7/B1PB1N2/P4PPP/R3R1K1 b k - 2 17",
       "depth": 14,
+      "nodes": 237584,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 237584,
           "score": {
             "kind": "cp",
             "value": 87
@@ -2397,6 +2499,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 237584,
           "score": {
             "kind": "cp",
             "value": 977
@@ -2422,10 +2525,12 @@
       "ply": 34,
       "fen": "1r2k2r/pbppnp1p/1bn2p2/4P2q/Q7/B1PB1N2/P4PPP/R3R1K1 w k - 0 18",
       "depth": 14,
+      "nodes": 245251,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 245251,
           "score": {
             "kind": "cp",
             "value": 193
@@ -2440,6 +2545,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 245251,
           "score": {
             "kind": "cp",
             "value": -386
@@ -2477,10 +2583,12 @@
       "ply": 35,
       "fen": "1r2k2r/pbppnp1p/1bn2P2/7q/Q7/B1PB1N2/P4PPP/R3R1K1 b k - 0 18",
       "depth": 14,
+      "nodes": 369769,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 369769,
           "score": {
             "kind": "cp",
             "value": 88
@@ -2512,6 +2620,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 369769,
           "score": {
             "kind": "cp",
             "value": 358
@@ -2538,10 +2647,12 @@
       "ply": 36,
       "fen": "1r2k1r1/pbppnp1p/1bn2P2/7q/Q7/B1PB1N2/P4PPP/R3R1K1 w - - 1 19",
       "depth": 14,
+      "nodes": 324827,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 324827,
           "score": {
             "kind": "cp",
             "value": 136
@@ -2562,6 +2673,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 324827,
           "score": {
             "kind": "cp",
             "value": 0
@@ -2584,10 +2696,12 @@
       "ply": 37,
       "fen": "1r2k1r1/pbppnp1p/1bn2P2/7q/Q7/B1PB1N2/P4PPP/3RR1K1 b - - 2 19",
       "depth": 14,
+      "nodes": 463158,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 463158,
           "score": {
             "kind": "cp",
             "value": 53
@@ -2629,6 +2743,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 463158,
           "score": {
             "kind": "cp",
             "value": 56
@@ -2674,10 +2789,12 @@
       "ply": 38,
       "fen": "1r2k1r1/pbppnp1p/1bn2P2/8/Q7/B1PB1q2/P4PPP/3RR1K1 w - - 0 20",
       "depth": 14,
+      "nodes": 40146,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 40146,
           "score": {
             "kind": "cp",
             "value": 421
@@ -2703,6 +2820,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 40146,
           "score": {
             "kind": "cp",
             "value": -691
@@ -2725,10 +2843,12 @@
       "ply": 39,
       "fen": "1r2k1r1/pbppRp1p/1bn2P2/8/Q7/B1PB1q2/P4PPP/3R2K1 b - - 0 20",
       "depth": 14,
+      "nodes": 253891,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 253891,
           "score": {
             "kind": "cp",
             "value": 383
@@ -2754,6 +2874,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 253891,
           "score": {
             "kind": "cp",
             "value": 753
@@ -2781,10 +2902,12 @@
       "ply": 40,
       "fen": "1r2k1r1/pbppnp1p/1b3P2/8/Q7/B1PB1q2/P4PPP/3R2K1 w - - 0 21",
       "depth": 14,
+      "nodes": 8154,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 8154,
           "score": {
             "kind": "mate",
             "value": 4,
@@ -2803,6 +2926,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 8154,
           "score": {
             "kind": "mate",
             "value": -3,
@@ -2823,10 +2947,12 @@
       "ply": 41,
       "fen": "1r2k1r1/pbpQnp1p/1b3P2/8/8/B1PB1q2/P4PPP/3R2K1 b - - 0 21",
       "depth": 14,
+      "nodes": 1401,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 1401,
           "score": {
             "kind": "mate",
             "value": 3,
@@ -2844,6 +2970,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 1401,
           "score": {
             "kind": "mate",
             "value": 1,
@@ -2860,10 +2987,12 @@
       "ply": 42,
       "fen": "1r4r1/pbpknp1p/1b3P2/8/8/B1PB1q2/P4PPP/3R2K1 w - - 0 22",
       "depth": 14,
+      "nodes": 16481,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 16481,
           "score": {
             "kind": "mate",
             "value": 3,
@@ -2880,6 +3009,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 16481,
           "score": {
             "kind": "cp",
             "value": -864
@@ -2908,10 +3038,12 @@
       "ply": 43,
       "fen": "1r4r1/pbpknp1p/1b3P2/5B2/8/B1P2q2/P4PPP/3R2K1 b - - 1 22",
       "depth": 14,
+      "nodes": 594,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 594,
           "score": {
             "kind": "mate",
             "value": 2,
@@ -2927,6 +3059,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 594,
           "score": {
             "kind": "mate",
             "value": 1,
@@ -2943,10 +3076,12 @@
       "ply": 44,
       "fen": "1r2k1r1/pbp1np1p/1b3P2/5B2/8/B1P2q2/P4PPP/3R2K1 w - - 2 23",
       "depth": 14,
+      "nodes": 24352,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 24352,
           "score": {
             "kind": "mate",
             "value": 2,
@@ -2961,6 +3096,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 24352,
           "score": {
             "kind": "mate",
             "value": -3,
@@ -2981,10 +3117,12 @@
       "ply": 45,
       "fen": "1r2k1r1/pbpBnp1p/1b3P2/8/8/B1P2q2/P4PPP/3R2K1 b - - 3 23",
       "depth": 14,
+      "nodes": 88,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 88,
           "score": {
             "kind": "mate",
             "value": 1,
@@ -2998,6 +3136,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 88,
           "score": {
             "kind": "mate",
             "value": 1,
@@ -3014,10 +3153,12 @@
       "ply": 46,
       "fen": "1r3kr1/pbpBnp1p/1b3P2/8/8/B1P2q2/P4PPP/3R2K1 w - - 4 24",
       "depth": 14,
+      "nodes": 6938,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 6938,
           "score": {
             "kind": "mate",
             "value": 1,
@@ -3030,6 +3171,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 6938,
           "score": {
             "kind": "cp",
             "value": -572
@@ -3052,11 +3194,13 @@
     {
       "ply": 47,
       "fen": "1r3kr1/pbpBBp1p/1b3P2/8/8/2P2q2/P4PPP/3R2K1 b - - 0 24",
-      "depth": 14,
+      "depth": 0,
+      "nodes": 0,
       "lines": [
         {
           "multipv": 1,
           "depth": 0,
+          "nodes": 0,
           "score": {
             "kind": "mate",
             "value": 0,

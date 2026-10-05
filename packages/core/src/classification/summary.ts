@@ -64,18 +64,31 @@ export function summarizeGame(plyClassifications: MoveClassification[]): GameCla
   // Sort critical moments descending by win-percent swing
   criticalMoments.sort((a, b) => b.winPctLoss - a.winPctLoss);
 
+  // Build White-perspective win percent sequence for all positions (ply 0 through N)
+  let gameAccuracy = { white: 100, black: 100 };
+  if (plyClassifications.length > 0) {
+    const firstMove = plyClassifications[0];
+    const initialWinWhite = firstMove.color === 'w' ? firstMove.winPctBefore : 100 - firstMove.winPctBefore;
+    const allWinPercents = [
+      initialWinWhite,
+      ...plyClassifications.map(m => (m.color === 'w' ? m.winPctAfter : 100 - m.winPctAfter)),
+    ];
+    const startColor = firstMove.color;
+    const rawAcc = calculateGameAccuracy(allWinPercents, startColor);
+    gameAccuracy = {
+      white: Math.round(rawAcc.white * 10) / 10,
+      black: Math.round(rawAcc.black * 10) / 10,
+    };
+  }
+
   const whiteStats: PlayerStats = {
-    accuracy: calculateGameAccuracy(
-      whiteMoves.map(m => ({ accuracy: m.accuracy, winBefore: m.winPctBefore, winAfter: m.winPctAfter }))
-    ),
+    accuracy: gameAccuracy.white,
     acpl: calculateAcpl(whiteMoves.map(m => m.cpLoss)),
     counts: whiteCounts,
   };
 
   const blackStats: PlayerStats = {
-    accuracy: calculateGameAccuracy(
-      blackMoves.map(m => ({ accuracy: m.accuracy, winBefore: m.winPctBefore, winAfter: m.winPctAfter }))
-    ),
+    accuracy: gameAccuracy.black,
     acpl: calculateAcpl(blackMoves.map(m => m.cpLoss)),
     counts: blackCounts,
   };

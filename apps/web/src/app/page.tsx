@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, Profiler, ProfilerOnRenderCallback } from 'react';
 import { ChessBoard } from '../components/ChessBoard';
 import { GameInputs } from '../components/GameInputs';
 import { MoveList } from '../components/MoveList';
@@ -8,6 +8,29 @@ import { BoardEditor } from '../components/BoardEditor';
 import { AnalysisPanel } from '../components/AnalysisPanel';
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
+
+const onProfilerRender: ProfilerOnRenderCallback = (
+  id,
+  phase,
+  actualDuration,
+  baseDuration,
+  startTime,
+  commitTime
+) => {
+  if (typeof window !== 'undefined') {
+    if (!(window as any).__reactProfilerCommits) {
+      (window as any).__reactProfilerCommits = [];
+    }
+    (window as any).__reactProfilerCommits.push({
+      id,
+      phase,
+      actualDuration,
+      baseDuration,
+      startTime,
+      commitTime,
+    });
+  }
+};
 
 export default function Page() {
   const { loadFen, loadPgn } = useChessStore();
@@ -61,14 +84,26 @@ export default function Page() {
         {/* Left Column: Board */}
         <section className="lg:col-span-2 flex flex-col items-center gap-6">
           <MultiGamePicker />
-          {showEditor ? <BoardEditor onClose={() => setShowEditor(false)} /> : <ChessBoard />}
-          <GameInputs />
-          <AnalysisPanel />
+          {showEditor ? (
+            <BoardEditor onClose={() => setShowEditor(false)} />
+          ) : (
+            <Profiler id="ChessBoard" onRender={onProfilerRender}>
+              <ChessBoard />
+            </Profiler>
+          )}
+          <Profiler id="GameInputs" onRender={onProfilerRender}>
+            <GameInputs />
+          </Profiler>
+          <Profiler id="AnalysisPanel" onRender={onProfilerRender}>
+            <AnalysisPanel />
+          </Profiler>
         </section>
 
         {/* Right Column: Move List */}
         <aside className="h-[600px] lg:h-auto lg:min-h-0 flex flex-col">
-          <MoveList />
+          <Profiler id="MoveList" onRender={onProfilerRender}>
+            <MoveList />
+          </Profiler>
         </aside>
 
       </main>

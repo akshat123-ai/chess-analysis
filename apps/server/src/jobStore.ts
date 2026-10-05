@@ -10,6 +10,7 @@ import {
   GameClassificationSummary,
   PositionEvalContext,
   MoveClassificationInput,
+  terminalEvalWhitePerspective,
 } from '@chess/core';
 import { AnalysisOrchestrator } from '@chess/engine';
 import { randomUUID } from 'crypto';
@@ -183,6 +184,20 @@ export class JobStore {
 
           if (gameMoves.length > 0) {
             const getContext = (fen: string): PositionEvalContext => {
+              try {
+                const pos = ChessPosition.fromFen(fen);
+                const termEval = terminalEvalWhitePerspective(pos);
+                if (termEval) {
+                  return {
+                    fen,
+                    depth: 100,
+                    lines: [{ multipv: 1, depth: 100, score: termEval, pv: [] }],
+                  };
+                }
+              } catch {
+                /* ignore invalid fen */
+              }
+
               const cached =
                 this.orchestrator.getCache().get(fen, 1, undefined, 2) ||
                 this.orchestrator.getCache().get(fen, 1) ||

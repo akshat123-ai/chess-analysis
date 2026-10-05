@@ -2,7 +2,9 @@ import React from 'react';
 import { useChessStore } from '../store/chessStore';
 
 export const MultiGamePicker: React.FC = () => {
-  const { trees, activeTreeIndex, selectGame } = useChessStore();
+  const trees = useChessStore(s => s.trees);
+  const activeTreeIndex = useChessStore(s => s.activeTreeIndex);
+  const selectGame = useChessStore(s => s.selectGame);
 
   if (trees.length <= 1) return null;
 

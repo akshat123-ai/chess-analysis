@@ -3,6 +3,7 @@
   "engine": "Stockfish 19",
   "depth": 14,
   "multipv": 2,
+  "date": "2026-10-05T06:53:05.084Z",
   "pgn": "1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0",
   "moves": [
     {
@@ -74,10 +75,12 @@
       "ply": 0,
       "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
       "depth": 14,
+      "nodes": 96860,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 96860,
           "score": {
             "kind": "cp",
             "value": 27
@@ -107,6 +110,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 96860,
           "score": {
             "kind": "cp",
             "value": 17
@@ -137,10 +141,12 @@
       "ply": 1,
       "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
       "depth": 14,
+      "nodes": 132961,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 132961,
           "score": {
             "kind": "cp",
             "value": 34
@@ -163,6 +169,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 132961,
           "score": {
             "kind": "cp",
             "value": 35
@@ -189,10 +196,12 @@
       "ply": 2,
       "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
       "depth": 14,
+      "nodes": 143620,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 143620,
           "score": {
             "kind": "cp",
             "value": 32
@@ -216,6 +225,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 143620,
           "score": {
             "kind": "cp",
             "value": 7
@@ -247,10 +257,12 @@
       "ply": 3,
       "fen": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
       "depth": 14,
+      "nodes": 178281,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 178281,
           "score": {
             "kind": "cp",
             "value": 10
@@ -275,6 +287,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 178281,
           "score": {
             "kind": "cp",
             "value": 17
@@ -297,10 +310,12 @@
       "ply": 4,
       "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3",
       "depth": 14,
+      "nodes": 120266,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 120266,
           "score": {
             "kind": "cp",
             "value": 28
@@ -328,6 +343,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 120266,
           "score": {
             "kind": "cp",
             "value": 14
@@ -355,10 +371,12 @@
       "ply": 5,
       "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
       "depth": 14,
+      "nodes": 227477,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 227477,
           "score": {
             "kind": "cp",
             "value": -19
@@ -382,6 +400,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 227477,
           "score": {
             "kind": "cp",
             "value": 3
@@ -404,10 +423,12 @@
       "ply": 6,
       "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
       "depth": 14,
+      "nodes": 10380,
       "lines": [
         {
           "multipv": 1,
           "depth": 14,
+          "nodes": 10380,
           "score": {
             "kind": "mate",
             "value": 1,
@@ -420,6 +441,7 @@
         {
           "multipv": 2,
           "depth": 14,
+          "nodes": 10380,
           "score": {
             "kind": "cp",
             "value": -239
@@ -444,11 +466,13 @@
     {
       "ply": 7,
       "fen": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
-      "depth": 14,
+      "depth": 0,
+      "nodes": 0,
       "lines": [
         {
           "multipv": 1,
           "depth": 0,
+          "nodes": 0,
           "score": {
             "kind": "mate",
             "value": 0,

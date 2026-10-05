@@ -6,26 +6,39 @@ This document specifies the mathematics, configuration schema, context rules, an
 
 ## 1. Source of Truth & Reference Implementations
 
-The formulas and threshold conversions in this module are based on the open-source Lichess `lila` implementation (specifically `lila/modules/analyse`):
+The formulas, thresholds, and algorithms in this module are faithfully ported from open-source Lichess (`scalachess` and `lila`):
 
 1. **Win Percentage:**
-   - **Source:** `lila/modules/analyse/src/main/WinPercent.scala`
-   - **Function:** `def fromCentipawns(cp: Centipawns): WinPercent`
+   - **Source:** `scalachess` `core/src/main/scala/eval.scala`
+   - **Function:** `def winPercent(cp: Int): WinPercent`
    - **Formula:**
      $$\text{winPercent}(cp) = 50 + 50 \times \left(\frac{2}{1 + \exp(-0.00368208 \times cp)} - 1\right)$$
    - **Constants:** Multiplier constant `0.00368208`. Centipawn values are clamped to $[-1000, 1000]$ prior to exponentiation.
    - **Mate handling:** Mate for a side = 100% for that side, 0% for the mated side. Terminal `mate 0` uses `matedSide`.
 
 2. **Per-Move Accuracy:**
-   - **Source:** `lila/modules/analyse/src/main/AccuracyPercent.scala`
-   - **Function:** `def winPercentLoss(before: WinPercent, after: WinPercent): AccuracyPercent`
+   - **Source:** `lila` `modules/analyse/src/main/AccuracyPercent.scala`
+   - **Function:** `def moveAccuracy(before: WinPercent, after: WinPercent): AccuracyPercent`
    - **Formula:**
-     $$\text{accuracy} = 103.1668 \times \exp(-0.04354 \times (\text{winBefore} - \text{winAfter})) - 3.1669$$
-     clamped strictly to $[0, 100]$.
-   - **Constants:** `103.1668`, `0.04354`, `3.1669`.
+     - If $\text{winAfter} \ge \text{winBefore}$: $\text{accuracy} = 100$
+     - Otherwise:
+       $$\text{accuracy} = 103.1668100711649 \times \exp(-0.04354415386753951 \times (\text{winBefore} - \text{winAfter})) - 3.166924740191411 + 1$$
+       clamped strictly to $[0, 100]$ (where $+1$ is Lichess's uncertainty bonus).
+   - **Constants:** `103.1668100711649`, `0.04354415386753951`, `3.166924740191411`, bonus `+1`.
 
-3. **Judgement / Classification Thresholds:**
-   - **Source:** `lila/modules/analyse/src/main/Advice.scala`
+3. **Game Accuracy:**
+   - **Source:** `lila` `modules/analyse/src/main/AccuracyPercent.scala` (`def gameAccuracy`) and `scalalib` `lila/src/main/scala/Maths.scala`
+   - **Inputs:** Ordered sequence of White-perspective position win percentages for all positions (ply 0 through $N$, length $N+1$) and the starting color (`startColor`).
+   - **Window Size:** $W = \text{clamp}(\lfloor \text{plies} / 10 \rfloor, 2, 8)$.
+   - **Sliding Windows:** $(W - 2)$ copies of the initial window prepended to all sliding windows of size $W$, yielding exactly $N$ windows corresponding 1-to-1 with moves.
+   - **Window Volatility Weight:** For each window, population standard deviation $\sigma = \sqrt{\frac{1}{W} \sum (x - \mu)^2}$, clamped to $[0.5, 12.0]$.
+   - **Per-Color Aggregation:**
+     - Weighted arithmetic mean: $\bar{a}_{\text{weighted}} = \frac{\sum a_i w_i}{\sum w_i}$.
+     - Plain harmonic mean: $\bar{a}_{\text{harmonic}} = \frac{n}{\sum \frac{1}{\max(1, a_i)}}$.
+     - Final game accuracy: $\frac{\bar{a}_{\text{weighted}} + \bar{a}_{\text{harmonic}}}{2}$.
+
+4. **Judgement / Classification Thresholds:**
+   - **Source:** `lila` `modules/tree/src/main/Advice.scala`
    - **Lichess Unit Scale:** Lichess measures winning chances on a $[-1.0, 1.0]$ scale (where $0.0$ is equal chances, $+1.0$ is 100% win, $-1.0$ is 0% win). Lichess thresholds are `0.1` (Inaccuracy), `0.2` (Mistake), and `0.3` (Blunder).
    - **Unit Conversion to Win-Percent Points:**
      Since a $[-1.0, 1.0]$ delta spans $2.0$ units across $100\%$ win percentage, $1.0$ winning chance unit equals $50$ win-percent points:
@@ -35,14 +48,23 @@ The formulas and threshold conversions in this module are based on the open-sour
 
 ---
 
-## 2. Perspective Architecture
+## 2. Perspective & Evaluation-Source Architecture
 
-All engine evaluations stored in the backend and engine pool are **White-perspective** (positive favours White, negative favours Black).
+### Evaluation Sources & Disagreement Rule
+All engine evaluations stored in fixtures and backend services are **White-perspective**.
 
-To guarantee symmetry and prevent double sign inversion:
-- **Rule:** Exactly ONE helper function in `@chess/core`, `toMoverPerspective(eval, color)`, converts White-perspective evaluations to mover-perspective.
-- No other file or UI component may flip signs.
-- Win percentage symmetry:
+Per Lichess:
+1. `winBefore` is obtained from the top line of the before-position (`input.before.lines[0]`, converted to mover perspective).
+2. `winAfter` is obtained from the top line of the after-position (`input.after.lines[0]`, converted to mover perspective).
+3. **MultiPV Shortcut Constraint:** If the played move appeared as a line in `input.before.lines`, using that line's evaluation is ONLY permitted if it agrees with the actual after-position evaluation within $5.0$ win-percent points ($|\text{win}_{\text{line}} - \text{win}_{\text{after}}| \le 5.0$).
+4. **`evalDisagreement` Flag:** If the discrepancy exceeds $5.0$ points, the actual after-position evaluation is used and `flags.evalDisagreement = true` is recorded.
+5. **Class Restrictions for Disagreement:** A move with `evalDisagreement: true` can **never** be classified as `Great` or `Brilliant`.
+6. **Forced Mate Guard:** A move that allows a forced mate against the mover (mover was not mated before, but is mated after) can **never** be `Best`, `Great`, `Excellent`, `Good`, or `Brilliant`. It is classified as `Blunder` (or capped at `Inaccuracy` if subject to decided-position or low-depth rules).
+
+### Perspective Conversion
+- Exactly ONE helper function in `@chess/core`, `toMoverPerspective(eval, color)`, converts White-perspective evaluations to mover-perspective.
+- No other component flips signs.
+- Mathematical symmetry:
   $$\text{winPercent}(-cp) = 100 - \text{winPercent}(cp)$$
 
 ---
@@ -97,28 +119,33 @@ Rules are applied in prioritized order:
 1. **Forced Move:**
    - Trigger: Position has exactly 1 legal move (`legalMoveCount === 1`).
    - Outcome: Classified as `Forced`, `winPctLoss` is set to 0, no penalty.
-2. **Brilliant Move:**
+2. **Forced Mate Allowed Guard:**
+   - Trigger: Mover was not mated before move, but is mated after move.
+   - Outcome: Cannot be Best, Great, Excellent, Good, or Brilliant. Assigned `Blunder` (or capped at `Inaccuracy` by decided-position / low-depth rules).
+3. **Brilliant Move:**
    - Trigger:
+     - `evalDisagreement` is `false`.
      - Played move is the top engine line or loses $\le 1.0$ win-percent point.
      - Position is contested: mover win% before $< 85\%$ and after $\ge 45\%$.
      - Real material sacrifice: Replaying the first 3 plies of the after-position engine PV through `@chess/core` results in the mover losing $\ge 2$ net material points (P=1, N=3, B=3, R=5, Q=9).
    - Candidate guard: PV replay only runs for candidate plies meeting the evaluation criteria.
-3. **Great Move:**
+4. **Great Move:**
    - Trigger:
+     - `evalDisagreement` is `false`.
      - Played move is the top engine line.
      - Second-best engine line (from MultiPV 2) is at least $15.0$ win-percent points worse.
      - Position is not decided ($20\% \le \text{winPctBefore} \le 90\%$).
      - Not forced.
-4. **Decided Position Guard:**
+5. **Decided Position Guard:**
    - Trigger: Mover before win% $\ge 90\%$ and after win% $\ge 70\%$, OR before win% $\le 10\%$.
    - Outcome: Move penalty is capped at `Inaccuracy`, flag `decidedPosition: true`.
-5. **Missed Win:**
+6. **Missed Win:**
    - Trigger: Mover before had a winning position ($\ge 90\%$ win chance or forced mate), and dropped by $\ge 20$ win-percent points without the mover being mated.
    - Outcome: Classified as `Missed Win`. (Note: If the blunder allows a forced mate against the mover, it is classified as `Blunder`).
-6. **Equivalent Moves:**
+7. **Equivalent Moves:**
    - Trigger: Loss within $1.0$ win-percent point.
    - Outcome: Classified as `Best`.
-7. **Low Search Depth Guard:**
+8. **Low Search Depth Guard:**
    - Trigger: Either before or after search depth is $< 10$.
    - Outcome: Penalty is capped at `Inaccuracy`, flag `needsDeeperAnalysis: true`.
 
@@ -127,25 +154,25 @@ Rules are applied in prioritized order:
 ## 5. Game Accuracy & Summary Calculation
 
 ### Per-Player Game Accuracy
-Following Lichess `AccuracyPercent.scala`, game accuracy is calculated using a volatility-weighted harmonic mean:
-1. Per-move accuracies $a_i \in [0, 100]$ are computed.
-2. Weights $w_i$ are assigned based on position volatility (difference between consecutive winning chances and depth).
-3. Harmonic mean formula:
-   $$\text{Accuracy}_{\text{game}} = \frac{\sum w_i}{\sum \frac{w_i}{a_i + \epsilon}}$$
-   providing a smooth score resistant to outliers in trivial endgames.
+Following Lichess `gameAccuracy` in `AccuracyPercent.scala`:
+1. Full sequence of White-perspective position evaluations is passed into `calculateGameAccuracy(allWinPercents, startColor)`.
+2. Volatility weights are computed across sliding windows.
+3. For each player, the volatility-weighted arithmetic mean and plain harmonic mean are combined:
+   $$\text{Accuracy}_{\text{game}} = \frac{\bar{a}_{\text{weighted}} + \bar{a}_{\text{harmonic}}}{2}$$
+4. Returned as `{ white, black }`.
 
 ### Average Centipawn Loss (ACPL)
 - Each move's centipawn loss $cp_{\text{loss}} = \max(0, cp_{\text{before}} - cp_{\text{after}})$ is computed from the mover's perspective.
 - Each evaluation is clamped to $[-1000, 1000]$.
-- ACPL is the arithmetic mean of $cp_{\text{loss}}$ over all non-forced moves by that player.
+- ACPL is the arithmetic mean of $cp_{\text{loss}}$ over all moves by that player.
 
 ### Game Summary Output
 `summarizeGame(plies)` provides:
 - Per-player stats (`white`, `black`):
-  - `accuracy`: Overall game accuracy percentage.
+  - `accuracy`: Overall game accuracy percentage (rounded to 1 decimal place).
   - `acpl`: Average centipawn loss.
-  - `counts`: Breakdown by class (`brilliant`, `great`, `best`, `excellent`, `good`, `inaccuracy`, `mistake`, `blunder`, `missedWin`, `forced`).
-- `criticalMoments`: All plies where a Mistake, Blunder, or Missed Win occurred, sorted descending by win-percent swing.
+  - `counts`: Breakdown by class (`Brilliant`, `Great`, `Best`, `Excellent`, `Good`, `Inaccuracy`, `Mistake`, `Blunder`, `Missed Win`, `Forced`, `Book`).
+- `criticalMoments`: All plies where an Inaccuracy, Mistake, Blunder, or Missed Win occurred (or win% loss $\ge 5.0$), sorted descending by win-percent swing.
 - `findCriticalPlies(summary, kind)`: Pure navigation helper to traverse previous/next mistakes without chess logic in the UI.
 
 ---

@@ -1,17 +1,32 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { Download, Upload, Copy, FileText } from 'lucide-react';
 import { exportPgn, getNodeAtPath, ChessPosition } from '@chess/core';
 
 export const GameInputs: React.FC = () => {
-  const { tree, currentPath, loadFen, loadPgn, error, clearError } = useChessStore();
+  if (typeof window !== 'undefined') {
+    (window as any).__renderedGameInputs = ((window as any).__renderedGameInputs || 0) + 1;
+  }
+  // Split selectors: tree changes only on load/move, currentPath changes on navigation
+  const tree = useChessStore(s => s.tree);
+  const currentPath = useChessStore(s => s.currentPath);
+  const loadFen = useChessStore(s => s.loadFen);
+  const loadPgn = useChessStore(s => s.loadPgn);
+  const error = useChessStore(s => s.error);
+  const clearError = useChessStore(s => s.clearError);
+
   const [fenInput, setFenInput] = useState('');
   const [pgnInput, setPgnInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const node = getNodeAtPath(tree, currentPath);
-  const currentFen = node.fenAfter;
-  const currentPgn = exportPgn(tree);
+  // Memoize PGN export – only recompute when tree reference changes (not on path navigation)
+  const currentPgn = useMemo(() => exportPgn(tree), [tree]);
+
+  // Memoize FEN lookup – only recompute when currentPath changes
+  const currentFen = useMemo(() => {
+    const node = getNodeAtPath(tree, currentPath);
+    return node.fenAfter;
+  }, [tree, currentPath]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -129,7 +144,7 @@ export const GameInputs: React.FC = () => {
         <textarea 
           data-testid="pgn-input"
           className="w-full h-32 p-3 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none transition resize-none font-mono text-sm"
-          placeholder="[Event &quot;?&quot;]&#10;&#10;1. e4 e5 2. Nf3 Nc6..."
+          placeholder={'[Event "?"]\n\n1. e4 e5 2. Nf3 Nc6...'}
           value={pgnInput}
           onChange={(e) => setPgnInput(e.target.value)}
         />

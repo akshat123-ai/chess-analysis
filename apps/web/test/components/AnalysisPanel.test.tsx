@@ -11,12 +11,16 @@ vi.mock('../../src/store/chessStore', () => ({
 describe('AnalysisPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    (useChessStore as any).mockReturnValue({
+    const mockState = {
       tree: { root: { children: [] } },
       currentPath: [],
       goToPath: vi.fn(),
       addAnalysisResult: vi.fn(),
-    });
+    };
+    (useChessStore as any).mockImplementation((selector?: any) =>
+      typeof selector === 'function' ? selector(mockState) : mockState
+    );
+    (useChessStore as any).getState = () => mockState;
     
     class MockEventSource {
       addEventListener = vi.fn();
@@ -262,11 +266,15 @@ describe('AnalysisPanel', () => {
 
   it('navigates to next mistake on button click through the store', () => {
     const mockGoToPath = vi.fn();
-    (useChessStore as any).mockReturnValue({
+    const testState = {
       tree: { root: { children: [] } },
       currentPath: [], // at start (ply 0)
       goToPath: mockGoToPath,
-    });
+    };
+    (useChessStore as any).mockImplementation((selector?: any) =>
+      typeof selector === 'function' ? selector(testState) : testState
+    );
+    (useChessStore as any).getState = () => testState;
 
     const mockSummary = {
       white: {

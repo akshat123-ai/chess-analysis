@@ -7,6 +7,9 @@ import {
   winPercent,
   calculateMoveAccuracy,
   calculateGameAccuracy,
+  populationStandardDeviation,
+  weightedMean,
+  harmonicMean,
   calculateAcpl,
   classifyMove,
   summarizeGame,
@@ -857,3 +860,306 @@ describe('Summarization & Navigation', () => {
     expect(findCriticalPlies(summary, 'all')).toEqual([2, 4]);
   });
 });
+
+describe('Evaluation Source & Disagreement Rules (D3)', () => {
+  it('reproduces ply-30 situation: before-line says 24%, after-position is mate against mover -> Blunder with evalDisagreement', () => {
+    // Opera Game ply 30 situation:
+    // Before: Black to move, line 1 is f6d7 (+3.10 for White => 24.2% Black win), line 2 is e6d7 (+10.16 for White => 2.2% Black win)
+    // After: White has forced mate in 2 (b3b8 d7b8 d1d8#) => 0% Black win
+    const input: MoveClassificationInput = {
+      fenBefore: '4kb1r/p2B1ppp/4qn2/4p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 0 15',
+      fenAfter: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16',
+      before: {
+        fen: '4kb1r/p2B1ppp/4qn2/4p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 0 15',
+        depth: 14,
+        lines: [
+          {
+            multipv: 1,
+            depth: 14,
+            score: { kind: 'cp', value: 310 },
+            pv: ['f6d7', 'b3b7', 'f7f6'],
+          },
+          {
+            multipv: 2,
+            depth: 14,
+            score: { kind: 'cp', value: 1016 },
+            pv: ['e6d7', 'b3b8', 'e8e7'],
+          },
+        ],
+      },
+      after: {
+        fen: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16',
+        depth: 14,
+        lines: [
+          {
+            multipv: 1,
+            depth: 14,
+            score: { kind: 'mate', value: 2, matedSide: 'b' },
+            pv: ['b3b8', 'd7b8', 'd1d8'],
+          },
+        ],
+      },
+      playedUci: 'f6d7',
+      color: 'b',
+      legalMoveCount: 4,
+    };
+
+    const res = classifyMove(input, 30);
+    expect(res.flags.evalDisagreement).toBe(true);
+    expect(res.winPctBefore).toBe(24.2);
+    expect(res.winPctAfter).toBe(0.0);
+    expect(res.winPctLoss).toBe(24.2);
+    expect(res.class).toBe('Blunder');
+    expect(['Best', 'Great', 'Excellent', 'Good', 'Brilliant']).not.toContain(res.class);
+  });
+
+  it('agreement case: played move in before-lines agrees with after-position eval within 5 win-percent points', () => {
+    // Before line 1 says 30 cp (win% 52.8%)
+    // After line 1 says 40 cp (win% 53.7%, diff = 0.9% <= 5%)
+    const input: MoveClassificationInput = {
+      fenBefore: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      fenAfter: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+      before: {
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        depth: 14,
+        lines: [
+          {
+            multipv: 1,
+            depth: 14,
+            score: { kind: 'cp', value: 30 },
+            pv: ['e2e4', 'e7e5'],
+          },
+        ],
+      },
+      after: {
+        fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+        depth: 14,
+        lines: [
+          {
+            multipv: 1,
+            depth: 14,
+            score: { kind: 'cp', value: 40 },
+            pv: ['e7e5', 'g1f3'],
+          },
+        ],
+      },
+      playedUci: 'e2e4',
+      color: 'w',
+      legalMoveCount: 20,
+    };
+
+    const res = classifyMove(input, 1);
+    expect(res.flags.evalDisagreement).toBe(false);
+    expect(res.class).toBe('Best');
+    expect(res.winPctLoss).toBe(0);
+  });
+
+  it('disagreement case: played move in before-lines disagrees with after-position eval by > 5 win-percent points', () => {
+    // Before line 1 says 0 cp (win% 50.0%)
+    // After line 1 says -200 cp for White (win% 32.8%, diff = 17.2% > 5%)
+    const input: MoveClassificationInput = {
+      fenBefore: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      fenAfter: 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1',
+      before: {
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        depth: 14,
+        lines: [
+          {
+            multipv: 1,
+            depth: 14,
+            score: { kind: 'cp', value: 0 },
+            pv: ['g1f3', 'd7d5'],
+          },
+          {
+            multipv: 2,
+            depth: 14,
+            score: { kind: 'cp', value: -400 },
+            pv: ['a2a3', 'e7e5'],
+          },
+        ],
+      },
+      after: {
+        fen: 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1',
+        depth: 14,
+        lines: [
+          {
+            multipv: 1,
+            depth: 14,
+            score: { kind: 'cp', value: -200 },
+            pv: ['e7e5', 'e2e4'],
+          },
+        ],
+      },
+      playedUci: 'g1f3',
+      color: 'w',
+      legalMoveCount: 20,
+    };
+
+    const res = classifyMove(input, 1);
+    expect(res.flags.evalDisagreement).toBe(true);
+    expect(res.winPctAfter).toBe(32.4);
+    expect(res.winPctLoss).toBe(17.6);
+    expect(res.class).toBe('Blunder');
+    expect(['Best', 'Great', 'Brilliant']).not.toContain(res.class);
+  });
+});
+
+describe('Lichess Exact Game Accuracy (D5)', () => {
+  it('perfect play gives 100', () => {
+    // Both players maintain or gain win% on all turns
+    const allGain = [50, 55, 40, 60, 30, 70];
+    const res = calculateGameAccuracy(allGain, 'w');
+    expect(res.white).toBe(100);
+    expect(res.black).toBe(100);
+  });
+
+  it('results stay within 0..100 across varied positions', () => {
+    const sequences = [
+      [50, 40, 70, 60, 80],
+      [10, 20, 30, 40, 50, 60, 70],
+      [90, 80, 70, 60, 50, 40, 30],
+      [0, 100, 0, 100, 0],
+      [50, 50, 50, 50],
+    ];
+    for (const seq of sequences) {
+      const resW = calculateGameAccuracy(seq, 'w');
+      expect(resW.white).toBeGreaterThanOrEqual(0);
+      expect(resW.white).toBeLessThanOrEqual(100);
+      expect(resW.black).toBeGreaterThanOrEqual(0);
+      expect(resW.black).toBeLessThanOrEqual(100);
+
+      const resB = calculateGameAccuracy(seq, 'b');
+      expect(resB.white).toBeGreaterThanOrEqual(0);
+      expect(resB.white).toBeLessThanOrEqual(100);
+      expect(resB.black).toBeGreaterThanOrEqual(0);
+      expect(resB.black).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('the result lies between the harmonic and weighted means', () => {
+    const wins = [50.0, 40.0, 70.0, 60.0, 80.0];
+    const res = calculateGameAccuracy(wins, 'w');
+
+    // Manual computation for White: plies = 4, windowSize = 2
+    // Windows: [50, 40], [40, 70], [70, 60], [60, 80]
+    const acc0 = calculateMoveAccuracy(50, 40);
+    const acc2 = calculateMoveAccuracy(70, 60);
+    const sd0 = populationStandardDeviation([50, 40]);
+    const sd2 = populationStandardDeviation([70, 60]);
+    const w0 = Math.max(0.5, Math.min(12.0, sd0));
+    const w2 = Math.max(0.5, Math.min(12.0, sd2));
+
+    const wMean = (acc0 * w0 + acc2 * w2) / (w0 + w2);
+    const hMean = 2 / (1 / Math.max(1, acc0) + 1 / Math.max(1, acc2));
+
+    const minMean = Math.min(wMean, hMean);
+    const maxMean = Math.max(wMean, hMean);
+
+    expect(res.white).toBeGreaterThanOrEqual(minMean);
+    expect(res.white).toBeLessThanOrEqual(maxMean);
+    expect(res.white).toBeCloseTo((wMean + hMean) / 2, 8);
+  });
+
+  it('mirrored colors behave symmetrically', () => {
+    const whiteWins = [50.0, 40.0, 70.0, 60.0, 80.0];
+    const blackWins = whiteWins.map(w => 100 - w);
+
+    const orig = calculateGameAccuracy(whiteWins, 'w');
+    const mirrored = calculateGameAccuracy(blackWins, 'b');
+
+    expect(orig.white).toBeCloseTo(mirrored.black, 8);
+    expect(orig.black).toBeCloseTo(mirrored.white, 8);
+  });
+});
+
+describe('Brilliant Move & Negative Cases (D7a)', () => {
+  const brilliantBaseInput: MoveClassificationInput = {
+    fenBefore: '3rk3/8/8/8/8/8/8/3Q1R1K w - - 0 1',
+    fenAfter: '3Qk3/8/8/8/8/8/8/5R1K b - - 0 1',
+    before: {
+      fen: '3rk3/8/8/8/8/8/8/3Q1R1K w - - 0 1',
+      depth: 14,
+      lines: [{ multipv: 1, depth: 14, score: { kind: 'cp', value: 150 }, pv: ['d1d8'] }],
+    },
+    after: {
+      fen: '3Qk3/8/8/8/8/8/8/5R1K b - - 0 1',
+      depth: 14,
+      lines: [{ multipv: 1, depth: 14, score: { kind: 'cp', value: 150 }, pv: ['e8d8', 'f1f8'] }],
+    },
+    playedUci: 'd1d8',
+    color: 'w',
+    legalMoveCount: 15,
+  };
+
+  it('classifies real queen sacrifice as Brilliant when position is contested', () => {
+    const res = classifyMove(brilliantBaseInput, 1);
+    expect(res.class).toBe('Brilliant');
+    expect(res.winPctBefore).toBeLessThan(85);
+    expect(res.winPctAfter).toBeGreaterThanOrEqual(45);
+  });
+
+  it('negative case: a sacrifice that loses the game is Blunder, not Brilliant', () => {
+    const input: MoveClassificationInput = {
+      ...brilliantBaseInput,
+      after: {
+        ...brilliantBaseInput.after,
+        lines: [{ multipv: 1, depth: 14, score: { kind: 'cp', value: -500 }, pv: ['e8d8'] }],
+      },
+    };
+    const res = classifyMove(input, 1);
+    expect(res.class).not.toBe('Brilliant');
+    expect(res.class).toBe('Blunder');
+  });
+
+  it('negative case: a non-sacrifice is Best, not Brilliant', () => {
+    // PV where opponent does not capture queen: King just runs away e8e7
+    const input: MoveClassificationInput = {
+      ...brilliantBaseInput,
+      after: {
+        ...brilliantBaseInput.after,
+        lines: [{ multipv: 1, depth: 14, score: { kind: 'cp', value: 150 }, pv: ['e8e7', 'd8d1'] }],
+      },
+    };
+    const res = classifyMove(input, 1);
+    expect(res.class).toBe('Best');
+    expect(res.class).not.toBe('Brilliant');
+  });
+
+  it('negative case: an already-winning position (win% >= 85) is Best, not Brilliant', () => {
+    const input: MoveClassificationInput = {
+      ...brilliantBaseInput,
+      before: {
+        ...brilliantBaseInput.before,
+        lines: [{ multipv: 1, depth: 14, score: { kind: 'cp', value: 600 }, pv: ['d1d8'] }],
+      },
+      after: {
+        ...brilliantBaseInput.after,
+        lines: [{ multipv: 1, depth: 14, score: { kind: 'cp', value: 600 }, pv: ['e8d8', 'f1f8'] }],
+      },
+    };
+    const res = classifyMove(input, 1);
+    expect(res.winPctBefore).toBeGreaterThanOrEqual(85);
+    expect(res.class).not.toBe('Brilliant');
+  });
+
+  it('negative case: low search depth (< 10) sets needsDeeperAnalysis, not Brilliant', () => {
+    const input: MoveClassificationInput = {
+      ...brilliantBaseInput,
+      before: {
+        ...brilliantBaseInput.before,
+        depth: 8,
+        lines: [{ multipv: 1, depth: 8, score: { kind: 'cp', value: 150 }, pv: ['d1d8'] }],
+      },
+      after: {
+        ...brilliantBaseInput.after,
+        depth: 8,
+        lines: [{ multipv: 1, depth: 8, score: { kind: 'cp', value: 150 }, pv: ['e8d8', 'f1f8'] }],
+      },
+    };
+    const res = classifyMove(input, 1);
+    expect(res.flags.needsDeeperAnalysis).toBe(true);
+    expect(res.class).not.toBe('Brilliant');
+  });
+});
+
+

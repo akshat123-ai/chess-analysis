@@ -1,19 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import fs from 'fs';
 import path from 'path';
 
 test.describe('Additional UI Features', () => {
-  test.beforeEach(async ({ page }) => {
-    page.on('console', msg => {
-      if (msg.type() === 'error' || msg.type() === 'warning') {
-        throw new Error(`Browser console ${msg.type()}: ${msg.text()}`);
-      }
-    });
-    page.on('pageerror', err => {
-      throw new Error(`Browser pageerror: ${err.message}`);
-    });
-  });
-
   test('Board Editor can load a position', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1024 });
     await page.goto('http://localhost:3000');

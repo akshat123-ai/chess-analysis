@@ -9,6 +9,7 @@ export interface ChessState {
   currentPath: number[];
   positionCounts: Map<string, number>;
   error: string | null;
+  pgn: string | null;
   
   // Actions
   loadPgn: (pgn: string) => void;
@@ -35,6 +36,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
   currentPath: [],
   positionCounts: new Map<string, number>([['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq', 1]]),
   error: null,
+  pgn: null,
   isAnalyzing: false,
   currentAnalysis: null,
 
@@ -48,7 +50,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
         activeTreeIndex: 0,
         currentPath: [],
         positionCounts: positionCountsForPath(trees[0], []),
-        error: null
+        error: null,
+        pgn,
       });
     } catch (e: any) {
       set({ error: e.message || 'Failed to parse PGN' });

@@ -2,7 +2,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { Chess } from '../node_modules/.pnpm/chess.js@1.4.0/node_modules/chess.js/dist/esm/chess.js';
+import { Chess } from 'chess.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,6 +14,7 @@ class StockfishAnalyzer {
     this.process = spawn(exePath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
     this.buffer = '';
     this.lineCallbacks = [];
+    this.engineName = 'Stockfish';
 
     this.process.stdout.on('data', data => {
       this.buffer += data.toString();
@@ -44,9 +45,12 @@ class StockfishAnalyzer {
   async sendUci() {
     return new Promise(resolve => {
       const cb = line => {
+        if (line.startsWith('id name ')) {
+          this.engineName = line.slice('id name '.length).trim();
+        }
         if (line === 'uciok') {
           this.removeCallback(cb);
-          resolve();
+          resolve(this.engineName);
         }
       };
       this.lineCallbacks.push(cb);
@@ -74,13 +78,21 @@ class StockfishAnalyzer {
     await this.waitReady();
 
     return new Promise(resolve => {
-      const linesByMultipv = new Map();
+      // depth -> Map<multipv, line>
+      const linesByDepth = new Map();
 
       const cb = line => {
-        if (line.startsWith('info ') && line.includes('multipv ')) {
+        if (line.startsWith('info ') && line.includes('multipv ') && line.includes('score ')) {
           const tokens = line.split(' ');
+
+          // Ignore lines carrying lowerbound or upperbound
+          if (tokens.includes('lowerbound') || tokens.includes('upperbound')) {
+            return;
+          }
+
           let multipv = 1;
           let depth = 0;
+          let nodes = 0;
           let cp = undefined;
           let mate = undefined;
           let pv = [];
@@ -90,6 +102,8 @@ class StockfishAnalyzer {
               depth = parseInt(tokens[i + 1], 10);
             } else if (tokens[i] === 'multipv') {
               multipv = parseInt(tokens[i + 1], 10);
+            } else if (tokens[i] === 'nodes') {
+              nodes = parseInt(tokens[i + 1], 10);
             } else if (tokens[i] === 'score') {
               const type = tokens[i + 1];
               if (type === 'cp') {
@@ -118,17 +132,28 @@ class StockfishAnalyzer {
             };
           }
 
-          if (score) {
-            linesByMultipv.set(multipv, {
+          if (score && depth > 0) {
+            if (!linesByDepth.has(depth)) {
+              linesByDepth.set(depth, new Map());
+            }
+            // Keep the last exact line per multipv index at each depth
+            linesByDepth.get(depth).set(multipv, {
               multipv,
               depth,
+              nodes,
               score,
               pv,
             });
           }
         } else if (line.startsWith('bestmove ')) {
           this.removeCallback(cb);
-          const lines = Array.from(linesByMultipv.values()).sort((a, b) => a.multipv - b.multipv);
+          // Find the final completed depth
+          const depths = Array.from(linesByDepth.keys()).sort((a, b) => b - a);
+          const finalDepth = depths.find(d => d <= targetDepth && linesByDepth.get(d).has(1)) || depths[0] || targetDepth;
+          const finalLinesMap = linesByDepth.get(finalDepth);
+          const lines = finalLinesMap
+            ? Array.from(finalLinesMap.values()).sort((a, b) => a.multipv - b.multipv)
+            : [];
           resolve(lines);
         }
       };
@@ -166,7 +191,8 @@ async function processGame(analyzer, name, pgn) {
   positions.push({
     ply: 0,
     fen: startFen,
-    depth: 14,
+    depth: startLines[0]?.depth ?? 14,
+    nodes: startLines[0]?.nodes ?? 0,
     lines: startLines,
   });
 
@@ -199,15 +225,17 @@ async function processGame(analyzer, name, pgn) {
         {
           multipv: 1,
           depth: 0,
+          nodes: 0,
           score: { kind: 'mate', value: 0, matedSide },
           pv: [],
         },
       ];
-    } else if (playChess.isDraw()) {
+    } else if (playChess.isStalemate() || playChess.isInsufficientMaterial()) {
       lines = [
         {
           multipv: 1,
           depth: 0,
+          nodes: 0,
           score: { kind: 'cp', value: 0 },
           pv: [],
         },
@@ -219,16 +247,18 @@ async function processGame(analyzer, name, pgn) {
     positions.push({
       ply,
       fen: fenAfter,
-      depth: 14,
+      depth: lines[0]?.depth ?? 14,
+      nodes: lines[0]?.nodes ?? 0,
       lines,
     });
   }
 
   return {
     name,
-    engine: 'Stockfish 19',
+    engine: analyzer.engineName,
     depth: 14,
     multipv: 2,
+    date: new Date().toISOString(),
     pgn,
     moves,
     positions,

@@ -44,6 +44,7 @@ export interface ClassificationFlags {
   mateDelayed: boolean;
   needsDeeperAnalysis: boolean;
   decidedPosition: boolean;
+  evalDisagreement?: boolean;
 }
 
 export interface MoveClassification {

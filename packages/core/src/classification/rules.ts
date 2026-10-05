@@ -35,6 +35,32 @@ export function getMaterialBalance(fen: string, color: 'w' | 'b'): number {
   return color === 'w' ? whiteMaterial - blackMaterial : blackMaterial - whiteMaterial;
 }
 
+function getPieceAt(fen: string, square: string): string | null {
+  if (!square || square.length < 2) return null;
+  const boardPart = fen.split(' ')[0];
+  const targetFile = square.charCodeAt(0) - 97; // 0..7 for a..h
+  const targetRank = parseInt(square[1], 10); // 1..8
+  if (targetFile < 0 || targetFile > 7 || isNaN(targetRank) || targetRank < 1 || targetRank > 8) return null;
+
+  let currentRank = 8;
+  let currentFile = 0;
+
+  for (const ch of boardPart) {
+    if (ch === '/') {
+      currentRank--;
+      currentFile = 0;
+    } else if (ch >= '1' && ch <= '8') {
+      currentFile += parseInt(ch, 10);
+    } else {
+      if (currentRank === targetRank && currentFile === targetFile) {
+        return ch;
+      }
+      currentFile++;
+    }
+  }
+  return null;
+}
+
 /**
  * Checks whether a candidate move represents a genuine material sacrifice by replaying
  * the first 3 plies of the after-position PV through ChessPosition.
@@ -46,14 +72,29 @@ export function isRealMaterialSacrifice(
   moverColor: 'w' | 'b',
   minMaterialDown: number = 2
 ): boolean {
-  try {
-    const initialBalance = getMaterialBalance(fenBefore, moverColor);
-    const afterPlayedBalance = getMaterialBalance(fenAfter, moverColor);
+  if (!afterPv || afterPv.length === 0) return false;
 
-    // If the played move itself did not give up material, it's not a sacrifice
-    if (afterPlayedBalance - initialBalance > -1) {
+  try {
+    // Fast path: if no opponent move in afterPv targets a mover piece, mover material cannot decrease
+    const oppMoves = [afterPv[0], afterPv[2]].filter(Boolean);
+    let couldLoseMaterial = false;
+    for (const move of oppMoves) {
+      const toSquare = move.slice(2, 4);
+      const piece = getPieceAt(fenAfter, toSquare);
+      if (piece) {
+        const isMoverPiece =
+          moverColor === 'w' ? piece === piece.toUpperCase() : piece === piece.toLowerCase();
+        if (isMoverPiece) {
+          couldLoseMaterial = true;
+          break;
+        }
+      }
+    }
+    if (!couldLoseMaterial) {
       return false;
     }
+
+    const initialBalance = getMaterialBalance(fenBefore, moverColor);
 
     // Replay first 3 plies of after-position PV
     let currentPos = ChessPosition.fromFen(fenAfter);
@@ -94,6 +135,7 @@ export interface RuleEvaluationContext {
   playedUci: string;
   isTopMove: boolean;
   afterPv: string[];
+  evalDisagreement?: boolean;
 }
 
 /**
@@ -112,6 +154,7 @@ export function evaluateClassificationRules(
     mateDelayed: boolean;
     needsDeeperAnalysis: boolean;
     decidedPosition: boolean;
+    evalDisagreement: boolean;
   };
 } {
   const flags = {
@@ -122,6 +165,7 @@ export function evaluateClassificationRules(
     mateDelayed: false,
     needsDeeperAnalysis: false,
     decidedPosition: false,
+    evalDisagreement: Boolean(ctx.evalDisagreement),
   };
 
   // Flag mate status changes
@@ -154,9 +198,39 @@ export function evaluateClassificationRules(
     flags.needsDeeperAnalysis = true;
   }
 
-  // 2. Brilliant move rule (strict and rare)
+  // Check decided position detection
+  const isDecided =
+    config.enableDecided &&
+    ((ctx.winBefore >= config.decidedWinPctBefore && ctx.winAfter >= config.decidedWinPctAfter) ||
+      ctx.winBefore <= config.decidedLossWinPct);
+
+  if (isDecided) {
+    flags.decidedPosition = true;
+  }
+
+  // Check if the move allows a forced mate against the mover
+  // (i.e. mover was not already in a forced mate against them, but after the move is in a forced mate)
+  const allowsForcedMateAgainstMover =
+    !ctx.moverEvalBefore.isMated &&
+    (ctx.moverEvalAfter.isMated || (ctx.moverEvalAfter.kind === 'mate' && ctx.moverEvalAfter.value < 0));
+
+  if (allowsForcedMateAgainstMover) {
+    // A move that allows a forced mate against the mover can never be Best, Great, Excellent, Good, or Brilliant.
+    // It is a Blunder, capped per decided-position and low-depth rules at Inaccuracy.
+    let mateClass: MoveClass = 'Blunder';
+    if (flags.decidedPosition) {
+      mateClass = 'Inaccuracy';
+    } else if (flags.needsDeeperAnalysis) {
+      mateClass = 'Inaccuracy';
+    }
+    return { class: mateClass, flags };
+  }
+
+  // 2. Brilliant move rule (strict and rare; barred if evalDisagreement or low depth)
   if (
     config.enableBrilliant &&
+    !flags.evalDisagreement &&
+    !flags.needsDeeperAnalysis &&
     (ctx.isTopMove || ctx.winLoss <= config.brilliantMaxLoss) &&
     ctx.winBefore < config.brilliantMaxWinBefore &&
     ctx.winAfter >= config.brilliantMinWinAfter
@@ -173,9 +247,10 @@ export function evaluateClassificationRules(
     }
   }
 
-  // 3. Great move rule
+  // 3. Great move rule (barred if evalDisagreement)
   if (
     config.enableGreat &&
+    !flags.evalDisagreement &&
     ctx.isTopMove &&
     ctx.beforeContext.lines.length >= 2 &&
     ctx.winBefore >= 20.0 &&
@@ -193,17 +268,7 @@ export function evaluateClassificationRules(
     return { class: 'Best', flags };
   }
 
-  // 5. Decided position detection
-  const isDecided =
-    config.enableDecided &&
-    ((ctx.winBefore >= config.decidedWinPctBefore && ctx.winAfter >= config.decidedWinPctAfter) ||
-      ctx.winBefore <= config.decidedLossWinPct);
-
-  if (isDecided) {
-    flags.decidedPosition = true;
-  }
-
-  // 6. Missed Win rule
+  // 5. Missed Win rule
   const hadWinningAdvantage =
     ctx.winBefore >= config.missedWinWinPctBefore ||
     (ctx.moverEvalBefore.kind === 'mate' && ctx.moverEvalBefore.value > 0);
@@ -236,7 +301,7 @@ export function evaluateClassificationRules(
     baseClass = 'Blunder';
   }
 
-  // 7. Decided positions rule:
+  // Decided positions rule:
   // If mover win% before >= 90 and after >= 70, or before <= 10:
   // cap at Inaccuracy and set decidedPosition flag
   if (flags.decidedPosition) {
@@ -245,7 +310,7 @@ export function evaluateClassificationRules(
     }
   }
 
-  // 7. Low depth cap: cap at Inaccuracy if search depth is under lowDepthThreshold
+  // Low depth cap: cap at Inaccuracy if search depth is under lowDepthThreshold
   if (flags.needsDeeperAnalysis) {
     if (baseClass === 'Mistake' || baseClass === 'Blunder') {
       baseClass = 'Inaccuracy';

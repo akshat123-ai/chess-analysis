@@ -1,17 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Analysis E2E', () => {
-  test.beforeEach(async ({ page }) => {
-    page.on('console', msg => {
-      if (msg.type() === 'error' || msg.type() === 'warning') {
-        throw new Error(`Browser console ${msg.type()}: ${msg.text()}`);
-      }
-    });
-    page.on('pageerror', err => {
-      throw new Error(`Browser pageerror: ${err.message}`);
-    });
-  });
-
   test('loads a PGN, runs analysis, sees evals appear, and cancels', async ({ page }) => {
     // Mock the backend API
     await page.route('**/api/analyze-game', async route => {
@@ -99,3 +88,81 @@ test.describe('Analysis E2E', () => {
     await expect(page.getByText('Cancel')).not.toBeVisible();
   });
 });
+
+test.describe('Opera Game Real Server Analysis (D7b)', () => {
+  let server: any = null;
+
+  test.beforeAll(async () => {
+    const { buildApp } = await import('../../server/src/app');
+    server = await buildApp();
+    try {
+      await server.listen({ port: 3001, host: '0.0.0.0' });
+    } catch (e: any) {
+      if (e.code !== 'EADDRINUSE') throw e;
+    }
+  });
+
+  test.afterAll(async () => {
+    if (server) {
+      await server.close();
+      const { disposePool } = await import('../../server/src/app');
+      await disposePool();
+    }
+  });
+
+  test('runs real analysis on Opera Game and asserts classifications and accuracies', async ({ page }) => {
+    test.setTimeout(90000);
+
+    const operaPgn =
+      '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+
+    await page.goto('/');
+
+    // Input Opera Game PGN
+    await page.fill('[data-testid="pgn-input"]', operaPgn);
+    await page.click('[data-testid="load-pgn-btn"]');
+
+    // Wait for the board to render
+    await expect(page.locator('[data-testid="chess-board"]')).toBeVisible();
+
+    // Start full analysis
+    await page.click('button:has-text("Start Full Analysis")');
+
+    // Wait for analysis to begin and then complete
+    await expect(page.getByText('Analyzing...')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Analyzing...')).not.toBeVisible({ timeout: 60000 });
+    await expect(page.getByText('Start Full Analysis')).toBeVisible({ timeout: 10000 });
+
+    // 1. Assert a class symbol next to 9...b5 that is Mistake or Blunder (ply 18)
+    const ply18 = page.locator('[data-testid="class-label-18"]');
+    await ply18.scrollIntoViewIfNeeded();
+    await expect(ply18).toBeVisible();
+    const ply18Text = await ply18.textContent();
+    expect(ply18Text).toMatch(/(Mistake|\?|Blunder|⁇)/);
+
+    // 2. Assert 17.Rd8# is Best (ply 33)
+    const ply33 = page.locator('[data-testid="class-label-33"]');
+    await ply33.scrollIntoViewIfNeeded();
+    await expect(ply33).toBeVisible();
+    const ply33Text = await ply33.textContent();
+    expect(ply33Text).toContain('Best');
+
+    // 3. Assert 15...Nxd7 is not Great (ply 30)
+    const ply30 = page.locator('[data-testid="class-label-30"]');
+    await ply30.scrollIntoViewIfNeeded();
+    await expect(ply30).toBeVisible();
+    const ply30Text = await ply30.textContent();
+    expect(ply30Text).not.toContain('Great');
+
+    // 4. Assert accuracy for both players is displayed
+    const whiteAcc = page.locator('[data-testid="white-accuracy"]');
+    const blackAcc = page.locator('[data-testid="black-accuracy"]');
+    await expect(whiteAcc).toBeVisible();
+    await expect(blackAcc).toBeVisible();
+    const whiteText = await whiteAcc.textContent();
+    const blackText = await blackAcc.textContent();
+    expect(whiteText).toMatch(/\d+(\.\d+)?%/);
+    expect(blackText).toMatch(/\d+(\.\d+)?%/);
+  });
+});
+

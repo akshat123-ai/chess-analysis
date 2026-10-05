@@ -18,3 +18,4 @@ server_vitest_output.txt
 web_vitest_output.txt
 playwright_output.txt
 .temp_*
+apps/web/next-env.d.ts

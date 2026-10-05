@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
 import {
   getPositionsFromTree,
@@ -30,7 +30,12 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   initialClassification,
   initialSummary,
 }) => {
-  const { tree, currentPath, goToPath } = useChessStore();
+  if (typeof window !== 'undefined') {
+    (window as any).__renderedAnalysisPanel = ((window as any).__renderedAnalysisPanel || 0) + 1;
+  }
+  const tree = useChessStore(s => s.tree);
+  const pgn = useChessStore(s => s.pgn);
+  const goToPath = useChessStore(s => s.goToPath);
   const [analyzing, setAnalyzing] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
@@ -52,26 +57,28 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
     if (initialSummary) setSummary(initialSummary);
   }, [initialSummary]);
 
-  const currentPly = currentPath?.length ?? 0;
-
-  const mistakePlies = summary
-    ? findCriticalPlies(summary, 'all')
-    : classification
-        .filter(c => ['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win'].includes(c.class))
-        .map(c => c.ply)
-        .sort((a, b) => a - b);
+  const mistakePlies = useMemo(() => {
+    return summary
+      ? findCriticalPlies(summary, 'all')
+      : classification
+          .filter(c => ['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win'].includes(c.class))
+          .map(c => c.ply)
+          .sort((a, b) => a - b);
+  }, [summary, classification]);
 
   const goToNextMistake = () => {
     if (mistakePlies.length === 0) return;
-    const next = mistakePlies.find(p => p > currentPly);
+    const curPly = useChessStore.getState().currentPath?.length ?? 0;
+    const next = mistakePlies.find((p: number) => p > curPly);
     const target = next !== undefined ? next : mistakePlies[0];
     goToPath(Array(target).fill(0));
   };
 
   const goToPrevMistake = () => {
     if (mistakePlies.length === 0) return;
+    const curPly = useChessStore.getState().currentPath?.length ?? 0;
     const reversed = [...mistakePlies].reverse();
-    const prev = reversed.find(p => p < currentPly);
+    const prev = reversed.find((p: number) => p < curPly);
     const target = prev !== undefined ? prev : mistakePlies[mistakePlies.length - 1];
     goToPath(Array(target).fill(0));
   };
@@ -90,7 +97,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
       const res = await fetch(`${apiUrl}/api/analyze-game`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ positions, depth: 10 }),
+        body: JSON.stringify({ positions, depth: 10, pgn: pgn || undefined }),
       });
 
       if (!res.ok) {
@@ -319,47 +326,61 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
 
       {/* Analysis Table showing moves and classifications */}
       {classification.length > 0 && (
-        <div className="mt-4">
-          <h3 className="text-sm font-semibold text-slate-300 mb-2">Move Classifications</h3>
-          <div className="max-h-60 overflow-y-auto border border-slate-700 rounded">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-900 text-slate-400 sticky top-0">
-                <tr>
-                  <th className="p-2">Ply</th>
-                  <th className="p-2">Move</th>
-                  <th className="p-2">Class</th>
-                  <th className="p-2">Loss</th>
-                  <th className="p-2">Accuracy</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800">
-                {classification.map(c => {
-                  const symbol = CLASS_SYMBOLS[c.class] || '';
-                  const isCurrent = c.ply === currentPly;
-                  return (
-                    <tr
-                      key={c.ply}
-                      onClick={() => goToPath(Array(c.ply).fill(0))}
-                      className={`cursor-pointer hover:bg-slate-700/50 transition ${
-                        isCurrent ? 'bg-slate-700/80 font-bold' : ''
-                      }`}
-                      data-testid={`row-ply-${c.ply}`}
-                    >
-                      <td className="p-2 text-slate-400">{c.ply}</td>
-                      <td className="p-2 font-mono">{c.playedUci}</td>
-                      <td className="p-2 font-medium" data-testid={`class-label-${c.ply}`}>
-                        {c.class} {symbol}
-                      </td>
-                      <td className="p-2">{c.winPctLoss}%</td>
-                      <td className="p-2">{c.accuracy}%</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <MoveClassificationsTable classification={classification} goToPath={goToPath} />
       )}
     </div>
   );
 };
+
+const MoveClassificationsTable: React.FC<{
+  classification: MoveClassification[];
+  goToPath: (path: number[]) => void;
+}> = React.memo(({ classification, goToPath }) => {
+  if (typeof window !== 'undefined') {
+    (window as any).__renderedAnalysisTable = ((window as any).__renderedAnalysisTable || 0) + 1;
+  }
+  const currentPly = useChessStore(s => s.currentPath.length);
+
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-semibold text-slate-300 mb-2">Move Classifications</h3>
+      <div className="max-h-60 overflow-y-auto border border-slate-700 rounded">
+        <table className="w-full text-left text-xs text-slate-300">
+          <thead className="bg-slate-900 text-slate-400 sticky top-0">
+            <tr>
+              <th className="p-2">Ply</th>
+              <th className="p-2">Move</th>
+              <th className="p-2">Class</th>
+              <th className="p-2">Loss</th>
+              <th className="p-2">Accuracy</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {classification.map(c => {
+              const symbol = CLASS_SYMBOLS[c.class] || '';
+              const isCurrent = c.ply === currentPly;
+              return (
+                <tr
+                  key={c.ply}
+                  onClick={() => goToPath(Array(c.ply).fill(0))}
+                  className={`cursor-pointer hover:bg-slate-700/50 transition ${
+                    isCurrent ? 'bg-slate-700/80 font-bold' : ''
+                  }`}
+                  data-testid={`row-ply-${c.ply}`}
+                >
+                  <td className="p-2 text-slate-400">{c.ply}</td>
+                  <td className="p-2 font-mono">{c.playedUci}</td>
+                  <td className="p-2 font-medium" data-testid={`class-label-${c.ply}`}>
+                    {c.class} {symbol}
+                  </td>
+                  <td className="p-2">{c.winPctLoss}%</td>
+                  <td className="p-2">{c.accuracy}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+});

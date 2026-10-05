@@ -54,38 +54,78 @@ export function classifyMove(
   const winPctBefore = evalToWinPercent(moverEvalBefore);
   const bestUci = topBeforeLine?.pv?.[0];
 
-  // 3. Determine after evaluation (same-search priority if played move is in before.lines)
+  // 3. Determine after evaluation
+  // Follow Lichess's method:
+  // winBefore is the top line of the before-position (mover view).
+  // winAfter is the evaluation of the after-position (mover view, from its own top line).
+  // The shortcut "played move is a multipv line of the before-position, so use that line's eval"
+  // may only be used when it agrees with the after-position eval within 5 win-percent points;
+  // otherwise use the after-position eval and set evalDisagreement = true.
+  let topAfterEval: MoverEvaluation;
+  let topAfterPv: string[] = [];
+  const hasAfter = Boolean(terminalEval || (input.after && input.after.lines && input.after.lines.length > 0));
+
+  if (terminalEval) {
+    topAfterEval = toMoverPerspective(terminalEval, input.color);
+  } else if (input.after && input.after.lines && input.after.lines.length > 0) {
+    topAfterEval = toMoverPerspective(input.after.lines[0].score, input.color);
+    topAfterPv = input.after.lines[0].pv || [];
+  } else {
+    topAfterEval = moverEvalBefore;
+  }
+  const winPctAfterTop = evalToWinPercent(topAfterEval);
+
   let moverEvalAfter: MoverEvaluation;
-  let isTopMove = false;
-  let afterPv: string[] = [];
+  let winPctAfter: number;
+  let isTopMove: boolean;
+  let afterPv: string[];
+  let evalDisagreement: boolean;
 
   const matchingLine = input.before.lines.find(
     line => line.pv && line.pv.length > 0 && line.pv[0].toLowerCase() === input.playedUci.toLowerCase()
   );
 
   if (matchingLine) {
-    if (matchingLine.multipv === 1) {
-      isTopMove = true;
-      moverEvalAfter = moverEvalBefore;
-      afterPv = matchingLine.pv.slice(1);
+    const shortcutEval =
+      matchingLine.multipv === 1
+        ? moverEvalBefore
+        : toMoverPerspective(matchingLine.score, input.color);
+    const winPctShortcut = evalToWinPercent(shortcutEval);
+
+    if (hasAfter) {
+      const delta = Math.abs(winPctShortcut - winPctAfterTop);
+      if (delta <= 5.0) {
+        // Agrees within 5 win-percent points: use shortcut
+        moverEvalAfter = shortcutEval;
+        winPctAfter = winPctShortcut;
+        isTopMove = matchingLine.multipv === 1;
+        afterPv = topAfterPv.length > 0 ? topAfterPv : matchingLine.pv.slice(1);
+        evalDisagreement = false;
+      } else {
+        // Disagreement > 5 points: use after-position eval
+        moverEvalAfter = topAfterEval;
+        winPctAfter = winPctAfterTop;
+        isTopMove = false;
+        afterPv = topAfterPv;
+        evalDisagreement = true;
+      }
     } else {
-      moverEvalAfter = toMoverPerspective(matchingLine.score, input.color);
+      // No after-position eval provided: use shortcut
+      moverEvalAfter = shortcutEval;
+      winPctAfter = winPctShortcut;
+      isTopMove = matchingLine.multipv === 1;
       afterPv = matchingLine.pv.slice(1);
+      evalDisagreement = false;
     }
-  } else if (terminalEval) {
-    // Terminal states are scored from the core terminal helper, never from the engine
-    moverEvalAfter = toMoverPerspective(terminalEval, input.color);
-  } else if (input.after && input.after.lines.length > 0) {
-    const topAfterLine = input.after.lines[0];
-    moverEvalAfter = toMoverPerspective(topAfterLine.score, input.color);
-    afterPv = topAfterLine.pv || [];
   } else {
-    // Fallback: assume no loss if no subsequent eval is provided
-    moverEvalAfter = moverEvalBefore;
+    // Played move not in before lines: use after-position eval
+    moverEvalAfter = topAfterEval;
+    winPctAfter = winPctAfterTop;
+    isTopMove = false;
+    afterPv = topAfterPv;
+    evalDisagreement = false;
   }
 
-  const winPctAfter = evalToWinPercent(moverEvalAfter);
-  // Loss can never be negative
   const winPctLoss = isTopMove ? 0 : Math.max(0, winPctBefore - winPctAfter);
   const cpLoss = isTopMove ? 0 : computeCpLoss(moverEvalBefore, moverEvalAfter);
   const accuracy = calculateMoveAccuracy(winPctBefore, winPctAfter);
@@ -107,6 +147,7 @@ export function classifyMove(
       playedUci: input.playedUci,
       isTopMove,
       afterPv,
+      evalDisagreement,
     },
     config
   );

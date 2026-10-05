@@ -1,19 +1,9 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ChessPosition } from '@chess/core';
 import fs from 'fs';
 import path from 'path';
 
 test.describe('Board Performance & Interactions', () => {
-  test.beforeEach(async ({ page }) => {
-    page.on('console', msg => {
-      if (msg.type() === 'error' || msg.type() === 'warning') {
-        throw new Error(`Browser console ${msg.type()}: ${msg.text()}`);
-      }
-    });
-    page.on('pageerror', err => {
-      throw new Error(`Browser pageerror: ${err.message}`);
-    });
-  });
 
   test('1000-ply game performance', async ({ page }) => {
     test.setTimeout(60000);
@@ -70,6 +60,9 @@ test.describe('Board Performance & Interactions', () => {
       
       const singlePlyMeasures: number[] = [];
       const singlePlyCpuMeasures: number[] = [];
+      const singlePlyCommitMeasures: number[] = [];
+      let singlePlyRenderCounts = { squares: 0, moveSpans: 0, gameInputs: 0, analysisPanel: 0, analysisTable: 0 };
+
       let curPath: number[] = [];
       for (let i = 0; i < 35; i++) {
         curPath = [...curPath, 0];
@@ -79,12 +72,36 @@ test.describe('Board Performance & Interactions', () => {
         const measureName = `single-step-${i}`;
         const cpuMeasureName = `single-cpu-step-${i}`;
         
+        // Reset counters on first sample to measure exact single-ply render count
+        if (i === 1) {
+          (window as any).__renderedSquares = 0;
+          (window as any).__renderedMoveSpans = 0;
+          (window as any).__renderedGameInputs = 0;
+          (window as any).__renderedAnalysisPanel = 0;
+          (window as any).__renderedAnalysisTable = 0;
+        }
+
+        const commitStartIdx = ((window as any).__reactProfilerCommits || []).length;
         performance.mark(startMark);
         store.goToPath(curPath);
         performance.mark(cpuMark);
         await waitPaint();
         performance.mark(endMark);
         
+        const commits = ((window as any).__reactProfilerCommits || []).slice(commitStartIdx);
+        const commitDuration = commits.reduce((sum: number, c: any) => sum + c.actualDuration, 0);
+        singlePlyCommitMeasures.push(commitDuration);
+
+        if (i === 1) {
+          singlePlyRenderCounts = {
+            squares: (window as any).__renderedSquares || 0,
+            moveSpans: (window as any).__renderedMoveSpans || 0,
+            gameInputs: (window as any).__renderedGameInputs || 0,
+            analysisPanel: (window as any).__renderedAnalysisPanel || 0,
+            analysisTable: (window as any).__renderedAnalysisTable || 0,
+          };
+        }
+
         performance.measure(cpuMeasureName, startMark, cpuMark);
         performance.measure(measureName, startMark, endMark);
         
@@ -95,6 +112,7 @@ test.describe('Board Performance & Interactions', () => {
       // 2. Jump-to-end steps (35 samples)
       const jumpMeasures: number[] = [];
       const jumpCpuMeasures: number[] = [];
+      const jumpCommitMeasures: number[] = [];
       for (let i = 0; i < 35; i++) {
         store.goToPath([]);
         await waitPaint();
@@ -105,12 +123,17 @@ test.describe('Board Performance & Interactions', () => {
         const measureName = `jump-step-${i}`;
         const cpuMeasureName = `jump-cpu-step-${i}`;
         
+        const commitStartIdx = ((window as any).__reactProfilerCommits || []).length;
         performance.mark(startMark);
         store.goToPath(endPath);
         performance.mark(cpuMark);
         await waitPaint();
         performance.mark(endMark);
         
+        const commits = ((window as any).__reactProfilerCommits || []).slice(commitStartIdx);
+        const commitDuration = commits.reduce((sum: number, c: any) => sum + c.actualDuration, 0);
+        jumpCommitMeasures.push(commitDuration);
+
         performance.measure(cpuMeasureName, startMark, cpuMark);
         performance.measure(measureName, startMark, endMark);
         
@@ -130,17 +153,28 @@ test.describe('Board Performance & Interactions', () => {
         realPlyCount,
         singlePly: calcPercentiles(singlePlyMeasures),
         singlePlyCpu: calcPercentiles(singlePlyCpuMeasures),
+        singlePlyCommit: calcPercentiles(singlePlyCommitMeasures),
+        singlePlyRenderCounts,
         jumpToEnd: calcPercentiles(jumpMeasures),
-        jumpToEndCpu: calcPercentiles(jumpCpuMeasures)
+        jumpToEndCpu: calcPercentiles(jumpCpuMeasures),
+        jumpToEndCommit: calcPercentiles(jumpCommitMeasures),
       };
     });
 
     console.log(`[P0.6 RENDER TIMING REPORT]`);
     console.log(`Game real ply length: ${timingResults.realPlyCount} plies`);
     console.log(`Single-ply step JS/state-update CPU (${timingResults.singlePlyCpu.samples} samples): p50 = ${timingResults.singlePlyCpu.p50.toFixed(2)}ms, p95 = ${timingResults.singlePlyCpu.p95.toFixed(2)}ms, avg = ${timingResults.singlePlyCpu.avg.toFixed(2)}ms`);
+    console.log(`Single-ply step React Profiler commit duration (${timingResults.singlePlyCommit.samples} samples): p50 = ${timingResults.singlePlyCommit.p50.toFixed(2)}ms, p95 = ${timingResults.singlePlyCommit.p95.toFixed(2)}ms, avg = ${timingResults.singlePlyCommit.avg.toFixed(2)}ms`);
     console.log(`Single-ply step state-update + next paint (${timingResults.singlePly.samples} samples): p50 = ${timingResults.singlePly.p50.toFixed(2)}ms, p95 = ${timingResults.singlePly.p95.toFixed(2)}ms, avg = ${timingResults.singlePly.avg.toFixed(2)}ms`);
     console.log(`Jump-to-end JS/state-update CPU (${timingResults.jumpToEndCpu.samples} samples): p50 = ${timingResults.jumpToEndCpu.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEndCpu.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEndCpu.avg.toFixed(2)}ms`);
+    console.log(`Jump-to-end React Profiler commit duration (${timingResults.jumpToEndCommit.samples} samples): p50 = ${timingResults.jumpToEndCommit.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEndCommit.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEndCommit.avg.toFixed(2)}ms`);
     console.log(`Jump-to-end state-update + next paint (${timingResults.jumpToEnd.samples} samples): p50 = ${timingResults.jumpToEnd.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEnd.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEnd.avg.toFixed(2)}ms`);
+    console.log(`[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]`);
+    console.log(`Squares re-rendered: ${timingResults.singlePlyRenderCounts.squares} / 64`);
+    console.log(`Move spans re-rendered: ${timingResults.singlePlyRenderCounts.moveSpans} / 1000`);
+    console.log(`GameInputs re-rendered: ${timingResults.singlePlyRenderCounts.gameInputs}`);
+    console.log(`AnalysisPanel re-rendered: ${timingResults.singlePlyRenderCounts.analysisPanel}`);
+    console.log(`AnalysisTable re-rendered: ${timingResults.singlePlyRenderCounts.analysisTable}`);
 
     expect(timingResults.realPlyCount).toBeGreaterThanOrEqual(1000);
   });

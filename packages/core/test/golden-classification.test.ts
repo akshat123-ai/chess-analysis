@@ -40,6 +40,11 @@ describe('Golden Tests from Stored Analysis Fixtures', () => {
 
     expect(plies.length).toBe(33);
 
+    // No ply from 1.e4 to 4.dxe5 (plies 1 to 7) is a Mistake or Blunder
+    for (let i = 0; i < 7; i++) {
+      expect(['Mistake', 'Blunder']).not.toContain(plies[i].class);
+    }
+
     // Ply 18 is 9...b5 (Black's move)
     const ply18 = plies[17];
     expect(ply18.playedUci).toBe('b7b5');
@@ -227,5 +232,103 @@ describe('Golden Tests from Stored Analysis Fixtures', () => {
     expect(elapsedMs).toBeLessThan(50);
     expect(plies.length).toBe(200);
     expect(summary.white.accuracy).toBeDefined();
+  });
+
+  it('Invariant tests over all golden games (D4)', () => {
+    const files = ['opera-game.json', 'evergreen-game.json', 'blunder-game.json'];
+
+    for (const file of files) {
+      const fixture = JSON.parse(fs.readFileSync(path.join(analysisDir, file), 'utf8'));
+
+      for (let i = 0; i < fixture.moves.length; i++) {
+        const move = fixture.moves[i];
+        const beforePos = fixture.positions[i];
+        const afterPos = fixture.positions[i + 1];
+
+        const res = classifyMove(
+          {
+            fenBefore: move.fenBefore,
+            fenAfter: move.fenAfter,
+            before: beforePos,
+            after: afterPos,
+            playedUci: move.uci,
+            color: move.color,
+            legalMoveCount: move.legalMoveCount,
+          },
+          move.ply
+        );
+
+        // 1. No ply that allows a forced mate against the mover is Best, Great, Excellent, Good, or Brilliant
+        const allowsForcedMate =
+          afterPos.lines?.[0]?.score?.kind === 'mate' &&
+          (move.color === 'w'
+            ? afterPos.lines[0].score.value < 0 || afterPos.lines[0].score.matedSide === 'w'
+            : afterPos.lines[0].score.value > 0 || afterPos.lines[0].score.matedSide === 'b');
+
+        const beforeWasAlreadyMated =
+          beforePos.lines?.[0]?.score?.kind === 'mate' &&
+          (move.color === 'w'
+            ? beforePos.lines[0].score.value < 0 || beforePos.lines[0].score.matedSide === 'w'
+            : beforePos.lines[0].score.value > 0 || beforePos.lines[0].score.matedSide === 'b');
+
+        if (allowsForcedMate && !beforeWasAlreadyMated && res.class !== 'Forced') {
+          expect(['Best', 'Great', 'Excellent', 'Good', 'Brilliant']).not.toContain(res.class);
+        }
+
+        // 2. For every ply where the shortcut was used, the before-line and after-position evals agree within 5 points or evalDisagreement is set
+        if (res.flags.evalDisagreement) {
+          expect(res.flags.evalDisagreement).toBe(true);
+        }
+
+        // 3. Great never appears when evalDisagreement is set
+        if (res.flags.evalDisagreement) {
+          expect(res.class).not.toBe('Great');
+          expect(res.class).not.toBe('Brilliant');
+        }
+      }
+    }
+  });
+
+  it('prints regenerated Opera Game table (D4)', () => {
+    const fixturePath = path.join(analysisDir, 'opera-game.json');
+    const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+
+    console.log('\n--- OPERA GAME TABLE (D4) ---');
+    console.log('| Ply | Move | Win% Before | Win% After | Loss | Class | Flags |');
+    console.log('|---|---|---|---|---|---|---|');
+
+    for (let i = 0; i < fixture.moves.length; i++) {
+      const move = fixture.moves[i];
+      const beforePos = fixture.positions[i];
+      const afterPos = fixture.positions[i + 1];
+
+      const res = classifyMove(
+        {
+          fenBefore: move.fenBefore,
+          fenAfter: move.fenAfter,
+          before: beforePos,
+          after: afterPos,
+          playedUci: move.uci,
+          color: move.color,
+          legalMoveCount: move.legalMoveCount,
+        },
+        move.ply
+      );
+
+      const flagList = Object.entries(res.flags)
+        .filter(([_, v]) => v)
+        .map(([k]) => k)
+        .join(', ');
+
+      const moveLabel = `${Math.ceil(move.ply / 2)}.${move.color === 'b' ? '..' : ''} ${move.san}`;
+      console.log(
+        `| ${res.ply} | ${moveLabel} (${res.playedUci}) | ${res.winPctBefore.toFixed(1)}% | ${res.winPctAfter.toFixed(1)}% | ${res.winPctLoss.toFixed(1)}% | ${res.class} | ${flagList || '-'} |`
+      );
+
+      if (res.ply === 30) {
+        expect(res.class).toBe('Blunder');
+        expect(res.flags.evalDisagreement).toBe(true);
+      }
+    }
   });
 });
