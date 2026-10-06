@@ -574,6 +574,31 @@ describe('Context Rules and Guards', () => {
     expect(res.class).toBe('Inaccuracy');
   });
 
+  it('Terminal positions (depth 0): delivered mate, stalemate, or insufficient material never set needsDeeperAnalysis (P0.3)', () => {
+    // Delivered checkmate: 17.Rd8# in Opera Game
+    const input: MoveClassificationInput = {
+      fenBefore: '1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17',
+      fenAfter: '1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17',
+      before: {
+        fen: '1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17',
+        depth: 14,
+        lines: [{ multipv: 1, depth: 14, score: { kind: 'mate', value: 1 }, pv: ['d1d8'] }],
+      },
+      after: {
+        fen: '1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17',
+        depth: 0,
+        lines: [],
+      },
+      playedUci: 'd1d8',
+      color: 'w',
+      legalMoveCount: 33,
+    };
+
+    const res = classifyMove(input, 33);
+    expect(res.flags.needsDeeperAnalysis).toBe(false);
+    expect(res.class).toBe('Best');
+  });
+
   it('Changing config changes results', () => {
     const defaultCfg = createClassificationConfig();
     const customCfg = createClassificationConfig({

@@ -17,10 +17,16 @@ const analyzePositionSchema = z.object({
   movetime: z.number().int().min(100).max(10000).optional(),
 });
 
+export function getDefaultDeepDepth(): number {
+  const envVal = process.env.DEEP_ANALYSIS_DEPTH ? parseInt(process.env.DEEP_ANALYSIS_DEPTH, 10) : 18;
+  const maxCap = process.env.MAX_DEPTH_CAP ? parseInt(process.env.MAX_DEPTH_CAP, 10) : 30;
+  return Math.min(maxCap, Math.max(1, isNaN(envVal) ? 18 : envVal));
+}
+
 const analyzeGameSchema = z.object({
   pgn: z.string().optional(),
   positions: z.array(z.any()).optional(),
-  depth: z.number().int().min(1).max(30).optional().default(12),
+  depth: z.number().int().min(1).max(30).optional(),
   quickDepth: z.number().int().min(1).max(30).optional(),
   deepDepth: z.number().int().min(1).max(30).optional(),
 });
@@ -29,6 +35,18 @@ export const getJobStore = () => jobStore;
 export const getOrchestrator = () => orchestrator;
 export const getCache = () => cache;
 export const getPool = () => pool;
+
+export function resolveCorsOrigin(origin?: string): string | null {
+  const envVal = process.env.CORS_ORIGINS || process.env.WEB_URL || 'http://localhost:3000';
+  const allowedList = envVal.split(',').map(s => s.trim()).filter(Boolean);
+  if (allowedList.includes('*')) {
+    return '*';
+  }
+  if (origin && allowedList.includes(origin)) {
+    return origin;
+  }
+  return null;
+}
 
 export const buildApp = async (customPool?: EnginePool) => {
   const fastify = Fastify({ logger: false, trustProxy: true });
@@ -51,7 +69,12 @@ export const buildApp = async (customPool?: EnginePool) => {
   }
 
   fastify.addHook('onRequest', async (request, reply) => {
-    reply.header('Access-Control-Allow-Origin', '*');
+    const origin = request.headers.origin;
+    const allowedHeader = resolveCorsOrigin(origin);
+    if (allowedHeader) {
+      reply.header('Access-Control-Allow-Origin', allowedHeader);
+      reply.header('Vary', 'Origin');
+    }
     reply.header('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
     reply.header('Access-Control-Allow-Headers', 'Content-Type, Last-Event-ID');
     if (request.method === 'OPTIONS') {
@@ -120,12 +143,26 @@ export const buildApp = async (customPool?: EnginePool) => {
 
     try {
       const ip = request.ip;
+      const defaultDeep = getDefaultDeepDepth();
+      const hasQuickOrDeep = parsed.data.quickDepth !== undefined || parsed.data.deepDepth !== undefined;
+      const isTwoPassByDefault = !parsed.data.depth && !hasQuickOrDeep;
+
+      let quickDepth: number | undefined;
+      let deepDepth: number | undefined;
+      let singleDepth = parsed.data.depth;
+
+      if (hasQuickOrDeep || isTwoPassByDefault) {
+        quickDepth = parsed.data.quickDepth ?? 10;
+        deepDepth = parsed.data.deepDepth ?? defaultDeep;
+        singleDepth = undefined;
+      }
+
       const job = jobStore!.createJob({
         positions: positions as any,
         pgn: parsed.data.pgn,
-        depth: parsed.data.depth,
-        quickDepth: parsed.data.quickDepth,
-        deepDepth: parsed.data.deepDepth,
+        depth: singleDepth,
+        quickDepth,
+        deepDepth,
         ip
       });
       
@@ -150,7 +187,11 @@ export const buildApp = async (customPool?: EnginePool) => {
     reply.raw.setHeader('Content-Type', 'text/event-stream');
     reply.raw.setHeader('Cache-Control', 'no-cache');
     reply.raw.setHeader('Connection', 'keep-alive');
-    reply.raw.setHeader('Access-Control-Allow-Origin', '*');
+    const corsOrigin = resolveCorsOrigin(request.headers.origin as string | undefined);
+    if (corsOrigin) {
+      reply.raw.setHeader('Access-Control-Allow-Origin', corsOrigin);
+      reply.raw.setHeader('Vary', 'Origin');
+    }
     reply.raw.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     reply.raw.setHeader('Access-Control-Allow-Headers', 'Content-Type, Last-Event-ID');
 

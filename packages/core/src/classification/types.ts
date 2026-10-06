@@ -13,6 +13,20 @@ export type MoveClass =
   | 'Forced'
   | 'Book';
 
+export const CLASS_SYMBOLS: Record<MoveClass, string> = {
+  Brilliant: '!!',
+  Great: '!',
+  Best: '★',
+  Excellent: '✓',
+  Good: '+',
+  Inaccuracy: '⁈',
+  Mistake: '?',
+  Blunder: '⁇',
+  'Missed Win': '✕',
+  Forced: '□',
+  Book: '📖',
+};
+
 export interface MultiPvLine {
   multipv: number;
   depth: number;
@@ -34,6 +48,7 @@ export interface MoveClassificationInput {
   playedUci: string;
   color: 'w' | 'b';
   legalMoveCount: number;
+  provisional?: boolean;
 }
 
 export interface ClassificationFlags {
@@ -60,6 +75,7 @@ export interface MoveClassification {
   flags: ClassificationFlags;
   reliability: 'high' | 'medium' | 'low';
   bestUci?: string;
+  provisional?: boolean;
 }
 
 export interface ClassificationConfig {

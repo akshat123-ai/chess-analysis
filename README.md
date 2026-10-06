@@ -17,6 +17,34 @@ A web-based chess analysis product.
 - `lint`: Run linting
 - `typecheck`: Typecheck all projects
 
+## Features
+- **Interactive Chessboard**: Fully responsive, high-performance chessboard with click-to-move, drag-and-drop, board flipping (`f`), legal move highlights, check indicators, promotion dialogs, and SVG pieces.
+- **Full Game Analysis UI**:
+  - **Evaluation Bar**: Real-time White-perspective eval bar with winning percentage height fill, numeric display (`+1.4`, `-0.8`), and checkmate formatting (`M1`, `M2`, `1-0`, `0-1`).
+  - **Interactive Evaluation Graph**: SVG eval chart with hover tooltips, turn-based white/black filled segments, clickable ply markers, and blunder highlight dots.
+  - **Dynamic Best-Move Arrows**: Board overlay showing engine-recommended best moves with curved arrowhead rendering and classification color coding.
+  - **Engine Lines Panel (Multi-PV)**: Displays top engine variations with depth, score, and clickable PV moves that provide ephemeral board previews with a "Back to Game" restore action.
+  - **Move Classification & Marks**: Accessible badges showing classification symbols and text (Brilliant `!!`, Great `!`, Best `★`, Excellent `✓`, Good `○`, Inaccuracy `?!`, Mistake `?`, Miss `✕`, Blunder `??`).
+  - **Game Summary Panel**: Volatility-weighted game accuracy for both White and Black, average centipawn loss (ACPL), classification count breakdown tables, and critical moments list.
+  - **Engine Controls**: Target depth selector (10–30), live status indicators, Start/Cancel full analysis buttons, and in-browser WASM live engine analysis toggle.
+  - **Position Details**: Live FEN display with copy-to-clipboard, active color indicator, castling rights, en passant target, and material count difference.
+- **PGN & FEN Support**: Fast parsing of games with variations, comments, NAGs, and clocks. Built-in Game Picker with famous historical games (Opera Game, Evergreen Game, Kasparov vs Topalov, Byrne vs Fischer).
+- **Zero Chess Logic in Web**: All move legality, SAN formatting, FEN serialization, material counting, and arrow coordinates originate purely from `@chess/core`.
+
+## Keyboard Shortcuts
+| Key / Shortcut | Action |
+| --- | --- |
+| `ArrowLeft` | Go to previous ply |
+| `ArrowRight` | Go to next ply |
+| `ArrowUp` | Cycle to previous variation |
+| `ArrowDown` | Cycle to next variation |
+| `Home` | Jump to game start |
+| `End` | Jump to game end |
+| `f` | Flip board orientation (White / Black) |
+| `m` or `]` | Jump to next mistake / blunder / inaccuracy |
+| `Shift+M` or `[` | Jump to previous mistake / blunder / inaccuracy |
+| `Escape` | Clear engine line preview and restore current position |
+
 ## Dev Workflow
 During `pnpm dev`, `apps/web` automatically picks up source changes in `@chess/core` without needing a manual rebuild via:
 1. `transpilePackages: ['@chess/core']` in `apps/web/next.config.ts`

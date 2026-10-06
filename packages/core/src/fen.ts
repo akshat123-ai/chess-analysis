@@ -1,6 +1,8 @@
 import { Chess } from 'chess.js';
 import { InvalidFenError } from './errors.js';
 
+export const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
 export function validateFen(fen: string): void {
   const chess = new Chess();
   try {

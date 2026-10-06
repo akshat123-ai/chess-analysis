@@ -176,5 +176,6 @@ export function classifyMove(
     flags,
     reliability,
     bestUci,
+    ...(input.provisional !== undefined ? { provisional: input.provisional } : {}),
   };
 }

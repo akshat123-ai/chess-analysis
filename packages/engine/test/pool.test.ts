@@ -146,6 +146,26 @@ describe('EnginePool', () => {
     expect(instances[0].stop).toHaveBeenCalled();
   });
 
+  it('cancelling a job does not call console.error (P0.2)', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const pool = new EnginePool(1);
+      await pool.init();
+
+      const promise = pool.analyze('fen', { depth: 10 }, { jobId: 'test-cancel-quiet' });
+      const instances = (NativeStockfishEngine as any).mock.results.map((r: any) => r.value);
+      const active = instances[0];
+
+      // Simulate cancellation rejection from engine
+      active._rejectAnalyze(new Error('Job cancelled'));
+
+      await expect(promise).rejects.toThrow('Job cancelled');
+      expect(errorSpy).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it('queue full gives Queue full', async () => {
     const pool = new EnginePool(1);
     (pool as any).maxQueueSize = 2; // override maxQueueSize for test

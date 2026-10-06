@@ -145,6 +145,9 @@ export class JobStore {
         );
       }
       
+      const isTwoPass = Boolean(config.quickDepth && config.deepDepth);
+      let quickPassDone = false;
+
       for await (const result of generator) {
         if (job.abortController.signal.aborted) {
           break;
@@ -156,6 +159,30 @@ export class JobStore {
         }
         if (result.error) {
           job.hasPartialFailure = true;
+        }
+
+        // When in two-pass mode, if the quick pass just finished:
+        if (isTwoPass && !quickPassDone && (result.pass === 'deep' || job.completedPositions === config.positions.length)) {
+          quickPassDone = true;
+          try {
+            const data = this.computeClassificationsAndSummary(job, config, true);
+            if (data) {
+              job.classification = data.classifications;
+              job.summary = data.summary;
+              job.events.push({
+                id: String(eventCounter++),
+                type: 'classification',
+                data: data.classifications,
+              });
+              job.events.push({
+                id: String(eventCounter++),
+                type: 'summary',
+                data: data.summary,
+              });
+            }
+          } catch (err) {
+            console.error('Failed to compute provisional classification and summary:', err);
+          }
         }
         
         job.events.push({
@@ -176,100 +203,25 @@ export class JobStore {
       }
       
       if (!job.abortController.signal.aborted) {
-        // Compute classification and summary from cached MultiPV-2 results
+        // Compute final non-provisional classification and summary (provisional: false)
         try {
-          const gameMoves = config.pgn
-            ? getMovesFromPgn(config.pgn)
-            : inferMovesFromPositions(config.positions);
-
-          if (gameMoves.length > 0) {
-            const getContext = (fen: string): PositionEvalContext => {
-              try {
-                const pos = ChessPosition.fromFen(fen);
-                const termEval = terminalEvalWhitePerspective(pos);
-                if (termEval) {
-                  return {
-                    fen,
-                    depth: 100,
-                    lines: [{ multipv: 1, depth: 100, score: termEval, pv: [] }],
-                  };
-                }
-              } catch {
-                /* ignore invalid fen */
-              }
-
-              const cached =
-                this.orchestrator.getCache().get(fen, 1, undefined, 2) ||
-                this.orchestrator.getCache().get(fen, 1) ||
-                job.results.find(r => r.fen === fen);
-
-              if (cached?.variations && cached.variations.length > 0) {
-                return {
-                  fen,
-                  depth: cached.depth || cached.evaluation?.depth || 12,
-                  lines: cached.variations.map((v: any, idx: number) => ({
-                    multipv: v.multipv || idx + 1,
-                    depth: v.depth || cached.depth || 12,
-                    score: v.score || { kind: 'cp', value: 0 },
-                    pv: v.pv || [],
-                  })),
-                };
-              }
-
-              if (cached?.evaluation) {
-                return {
-                  fen,
-                  depth: cached.depth || cached.evaluation.depth || 12,
-                  lines: [
-                    {
-                      multipv: 1,
-                      depth: cached.evaluation.depth || 12,
-                      score: cached.evaluation,
-                      pv: cached.evaluation.pv || [],
-                    },
-                  ],
-                };
-              }
-
-              return {
-                fen,
-                depth: 12,
-                lines: [{ multipv: 1, depth: 12, score: { kind: 'cp', value: 0, depth: 12, pv: [], multipv: 1 }, pv: [] }],
-              };
-            };
-
-            const classifications: MoveClassification[] = [];
-            for (const m of gameMoves) {
-              const input: MoveClassificationInput = {
-                fenBefore: m.fenBefore,
-                fenAfter: m.fenAfter,
-                before: getContext(m.fenBefore),
-                after: getContext(m.fenAfter),
-                playedUci: m.uci,
-                color: m.color,
-                legalMoveCount: m.legalMoveCount,
-              };
-              const res = classifyMove(input, m.ply);
-              classifications.push(res);
-            }
-
-            const summary = summarizeGame(classifications);
-            job.classification = classifications;
-            job.summary = summary;
-
+          const data = this.computeClassificationsAndSummary(job, config, false);
+          if (data) {
+            job.classification = data.classifications;
+            job.summary = data.summary;
             job.events.push({
               id: String(eventCounter++),
               type: 'classification',
-              data: classifications,
+              data: data.classifications,
             });
             job.events.push({
               id: String(eventCounter++),
               type: 'summary',
-              data: summary,
+              data: data.summary,
             });
           }
         } catch (err) {
-          console.error('Failed to compute classification and summary:', err);
+          console.error('Failed to compute final classification and summary:', err);
         }
 
         job.status = 'completed';
@@ -315,6 +267,89 @@ export class JobStore {
       job.lastAccessed = Date.now();
     }
     return job;
+  }
+
+  private computeClassificationsAndSummary(job: JobState, config: JobConfig, provisional: boolean) {
+    const gameMoves = config.pgn
+      ? getMovesFromPgn(config.pgn)
+      : inferMovesFromPositions(config.positions);
+
+    if (gameMoves.length === 0) return null;
+
+    const getContext = (fen: string): PositionEvalContext => {
+      try {
+        const pos = ChessPosition.fromFen(fen);
+        const termEval = terminalEvalWhitePerspective(pos);
+        if (termEval) {
+          return {
+            fen,
+            depth: 100,
+            lines: [{ multipv: 1, depth: 100, score: termEval, pv: [] }],
+          };
+        }
+      } catch {
+        /* ignore invalid fen */
+      }
+
+      const cached =
+        this.orchestrator.getCache().get(fen, 1, undefined, 2) ||
+        this.orchestrator.getCache().get(fen, 1) ||
+        job.results.find(r => r.fen === fen);
+
+      if (cached?.variations && cached.variations.length > 0) {
+        return {
+          fen,
+          depth: cached.depth || cached.evaluation?.depth || 12,
+          lines: cached.variations.map((v: any, idx: number) => ({
+            multipv: v.multipv || idx + 1,
+            depth: v.depth || cached.depth || 12,
+            score: v.score || { kind: 'cp', value: 0 },
+            pv: v.pv || [],
+          })),
+        };
+      }
+
+      if (cached?.evaluation) {
+        return {
+          fen,
+          depth: cached.depth || cached.evaluation.depth || 12,
+          lines: [
+            {
+              multipv: 1,
+              depth: cached.evaluation.depth || 12,
+              score: cached.evaluation,
+              pv: cached.evaluation.pv || [],
+            },
+          ],
+        };
+      }
+
+      return {
+        fen,
+        depth: 12,
+        lines: [{ multipv: 1, depth: 12, score: { kind: 'cp', value: 0, depth: 12, pv: [], multipv: 1 }, pv: [] }],
+      };
+    };
+
+    const classifications: MoveClassification[] = [];
+    for (const m of gameMoves) {
+      const input: MoveClassificationInput = {
+        fenBefore: m.fenBefore,
+        fenAfter: m.fenAfter,
+        before: getContext(m.fenBefore),
+        after: getContext(m.fenAfter),
+        playedUci: m.uci,
+        color: m.color,
+        legalMoveCount: m.legalMoveCount,
+        provisional,
+      };
+      const res = classifyMove(input, m.ply);
+      res.provisional = provisional;
+      classifications.push(res);
+    }
+
+    const summary = summarizeGame(classifications);
+    return { classifications, summary };
   }
 
   cancelJob(id: string): boolean {

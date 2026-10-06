@@ -24,7 +24,8 @@ export class AnalysisCache {
       return undefined;
     }
     const val = this.cache.get(key)!;
-    if (val.evaluation.depth < minDepth) {
+    const depth = val.evaluation?.depth ?? val.depth ?? 0;
+    if (depth < minDepth) {
       this.misses++;
       return undefined;
     }

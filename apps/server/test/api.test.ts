@@ -764,3 +764,155 @@ describe('POST /api/analyze-game and Orchestration', () => {
     expect(snap.summary.black.accuracy).toBeGreaterThan(0);
   }, 40000);
 });
+
+describe('CORS allowlist (P0.1)', () => {
+  const origEnv = process.env.CORS_ORIGINS;
+
+  afterAll(() => {
+    if (origEnv !== undefined) {
+      process.env.CORS_ORIGINS = origEnv;
+    } else {
+      delete process.env.CORS_ORIGINS;
+    }
+  });
+
+  it('allowed origin receives Access-Control-Allow-Origin header on regular routes', async () => {
+    process.env.CORS_ORIGINS = 'http://localhost:3000,http://allowed.test';
+    const res = await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: { origin: 'http://localhost:3000' }
+    });
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+  });
+
+  it('disallowed origin does not receive Access-Control-Allow-Origin header on regular routes', async () => {
+    process.env.CORS_ORIGINS = 'http://localhost:3000,http://allowed.test';
+    const res = await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: { origin: 'http://malicious.origin.com' }
+    });
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('allowed origin receives Access-Control-Allow-Origin header on SSE events endpoint', async () => {
+    process.env.CORS_ORIGINS = 'http://localhost:3000,http://allowed.test';
+    const jobStore = getJobStore();
+    const job = jobStore!.createJob({
+      positions: [{ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ply: 0, moveNumber: 1, colorToMove: 'w' }],
+      depth: 1
+    });
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/jobs/${job.id}/events`,
+      headers: { origin: 'http://allowed.test' }
+    });
+    expect(res.headers['access-control-allow-origin']).toBe('http://allowed.test');
+  });
+
+  it('disallowed origin does not receive Access-Control-Allow-Origin header on SSE events endpoint', async () => {
+    process.env.CORS_ORIGINS = 'http://localhost:3000,http://allowed.test';
+    const jobStore = getJobStore();
+    const job = jobStore!.createJob({
+      positions: [{ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', ply: 0, moveNumber: 1, colorToMove: 'w' }],
+      depth: 1
+    });
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/jobs/${job.id}/events`,
+      headers: { origin: 'http://evil-site.com' }
+    });
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
+describe('Two-pass analysis and provisional classification (P0.5)', () => {
+  it('server deep-pass defaults to depth 18 (or DEEP_ANALYSIS_DEPTH) and quick-pass to 10', async () => {
+    process.env.DEEP_ANALYSIS_DEPTH = '22';
+    const { getDefaultDeepDepth } = await import('../src/app');
+    expect(getDefaultDeepDepth()).toBe(22);
+
+    // Caps at 30
+    process.env.DEEP_ANALYSIS_DEPTH = '45';
+    expect(getDefaultDeepDepth()).toBe(30);
+
+    delete process.env.DEEP_ANALYSIS_DEPTH;
+    expect(getDefaultDeepDepth()).toBe(18);
+  });
+
+  it('two-pass analysis produces provisional: true before deep pass completes and provisional: false after', async () => {
+    const stubPool: any = {
+      init: vi.fn().mockResolvedValue(undefined),
+      dispose: vi.fn().mockResolvedValue(undefined),
+      analyze: vi.fn().mockImplementation((fen: string, limits: any) => {
+        const evaluation = { kind: 'cp' as const, value: 30, depth: limits.depth || 10, pv: ['e7e5'], multipv: 1 };
+        return Promise.resolve({
+          fen,
+          depth: limits.depth || 10,
+          evaluation,
+          variations: [
+            { multipv: 1, depth: limits.depth || 10, score: { kind: 'cp', value: 30 }, pv: ['e7e5'] },
+            { multipv: 2, depth: limits.depth || 10, score: { kind: 'cp', value: -10 }, pv: ['c7c5'] },
+          ],
+        });
+      }),
+      cancelJob: vi.fn(),
+    };
+
+    const stubApp = await buildApp(stubPool);
+    try {
+      const res = await stubApp.inject({
+        method: 'POST',
+        url: '/api/analyze-game',
+        payload: { pgn: '1. e4', quickDepth: 1, deepDepth: 2 },
+      });
+      const jobId = res.json().jobId;
+
+      // Listen to SSE events
+      const sseRes = await stubApp.inject({
+        method: 'GET',
+        url: `/api/jobs/${jobId}/events`,
+      });
+
+      const events = sseRes.body
+        .split('\n\n')
+        .filter(Boolean)
+        .map(block => {
+          const lines = block.split('\n');
+          const typeLine = lines.find(l => l.startsWith('event: '));
+          const dataLine = lines.find(l => l.startsWith('data: '));
+          return {
+            type: typeLine?.replace('event: ', ''),
+            data: dataLine ? JSON.parse(dataLine.replace('data: ', '')) : null,
+          };
+        });
+
+      const classificationEvents = events.filter(e => e.type === 'classification');
+      expect(classificationEvents.length).toBeGreaterThanOrEqual(2);
+
+      // First classification event (after quick pass) has provisional: true
+      const quickClass = classificationEvents[0].data;
+      expect(quickClass[0].provisional).toBe(true);
+
+      // Final classification event (after deep pass) has provisional: false
+      const finalClass = classificationEvents[classificationEvents.length - 1].data;
+      expect(finalClass[0].provisional).toBe(false);
+
+      // Snapshot also reflects provisional: false
+      const jobSnap = await stubApp.inject({
+        method: 'GET',
+        url: `/api/jobs/${jobId}`,
+      });
+      expect(jobSnap.json().classification[0].provisional).toBe(false);
+    } finally {
+      await stubApp.close();
+      await disposePool();
+      app = await buildApp();
+    }
+  }, 15000);
+});
+
+

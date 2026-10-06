@@ -64,6 +64,7 @@ describe('Golden Tests from Stored Analysis Fixtures', () => {
     expect(ply33.playedUci).toBe('d1d8');
     expect(ply33.color).toBe('w');
     expect(ply33.class).toBe('Best');
+    expect(ply33.flags.needsDeeperAnalysis).toBe(false);
 
     const summary = summarizeGame(plies);
     expect(summary.white.accuracy).toBeGreaterThan(summary.black.accuracy);
@@ -235,7 +236,14 @@ describe('Golden Tests from Stored Analysis Fixtures', () => {
   });
 
   it('Invariant tests over all golden games (D4)', () => {
-    const files = ['opera-game.json', 'evergreen-game.json', 'blunder-game.json'];
+    const files = [
+      'opera-game.json',
+      'evergreen-game.json',
+      'blunder-game.json',
+      'opera-game-d20.json',
+      'evergreen-game-d20.json',
+      'blunder-game-d20.json',
+    ];
 
     for (const file of files) {
       const fixture = JSON.parse(fs.readFileSync(path.join(analysisDir, file), 'utf8'));
@@ -257,6 +265,24 @@ describe('Golden Tests from Stored Analysis Fixtures', () => {
           },
           move.ply
         );
+
+        // Explicit invariants for Opera Game
+        if (file === 'opera-game.json') {
+          if (res.ply === 18) {
+            // 9...b5 is Mistake or Blunder
+            expect(['Mistake', 'Blunder']).toContain(res.class);
+          }
+          if (res.ply === 30) {
+            // 15...Nxd7 is not Great and not Best (it is a Blunder)
+            expect(res.class).not.toBe('Great');
+            expect(res.class).not.toBe('Best');
+            expect(res.class).toBe('Blunder');
+          }
+          if (res.ply === 33) {
+            // 17.Rd8# is Best
+            expect(res.class).toBe('Best');
+          }
+        }
 
         // 1. No ply that allows a forced mate against the mover is Best, Great, Excellent, Good, or Brilliant
         const allowsForcedMate =

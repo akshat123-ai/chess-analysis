@@ -192,10 +192,27 @@ export function evaluateClassificationRules(
   }
 
   // Check low depth guard
+  // Terminal positions (depth 0): delivered mate, stalemate, or insufficient material never need deeper analysis
   const beforeDepth = ctx.beforeContext.depth || 0;
   const afterDepth = ctx.afterContext?.depth ?? beforeDepth;
   if (config.enableLowDepth && (beforeDepth < config.lowDepthThreshold || afterDepth < config.lowDepthThreshold)) {
-    flags.needsDeeperAnalysis = true;
+    let isTerminalAfter = false;
+    if (ctx.moverEvalAfter.kind === 'mate' && ctx.moverEvalAfter.value === 0) {
+      isTerminalAfter = true;
+    } else if (ctx.fenAfter) {
+      try {
+        const posAfter = ChessPosition.fromFen(ctx.fenAfter);
+        if (posAfter.getTerminalState().terminal !== 'none') {
+          isTerminalAfter = true;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    if (!isTerminalAfter) {
+      flags.needsDeeperAnalysis = true;
+    }
   }
 
   // Check decided position detection

@@ -1,6 +1,13 @@
 'use client';
 import React, { useState, Profiler, ProfilerOnRenderCallback } from 'react';
 import { ChessBoard } from '../components/ChessBoard';
+import { EvalBar } from '../components/EvalBar';
+import { EvalGraph } from '../components/EvalGraph';
+import { MoveArrowsLegend } from '../components/MoveArrows';
+import { LinesPanel } from '../components/LinesPanel';
+import { SummaryPanel } from '../components/SummaryPanel';
+import { EngineControls } from '../components/EngineControls';
+import { PositionDetailsPanel } from '../components/PositionDetailsPanel';
 import { GameInputs } from '../components/GameInputs';
 import { MoveList } from '../components/MoveList';
 import { MultiGamePicker } from '../components/MultiGamePicker';
@@ -8,6 +15,7 @@ import { BoardEditor } from '../components/BoardEditor';
 import { AnalysisPanel } from '../components/AnalysisPanel';
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
 const onProfilerRender: ProfilerOnRenderCallback = (
   id,
@@ -32,10 +40,14 @@ const onProfilerRender: ProfilerOnRenderCallback = (
   }
 };
 
+type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis';
+
 export default function Page() {
   const { loadFen, loadPgn } = useChessStore();
   const [selectedGame, setSelectedGame] = useState('');
   const [showEditor, setShowEditor] = useState(false);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('summary');
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
@@ -48,69 +60,252 @@ export default function Page() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-4 md:p-8 flex flex-col items-center">
-      <header className="mb-8 text-center max-w-4xl w-full flex flex-col gap-4">
-        <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 drop-shadow-sm">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-2 sm:p-4 md:p-8 flex flex-col items-center overflow-x-hidden w-full max-w-full">
+      <header className="mb-4 sm:mb-6 text-center max-w-4xl w-full flex flex-col gap-3">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 drop-shadow-sm">
           Chess Analysis
         </h1>
-        <p className="text-slate-500 font-medium">Interactive board, engine evaluation, and mistake navigation.</p>
-        
+        <p className="text-slate-500 font-medium text-xs sm:text-sm">
+          Interactive board, engine evaluation, and mistake navigation.
+        </p>
+
         {/* Game Picker */}
-        <div className="bg-white p-4 rounded-xl shadow border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-white p-3 sm:p-4 rounded-xl shadow border border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <label className="font-semibold text-slate-700 mr-4">Select Fixture:</label>
-            <select 
+            <label className="font-semibold text-slate-700 mr-2 sm:mr-4 text-xs sm:text-sm">
+              Select Fixture:
+            </label>
+            <select
               value={selectedGame}
               onChange={handleSelect}
-              className="p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none w-full md:w-auto"
+              className="p-1.5 sm:p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm w-full md:w-auto"
             >
-              <option value="" disabled>-- Load from Reference Fixtures --</option>
+              <option value="" disabled>
+                -- Load from Reference Fixtures --
+              </option>
               {fixtures.map((f: any, i: number) => (
-                <option key={i} value={f.name}>{f.name}</option>
+                <option key={i} value={f.name}>
+                  {f.name}
+                </option>
               ))}
             </select>
           </div>
-          <button 
+          <button
             onClick={() => setShowEditor(!showEditor)}
-            className="bg-indigo-600 text-white px-4 py-2 rounded font-semibold hover:bg-indigo-700 transition"
+            className="bg-indigo-600 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm transition"
           >
             {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
           </button>
         </div>
       </header>
 
-      <main className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Left Column: Board */}
-        <section className="lg:col-span-2 flex flex-col items-center gap-6">
+      <main className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+        {/* Left Column: Board, Eval Bar, Eval Graph & Tabs */}
+        <section className="lg:col-span-2 flex flex-col items-center gap-4 sm:gap-6 w-full max-w-full min-w-0">
           <MultiGamePicker />
+
           {showEditor ? (
             <BoardEditor onClose={() => setShowEditor(false)} />
           ) : (
-            <Profiler id="ChessBoard" onRender={onProfilerRender}>
-              <ChessBoard />
-            </Profiler>
+            <>
+              {/* Board and Eval Bar Row */}
+              <div className="flex gap-2 sm:gap-3 items-stretch justify-center w-full max-w-2xl min-w-0">
+                <Profiler id="EvalBar" onRender={onProfilerRender}>
+                  <EvalBar />
+                </Profiler>
+                <div className="flex-1 min-w-0 max-w-2xl">
+                  <Profiler id="ChessBoard" onRender={onProfilerRender}>
+                    <ChessBoard />
+                  </Profiler>
+                </div>
+              </div>
+
+              {/* Eval Graph */}
+              <div className="w-full max-w-2xl min-w-0">
+                <Profiler id="EvalGraph" onRender={onProfilerRender}>
+                  <EvalGraph />
+                </Profiler>
+              </div>
+            </>
           )}
-          <Profiler id="GameInputs" onRender={onProfilerRender}>
-            <GameInputs />
-          </Profiler>
-          <Profiler id="AnalysisPanel" onRender={onProfilerRender}>
-            <AnalysisPanel />
-          </Profiler>
+
+          {/* Collapsible Tabs for Panels */}
+          <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-md overflow-hidden">
+            {/* Tab navigation headers */}
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-100/80 px-2 py-1.5 flex-wrap gap-1">
+              <div role="tablist" aria-label="Analysis panels tabs" className="flex flex-wrap gap-1">
+                <button
+                  role="tab"
+                  data-testid="tab-summary"
+                  aria-selected={activeTab === 'summary'}
+                  aria-label="Summary panel tab"
+                  onClick={() => {
+                    setActiveTab('summary');
+                    setIsCollapsed(false);
+                  }}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                    activeTab === 'summary' && !isCollapsed
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Summary
+                </button>
+                <button
+                  role="tab"
+                  data-testid="tab-lines"
+                  aria-selected={activeTab === 'lines'}
+                  aria-label="Candidate lines panel tab"
+                  onClick={() => {
+                    setActiveTab('lines');
+                    setIsCollapsed(false);
+                  }}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                    activeTab === 'lines' && !isCollapsed
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Lines
+                </button>
+                <button
+                  role="tab"
+                  data-testid="tab-engine"
+                  aria-selected={activeTab === 'engine'}
+                  aria-label="Engine controls tab"
+                  onClick={() => {
+                    setActiveTab('engine');
+                    setIsCollapsed(false);
+                  }}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                    activeTab === 'engine' && !isCollapsed
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Engine
+                </button>
+                <button
+                  role="tab"
+                  data-testid="tab-details"
+                  aria-selected={activeTab === 'details'}
+                  aria-label="Position details tab"
+                  onClick={() => {
+                    setActiveTab('details');
+                    setIsCollapsed(false);
+                  }}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                    activeTab === 'details' && !isCollapsed
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Details
+                </button>
+                <button
+                  role="tab"
+                  data-testid="tab-inputs"
+                  aria-selected={activeTab === 'inputs'}
+                  aria-label="Game inputs tab"
+                  onClick={() => {
+                    setActiveTab('inputs');
+                    setIsCollapsed(false);
+                  }}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                    activeTab === 'inputs' && !isCollapsed
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Inputs
+                </button>
+                <button
+                  role="tab"
+                  data-testid="tab-analysis"
+                  aria-selected={activeTab === 'analysis'}
+                  aria-label="Analysis panel tab"
+                  onClick={() => {
+                    setActiveTab('analysis');
+                    setIsCollapsed(false);
+                  }}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                    activeTab === 'analysis' && !isCollapsed
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Full Analysis
+                </button>
+              </div>
+
+              {/* Collapse / Expand Toggle Button */}
+              <button
+                data-testid="toggle-panel-collapse"
+                aria-label={isCollapsed ? 'Expand panel' : 'Collapse panel'}
+                onClick={() => setIsCollapsed(!isCollapsed)}
+                className="p-1 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {isCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
+              </button>
+            </div>
+
+            {/* Tab content body - all panels stay mounted */}
+            <div className={`p-3 bg-slate-900 text-white ${isCollapsed ? 'hidden' : 'block'}`}>
+              <div className={activeTab === 'summary' ? 'block' : 'hidden'}>
+                <Profiler id="SummaryPanel" onRender={onProfilerRender}>
+                  <SummaryPanel />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'lines' ? 'block' : 'hidden'}>
+                <Profiler id="LinesPanel" onRender={onProfilerRender}>
+                  <LinesPanel />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'engine' ? 'block' : 'hidden'}>
+                <Profiler id="EngineControls" onRender={onProfilerRender}>
+                  <EngineControls />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'details' ? 'block' : 'hidden'}>
+                <Profiler id="PositionDetailsPanel" onRender={onProfilerRender}>
+                  <PositionDetailsPanel />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'inputs' ? 'block' : 'hidden'}>
+                <Profiler id="GameInputs" onRender={onProfilerRender}>
+                  <GameInputs />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'analysis' ? 'block' : 'hidden'}>
+                <Profiler id="AnalysisPanel" onRender={onProfilerRender}>
+                  <AnalysisPanel />
+                </Profiler>
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* Right Column: Move List */}
-        <aside className="h-[600px] lg:h-auto lg:min-h-0 flex flex-col">
+        <aside className="h-[600px] lg:h-auto lg:min-h-0 flex flex-col w-full max-w-full">
           <Profiler id="MoveList" onRender={onProfilerRender}>
             <MoveList />
           </Profiler>
         </aside>
-
       </main>
 
-      <footer className="w-full max-w-6xl mt-12 pt-4 border-t border-slate-200 text-center text-sm text-slate-500 pb-8" data-testid="attribution-footer">
-        Chess piece images ("Cburnett" set) created by Colin M. Burnett, used under the 
-        <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline mx-1">CC BY-SA 3.0</a> 
+      <footer
+        className="w-full max-w-6xl mt-12 pt-4 border-t border-slate-200 text-center text-sm text-slate-500 pb-8"
+        data-testid="attribution-footer"
+      >
+        Chess piece images ("Cburnett" set) created by Colin M. Burnett, used under the{' '}
+        <a
+          href="https://creativecommons.org/licenses/by-sa/3.0/"
+          target="_blank"
+          rel="noreferrer"
+          className="text-blue-500 hover:underline mx-1 focus:ring-2 focus:ring-blue-500 outline-none rounded"
+        >
+          CC BY-SA 3.0
+        </a>{' '}
         license.
       </footer>
     </div>

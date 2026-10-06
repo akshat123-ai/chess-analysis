@@ -164,10 +164,8 @@ test.describe('Board Performance & Interactions', () => {
     console.log(`[P0.6 RENDER TIMING REPORT]`);
     console.log(`Game real ply length: ${timingResults.realPlyCount} plies`);
     console.log(`Single-ply step JS/state-update CPU (${timingResults.singlePlyCpu.samples} samples): p50 = ${timingResults.singlePlyCpu.p50.toFixed(2)}ms, p95 = ${timingResults.singlePlyCpu.p95.toFixed(2)}ms, avg = ${timingResults.singlePlyCpu.avg.toFixed(2)}ms`);
-    console.log(`Single-ply step React Profiler commit duration (${timingResults.singlePlyCommit.samples} samples): p50 = ${timingResults.singlePlyCommit.p50.toFixed(2)}ms, p95 = ${timingResults.singlePlyCommit.p95.toFixed(2)}ms, avg = ${timingResults.singlePlyCommit.avg.toFixed(2)}ms`);
     console.log(`Single-ply step state-update + next paint (${timingResults.singlePly.samples} samples): p50 = ${timingResults.singlePly.p50.toFixed(2)}ms, p95 = ${timingResults.singlePly.p95.toFixed(2)}ms, avg = ${timingResults.singlePly.avg.toFixed(2)}ms`);
     console.log(`Jump-to-end JS/state-update CPU (${timingResults.jumpToEndCpu.samples} samples): p50 = ${timingResults.jumpToEndCpu.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEndCpu.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEndCpu.avg.toFixed(2)}ms`);
-    console.log(`Jump-to-end React Profiler commit duration (${timingResults.jumpToEndCommit.samples} samples): p50 = ${timingResults.jumpToEndCommit.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEndCommit.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEndCommit.avg.toFixed(2)}ms`);
     console.log(`Jump-to-end state-update + next paint (${timingResults.jumpToEnd.samples} samples): p50 = ${timingResults.jumpToEnd.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEnd.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEnd.avg.toFixed(2)}ms`);
     console.log(`[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]`);
     console.log(`Squares re-rendered: ${timingResults.singlePlyRenderCounts.squares} / 64`);
@@ -376,10 +374,14 @@ test.describe('Board Performance & Interactions', () => {
   test('360px viewport test', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('http://localhost:3000');
-    // Ensure the board is visible and no horizontal scrolling
-    const board = page.locator('div[data-testid="square-e4"]').locator('..').locator('..');
+    // Ensure the board and eval bar are visible
+    const board = page.locator('[data-testid="chess-board"]');
     await expect(board).toBeVisible();
-    const box = await board.boundingBox();
-    expect(box?.width).toBeLessThanOrEqual(360);
+    const evalBar = page.locator('[data-testid="eval-bar"]');
+    await expect(evalBar).toBeVisible();
+
+    // Verify no horizontal scrolling at 360px
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(360);
   });
 });

@@ -1,6 +1,29 @@
 import { create } from 'zustand';
-import { GameTree, buildGameTree, parsePgn, positionCountsForPath, addMove, getNodeAtPath, InvalidPgnError } from '@chess/core';
-import { ChessPosition } from '@chess/core';
+import {
+  GameTree,
+  buildGameTree,
+  parsePgn,
+  positionCountsForPath,
+  addMove,
+  getNodeAtPath,
+  InvalidPgnError,
+  ChessPosition,
+  MoveClassification,
+  GameClassificationSummary,
+  getPositionsFromTree,
+  AnalysisResult,
+  Evaluation,
+  pvToSan,
+} from '@chess/core';
+import { WasmStockfishEngine } from '@chess/engine/wasm';
+
+export interface LiveWasmState {
+  isRunning: boolean;
+  depth: number;
+  eval: Evaluation | null;
+  pv: string[];
+  pvSan: string[];
+}
 
 export interface ChessState {
   tree: GameTree;
@@ -10,24 +33,74 @@ export interface ChessState {
   positionCounts: Map<string, number>;
   error: string | null;
   pgn: string | null;
-  
+  flipped: boolean;
+
+  // Ephemeral Preview State (Step 4)
+  previewPath: string[] | null;
+  previewFen: string | null;
+
+  // Arrow toggles (Step 3)
+  showBestMoveArrow: boolean;
+  showPlayedMoveArrow: boolean;
+
+  // Engine controls & settings (Step 7)
+  engineSource: 'server' | 'wasm';
+  deepPassDepth: number;
+
+  // Server Analysis state
+  isAnalyzing: boolean;
+  jobId: string | null;
+  analysisStatus: 'idle' | 'queued' | 'quick pass' | 'deep pass' | 'done' | 'failed' | 'cancelled';
+  analysisProgress: { current: number; total: number; pass?: 'quick' | 'deep' };
+  failedPositionsCount: number;
+  classification: MoveClassification[];
+  summary: GameClassificationSummary | null;
+  evaluationsByFen: Record<string, AnalysisResult>;
+  evaluationsByPly: Record<number, AnalysisResult>;
+  currentAnalysis: any | null;
+
+  // Live Browser WASM Analysis state (Step 7)
+  liveWasm: LiveWasmState | null;
+
   // Actions
   loadPgn: (pgn: string) => void;
   loadFen: (fen: string) => void;
   selectGame: (index: number) => void;
   goToPath: (path: number[]) => void;
   makeMove: (sanOrUci: string) => void;
-  analyze: (depth?: number) => Promise<void>;
   clearError: () => void;
-  
-  // Analysis state
-  isAnalyzing: boolean;
-  currentAnalysis: any | null; // We'll refine this type
+  setFlipped: (flipped: boolean | ((prev: boolean) => boolean)) => void;
+  toggleFlipped: () => void;
+
+  // Preview Actions
+  setPreview: (moves: string[]) => void;
+  clearPreview: () => void;
+  addPreviewAsVariation: () => void;
+
+  // Arrow Toggle Actions
+  setShowBestMoveArrow: (show: boolean) => void;
+  setShowPlayedMoveArrow: (show: boolean) => void;
+
+  // Engine Config Actions
+  setEngineSource: (source: 'server' | 'wasm') => void;
+  setDeepPassDepth: (depth: number) => void;
+
+  // Analysis Actions
+  startServerAnalysis: (options?: { quickDepth?: number; deepDepth?: number }) => Promise<void>;
+  cancelServerAnalysis: () => Promise<void>;
+  setAnalysisResults: (classification: MoveClassification[], summary: GameClassificationSummary) => void;
+  analyze: (depth?: number) => Promise<void>;
+
+  // Live WASM Actions
+  startLiveWasm: () => Promise<void>;
+  stopLiveWasm: () => Promise<void>;
 }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-
 const defaultTree = buildGameTree('[Event "?"]\n\n*');
+
+let activeWasmEngine: WasmStockfishEngine | null = null;
+let activeEventSource: EventSource | null = null;
 
 export const useChessStore = create<ChessState>((set, get) => ({
   tree: defaultTree,
@@ -37,8 +110,72 @@ export const useChessStore = create<ChessState>((set, get) => ({
   positionCounts: new Map<string, number>([['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq', 1]]),
   error: null,
   pgn: null,
+  flipped: false,
+
+  previewPath: null,
+  previewFen: null,
+
+  showBestMoveArrow: true,
+  showPlayedMoveArrow: true,
+
+  engineSource: 'server',
+  deepPassDepth: 18,
+
   isAnalyzing: false,
+  jobId: null,
+  analysisStatus: 'idle',
+  analysisProgress: { current: 0, total: 0 },
+  failedPositionsCount: 0,
+  classification: [],
+  summary: null,
+  evaluationsByFen: {},
+  evaluationsByPly: {},
   currentAnalysis: null,
+
+  liveWasm: null,
+
+  setFlipped: (valOrFn) => {
+    set(s => ({ flipped: typeof valOrFn === 'function' ? valOrFn(s.flipped) : valOrFn }));
+  },
+  toggleFlipped: () => {
+    set(s => ({ flipped: !s.flipped }));
+  },
+
+  setShowBestMoveArrow: (show: boolean) => set({ showBestMoveArrow: show }),
+  setShowPlayedMoveArrow: (show: boolean) => set({ showPlayedMoveArrow: show }),
+
+  setEngineSource: (source: 'server' | 'wasm') => set({ engineSource: source }),
+  setDeepPassDepth: (depth: number) => set({ deepPassDepth: Math.max(10, Math.min(30, depth)) }),
+
+  setPreview: (moves: string[]) => {
+    const state = get();
+    if (!moves || moves.length === 0) {
+      set({ previewPath: null, previewFen: null });
+      return;
+    }
+    try {
+      const node = getNodeAtPath(state.tree, state.currentPath);
+      const currentFen = node.fenAfter || node.fenBefore || START_FEN;
+      let pos = ChessPosition.fromFen(currentFen);
+      for (const uci of moves) {
+        const step = pos.applyMove(uci);
+        pos = step.position;
+      }
+      set({ previewPath: moves, previewFen: pos.fenStr });
+    } catch {
+      // Ignore invalid preview moves
+    }
+  },
+
+  clearPreview: () => set({ previewPath: null, previewFen: null }),
+
+  addPreviewAsVariation: () => {
+    const state = get();
+    if (!state.previewPath || state.previewPath.length === 0) return;
+    const firstMove = state.previewPath[0];
+    set({ previewPath: null, previewFen: null });
+    get().makeMove(firstMove);
+  },
 
   loadPgn: (pgn: string) => {
     try {
@@ -52,6 +189,12 @@ export const useChessStore = create<ChessState>((set, get) => ({
         positionCounts: positionCountsForPath(trees[0], []),
         error: null,
         pgn,
+        previewPath: null,
+        previewFen: null,
+        classification: [],
+        summary: null,
+        evaluationsByFen: {},
+        evaluationsByPly: {},
       });
     } catch (e: any) {
       set({ error: e.message || 'Failed to parse PGN' });
@@ -66,14 +209,20 @@ export const useChessStore = create<ChessState>((set, get) => ({
         activeTreeIndex: index,
         currentPath: [],
         positionCounts: positionCountsForPath(state.trees[index], []),
-        error: null
+        error: null,
+        previewPath: null,
+        previewFen: null,
+        classification: [],
+        summary: null,
+        evaluationsByFen: {},
+        evaluationsByPly: {},
       });
     }
   },
 
   loadFen: (fen: string) => {
     try {
-      const pos = ChessPosition.fromFen(fen); // validate
+      ChessPosition.fromFen(fen); // validate
       const pgn = `[SetUp "1"]\n[FEN "${fen}"]\n*`;
       const trees = parsePgn(pgn);
       set({
@@ -82,7 +231,13 @@ export const useChessStore = create<ChessState>((set, get) => ({
         activeTreeIndex: 0,
         currentPath: [],
         positionCounts: positionCountsForPath(trees[0], []),
-        error: null
+        error: null,
+        previewPath: null,
+        previewFen: null,
+        classification: [],
+        summary: null,
+        evaluationsByFen: {},
+        evaluationsByPly: {},
       });
     } catch (e: any) {
       set({ error: e.message || 'Failed to parse FEN' });
@@ -92,9 +247,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
   goToPath: (path: number[]) => {
     const state = get();
     try {
-      // Validate path
       getNodeAtPath(state.tree, path);
-      
       let startMark: string;
       if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
         startMark = `goto-${performance.now()}`;
@@ -103,7 +256,9 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
       set({
         currentPath: path,
-        positionCounts: positionCountsForPath(state.tree, path)
+        positionCounts: positionCountsForPath(state.tree, path),
+        previewPath: null,
+        previewFen: null,
       });
 
       if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
@@ -126,24 +281,17 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const node = getNodeAtPath(state.tree, state.currentPath);
       const addMoveRes = addMove(node, sanOrUci, state.positionCounts);
       const { newChildren, childIndex } = addMoveRes;
-      
-      // If it already existed, just go there
+
       if (newChildren === node.children) {
         state.goToPath([...state.currentPath, childIndex]);
-        set({ error: null });
+        set({ error: null, previewPath: null, previewFen: null });
         return;
       }
 
-      // Otherwise, we need to immutably update the tree
-      // For a nested tree, updating immutably is complex, but wait!
-      // In JavaScript, we can clone the path.
       const newTree = { ...state.tree };
-      
       const newPath = [...state.currentPath, childIndex];
-      
-      // Rebuild the path
+
       if (state.currentPath.length > 0) {
-        // We need to clone nodes down the path
         const buildPath = (currNode: any, pathIdx: number): any => {
           if (pathIdx === state.currentPath.length) {
             return { ...currNode, children: newChildren };
@@ -162,16 +310,179 @@ export const useChessStore = create<ChessState>((set, get) => ({
         tree: newTree,
         currentPath: newPath,
         positionCounts: positionCountsForPath(newTree, newPath),
-        error: null
+        error: null,
+        previewPath: null,
+        previewFen: null,
       });
     } catch (e: any) {
       set({ error: e.message || 'Invalid move' });
     }
   },
-  analyze: async (depth: number = 10) => {
+
+  setAnalysisResults: (classification: MoveClassification[], summary: GameClassificationSummary) => {
+    set({ classification, summary });
+  },
+
+  startServerAnalysis: async (options?: { quickDepth?: number; deepDepth?: number }) => {
     const state = get();
     if (state.isAnalyzing) return;
 
+    // Stop live WASM if running so both don't run simultaneously
+    if (state.liveWasm?.isRunning) {
+      await state.stopLiveWasm();
+    }
+
+    const positions = getPositionsFromTree(state.tree);
+    if (positions.length === 0) return;
+
+    set({
+      isAnalyzing: true,
+      error: null,
+      analysisStatus: 'queued',
+      analysisProgress: { current: 0, total: positions.length * 2, pass: 'quick' },
+      failedPositionsCount: 0,
+    });
+
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const quickDepth = options?.quickDepth ?? 10;
+      const deepDepth = options?.deepDepth ?? state.deepPassDepth ?? 18;
+
+      const res = await fetch(`${apiUrl}/api/analyze-game`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          positions,
+          quickDepth,
+          deepDepth,
+          pgn: state.pgn || undefined,
+        }),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText);
+      }
+
+      const data = await res.json();
+      const jobId = data.jobId;
+      set({ jobId, analysisStatus: 'quick pass' });
+
+      const es = new EventSource(`${apiUrl}/api/jobs/${jobId}/events`);
+      activeEventSource = es;
+
+      es.addEventListener('start', (e: any) => {
+        try {
+          const d = JSON.parse(e.data);
+          set(s => ({
+            analysisProgress: { ...s.analysisProgress, total: d.total || positions.length * 2 },
+            analysisStatus: 'quick pass',
+          }));
+        } catch {
+          /* ignore */
+        }
+      });
+
+      es.addEventListener('progress', (e: any) => {
+        try {
+          const d = JSON.parse(e.data);
+          const pass = d.pass === 'deep' ? 'deep pass' : 'quick pass';
+          set(s => {
+            const nextEvalsByFen = { ...s.evaluationsByFen };
+            const nextEvalsByPly = { ...s.evaluationsByPly };
+            if (d.position?.fen && d.result) {
+              nextEvalsByFen[d.position.fen] = d.result;
+            }
+            if (d.position?.ply !== undefined && d.result) {
+              nextEvalsByPly[d.position.ply] = d.result;
+            }
+            return {
+              analysisProgress: { current: d.current, total: d.total, pass: d.pass },
+              analysisStatus: pass,
+              failedPositionsCount: d.error ? s.failedPositionsCount + 1 : s.failedPositionsCount,
+              evaluationsByFen: nextEvalsByFen,
+              evaluationsByPly: nextEvalsByPly,
+            };
+          });
+        } catch {
+          /* ignore */
+        }
+      });
+
+      es.addEventListener('classification', (e: any) => {
+        try {
+          const d = JSON.parse(e.data);
+          set({ classification: d });
+        } catch {
+          /* ignore */
+        }
+      });
+
+      es.addEventListener('summary', (e: any) => {
+        try {
+          const d = JSON.parse(e.data);
+          set({ summary: d });
+        } catch {
+          /* ignore */
+        }
+      });
+
+      es.addEventListener('complete', () => {
+        set({ isAnalyzing: false, analysisStatus: 'done', jobId: null });
+        es.close();
+        activeEventSource = null;
+      });
+
+      es.addEventListener('error', (e: any) => {
+        let msg = 'Analysis error';
+        if (e && e.data) {
+          try {
+            const d = JSON.parse(e.data);
+            msg = d.message || msg;
+          } catch {
+            msg = String(e.data);
+          }
+        }
+        set({ isAnalyzing: false, analysisStatus: 'failed', error: msg, jobId: null });
+        es.close();
+        activeEventSource = null;
+      });
+
+      es.addEventListener('cancelled', () => {
+        set({ isAnalyzing: false, analysisStatus: 'cancelled', jobId: null });
+        es.close();
+        activeEventSource = null;
+      });
+    } catch (err: any) {
+      set({
+        isAnalyzing: false,
+        analysisStatus: 'failed',
+        error: err.message || 'Failed to start analysis',
+        jobId: null,
+      });
+    }
+  },
+
+  cancelServerAnalysis: async () => {
+    const { jobId } = get();
+    if (jobId) {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      try {
+        await fetch(`${apiUrl}/api/jobs/${jobId}`, { method: 'DELETE' });
+      } catch {
+        /* ignore */
+      }
+    }
+    if (activeEventSource) {
+      activeEventSource.close();
+      activeEventSource = null;
+    }
+    set({ isAnalyzing: false, analysisStatus: 'cancelled', jobId: null });
+  },
+
+  analyze: async (depth: number = 10) => {
+    const state = get();
+    if (state.isAnalyzing) return;
     set({ isAnalyzing: true, error: null });
 
     try {
@@ -182,7 +493,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const response = await fetch(`${serverUrl}/api/analyze-position`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fen, depth })
+        body: JSON.stringify({ fen, depth }),
       });
 
       if (!response.ok) {
@@ -190,13 +501,84 @@ export const useChessStore = create<ChessState>((set, get) => ({
       }
 
       const result = await response.json();
-      set({ currentAnalysis: result, isAnalyzing: false });
+      set(s => ({
+        currentAnalysis: result,
+        isAnalyzing: false,
+        evaluationsByFen: { ...s.evaluationsByFen, [fen]: result },
+      }));
     } catch (e: any) {
       set({ error: e.message || 'Failed to analyze position', isAnalyzing: false });
     }
   },
-  
-  clearError: () => set({ error: null })
+
+  startLiveWasm: async () => {
+    const state = get();
+    if (state.isAnalyzing) {
+      // Do not run WASM if server job is running
+      return;
+    }
+
+    try {
+      const node = getNodeAtPath(state.tree, state.currentPath);
+      const currentFen = state.previewFen || node.fenAfter || node.fenBefore || START_FEN;
+
+      if (!activeWasmEngine) {
+        activeWasmEngine = new WasmStockfishEngine();
+        await activeWasmEngine.init();
+      }
+
+      set({
+        liveWasm: {
+          isRunning: true,
+          depth: 1,
+          eval: { kind: 'cp', value: 0, depth: 1, pv: [], multipv: 1 },
+          pv: [],
+          pvSan: [],
+        },
+      });
+
+      // Continuous analysis loop up to depth 25
+      (async () => {
+        for (let targetDepth = 2; targetDepth <= 25; targetDepth++) {
+          if (!get().liveWasm?.isRunning) break;
+          try {
+            const res = await activeWasmEngine.analyze(currentFen, { depth: targetDepth });
+            if (!get().liveWasm?.isRunning) break;
+            const topEval = res.evaluation;
+            const pv = topEval?.pv || [];
+            const pvSan = pvToSan(currentFen, pv);
+            set(s => {
+              if (!s.liveWasm?.isRunning) return s;
+              const nextEvalsByFen = { ...s.evaluationsByFen, [currentFen]: res };
+              return {
+                evaluationsByFen: nextEvalsByFen,
+                liveWasm: {
+                  isRunning: true,
+                  depth: targetDepth,
+                  eval: topEval || null,
+                  pv,
+                  pvSan,
+                },
+              };
+            });
+          } catch {
+            break;
+          }
+        }
+      })();
+    } catch (err: any) {
+      set({ error: err.message || 'WASM Engine failed to initialize' });
+    }
+  },
+
+  stopLiveWasm: async () => {
+    if (activeWasmEngine) {
+      await activeWasmEngine.stop();
+    }
+    set({ liveWasm: null });
+  },
+
+  clearError: () => set({ error: null }),
 }));
 
 if (typeof window !== 'undefined') {

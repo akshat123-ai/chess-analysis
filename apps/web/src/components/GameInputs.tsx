@@ -15,6 +15,8 @@ export const GameInputs: React.FC = () => {
   const error = useChessStore(s => s.error);
   const clearError = useChessStore(s => s.clearError);
 
+  const previewFen = useChessStore(s => s.previewFen);
+
   const [fenInput, setFenInput] = useState('');
   const [pgnInput, setPgnInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -22,11 +24,12 @@ export const GameInputs: React.FC = () => {
   // Memoize PGN export – only recompute when tree reference changes (not on path navigation)
   const currentPgn = useMemo(() => exportPgn(tree), [tree]);
 
-  // Memoize FEN lookup – only recompute when currentPath changes
+  // Memoize FEN lookup – recompute when currentPath or previewFen changes
   const currentFen = useMemo(() => {
+    if (previewFen) return previewFen;
     const node = getNodeAtPath(tree, currentPath);
-    return node.fenAfter;
-  }, [tree, currentPath]);
+    return node.fenAfter || node.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  }, [tree, currentPath, previewFen]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

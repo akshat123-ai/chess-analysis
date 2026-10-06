@@ -1,0 +1,403 @@
+import React, { useState, useMemo, useCallback, useRef } from 'react';
+import { useChessStore } from '../store/chessStore';
+import {
+  formatEvalLabel,
+  getEvalWinPercent,
+  MoveClassification,
+  CLASS_SYMBOLS,
+} from '@chess/core';
+
+export interface EvalGraphDataPoint {
+  ply: number;
+  moveNumber: number;
+  color: 'w' | 'b';
+  san: string;
+  fen: string;
+  evalWhite: any | null;
+  winPercent: number | null;
+  classification?: MoveClassification | null;
+}
+
+export interface EvalGraphProps {
+  dataPoints?: EvalGraphDataPoint[];
+  currentPly?: number;
+  onSelectPly?: (ply: number) => void;
+}
+
+export const EvalGraph: React.FC<EvalGraphProps> = ({
+  dataPoints: propDataPoints,
+  currentPly: propCurrentPly,
+  onSelectPly: propOnSelectPly,
+}) => {
+  const storeTree = useChessStore(s => s.tree);
+  const storeCurrentPath = useChessStore(s => s.currentPath);
+  const storeGoToPath = useChessStore(s => s.goToPath);
+  const storeEvaluationsByPly = useChessStore(s => s.evaluationsByPly);
+  const storeEvaluationsByFen = useChessStore(s => s.evaluationsByFen);
+  const storeClassifications = useChessStore(s => s.classification);
+
+  const currentPly = propCurrentPly !== undefined ? propCurrentPly : storeCurrentPath.length;
+  const onSelect = useCallback(
+    (ply: number) => {
+      if (propOnSelectPly) {
+        propOnSelectPly(ply);
+      } else {
+        storeGoToPath(Array(ply).fill(0));
+      }
+    },
+    [propOnSelectPly, storeGoToPath]
+  );
+
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [focusedIndex, setFocusedIndex] = useState<number>(currentPly);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  // Extract mainline points if dataPoints not provided as props
+  const points: EvalGraphDataPoint[] = useMemo(() => {
+    if (propDataPoints) return propDataPoints;
+
+    const res: EvalGraphDataPoint[] = [];
+    const root = storeTree.root;
+    if (!root) return res;
+
+    // Start position (ply 0)
+    const startFen = storeTree.headers?.FEN || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    const eval0 = storeEvaluationsByPly?.[0] || storeEvaluationsByFen?.[startFen];
+    const topEval0 = eval0?.evaluation || eval0?.variations?.[0]?.score || null;
+    res.push({
+      ply: 0,
+      moveNumber: 0,
+      color: 'w',
+      san: 'Start',
+      fen: startFen,
+      evalWhite: topEval0,
+      winPercent: topEval0 ? getEvalWinPercent(topEval0) : null,
+      classification: null,
+    });
+
+    let current = root;
+    let ply = 1;
+    while (current.children && current.children.length > 0) {
+      const child = current.children[0];
+      const fen = child.fenAfter || '';
+      const cached = storeEvaluationsByPly?.[ply] || storeEvaluationsByFen?.[fen];
+      const topEval = cached?.evaluation || cached?.variations?.[0]?.score || null;
+      const winPct = topEval ? getEvalWinPercent(topEval) : null;
+      const classification = storeClassifications?.find(c => c.ply === ply) || null;
+
+      res.push({
+        ply,
+        moveNumber: child.moveNumber,
+        color: child.color,
+        san: child.san,
+        fen,
+        evalWhite: topEval,
+        winPercent: winPct,
+        classification,
+      });
+
+      current = child;
+      ply++;
+    }
+
+    return res;
+  }, [
+    propDataPoints,
+    storeTree,
+    storeEvaluationsByPly,
+    storeEvaluationsByFen,
+    storeClassifications,
+  ]);
+
+  const totalPoints = points.length;
+  const maxPly = Math.max(1, totalPoints - 1);
+
+  // SVG Dimensions
+  const viewWidth = 600;
+  const viewHeight = 120;
+  const paddingX = 24;
+  const paddingTop = 12;
+  const paddingBottom = 20;
+  const plotWidth = viewWidth - paddingX * 2;
+  const plotHeight = viewHeight - paddingTop - paddingBottom;
+  const midY = paddingTop + plotHeight / 2;
+
+  const getX = useCallback(
+    (index: number) => paddingX + (index / maxPly) * plotWidth,
+    [maxPly, plotWidth]
+  );
+
+  const getY = useCallback(
+    (winPct: number) => {
+      // 100% win rate is top (paddingTop), 0% is bottom (paddingTop + plotHeight)
+      const clamped = Math.max(0, Math.min(100, winPct));
+      return paddingTop + plotHeight - (clamped / 100) * plotHeight;
+    },
+    [plotHeight]
+  );
+
+  // Generate SVG Path segments handling partial data (gaps for missing positions)
+  const { pathD, areaD } = useMemo(() => {
+    let currentD = '';
+    let currentArea = '';
+    let currentSegment: { x: number; y: number }[] = [];
+
+    const flushSegment = () => {
+      if (currentSegment.length > 0) {
+        const first = currentSegment[0];
+        let d = `M ${first.x} ${first.y}`;
+        for (let i = 1; i < currentSegment.length; i++) {
+          d += ` L ${currentSegment[i].x} ${currentSegment[i].y}`;
+        }
+        currentD += (currentD ? ' ' : '') + d;
+
+        // Area under curve relative to 50% midline
+        const last = currentSegment[currentSegment.length - 1];
+        currentArea +=
+          (currentArea ? ' ' : '') +
+          `M ${first.x} ${midY} L ${first.x} ${first.y}` +
+          d.substring(d.indexOf(' L')) +
+          ` L ${last.x} ${midY} Z`;
+
+        currentSegment = [];
+      }
+    };
+
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      if (p.winPercent !== null && p.winPercent !== undefined) {
+        const x = getX(i);
+        const y = getY(p.winPercent);
+        currentSegment.push({ x, y });
+      } else {
+        flushSegment();
+      }
+    }
+    flushSegment();
+
+    return { pathD: currentD, areaD: currentArea };
+  }, [points, getX, getY, midY]);
+
+  // Click & pointer interactions
+  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!svgRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const relativeX = (clickX / rect.width) * viewWidth;
+    const boundedX = Math.max(paddingX, Math.min(viewWidth - paddingX, relativeX));
+    const ratio = (boundedX - paddingX) / plotWidth;
+    const targetIdx = Math.round(ratio * maxPly);
+    if (targetIdx >= 0 && targetIdx < points.length) {
+      setFocusedIndex(targetIdx);
+      onSelect(points[targetIdx].ply);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const nextIdx = Math.max(0, focusedIndex - 1);
+      setFocusedIndex(nextIdx);
+      onSelect(points[nextIdx].ply);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const nextIdx = Math.min(points.length - 1, focusedIndex + 1);
+      setFocusedIndex(nextIdx);
+      onSelect(points[nextIdx].ply);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      onSelect(points[focusedIndex].ply);
+    }
+  };
+
+  const activeHoverPly = hoveredIndex !== null ? points[hoveredIndex] : null;
+  const currentPlyX = getX(Math.min(currentPly, maxPly));
+
+  return (
+    <div
+      data-testid="eval-graph"
+      tabIndex={0}
+      role="region"
+      aria-label="Evaluation graph"
+      onKeyDown={handleKeyDown}
+      className="relative w-full bg-slate-900 border border-slate-700 rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-md select-none"
+    >
+      <div className="flex justify-between items-center text-xs text-slate-400 mb-1 px-1">
+        <span className="font-semibold text-slate-300">White Win Chance</span>
+        <div className="flex gap-3 text-[11px]">
+          <span className="flex items-center gap-1">
+            <span className="text-amber-400 font-bold">?</span> Mistake
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="text-red-400 font-bold">⁇</span> Blunder
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="text-purple-400 font-bold">✕</span> Missed Win
+          </span>
+        </div>
+      </div>
+
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${viewWidth} ${viewHeight}`}
+        className="w-full h-24 sm:h-28 overflow-visible cursor-pointer"
+        onPointerDown={handlePointerDown}
+      >
+        {/* Baseline 50% dashed line */}
+        <line
+          x1={paddingX}
+          y1={midY}
+          x2={viewWidth - paddingX}
+          y2={midY}
+          stroke="#475569"
+          strokeDasharray="4 4"
+          strokeWidth={1}
+        />
+
+        {/* 50% label */}
+        <text
+          x={paddingX - 4}
+          y={midY + 3}
+          textAnchor="end"
+          fontSize="9"
+          fill="#64748b"
+          className="font-mono"
+        >
+          50%
+        </text>
+
+        {/* Area fill */}
+        {areaD && <path d={areaD} fill="rgba(59, 130, 246, 0.15)" />}
+
+        {/* Evaluation Line */}
+        {pathD && (
+          <path
+            d={pathD}
+            fill="none"
+            stroke="#38bdf8"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+
+        {/* Mistakes, Blunders and Missed Wins symbol markers */}
+        {points.map((p, idx) => {
+          if (!p.classification) return null;
+          const cls = p.classification.class;
+          if (cls !== 'Mistake' && cls !== 'Blunder' && cls !== 'Missed Win') return null;
+          if (p.winPercent === null || p.winPercent === undefined) return null;
+
+          const cx = getX(idx);
+          const cy = getY(p.winPercent);
+          const symbol = cls === 'Mistake' ? '?' : cls === 'Blunder' ? '⁇' : '✕';
+          const badgeColor =
+            cls === 'Mistake' ? '#f59e0b' : cls === 'Blunder' ? '#ef4444' : '#a855f7';
+          const accessibleName = `Ply ${p.ply}: ${p.moveNumber}${p.color === 'w' ? '.' : '...'}${p.san} ${cls}`;
+
+          return (
+            <g
+              key={`marker-${p.ply}`}
+              data-testid={`graph-marker-ply-${p.ply}`}
+              aria-label={accessibleName}
+              className="cursor-pointer"
+              onClick={e => {
+                e.stopPropagation();
+                onSelect(p.ply);
+              }}
+              onMouseEnter={() => setHoveredIndex(idx)}
+              onMouseLeave={() => setHoveredIndex(null)}
+            >
+              <title>{accessibleName}</title>
+              <circle cx={cx} cy={cy} r={7} fill={badgeColor} stroke="#0f172a" strokeWidth={1.5} />
+              <text
+                x={cx}
+                y={cy + 3}
+                textAnchor="middle"
+                fontSize="9"
+                fontWeight="bold"
+                fill="#ffffff"
+                className="select-none pointer-events-none"
+              >
+                {symbol}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Current-ply marker */}
+        <g data-testid="current-ply-marker">
+          <line
+            x1={currentPlyX}
+            y1={paddingTop}
+            x2={currentPlyX}
+            y2={paddingTop + plotHeight}
+            stroke="#facc15"
+            strokeWidth={2}
+          />
+          {points[currentPly] && points[currentPly].winPercent !== null && (
+            <circle
+              cx={currentPlyX}
+              cy={getY(points[currentPly].winPercent!)}
+              r={4}
+              fill="#facc15"
+              stroke="#0f172a"
+              strokeWidth={1.5}
+            />
+          )}
+        </g>
+
+        {/* Hover and click hit points across the timeline for games up to 200 plies */}
+        {points.length <= 200 &&
+          points.map((p, idx) => (
+            <circle
+              key={`hit-${idx}`}
+              cx={getX(idx)}
+              cy={p.winPercent !== null ? getY(p.winPercent) : midY}
+              r={8}
+              fill="transparent"
+              data-testid={`graph-point-${p.ply}`}
+              onClick={e => {
+                e.stopPropagation();
+                setFocusedIndex(idx);
+                onSelect(p.ply);
+              }}
+              onPointerDown={e => {
+                e.stopPropagation();
+                setFocusedIndex(idx);
+                onSelect(p.ply);
+              }}
+              onMouseEnter={() => setHoveredIndex(idx)}
+              onMouseLeave={() => setHoveredIndex(null)}
+              className="cursor-pointer"
+            />
+          ))}
+      </svg>
+
+      {/* Hover Tooltip */}
+      {activeHoverPly && (
+        <div
+          data-testid="graph-tooltip"
+          role="tooltip"
+          aria-label={`Move ${activeHoverPly.moveNumber} ${activeHoverPly.san} Evaluation`}
+          className="absolute z-20 top-2 right-3 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs text-slate-200 shadow-xl pointer-events-none flex items-center gap-2"
+        >
+          <span className="font-bold text-white">
+            {activeHoverPly.ply === 0
+              ? 'Start'
+              : `${activeHoverPly.moveNumber}${activeHoverPly.color === 'w' ? '.' : '...'}${activeHoverPly.san}`}
+          </span>
+          <span className="text-blue-400 font-mono">
+            {formatEvalLabel(activeHoverPly.evalWhite)}
+          </span>
+          {activeHoverPly.classification && (
+            <span className="text-amber-300 font-semibold flex items-center gap-0.5">
+              {activeHoverPly.classification.class}{' '}
+              {CLASS_SYMBOLS[activeHoverPly.classification.class] || ''}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

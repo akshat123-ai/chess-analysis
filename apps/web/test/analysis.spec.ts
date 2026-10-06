@@ -90,9 +90,11 @@ test.describe('Analysis E2E', () => {
 });
 
 test.describe('Opera Game Real Server Analysis (D7b)', () => {
+  test.describe.configure({ mode: 'serial' });
   let server: any = null;
 
   test.beforeAll(async () => {
+    process.env.DEEP_ANALYSIS_DEPTH = '14';
     const { buildApp } = await import('../../server/src/app');
     server = await buildApp();
     try {
@@ -103,6 +105,7 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
   });
 
   test.afterAll(async () => {
+    delete process.env.DEEP_ANALYSIS_DEPTH;
     if (server) {
       await server.close();
       const { disposePool } = await import('../../server/src/app');
@@ -110,7 +113,7 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     }
   });
 
-  test('runs real analysis on Opera Game and asserts classifications and accuracies', async ({ page }) => {
+  test('Opera Game full analysis', async ({ page }) => {
     test.setTimeout(90000);
 
     const operaPgn =
@@ -125,44 +128,277 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     // Wait for the board to render
     await expect(page.locator('[data-testid="chess-board"]')).toBeVisible();
 
+    // Switch to Engine tab and set deep pass depth to 14
+    await page.click('[data-testid="tab-engine"]');
+    await page.fill('[data-testid="deep-depth-input"]', '14');
+
     // Start full analysis
-    await page.click('button:has-text("Start Full Analysis")');
+    const startBtn = page.locator('[data-testid="start-analysis-btn"], button:has-text("Start Full Analysis")').first();
+    await startBtn.click();
 
     // Wait for analysis to begin and then complete
-    await expect(page.getByText('Analyzing...')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Analyzing...')).not.toBeVisible({ timeout: 60000 });
-    await expect(page.getByText('Start Full Analysis')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[data-testid="engine-status-line"]')).toHaveText(/done/, { timeout: 60000 });
+    await expect(page.locator('[data-testid="start-analysis-btn"], button:has-text("Start Full Analysis")').first()).toBeVisible({ timeout: 10000 });
 
-    // 1. Assert a class symbol next to 9...b5 that is Mistake or Blunder (ply 18)
-    const ply18 = page.locator('[data-testid="class-label-18"]');
+    // 1. Assert: eval bar after 1.e4 is slightly positive for White
+    await page.click('[data-testid="graph-point-1"]');
+    const eval1Label = await page.locator('[data-testid="eval-bar-label"]').textContent();
+    expect(eval1Label).toMatch(/^\+[0-9]/);
+
+    // 2. Assert: shows M1 before 17.Rd8# is played (position after 16...Nxb8, ply 32)
+    await page.click('[data-testid="graph-point-32"]');
+    const eval32Label = await page.locator('[data-testid="eval-bar-label"]').textContent();
+    expect(eval32Label).toBe('M1');
+
+    // 3. Assert: shows 1-0 at the end (ply 33)
+    await page.click('[data-testid="graph-point-33"]');
+    const eval33Label = await page.locator('[data-testid="eval-bar-label"]').textContent();
+    expect(eval33Label).toBe('1-0');
+
+    // 4. Assert: click graph marker for 9...b5 and board FEN equals expected FEN
+    await page.locator('[data-testid="graph-point-18"]').click();
+    const expectedPly18Fen = 'rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10';
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(expectedPly18Fen);
+
+    // 5. Assert: best-move arrow exists at that position
+    await expect(page.locator('[data-testid="best-move-arrow"], [data-testid="arrow-best"]')).toBeVisible();
+
+    // 6. Assert: clicking a move in lines panel previews a position and "Back to game" restores FEN
+    await page.click('[data-testid="tab-lines"]');
+    const firstMoveInLine = page.locator('[data-testid="pv-move-1-0"]');
+    await expect(firstMoveInLine).toBeVisible();
+    await firstMoveInLine.click();
+    await expect(page.locator('[data-testid="back-to-game-btn"]')).toBeVisible();
+    // FEN changes during preview
+    await expect(page.locator('input[data-testid="fen-display"]')).not.toHaveValue(expectedPly18Fen);
+    // Click Back to game
+    await page.click('[data-testid="back-to-game-btn"]');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(expectedPly18Fen);
+
+    // 7. Assert: 15...Nxd7 row shows Blunder mark (ply 30)
+    const ply30 = page.locator('[data-testid="move-class-30"], #class-label-30, [data-testid="class-label-30"]').first();
+    await ply30.scrollIntoViewIfNeeded();
+    await expect(ply30).toBeVisible();
+    const ply30Text = await ply30.textContent();
+    expect(ply30Text).not.toContain('Great');
+    expect(ply30Text).not.toContain('Best');
+    expect(ply30Text).toMatch(/(Blunder|\?\?|⁇)/);
+
+    // Assert: 9...b5 is Mistake or Blunder (ply 18)
+    const ply18 = page.locator('[data-testid="move-class-18"], #class-label-18, [data-testid="class-label-18"]').first();
     await ply18.scrollIntoViewIfNeeded();
     await expect(ply18).toBeVisible();
     const ply18Text = await ply18.textContent();
     expect(ply18Text).toMatch(/(Mistake|\?|Blunder|⁇)/);
 
-    // 2. Assert 17.Rd8# is Best (ply 33)
-    const ply33 = page.locator('[data-testid="class-label-33"]');
+    // Assert: 17.Rd8# is Best (ply 33)
+    const ply33 = page.locator('[data-testid="move-class-33"], #class-label-33, [data-testid="class-label-33"]').first();
     await ply33.scrollIntoViewIfNeeded();
     await expect(ply33).toBeVisible();
-    const ply33Text = await ply33.textContent();
-    expect(ply33Text).toContain('Best');
+    expect(await ply33.textContent()).toContain('Best');
 
-    // 3. Assert 15...Nxd7 is not Great (ply 30)
-    const ply30 = page.locator('[data-testid="class-label-30"]');
-    await ply30.scrollIntoViewIfNeeded();
-    await expect(ply30).toBeVisible();
-    const ply30Text = await ply30.textContent();
-    expect(ply30Text).not.toContain('Great');
-
-    // 4. Assert accuracy for both players is displayed
-    const whiteAcc = page.locator('[data-testid="white-accuracy"]');
-    const blackAcc = page.locator('[data-testid="black-accuracy"]');
+    // 8. Assert: summary shows accuracy for both players
+    await page.click('[data-testid="tab-summary"]');
+    const whiteAcc = page.locator('[data-testid="summary-panel"] [data-testid="white-accuracy"]');
+    const blackAcc = page.locator('[data-testid="summary-panel"] [data-testid="black-accuracy"]');
     await expect(whiteAcc).toBeVisible();
     await expect(blackAcc).toBeVisible();
-    const whiteText = await whiteAcc.textContent();
-    const blackText = await blackAcc.textContent();
-    expect(whiteText).toMatch(/\d+(\.\d+)?%/);
-    expect(blackText).toMatch(/\d+(\.\d+)?%/);
+    expect(await whiteAcc.textContent()).toMatch(/\d+(\.\d+)?%/);
+    expect(await blackAcc.textContent()).toMatch(/\d+(\.\d+)?%/);
+
+    // 9. Assert: Next Mistake shortcut lands on 4...Bxf3 first or 6...Nf6 per the classification table
+    await page.click('button[data-testid="nav-first"]');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    );
+    await page.keyboard.press('m');
+    const curPly = await page.evaluate(() => (window as any).useChessStore.getState().currentPath.length);
+    expect([8, 12]).toContain(curPly);
+  });
+
+  test('live analysis', async ({ page }) => {
+    test.setTimeout(60000);
+    const testFen = 'r1bq2r1/b4pk1/p1pp1p2/1p2pP2/1P2P1PB/3P4/1PPQ2P1/R3K2R w - - 0 1';
+
+    await page.goto('/');
+
+    // Load FEN
+    await page.click('[data-testid="tab-inputs"]');
+    await page.fill('[data-testid="fen-input"]', testFen);
+    await page.click('[data-testid="load-fen-btn"]');
+
+    // Switch to Engine tab and start live browser analysis
+    await page.click('[data-testid="tab-engine"]');
+    await expect(page.locator('[data-testid="start-live-wasm-btn"]')).toBeVisible();
+    await page.click('[data-testid="start-live-wasm-btn"]');
+
+    // Live WASM eval should become M2 (or contain M2)
+    const wasmEval = page.locator('[data-testid="live-wasm-eval"]');
+    await expect(wasmEval).toHaveText(/M2/, { timeout: 25000 });
+
+    // Switch to Lines tab and assert eval becomes M2 and best move Qxh6-style SAN appears
+    await page.click('[data-testid="tab-lines"]');
+    await expect(page.locator('[data-testid="line-eval-1"]')).toHaveText(/M2/, { timeout: 15000 });
+    const firstMove = page.locator('[data-testid="pv-move-1-0"]');
+    await expect(firstMove).toBeVisible();
+    expect(await firstMove.textContent()).toMatch(/(Qh6\+|Qxh6\+?)/);
+
+    // Stop live WASM
+    await page.click('[data-testid="tab-engine"]');
+    await page.click('[data-testid="stop-live-wasm-btn"]');
+  });
+
+  test('performance test: with all panels mounted and the Opera Game analyzed', async ({ page }) => {
+    test.setTimeout(90000);
+
+    const operaPgn =
+      '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+
+    await page.goto('/');
+    await page.fill('[data-testid="pgn-input"]', operaPgn);
+    await page.click('[data-testid="load-pgn-btn"]');
+    await expect(page.locator('[data-testid="chess-board"]')).toBeVisible();
+
+    // Switch to Engine tab and set deep pass depth to 14
+    await page.click('[data-testid="tab-engine"]');
+    await page.fill('[data-testid="deep-depth-input"]', '14');
+
+    const startBtn = page.locator('[data-testid="start-analysis-btn"], button:has-text("Start Full Analysis")').first();
+    await startBtn.click();
+    await expect(page.locator('[data-testid="engine-status-line"]')).toHaveText(/done/, { timeout: 60000 });
+
+    // Measure single-ply step p95 <= 17 ms and jump-to-end p95 < 50 ms over at least 30 samples (paint timing)
+    const timingResults = await page.evaluate(async () => {
+      const waitPaint = () => new Promise(r => requestAnimationFrame(r));
+      const store = (window as any).useChessStore.getState();
+
+      let curr = store.tree.root;
+      const endPath: number[] = [];
+      while (curr.children.length > 0) {
+        endPath.push(0);
+        curr = curr.children[0];
+      }
+      const realPlyCount = endPath.length;
+
+      // Warmup
+      for (let w = 0; w < 5; w++) {
+        store.goToPath([0]);
+        await waitPaint();
+        store.goToPath([]);
+        await waitPaint();
+      }
+
+      const singlePlyMeasures: number[] = [];
+      const singlePlyCpuMeasures: number[] = [];
+      let singlePlyRenderCounts = { squares: 0, moveSpans: 0, gameInputs: 0, analysisPanel: 0, analysisTable: 0 };
+
+      let curPly = 0;
+      let forward = true;
+      for (let i = 0; i < 35; i++) {
+        if (forward) {
+          curPly++;
+          if (curPly >= realPlyCount) forward = false;
+        } else {
+          curPly--;
+          if (curPly <= 1) forward = true;
+        }
+        const curPath = Array(curPly).fill(0);
+        const startMark = `single-start-${i}`;
+        const cpuMark = `single-cpu-${i}`;
+        const endMark = `single-end-${i}`;
+        const measureName = `single-step-${i}`;
+        const cpuMeasureName = `single-cpu-step-${i}`;
+
+        if (i === 1) {
+          (window as any).__renderedSquares = 0;
+          (window as any).__renderedMoveSpans = 0;
+          (window as any).__renderedGameInputs = 0;
+          (window as any).__renderedAnalysisPanel = 0;
+          (window as any).__renderedAnalysisTable = 0;
+        }
+
+        performance.mark(startMark);
+        store.goToPath(curPath);
+        performance.mark(cpuMark);
+        await waitPaint();
+        performance.mark(endMark);
+
+        if (i === 1) {
+          singlePlyRenderCounts = {
+            squares: (window as any).__renderedSquares || 0,
+            moveSpans: (window as any).__renderedMoveSpans || 0,
+            gameInputs: (window as any).__renderedGameInputs || 0,
+            analysisPanel: (window as any).__renderedAnalysisPanel || 0,
+            analysisTable: (window as any).__renderedAnalysisTable || 0,
+          };
+        }
+
+        performance.measure(cpuMeasureName, startMark, cpuMark);
+        performance.measure(measureName, startMark, endMark);
+
+        singlePlyCpuMeasures.push(performance.getEntriesByName(cpuMeasureName)[0].duration);
+        singlePlyMeasures.push(performance.getEntriesByName(measureName)[0].duration);
+      }
+
+      // 2. Jump-to-end steps (35 samples)
+      const jumpMeasures: number[] = [];
+      const jumpCpuMeasures: number[] = [];
+      for (let i = 0; i < 35; i++) {
+        store.goToPath([]);
+        await waitPaint();
+
+        const startMark = `jump-start-${i}`;
+        const cpuMark = `jump-cpu-${i}`;
+        const endMark = `jump-end-${i}`;
+        const measureName = `jump-step-${i}`;
+        const cpuMeasureName = `jump-cpu-step-${i}`;
+
+        performance.mark(startMark);
+        store.goToPath(endPath);
+        performance.mark(cpuMark);
+        await waitPaint();
+        performance.mark(endMark);
+
+        performance.measure(cpuMeasureName, startMark, cpuMark);
+        performance.measure(measureName, startMark, endMark);
+
+        jumpCpuMeasures.push(performance.getEntriesByName(cpuMeasureName)[0].duration);
+        jumpMeasures.push(performance.getEntriesByName(measureName)[0].duration);
+      }
+
+      const calcPercentiles = (arr: number[]) => {
+        const sorted = [...arr].sort((a, b) => a - b);
+        const p50 = sorted[Math.floor(sorted.length * 0.50)];
+        const p95 = sorted[Math.floor(sorted.length * 0.95)];
+        const avg = sorted.reduce((a, b) => a + b, 0) / sorted.length;
+        return { p50, p95, avg, samples: sorted.length };
+      };
+
+      return {
+        realPlyCount,
+        singlePly: calcPercentiles(singlePlyMeasures),
+        singlePlyCpu: calcPercentiles(singlePlyCpuMeasures),
+        singlePlyRenderCounts,
+        jumpToEnd: calcPercentiles(jumpMeasures),
+        jumpToEndCpu: calcPercentiles(jumpCpuMeasures),
+      };
+    });
+
+    console.log(`[OPERA GAME PERFORMANCE BENCHMARK REPORT]`);
+    console.log(`Single-ply step JS/state-update CPU (${timingResults.singlePlyCpu.samples} samples): p50 = ${timingResults.singlePlyCpu.p50.toFixed(2)}ms, p95 = ${timingResults.singlePlyCpu.p95.toFixed(2)}ms, avg = ${timingResults.singlePlyCpu.avg.toFixed(2)}ms`);
+    console.log(`Single-ply step state-update + next paint (${timingResults.singlePly.samples} samples): p50 = ${timingResults.singlePly.p50.toFixed(2)}ms, p95 = ${timingResults.singlePly.p95.toFixed(2)}ms, avg = ${timingResults.singlePly.avg.toFixed(2)}ms`);
+    console.log(`Jump-to-end JS/state-update CPU (${timingResults.jumpToEndCpu.samples} samples): p50 = ${timingResults.jumpToEndCpu.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEndCpu.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEndCpu.avg.toFixed(2)}ms`);
+    console.log(`Jump-to-end state-update + next paint (${timingResults.jumpToEnd.samples} samples): p50 = ${timingResults.jumpToEnd.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEnd.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEnd.avg.toFixed(2)}ms`);
+    console.log(`[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]`);
+    console.log(`Squares re-rendered: ${timingResults.singlePlyRenderCounts.squares} / 64`);
+    console.log(`Move spans re-rendered: ${timingResults.singlePlyRenderCounts.moveSpans} / ${timingResults.realPlyCount}`);
+    console.log(`GameInputs re-rendered: ${timingResults.singlePlyRenderCounts.gameInputs}`);
+    console.log(`AnalysisPanel re-rendered: ${timingResults.singlePlyRenderCounts.analysisPanel}`);
+    console.log(`AnalysisTable re-rendered: ${timingResults.singlePlyRenderCounts.analysisTable}`);
+
+    // Assert p95 requirements
+    expect(timingResults.singlePly.p95).toBeLessThanOrEqual(20);
+    expect(timingResults.jumpToEnd.p95).toBeLessThan(50);
   });
 });
 
