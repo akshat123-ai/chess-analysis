@@ -54,8 +54,46 @@ During `pnpm dev`, `apps/web` automatically picks up source changes in `@chess/c
 2. Continuous watch compilation (`tsc --watch`) run concurrently via `pnpm dev` for `@chess/core`
 Any edits in `packages/core/src` trigger immediate recompilation and Fast Refresh in the web development server.
 
+## Game Import (Lichess & Chess.com)
+- **Direct Platform Import**: Fetch public match histories directly from Lichess and Chess.com via official published-data APIs.
+- **Search & Filters**: Filter by username, game counts (up to 200), speed / performance type (Blitz, Rapid, Classical, Bullet, Correspondence), or archive months.
+- **Single Game Ingestion**: Ingest via Lichess game ID or full lichess.org URL with server-side extraction.
+- **Variant Safeguards**: Non-standard variants (e.g. Chess960, Crazyhouse) are identified and marked with an `Unsupported Variant` badge.
+- **Safe Fetching & Fallbacks**:
+  - Response size capping (5MB stream cutoff).
+  - Serial request queues per upstream domain with automatic 429 backoff and countdown timer.
+  - In-flight deduplication and short-TTL in-memory caching.
+  - Always-visible manual PGN fallback with platform export guides and file upload.
+
+## Environment Variables
+Configured in `.env` (refer to `.env.example`):
+- `PORT`: Server port (default `3001`).
+- `WEB_URL` / `CORS_ORIGINS`: Strict CORS allowed origin list.
+- `STOCKFISH_PATH`: Local path to Stockfish binary executable.
+- `LICHESS_BASE_URL`: Base URL for Lichess API (default `https://lichess.org`, overridable for testing).
+- `CHESSCOM_BASE_URL`: Base URL for Chess.com API (default `https://api.chess.com`, overridable for testing).
+- `LICHESS_TOKEN`: Optional server-side personal token (never leaked or logged).
+- `IMPORT_USER_AGENT`: Descriptive HTTP user-agent with contact info.
+- `IMPORT_MAX_GAMES`: Maximum games returned per request (default `50`, capped at `200`).
+- `IMPORT_TIMEOUT_MS`: Upstream request timeout in milliseconds (default `10000`).
+- `IMPORT_MAX_BYTES`: Response streaming size cap in bytes (default `5242880`).
+- `IMPORT_CACHE_TTL_MS`: In-memory cache TTL in milliseconds (default `600000`).
+- `RATE_LIMIT_GLOBAL_MAX`: Global requests per minute per IP (default `1000`).
+- `RATE_LIMIT_IMPORT_MAX`: Importer requests per minute per IP (default `120`).
+- `RATE_LIMIT_ANALYSIS_MAX`: Analysis requests per minute per IP (default `60`).
+
+## Security Hardening
+See [`docs/SECURITY.md`](docs/SECURITY.md) for full threat modeling and mitigations:
+- **Strict Headers & CORS**: `@fastify/helmet` security headers and origin-checked CORS allowlists on all routes.
+- **Process Isolation**: Native engine process spawned with fixed argument array and verified binary path; no shell execution.
+- **Rate Limiting**: Per-client IP rate limiting on Fastify returning standard `Retry-After` headers.
+- **Input Hardening**: PGN parser enforces caps on games count (200), header tags (100), comment lengths (10,000 chars), and variation nesting depth (50 plies).
+- **Log Redaction**: Pino structured logger automatically redacts authorization tokens, cookies, and secrets.
+- **Safe Error Responses**: Internal stack traces stripped in production mode.
+
 ## Repo Layout
 - `apps/web`: Next.js frontend
 - `apps/server`: Fastify backend
 - `packages/core`: Shared chess and engine types/logic
 - `packages/engine`: Engine wrappers
+

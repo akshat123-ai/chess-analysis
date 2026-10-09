@@ -1,9 +1,12 @@
 import Fastify from 'fastify';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
 import { z } from 'zod';
 import { ChessPosition, terminalEvalWhitePerspective, AnalysisCache, getPositionsToAnalyze } from '@chess/core';
 import { EnginePool, AnalysisOrchestrator } from '@chess/engine';
 import path from 'path';
 import { JobStore } from './jobStore';
+import { importRoutes } from './routes/import';
 
 let pool: EnginePool | null = null;
 let orchestrator: AnalysisOrchestrator | null = null;
@@ -49,7 +52,48 @@ export function resolveCorsOrigin(origin?: string): string | null {
 }
 
 export const buildApp = async (customPool?: EnginePool) => {
-  const fastify = Fastify({ logger: false, trustProxy: true });
+  const trustProxyEnv = process.env.TRUST_PROXY;
+  const trustProxy = trustProxyEnv === 'false' ? false : true;
+
+  const loggerConfig = process.env.NODE_ENV === 'test'
+    ? false
+    : {
+        redact: [
+          'req.headers.authorization',
+          'req.headers.cookie',
+          'headers.authorization',
+          'headers.cookie',
+          'authorization',
+          'cookie',
+          'token',
+          'LICHESS_TOKEN',
+        ],
+      };
+
+  const fastify = Fastify({
+    logger: loggerConfig,
+    trustProxy,
+    bodyLimit: parseInt(process.env.MAX_BODY_LIMIT || '5242880', 10),
+  });
+
+  await fastify.register(helmet, {
+    contentSecurityPolicy: false,
+  });
+
+  const rateLimitGlobalMax = parseInt(process.env.RATE_LIMIT_GLOBAL_MAX || '1000', 10);
+  const rateLimitWindowMs = parseInt(process.env.RATE_LIMIT_WINDOW_MS || '60000', 10);
+
+  await fastify.register(rateLimit, {
+    global: true,
+    max: rateLimitGlobalMax,
+    timeWindow: rateLimitWindowMs,
+    keyGenerator: (req) => req.ip,
+    errorResponseBuilder: (req, context: any) => ({
+      error: 'RATE_LIMIT',
+      message: 'Rate limit exceeded',
+      retryAfter: Math.ceil(Number(context.after) / 1000),
+    }),
+  });
 
   if (customPool) {
     pool = customPool;
@@ -81,6 +125,26 @@ export const buildApp = async (customPool?: EnginePool) => {
       return reply.status(204).send();
     }
   });
+
+  fastify.setErrorHandler((error: any, request, reply) => {
+    if (fastify.log && typeof fastify.log.error === 'function') {
+      fastify.log.error(error);
+    }
+    const statusCode = error.statusCode || 500;
+    const isProd = process.env.NODE_ENV === 'production';
+    if (statusCode === 429) {
+      return reply.status(429).send({
+        error: 'RATE_LIMIT',
+        message: 'Rate limit exceeded',
+      });
+    }
+    return reply.status(statusCode).send({
+      error: error.code || 'INTERNAL_ERROR',
+      message: isProd && statusCode === 500 ? 'Internal Server Error' : error.message,
+    });
+  });
+
+  await fastify.register(importRoutes);
 
   fastify.get('/health', async () => {
     return { status: 'ok' };

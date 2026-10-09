@@ -8,15 +8,15 @@
     "tests": 40
   },
   "@chess/server": {
-    "testFiles": 3,
-    "tests": 36
+    "testFiles": 5,
+    "tests": 61
   },
   "@chess/web-unit": {
-    "testFiles": 13,
-    "tests": 59
+    "testFiles": 14,
+    "tests": 78
   },
   "@chess/web-e2e": {
-    "testFiles": 4,
-    "tests": 23
+    "testFiles": 5,
+    "tests": 24
   }
 }

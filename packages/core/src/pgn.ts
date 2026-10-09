@@ -3,17 +3,36 @@ import { ChessPosition, TerminalState } from './position.js';
 import { GameTree, PlyNode } from './gametree.js';
 import { InvalidPgnError, UnsupportedVariantError } from './errors.js';
 
+export const MAX_PGN_GAMES_CAP = 200;
+export const MAX_PGN_HEADER_COUNT = 100;
+export const MAX_PGN_COMMENT_LENGTH = 10000;
+export const MAX_PGN_VARIATION_DEPTH = 50;
+export const MAX_PGN_PLIES_CAP = 2000;
+
 export function parsePgn(pgnText: string): GameTree[] {
+  const sanitizedText = pgnText.replace(/^\uFEFF/, '');
+  if (sanitizedText.includes('\0')) {
+    throw new InvalidPgnError('Null bytes not allowed in PGN');
+  }
+
   let parsedGames;
   try {
-    parsedGames = parsePgnTree(pgnText, { startRule: 'games' }) as any[];
+    parsedGames = parsePgnTree(sanitizedText, { startRule: 'games' }) as any[];
   } catch (e: any) {
     throw new InvalidPgnError(`Failed to parse PGN: ${e.message}`);
+  }
+
+  if (parsedGames.length > MAX_PGN_GAMES_CAP) {
+    throw new InvalidPgnError(`Exceeded maximum games cap (${MAX_PGN_GAMES_CAP})`);
   }
 
   const result: GameTree[] = [];
 
   for (const [gameIndex, game] of parsedGames.entries()) {
+    if (game.tags && Object.keys(game.tags).length > MAX_PGN_HEADER_COUNT) {
+      throw new InvalidPgnError(`Exceeded maximum header count (${MAX_PGN_HEADER_COUNT})`);
+    }
+
     const headers: Record<string, string> = {};
     if (game.tags) {
       for (const [key, value] of Object.entries(game.tags)) {
@@ -49,7 +68,16 @@ export function parsePgn(pgnText: string): GameTree[] {
       children: []
     };
 
-    function processMoves(moves: any[], parentNode: PlyNode, currentPosition: ChessPosition, positionCounts: Map<string, number>) {
+    function processMoves(
+      moves: any[],
+      parentNode: PlyNode,
+      currentPosition: ChessPosition,
+      positionCounts: Map<string, number>,
+      variationDepth = 0
+    ) {
+      if (variationDepth > MAX_PGN_VARIATION_DEPTH) {
+        throw new InvalidPgnError(`Variation nesting exceeds maximum depth (${MAX_PGN_VARIATION_DEPTH})`);
+      }
       for (const move of moves) {
         const color = currentPosition.turn();
         let moveResult;
@@ -68,6 +96,10 @@ export function parsePgn(pgnText: string): GameTree[] {
         let commentStr = move.commentAfter || move.commentDiag?.comment || '';
         if (move.commentDiag?.eval !== undefined) {
           commentStr = `[%eval ${move.commentDiag.eval}] ${commentStr}`.trim();
+        }
+
+        if (commentStr.length > MAX_PGN_COMMENT_LENGTH) {
+          throw new InvalidPgnError(`Comment exceeds maximum length cap (${MAX_PGN_COMMENT_LENGTH})`);
         }
 
         const nags = move.nag ? move.nag.map((n: string) => parseInt(n.replace('$', ''), 10)) : [];
@@ -99,7 +131,7 @@ export function parsePgn(pgnText: string): GameTree[] {
         // For variations, we must clone the map
         if (move.variations) {
           for (const variation of move.variations) {
-            processMoves(variation, parentNode, currentPosition, new Map(positionCounts));
+            processMoves(variation, parentNode, currentPosition, new Map(positionCounts), variationDepth + 1);
           }
         }
 

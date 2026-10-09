@@ -17,6 +17,7 @@ export const test = base.extend<ConsoleGuardFixtures>({
     page.on('console', (msg) => {
       const type = msg.type();
       if (type === 'error' || type === 'warning') {
+        if (msg.text().includes('status of 429')) return;
         messages.push(`Browser console ${type}: ${msg.text()}`);
       }
     });

@@ -80,6 +80,28 @@
 - **What was tested**:
   - 137 core tests, 40 engine tests, 36 server tests, 57 web unit tests, 22 Playwright tests (292 total). All passing.
 
+## Stage 8B: Game Import (Lichess & Chess.com) & Security Hardening (Completed)
+- **What changed**:
+  - Implemented Part 1: Game import from Lichess and Chess.com with safe fetching pipeline (`apps/server/src/importers/`):
+    - Pluggable `GameSource` interface with `LichessSource`, `ChesscomSource`, and `ImporterRegistry`.
+    - Env configuration for upstream endpoints (`LICHESS_BASE_URL`, `CHESSCOM_BASE_URL`), timeout, body and streaming size caps (`IMPORT_MAX_BYTES`), and LRU cache TTL.
+    - Zod-validated endpoints for Lichess user games, Chess.com archives and monthly games, single Lichess game exports by ID/URL, and manual PGN parsing.
+    - Safe streaming fetcher with upstream serial request queues, redirect rejection (SSRF prevention), 429 `Retry-After` backoff, in-flight deduplication, and in-memory caching.
+    - Dedicated Web UI `ImportTab` with platform selection, username search, speed/archive filters, results table with "Load" and "Analyze", rate-limit countdown banner, and always-visible fallback manual upload panel.
+  - Implemented Part 2: Security hardening:
+    - `@fastify/helmet` and `@fastify/rate-limit` per client IP with route-specific limits and Retry-After headers.
+    - Input hardening in `@chess/core` (`parsePgn`): PGN caps for max games (200), max headers (100), max comment length (10,000 chars), and variation nesting depth (50 plies); BOM stripping and null byte rejection.
+    - 500-input deterministic seeded fuzz test for PGN route ensuring no crashes, hangs, or 500 status codes.
+    - Engine process isolation: native Stockfish spawned strictly with fixed empty argument array from environment path without shell execution.
+    - Secrets audit and dependency vulnerability documentation in `docs/SECURITY.md`.
+- **What was tested**:
+  - 139 core tests (17 files)
+  - 40 engine tests (6 files)
+  - 61 server tests (5 files), including 24 local fake upstream import tests and 500-case fuzzing test
+  - 78 web unit tests (14 files), including 19 ImportTab component tests
+  - 24 Playwright E2E tests (5 files), including comprehensive import flow with fake upstream
+  - Total test count: 342 passing tests across all workspaces.
+
 ## Current Status
 - Stage 1 (Foundation): **Completed**
 - Stage 2 (Core Rules & PGN): **Completed**
@@ -89,4 +111,6 @@
 - Stage 6 (Move Classification, Accuracy, and Summary): **Completed**
 - Stage 7 (Full Analysis UI & Interactive Review): **Completed**
 - Stage 8 Part 0 (Stage 7 Follow-ups): **Completed**
+- Stage 8B (Game Import & Security Hardening): **Completed**
+
 

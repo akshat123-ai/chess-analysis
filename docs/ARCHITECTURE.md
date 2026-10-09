@@ -73,3 +73,40 @@ The `@chess/web` application follows a unidirectional, decoupled data flow desig
    - The `ChessBoard` renders `previewFen` while the underlying `GameTree` and move path remain intact and unmodified.
    - A sticky preview banner displays a "Back to Game" button, and pressing `Escape` or any navigation shortcut immediately restores the authentic game position.
 
+## Importer Architecture & Flow
+The game importer pipeline ingests matches from external chess platforms (Lichess, Chess.com) through a decoupled, extensible architecture:
+
+```
+[Web UI: ImportTab]
+        │
+        ▼ (HTTP GET / POST, Zod validated)
+[Fastify Server: /api/import/*]
+        │
+        ▼
+[ImporterRegistry] ──► [LichessSource | ChesscomSource | FutureSources]
+        │
+        ▼
+[Fetcher (fetcher.ts)]
+        ├─ Serial Queues per upstream host (concurrency 1)
+        ├─ Streaming Byte Cap (aborts at IMPORT_MAX_BYTES)
+        ├─ Timeout (aborts at IMPORT_TIMEOUT_MS)
+        ├─ Foreign Redirect Rejection (no SSRF)
+        ├─ Retry-After (429 handling with up to 2 retries)
+        ├─ In-flight Request Deduplication
+        └─ In-Memory Cache (IMPORT_CACHE_TTL_MS)
+        │
+        ▼ (PGN text)
+[@chess/core: parsePgn]
+        ├─ Hardening caps (games <= 200, headers <= 100, comments <= 10000, depth <= 50)
+        ├─ Unsupported variants flagged ('UNSUPPORTED_VARIANT')
+        └─ Syntax / illegal moves flagged ('INVALID_PGN')
+        │
+        ▼
+[Web UI Table: Valid (Loadable/Analyzable) | Unsupported | Unparseable]
+```
+
+- **Pluggable GameSource Interface**: `GameSource` defines `listGames(query)` and `getPgn(id)`. New platforms (e.g. FIDE, chess24) can be registered without modifying route definitions.
+- **Strict SSRF Immunity**: The frontend never supplies URLs for the server to fetch. Base URLs come strictly from server-side environment variables.
+- **Platform Eval Neutrality**: Any upstream platform evaluations (`[%eval ...]`, accuracy percentages) are disregarded; the application's engine analysis is the single source of truth.
+
+

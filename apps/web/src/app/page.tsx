@@ -13,6 +13,7 @@ import { MoveList } from '../components/MoveList';
 import { MultiGamePicker } from '../components/MultiGamePicker';
 import { BoardEditor } from '../components/BoardEditor';
 import { AnalysisPanel } from '../components/AnalysisPanel';
+import { ImportTab } from '../components/ImportTab';
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
 import { ChevronDown, ChevronUp } from 'lucide-react';
@@ -40,7 +41,7 @@ const onProfilerRender: ProfilerOnRenderCallback = (
   }
 };
 
-type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis';
+type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import';
 
 export default function Page() {
   const loadFen = useChessStore(s => s.loadFen);
@@ -239,6 +240,23 @@ export default function Page() {
                 >
                   Full Analysis
                 </button>
+                <button
+                  role="tab"
+                  data-testid="tab-import"
+                  aria-selected={activeTab === 'import'}
+                  aria-label="Import games tab"
+                  onClick={() => {
+                    setActiveTab('import');
+                    setIsCollapsed(false);
+                  }}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                    activeTab === 'import' && !isCollapsed
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Import
+                </button>
               </div>
 
               {/* Collapse / Expand Toggle Button */}
@@ -282,6 +300,14 @@ export default function Page() {
               <div className={activeTab === 'analysis' ? 'block' : 'hidden'}>
                 <Profiler id="AnalysisPanel" onRender={onProfilerRender}>
                   <AnalysisPanel />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'import' ? 'block' : 'hidden'}>
+                <Profiler id="ImportTab" onRender={onProfilerRender}>
+                  <ImportTab
+                    onSwitchToInputs={() => setActiveTab('inputs')}
+                    onGameLoaded={() => setActiveTab('summary')}
+                  />
                 </Profiler>
               </div>
             </div>

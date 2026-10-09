@@ -11,6 +11,8 @@
   "dependencies": {
     "@chess/core": "workspace:*",
     "@chess/engine": "workspace:*",
+    "@fastify/helmet": "^13.1.1",
+    "@fastify/rate-limit": "^11.2.0",
     "fastify": "5.12.5",
     "zod": "^3.23.0"
   },
