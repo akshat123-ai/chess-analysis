@@ -251,13 +251,15 @@ export const EngineControls = React.memo<EngineControlsProps>(({
           )}
         </div>
 
-        {isLiveWasmRunning && storeLiveWasm && (
+        {storeLiveWasm && (
           <div
             data-testid="live-wasm-results"
             className="bg-slate-950/60 p-2.5 rounded border border-indigo-900/60 text-xs flex flex-col gap-1.5 font-mono"
           >
             <div className="flex justify-between items-center">
-              <span className="text-indigo-300 font-bold">WASM Stockfish Active</span>
+              <span className="text-indigo-300 font-bold">
+                {isLiveWasmRunning ? 'WASM Stockfish Active' : 'WASM Stockfish Stopped'}
+              </span>
               <span data-testid="live-wasm-depth" className="text-slate-400">
                 Depth {storeLiveWasm.depth}
               </span>

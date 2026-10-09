@@ -33,7 +33,7 @@ test.describe('Additional UI Features', () => {
     const fixturesPath = path.resolve(__dirname, '../../../tests/reference/fixtures.json');
     const fixtures = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
     
-    await page.getByRole('combobox').selectOption({ label: 'Evergreen Game' });
+    await page.getByRole('combobox', { name: 'Select Fixture' }).selectOption({ label: 'Evergreen Game' });
     
     await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
     // MultiGamePicker should appear if there are multiple games. But fixtures have single games per pgn, or multiple?

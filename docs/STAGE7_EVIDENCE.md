@@ -1,5 +1,8 @@
 # Stage 7 Evidence
 
+> **CORRECTION NOTE (Stage 8 Part 0 Reconciliation):**
+> The depth-14 classification tables and the claim of "no evalDisagreement anywhere" originally recorded in this document contained reporting inaccuracies and did not match the unchanged depth-14 reference fixtures (`opera-game.json`, `evergreen-game.json`). The fixtures, engine classification rules, and thresholds remained identical between Stage 6D and Stage 7; the discrepancy was due to reporting errors in this document. Plies with `evalDisagreement` at depth 14 are Opera plies 15, 29, 30 and Evergreen plies 24, 34, 35. See `docs/STAGE8_EVIDENCE.md` P0.1 for the authoritative, row-by-row fixture reconciliation.
+
 ## P0.1
 ```
 $ vitest run --dir test --reporter=default --reporter=json --outputFile=../../.test-results/server.json

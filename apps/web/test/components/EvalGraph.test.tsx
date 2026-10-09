@@ -156,4 +156,100 @@ describe('EvalGraph Component (Step 2)', () => {
     expect(duration).toBeLessThan(100);
     expect(screen.getByTestId('eval-graph')).toBeInTheDocument();
   });
+
+  it('1000-ply game: arrow keys reach every ply, clicking marker jumps to exact ply and FEN, no critical markers dropped by sampling', () => {
+    // 1000-ply synthetic game data with critical markers placed at sampled and un-sampled plies
+    const thousandPoints: EvalGraphDataPoint[] = [];
+    const criticalPlies = [3, 5, 17, 45, 150, 250, 505, 777, 999];
+
+    for (let i = 0; i <= 1000; i++) {
+      let classification: any = null;
+      if (criticalPlies.includes(i)) {
+        const cls = i % 3 === 0 ? 'Mistake' : i % 3 === 1 ? 'Blunder' : 'Missed Win';
+        classification = {
+          ply: i,
+          color: i % 2 === 1 ? 'w' : 'b',
+          playedUci: 'g1f3',
+          class: cls,
+          winPctBefore: 60,
+          winPctAfter: 30,
+          winPctLoss: 30,
+          accuracy: 50,
+          cpLoss: 150,
+          flags: {},
+          reliability: 'high',
+        };
+      }
+
+      thousandPoints.push({
+        ply: i,
+        moveNumber: Math.floor(i / 2) + 1,
+        color: i % 2 === 1 ? 'w' : 'b',
+        san: 'Nf3',
+        fen: `rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 ${i}`,
+        evalWhite: { kind: 'cp', value: 20 },
+        winPercent: 52,
+        classification,
+      });
+    }
+
+    const onSelectPly = vi.fn();
+    const TestHarness = () => {
+      const [ply, setPly] = React.useState(0);
+      return (
+        <EvalGraph
+          dataPoints={thousandPoints}
+          currentPly={ply}
+          onSelectPly={p => {
+            setPly(p);
+            onSelectPly(p);
+          }}
+        />
+      );
+    };
+
+    render(<TestHarness />);
+
+    const graph = screen.getByTestId('eval-graph');
+    expect(graph).toBeInTheDocument();
+
+    // 1. Assert no Mistake/Blunder/Missed Win marker is dropped by sampling
+    for (const ply of criticalPlies) {
+      const marker = screen.getByTestId(`graph-marker-ply-${ply}`);
+      expect(marker).toBeInTheDocument();
+    }
+    const allMarkers = screen.getAllByTestId(/^graph-marker-ply-/);
+    expect(allMarkers.length).toBe(criticalPlies.length);
+
+    // 2. Assert clicking a Mistake/Blunder marker jumps to that exact ply
+    const blunderMarker = screen.getByTestId('graph-marker-ply-5');
+    fireEvent.click(blunderMarker);
+    expect(onSelectPly).toHaveBeenCalledWith(5);
+
+    const mistakeMarker = screen.getByTestId('graph-marker-ply-777');
+    fireEvent.click(mistakeMarker);
+    expect(onSelectPly).toHaveBeenCalledWith(777);
+
+    // 3. Assert arrow keys reach every ply (including plies 778, 779 that path sampling skips)
+    onSelectPly.mockClear();
+    fireEvent.keyDown(graph, { key: 'ArrowRight' });
+    fireEvent.keyDown(graph, { key: 'Enter' });
+    expect(onSelectPly).toHaveBeenCalledWith(778);
+
+    fireEvent.keyDown(graph, { key: 'ArrowRight' });
+    fireEvent.keyDown(graph, { key: 'Enter' });
+    expect(onSelectPly).toHaveBeenCalledWith(779);
+
+    fireEvent.keyDown(graph, { key: 'ArrowLeft' });
+    fireEvent.keyDown(graph, { key: 'Enter' });
+    expect(onSelectPly).toHaveBeenCalledWith(778);
+
+    // Jump back to un-sampled blunder ply 5 and test forward contiguous plies
+    fireEvent.click(blunderMarker);
+    expect(onSelectPly).toHaveBeenCalledWith(5);
+
+    fireEvent.keyDown(graph, { key: 'ArrowRight' });
+    fireEvent.keyDown(graph, { key: 'Enter' });
+    expect(onSelectPly).toHaveBeenCalledWith(6);
+  });
 });

@@ -24,6 +24,9 @@ export class WasmStockfishEngine implements ChessEngine {
       );
 
       this.worker.onmessage = (event) => {
+        if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
+          (window as any).__liveWasmMsgCount = ((window as any).__liveWasmMsgCount || 0) + 1;
+        }
         this.client!.receive(event.data + '\n');
       };
 

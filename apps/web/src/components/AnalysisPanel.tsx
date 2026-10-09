@@ -58,12 +58,17 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
   }, [initialSummary]);
 
   const mistakePlies = useMemo(() => {
-    return summary
-      ? findCriticalPlies(summary, 'all')
-      : classification
-          .filter(c => ['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win'].includes(c.class))
-          .map(c => c.ply)
-          .sort((a, b) => a - b);
+    if (summary) {
+      const list = summary.classifications || summary.criticalMoments || [];
+      return list
+        .filter(c => ['Mistake', 'Blunder', 'Missed Win'].includes(c.class))
+        .map(c => c.ply)
+        .sort((a, b) => a - b);
+    }
+    return classification
+      .filter(c => ['Mistake', 'Blunder', 'Missed Win'].includes(c.class))
+      .map(c => c.ply)
+      .sort((a, b) => a - b);
   }, [summary, classification]);
 
   const goToNextMistake = () => {

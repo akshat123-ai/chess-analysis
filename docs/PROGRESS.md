@@ -48,11 +48,6 @@
 
 ## Stage 7: Full Analysis UI & Interactive Review (Completed)
 - **What changed**:
-  - Implemented Part 0 follow-ups (P0.1 to P0.6):
-    - Multi-line PGN and nested variations parsing and classification.
-    - Two-pass analysis with provisional classification flags (`provisional: true` during quick pass, `false` after deep pass).
-    - Depth sensitivity analysis across depth 14 vs 20 with explicit invariant tests.
-    - Terminal position guard (`needsDeeperAnalysis: false` at terminal plies e.g. 17.Rd8#).
   - Built full interactive analysis UI components in `apps/web`:
     - `EvalBar`: Dynamic White-perspective winning percentage height and checkmate labels (`M1`, `1-0`).
     - `EvalGraph`: Interactive SVG chart with turn-based fills, hover tooltips, blunder markers, and clickable plies.
@@ -64,7 +59,7 @@
     - `PositionDetailsPanel`: Live FEN with copy button, active color, castling rights, en passant target, and material count difference.
   - Zero chess logic in `@chess/web`: all move legality, SAN formatting, arrow coordinates, material calculations, and FEN formatting originate from `@chess/core`.
   - Comprehensive responsive styling supporting viewports down to 360px without horizontal scroll.
-  - Performance: Single-ply step state-update CPU ~0.10ms (p95 ~0.20ms) and paint p95 <= 17.9ms; jump-to-end state-update CPU ~0.10ms (p95 ~0.20ms) and paint p95 <= 18.1ms.
+  - Performance: Measured medians across 3 runs: 1000-ply single-ply step CPU p50 0.10ms (p95 0.30ms), paint p50 16.60ms (p95 18.20ms); Opera single-ply step CPU p50 0.10ms (p95 0.20ms), paint p50 16.70ms (p95 17.90ms); zero long tasks (>50ms).
 - **What was tested**:
   - 137 core tests (17 files)
   - 40 engine tests (6 files)
@@ -72,6 +67,18 @@
   - 57 web unit tests (13 files)
   - 22 Playwright E2E tests (4 files), including real Stockfish Opera Game analysis, live WASM engine analysis, and performance benchmarks.
   - Total test count: 292 passing tests. All test baseline requirements met.
+
+## Stage 8 Part 0: Stage 7 Follow-ups & Reconciliation (Completed)
+- **What changed**:
+  - Reconciled depth-14 fixture classifications with Stage 6D: confirmed fixtures and engine logic are 100% identical between `e2f562f` and HEAD; corrected Stage 7 evidence reporting anomalies.
+  - Documented depth sensitivity across depth 14 and 20 in `docs/CLASSIFICATION.md` with explicit golden tests and invariant checks.
+  - Component re-render optimization: memoized panel components, split Zustand store selectors, windowed eval graph SVG points.
+  - Extended 360px viewport test (no horizontal scroll, panel visibility, keyboard tab opening, eval graph keyboard seeking).
+  - Strengthened Next Mistake shortcut tests using `findCriticalPlies` and gated `window.useChessStore` behind `NEXT_PUBLIC_E2E === '1'` (0 production leaks verified).
+  - Added live analysis test asserting depth increases, M2 eval, best move display, and Stop action halting worker updates.
+  - Documented UI data flow and memoized move list architecture in `README.md` and `docs/ARCHITECTURE.md`.
+- **What was tested**:
+  - 137 core tests, 40 engine tests, 36 server tests, 57 web unit tests, 22 Playwright tests (292 total). All passing.
 
 ## Current Status
 - Stage 1 (Foundation): **Completed**
@@ -81,3 +88,5 @@
 - Stage 5 (Game Analysis Pipeline): **Completed**
 - Stage 6 (Move Classification, Accuracy, and Summary): **Completed**
 - Stage 7 (Full Analysis UI & Interactive Review): **Completed**
+- Stage 8 Part 0 (Stage 7 Follow-ups): **Completed**
+

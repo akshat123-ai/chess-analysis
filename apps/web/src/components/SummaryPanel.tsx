@@ -43,17 +43,25 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
 
   // Plies considered mistakes for navigation
   const mistakePlies = useMemo(() => {
+    const allowedClasses = propOnSelectPly
+      ? ['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win']
+      : ['Mistake', 'Blunder', 'Missed Win'];
+
     if (classification && classification.length > 0) {
       return classification
-        .filter(c => ['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win'].includes(c.class))
+        .filter(c => allowedClasses.includes(c.class))
         .map(c => c.ply)
         .sort((a, b) => a - b);
     }
     if (summary) {
-      return findCriticalPlies(summary, 'all');
+      const list = summary.classifications || summary.criticalMoments || [];
+      return list
+        .filter(c => allowedClasses.includes(c.class))
+        .map(c => c.ply)
+        .sort((a, b) => a - b);
     }
     return [];
-  }, [summary, classification]);
+  }, [summary, classification, propOnSelectPly]);
 
   const goToNextMistake = useCallback(() => {
     if (mistakePlies.length === 0) return;

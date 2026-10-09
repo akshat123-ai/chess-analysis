@@ -67,6 +67,21 @@ test.describe('Board Performance & Interactions', () => {
       store.goToPath([]);
       await waitPaint();
       
+      let longTaskCount = 0;
+      let observer: any = null;
+      try {
+        observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (entry.duration > 50) {
+              longTaskCount++;
+            }
+          }
+        });
+        observer.observe({ entryTypes: ['longtask'] });
+      } catch (e) {
+        // ignore
+      }
+
       const singlePlyMeasures: number[] = [];
       const singlePlyCpuMeasures: number[] = [];
       const singlePlyCommitMeasures: number[] = [];
@@ -128,6 +143,10 @@ test.describe('Board Performance & Interactions', () => {
         singlePlyMeasures.push(performance.getEntriesByName(measureName)[0].duration);
       }
 
+      if (observer) {
+        observer.disconnect();
+      }
+
       // 2. Jump-to-end steps (35 samples)
       const jumpMeasures: number[] = [];
       const jumpCpuMeasures: number[] = [];
@@ -170,6 +189,7 @@ test.describe('Board Performance & Interactions', () => {
 
       return {
         realPlyCount,
+        longTaskCount,
         singlePly: calcPercentiles(singlePlyMeasures),
         singlePlyCpu: calcPercentiles(singlePlyCpuMeasures),
         singlePlyCommit: calcPercentiles(singlePlyCommitMeasures),
@@ -186,6 +206,7 @@ test.describe('Board Performance & Interactions', () => {
     console.log(`Single-ply step state-update + next paint (${timingResults.singlePly.samples} samples): p50 = ${timingResults.singlePly.p50.toFixed(2)}ms, p95 = ${timingResults.singlePly.p95.toFixed(2)}ms, avg = ${timingResults.singlePly.avg.toFixed(2)}ms`);
     console.log(`Jump-to-end JS/state-update CPU (${timingResults.jumpToEndCpu.samples} samples): p50 = ${timingResults.jumpToEndCpu.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEndCpu.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEndCpu.avg.toFixed(2)}ms`);
     console.log(`Jump-to-end state-update + next paint (${timingResults.jumpToEnd.samples} samples): p50 = ${timingResults.jumpToEnd.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEnd.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEnd.avg.toFixed(2)}ms`);
+    console.log(`Long tasks count (>50ms) during 35 steps: ${timingResults.longTaskCount}`);
     console.log(`[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]`);
     console.log(`Squares re-rendered: ${timingResults.singlePlyRenderCounts.squares} / 64`);
     console.log(`Move spans re-rendered: ${timingResults.singlePlyRenderCounts.moveSpans} / 1000`);
@@ -198,7 +219,19 @@ test.describe('Board Performance & Interactions', () => {
     console.log(`EvalGraph re-rendered: ${(timingResults.singlePlyRenderCounts as any).evalGraph}`);
     console.log(`EvalBar re-rendered: ${(timingResults.singlePlyRenderCounts as any).evalBar}`);
 
+    // Q3 assertions: CPU p95 <= 2 ms, paint p95 <= 20 ms, zero long tasks, and render counters:
+    // squares <= 6, move spans <= 4, hidden panels 0, EvalGraph <= 1
+    expect(timingResults.singlePlyCpu.p95).toBeLessThanOrEqual(2);
     expect(timingResults.singlePly.p95).toBeLessThanOrEqual(20);
+    expect(timingResults.longTaskCount).toBe(0);
+    expect(timingResults.singlePlyRenderCounts.squares).toBeLessThanOrEqual(6);
+    expect(timingResults.singlePlyRenderCounts.moveSpans).toBeLessThanOrEqual(4);
+    expect(timingResults.singlePlyRenderCounts.gameInputs).toBe(0);
+    expect((timingResults.singlePlyRenderCounts as any).summaryPanel).toBe(0);
+    expect((timingResults.singlePlyRenderCounts as any).linesPanel).toBe(0);
+    expect((timingResults.singlePlyRenderCounts as any).positionDetails).toBe(0);
+    expect((timingResults.singlePlyRenderCounts as any).evalGraph).toBeLessThanOrEqual(1);
+
     expect(timingResults.jumpToEnd.p95).toBeLessThan(50);
     expect(timingResults.realPlyCount).toBeGreaterThanOrEqual(1000);
   });
@@ -465,5 +498,124 @@ test.describe('Board Performance & Interactions', () => {
     await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
       'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
     );
+  });
+
+  test('eval graph on 1000-ply game with sampling and critical markers (Q6)', async ({ page }) => {
+    test.setTimeout(60000);
+    const fixturesPath = path.resolve(__dirname, '../../../tests/reference/fixtures.json');
+    const fixtures = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
+    const longGame = fixtures.find((f: any) => f.name === 'Synthetic 1000-ply');
+    const pgn = longGame.pgn;
+
+    await page.goto('http://localhost:3000');
+    
+    // Load the 1000-ply PGN
+    await page.fill('textarea', pgn);
+    await page.click('button[data-testid="load-pgn-btn"]');
+
+    // Wait for the board to render
+    await expect(page.locator('[data-testid="chess-board"]')).toBeVisible();
+
+    // Populate classifications and evaluations across the 1000-ply game via E2E store hook
+    const criticalPlies = [3, 5, 150, 777, 999];
+    const expectedFenMap = await page.evaluate((crPlies) => {
+      const store = (window as any).useChessStore.getState();
+      const classifications: any[] = [];
+      const evalsByPly: Record<number, any> = {};
+      const fenMap: Record<number, string> = {};
+
+      let curr = store.tree.root;
+      let ply = 1;
+      while (curr.children.length > 0) {
+        const child = curr.children[0];
+        fenMap[ply] = child.fenAfter;
+
+        evalsByPly[ply] = {
+          evaluation: { kind: 'cp', value: 20 },
+        };
+
+        if (crPlies.includes(ply)) {
+          const cls = ply === 5 || ply === 777 ? 'Blunder' : ply === 150 ? 'Missed Win' : 'Mistake';
+          classifications.push({
+            ply,
+            color: child.color,
+            playedUci: child.uci || 'g1f3',
+            class: cls,
+            winPctBefore: 60,
+            winPctAfter: 30,
+            winPctLoss: 30,
+            accuracy: 50,
+            cpLoss: 150,
+            flags: {},
+            reliability: 'high',
+          });
+        }
+
+        curr = child;
+        ply++;
+      }
+
+      (window as any).useChessStore.setState({
+        evaluationsByPly: evalsByPly,
+        classification: classifications,
+      });
+
+      return fenMap;
+    }, criticalPlies);
+
+    // 1. Assert no Mistake/Blunder/Missed Win marker is dropped by sampling
+    for (const ply of criticalPlies) {
+      const marker = page.locator(`[data-testid="graph-marker-ply-${ply}"]`);
+      await expect(marker).toBeVisible();
+    }
+    const markerCount = await page.locator('[data-testid^="graph-marker-ply-"]').count();
+    expect(markerCount).toBe(criticalPlies.length);
+
+    // 2. Assert clicking a Mistake/Blunder marker jumps to that exact ply and FEN matches
+    const blunderMarker5 = page.locator('[data-testid="graph-marker-ply-5"]');
+    await blunderMarker5.click();
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('5');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(expectedFenMap[5]);
+
+    const marker150 = page.locator('[data-testid="graph-marker-ply-150"]');
+    await marker150.click();
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('150');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(expectedFenMap[150]);
+
+    // 3. Assert arrow keys reach every ply (including plies that sampling skips)
+    // Go back to ply 5
+    await blunderMarker5.click();
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('5');
+
+    // Click board to move focus away from eval-graph
+    await page.locator('[data-testid="chess-board"]').click();
+
+    // Arrow keys via page step through contiguous plies 6, 7, 8
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('6');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(expectedFenMap[6]);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('7');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(expectedFenMap[7]);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('8');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(expectedFenMap[8]);
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('7');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(expectedFenMap[7]);
+
+    // Keyboard seeking within focused eval-graph container
+    const evalGraph = page.locator('[data-testid="eval-graph"]');
+    await evalGraph.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('8');
+
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('9');
   });
 });

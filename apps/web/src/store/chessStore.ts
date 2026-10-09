@@ -575,7 +575,9 @@ export const useChessStore = create<ChessState>((set, get) => ({
     if (activeWasmEngine) {
       await activeWasmEngine.stop();
     }
-    set({ liveWasm: null });
+    set(s => ({
+      liveWasm: s.liveWasm ? { ...s.liveWasm, isRunning: false } : null,
+    }));
   },
 
   clearError: () => set({ error: null }),

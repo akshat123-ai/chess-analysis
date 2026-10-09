@@ -217,23 +217,42 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     const criticalPlies = findCriticalPlies(jobSnapshot.summary, 'all');
     expect(criticalPlies.length).toBeGreaterThanOrEqual(2);
 
+    // Q5: Independent oracle for next-mistake (Mistake, Blunder, Missed Win only: plies 12, 18, 30)
+    const hardcodedExpected = [12, 18, 30];
+    const helperExpected = criticalPlies.filter(p => {
+      const cls = jobSnapshot.summary.classifications.find((c: any) => c.ply === p)?.class;
+      return cls === 'Mistake' || cls === 'Blunder' || cls === 'Missed Win';
+    });
+    expect(helperExpected).toEqual(hardcodedExpected);
+
     await page.click('button[data-testid="nav-first"]');
     await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
       'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
     );
     await expect(page.locator('[data-testid="current-ply"]')).toHaveText('0');
 
-    // First press lands exactly on first critical ply
+    // First press lands exactly on ply 12
     await page.keyboard.press('m');
-    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(criticalPlies[0]));
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(hardcodedExpected[0]));
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(helperExpected[0]));
 
-    // Second press lands exactly on second critical ply
+    // Second press lands exactly on ply 18
     await page.keyboard.press('m');
-    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(criticalPlies[1]));
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(hardcodedExpected[1]));
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(helperExpected[1]));
 
-    // Documented previous-key goes back to first critical ply
+    // Third press lands exactly on ply 30
+    await page.keyboard.press('m');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(hardcodedExpected[2]));
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(helperExpected[2]));
+
+    // Shift+M goes back to ply 18
     await page.keyboard.press('Shift+M');
-    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(criticalPlies[0]));
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(hardcodedExpected[1]));
+
+    // Shift+M goes back to ply 12
+    await page.keyboard.press('Shift+M');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(hardcodedExpected[0]));
   });
 
   test('live analysis', async ({ page }) => {
@@ -276,12 +295,29 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     await expect(firstMove).toBeVisible();
     await expect(firstMove).toHaveText(/^Qh6\+/);
 
-    // 4. Assert: Stop halts updates
+    // 4. Assert: Stop halts updates (Q7)
     await page.click('[data-testid="tab-engine"]');
     const stopBtn = page.locator('[data-testid="stop-live-wasm-btn"]');
     await stopBtn.click();
     await expect(page.locator('[data-testid="start-live-wasm-btn"]')).toBeVisible();
-    await expect(page.locator('[data-testid="live-wasm-results"]')).not.toBeVisible();
+
+    // Record depth text, eval text, and message counter exposed when NEXT_PUBLIC_E2E === '1'
+    const depthAfterStop = await page.locator('[data-testid="live-wasm-depth"]').textContent();
+    const evalAfterStop = await page.locator('[data-testid="live-wasm-eval"]').textContent();
+    expect(depthAfterStop).toBeTruthy();
+    expect(evalAfterStop).toBeTruthy();
+    const msgCountAfterStop = await page.evaluate(() => (window as any).__liveWasmMsgCount || 0);
+
+    // Wait 1.5 s
+    await page.waitForTimeout(1500);
+
+    // Assert depth and eval text did not change
+    await expect(page.locator('[data-testid="live-wasm-depth"]')).toHaveText(depthAfterStop!);
+    await expect(page.locator('[data-testid="live-wasm-eval"]')).toHaveText(evalAfterStop!);
+
+    // Assert no new WASM worker messages arrived
+    const msgCountLater = await page.evaluate(() => (window as any).__liveWasmMsgCount || 0);
+    expect(msgCountLater).toBe(msgCountAfterStop);
   });
 
   test('performance test: with all panels mounted and the Opera Game analyzed', async ({ page }) => {
@@ -322,6 +358,21 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
         await waitPaint();
         store.goToPath([]);
         await waitPaint();
+      }
+
+      let longTaskCount = 0;
+      let observer: any = null;
+      try {
+        observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (entry.duration > 50) {
+              longTaskCount++;
+            }
+          }
+        });
+        observer.observe({ entryTypes: ['longtask'] });
+      } catch (e) {
+        // ignore
       }
 
       const singlePlyMeasures: number[] = [];
@@ -386,6 +437,10 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
         singlePlyMeasures.push(performance.getEntriesByName(measureName)[0].duration);
       }
 
+      if (observer) {
+        observer.disconnect();
+      }
+
       // 2. Jump-to-end steps (35 samples)
       const jumpMeasures: number[] = [];
       const jumpCpuMeasures: number[] = [];
@@ -422,6 +477,7 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
 
       return {
         realPlyCount,
+        longTaskCount,
         singlePly: calcPercentiles(singlePlyMeasures),
         singlePlyCpu: calcPercentiles(singlePlyCpuMeasures),
         singlePlyRenderCounts,
@@ -435,6 +491,7 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     console.log(`Single-ply step state-update + next paint (${timingResults.singlePly.samples} samples): p50 = ${timingResults.singlePly.p50.toFixed(2)}ms, p95 = ${timingResults.singlePly.p95.toFixed(2)}ms, avg = ${timingResults.singlePly.avg.toFixed(2)}ms`);
     console.log(`Jump-to-end JS/state-update CPU (${timingResults.jumpToEndCpu.samples} samples): p50 = ${timingResults.jumpToEndCpu.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEndCpu.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEndCpu.avg.toFixed(2)}ms`);
     console.log(`Jump-to-end state-update + next paint (${timingResults.jumpToEnd.samples} samples): p50 = ${timingResults.jumpToEnd.p50.toFixed(2)}ms, p95 = ${timingResults.jumpToEnd.p95.toFixed(2)}ms, avg = ${timingResults.jumpToEnd.avg.toFixed(2)}ms`);
+    console.log(`Long tasks count (>50ms) during 35 steps: ${timingResults.longTaskCount}`);
     console.log(`[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]`);
     console.log(`Squares re-rendered: ${timingResults.singlePlyRenderCounts.squares} / 64`);
     console.log(`Move spans re-rendered: ${timingResults.singlePlyRenderCounts.moveSpans} / ${timingResults.realPlyCount}`);
@@ -447,8 +504,19 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     console.log(`EvalGraph re-rendered: ${(timingResults.singlePlyRenderCounts as any).evalGraph}`);
     console.log(`EvalBar re-rendered: ${(timingResults.singlePlyRenderCounts as any).evalBar}`);
 
-    // Assert p95 requirements
+    // Q3 assertions: CPU p95 <= 2 ms, paint p95 <= 20 ms, zero long tasks, and render counters:
+    // squares <= 6, move spans <= 4, hidden panels 0, EvalGraph <= 1
+    expect(timingResults.singlePlyCpu.p95).toBeLessThanOrEqual(2);
     expect(timingResults.singlePly.p95).toBeLessThanOrEqual(20);
+    expect(timingResults.longTaskCount).toBe(0);
+    expect(timingResults.singlePlyRenderCounts.squares).toBeLessThanOrEqual(6);
+    expect(timingResults.singlePlyRenderCounts.moveSpans).toBeLessThanOrEqual(4);
+    expect(timingResults.singlePlyRenderCounts.gameInputs).toBe(0);
+    expect((timingResults.singlePlyRenderCounts as any).summaryPanel).toBe(0);
+    expect((timingResults.singlePlyRenderCounts as any).linesPanel).toBe(0);
+    expect((timingResults.singlePlyRenderCounts as any).positionDetails).toBe(0);
+    expect((timingResults.singlePlyRenderCounts as any).evalGraph).toBeLessThanOrEqual(1);
+
     expect(timingResults.jumpToEnd.p95).toBeLessThan(50);
   });
 });

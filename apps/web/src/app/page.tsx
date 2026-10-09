@@ -71,15 +71,17 @@ export default function Page() {
         </p>
 
         {/* Game Picker */}
-        <div className="bg-white p-3 sm:p-4 rounded-xl shadow border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <label className="font-semibold text-slate-700 mr-2 sm:mr-4 text-xs sm:text-sm">
+        <div className="bg-white p-3 sm:p-4 rounded-xl shadow border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 w-full sm:w-auto min-w-0">
+            <label className="font-semibold text-slate-700 text-xs sm:text-sm whitespace-nowrap">
               Select Fixture:
             </label>
             <select
+              aria-label="Select Fixture"
+              data-testid="fixture-picker-select"
               value={selectedGame}
               onChange={handleSelect}
-              className="p-1.5 sm:p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm w-full md:w-auto"
+              className="p-1.5 sm:p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm w-full sm:w-auto max-w-full min-w-0 truncate"
             >
               <option value="" disabled>
                 -- Load from Reference Fixtures --
@@ -93,7 +95,7 @@ export default function Page() {
           </div>
           <button
             onClick={() => setShowEditor(!showEditor)}
-            className="bg-indigo-600 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm transition"
+            className="bg-indigo-600 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm transition whitespace-nowrap"
           >
             {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
           </button>

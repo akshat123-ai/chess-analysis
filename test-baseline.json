@@ -1,7 +1,7 @@
 {
   "@chess/core": {
     "testFiles": 17,
-    "tests": 137
+    "tests": 139
   },
   "@chess/engine": {
     "testFiles": 6,
@@ -13,10 +13,10 @@
   },
   "@chess/web-unit": {
     "testFiles": 13,
-    "tests": 57
+    "tests": 59
   },
   "@chess/web-e2e": {
     "testFiles": 4,
-    "tests": 22
+    "tests": 23
   }
 }

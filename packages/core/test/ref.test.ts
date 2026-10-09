@@ -28,6 +28,22 @@ for (const fixture of fixtures) {
       if (fixture.name.includes("Synthetic Long Game")) {
         expect(plyCount).toBe(272);
       }
+      if (fixture.name.includes("Kasparov")) {
+        expect(tree.headers.Result).toBe("1-0");
+        expect(plyCount).toBe(87);
+      }
+      if (fixture.name.includes("Byrne")) {
+        expect(tree.headers.Result).toBe("0-1");
+        expect(plyCount).toBe(82);
+      }
+      if (fixture.name.includes("Opera Game")) {
+        expect(tree.headers.Result).toBe("1-0");
+        expect(plyCount).toBe(33);
+      }
+      if (fixture.name.includes("Evergreen Game")) {
+        expect(tree.headers.Result).toBe("1-0");
+        expect(plyCount).toBe(47);
+      }
     } else if (fixture.fen) {
       const pos = ChessPosition.fromFen(fixture.fen);
       if (fixture.legalMoves !== undefined) {

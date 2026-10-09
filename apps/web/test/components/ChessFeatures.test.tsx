@@ -76,4 +76,34 @@ describe('Chess Component Features', () => {
     expect(screen.getByTestId('copy-fen')).toBeInTheDocument();
     expect(screen.getByTestId('copy-pgn')).toBeInTheDocument();
   });
+
+  it('picker presets load all verified historical games with known results and plies (Q8)', () => {
+    render(<Page />);
+    const select = screen.getByTestId('picker-preset-select') as HTMLSelectElement;
+    expect(select).toBeInTheDocument();
+
+    const expectedGames = [
+      { label: 'Opera Game', result: '1-0', plies: 33 },
+      { label: 'Evergreen Game', result: '1-0', plies: 47 },
+      { label: 'Kasparov vs Topalov', result: '1-0', plies: 87 },
+      { label: 'Byrne vs Fischer', result: '0-1', plies: 82 },
+    ];
+
+    for (const eg of expectedGames) {
+      const option = Array.from(select.options).find(o => o.text.includes(eg.label));
+      expect(option).toBeDefined();
+      fireEvent.change(select, { target: { value: option!.value } });
+
+      const state = useChessStore.getState();
+      expect(state.tree.headers.Result).toBe(eg.result);
+
+      let plies = 0;
+      let curr = state.tree.root;
+      while (curr.children.length > 0) {
+        plies++;
+        curr = curr.children[0];
+      }
+      expect(plies).toBe(eg.plies);
+    }
+  });
 });
