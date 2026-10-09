@@ -284,6 +284,24 @@ describe('Golden Tests from Stored Analysis Fixtures', () => {
           }
         }
 
+        if (file === 'opera-game-d20.json') {
+          if (res.ply === 18) {
+            // 9...b5 is still Mistake or Blunder
+            expect(['Mistake', 'Blunder']).toContain(res.class);
+          }
+          if (res.ply === 30) {
+            // At depth 20: 15...Nxd7 allows forced mate #-2 against mover.
+            // Forced-mate guard applies (and decided-position rule caps to Inaccuracy).
+            // Thus it is NOT Best, Great, Excellent, Good, or Brilliant.
+            expect(['Best', 'Great', 'Excellent', 'Good', 'Brilliant']).not.toContain(res.class);
+            expect(res.class).toBe('Inaccuracy');
+          }
+          if (res.ply === 33) {
+            // 17.Rd8# is Best
+            expect(res.class).toBe('Best');
+          }
+        }
+
         // 1. No ply that allows a forced mate against the mover is Best, Great, Excellent, Good, or Brilliant
         const allowsForcedMate =
           afterPos.lines?.[0]?.score?.kind === 'mate' &&

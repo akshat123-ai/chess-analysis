@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useChessStore } from '../store/chessStore';
 import {
   formatEvalLabel,
@@ -24,19 +24,163 @@ export interface EvalGraphProps {
   onSelectPly?: (ply: number) => void;
 }
 
-export const EvalGraph: React.FC<EvalGraphProps> = ({
+interface StaticEvalSvgProps {
+  paddingX: number;
+  midY: number;
+  viewWidth: number;
+  areaD: string;
+  pathD: string;
+  points: EvalGraphDataPoint[];
+  getX: (idx: number) => number;
+  getY: (pct: number) => number;
+  onSelect: (ply: number) => void;
+  setHoveredIndex: (idx: number | null) => void;
+  setFocusedIndex: (idx: number) => void;
+}
+
+const StaticEvalSvg = React.memo<StaticEvalSvgProps>(({
+  paddingX,
+  midY,
+  viewWidth,
+  areaD,
+  pathD,
+  points,
+  getX,
+  getY,
+  onSelect,
+  setHoveredIndex,
+  setFocusedIndex,
+}) => {
+  return (
+    <>
+      {/* Baseline 50% dashed line */}
+      <line
+        x1={paddingX}
+        y1={midY}
+        x2={viewWidth - paddingX}
+        y2={midY}
+        stroke="#475569"
+        strokeDasharray="4 4"
+        strokeWidth={1}
+      />
+
+      {/* 50% label */}
+      <text
+        x={paddingX - 4}
+        y={midY + 3}
+        textAnchor="end"
+        fontSize="9"
+        fill="#64748b"
+        className="font-mono"
+      >
+        50%
+      </text>
+
+      {/* Area fill */}
+      {areaD && <path d={areaD} fill="rgba(59, 130, 246, 0.15)" />}
+
+      {/* Evaluation Line */}
+      {pathD && (
+        <path
+          d={pathD}
+          fill="none"
+          stroke="#38bdf8"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+
+      {/* Mistakes, Blunders and Missed Wins symbol markers */}
+      {points.map((p, idx) => {
+        if (!p.classification) return null;
+        const cls = p.classification.class;
+        if (cls !== 'Mistake' && cls !== 'Blunder' && cls !== 'Missed Win') return null;
+        if (p.winPercent === null || p.winPercent === undefined) return null;
+
+        const cx = getX(idx);
+        const cy = getY(p.winPercent);
+        const symbol = cls === 'Mistake' ? '?' : cls === 'Blunder' ? '⁇' : '✕';
+        const badgeColor =
+          cls === 'Mistake' ? '#f59e0b' : cls === 'Blunder' ? '#ef4444' : '#a855f7';
+        const accessibleName = `Ply ${p.ply}: ${p.moveNumber}${p.color === 'w' ? '.' : '...'}${p.san} ${cls}`;
+
+        return (
+          <g
+            key={`marker-${p.ply}`}
+            data-testid={`graph-marker-ply-${p.ply}`}
+            aria-label={accessibleName}
+            className="cursor-pointer"
+            onClick={e => {
+              e.stopPropagation();
+              onSelect(p.ply);
+            }}
+            onMouseEnter={() => setHoveredIndex(idx)}
+            onMouseLeave={() => setHoveredIndex(null)}
+          >
+            <title>{accessibleName}</title>
+            <circle cx={cx} cy={cy} r={7} fill={badgeColor} stroke="#0f172a" strokeWidth={1.5} />
+            <text
+              x={cx}
+              y={cy + 3}
+              textAnchor="middle"
+              fontSize="9"
+              fontWeight="bold"
+              fill="#ffffff"
+              className="select-none pointer-events-none"
+            >
+              {symbol}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Hover and click hit points across the timeline for games up to 200 plies */}
+      {points.length <= 200 &&
+        points.map((p, idx) => (
+          <circle
+            key={`hit-${idx}`}
+            cx={getX(idx)}
+            cy={p.winPercent !== null ? getY(p.winPercent) : midY}
+            r={8}
+            fill="transparent"
+            data-testid={`graph-point-${p.ply}`}
+            onClick={e => {
+              e.stopPropagation();
+              setFocusedIndex(idx);
+              onSelect(p.ply);
+            }}
+            onPointerDown={e => {
+              e.stopPropagation();
+              setFocusedIndex(idx);
+              onSelect(p.ply);
+            }}
+            onMouseEnter={() => setHoveredIndex(idx)}
+            onMouseLeave={() => setHoveredIndex(null)}
+            className="cursor-pointer"
+          />
+        ))}
+    </>
+  );
+});
+StaticEvalSvg.displayName = 'StaticEvalSvg';
+
+export const EvalGraph = React.memo<EvalGraphProps>(({
   dataPoints: propDataPoints,
   currentPly: propCurrentPly,
   onSelectPly: propOnSelectPly,
 }) => {
+  if (typeof window !== 'undefined') {
+    (window as any).__renderedEvalGraph = ((window as any).__renderedEvalGraph || 0) + 1;
+  }
   const storeTree = useChessStore(s => s.tree);
-  const storeCurrentPath = useChessStore(s => s.currentPath);
+  const storeCurrentPly = useChessStore(s => s.currentPath.length);
   const storeGoToPath = useChessStore(s => s.goToPath);
   const storeEvaluationsByPly = useChessStore(s => s.evaluationsByPly);
   const storeEvaluationsByFen = useChessStore(s => s.evaluationsByFen);
   const storeClassifications = useChessStore(s => s.classification);
 
-  const currentPly = propCurrentPly !== undefined ? propCurrentPly : storeCurrentPath.length;
+  const currentPly = propCurrentPly !== undefined ? propCurrentPly : storeCurrentPly;
   const onSelect = useCallback(
     (ply: number) => {
       if (propOnSelectPly) {
@@ -49,7 +193,7 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
   );
 
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [focusedIndex, setFocusedIndex] = useState<number>(currentPly);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   // Extract mainline points if dataPoints not provided as props
@@ -137,6 +281,7 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
   );
 
   // Generate SVG Path segments handling partial data (gaps for missing positions)
+  // Window / sample points when total points exceed 200 to keep SVG rendering fast
   const { pathD, areaD } = useMemo(() => {
     let currentD = '';
     let currentArea = '';
@@ -163,8 +308,17 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
       }
     };
 
+    const step = points.length > 200 ? Math.ceil(points.length / 200) : 1;
     for (let i = 0; i < points.length; i++) {
       const p = points[i];
+      const isKeyPoint =
+        i === 0 ||
+        i === points.length - 1 ||
+        Boolean(p.classification) ||
+        i % step === 0;
+
+      if (!isKeyPoint) continue;
+
       if (p.winPercent !== null && p.winPercent !== undefined) {
         const x = getX(i);
         const y = getY(p.winPercent);
@@ -188,7 +342,7 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
     const ratio = (boundedX - paddingX) / plotWidth;
     const targetIdx = Math.round(ratio * maxPly);
     if (targetIdx >= 0 && targetIdx < points.length) {
-      setFocusedIndex(targetIdx);
+      setFocusedIndex(null);
       onSelect(points[targetIdx].ply);
     }
   };
@@ -196,22 +350,25 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      const nextIdx = Math.max(0, focusedIndex - 1);
+      const current = focusedIndex !== null ? focusedIndex : currentPly;
+      const nextIdx = Math.max(0, current - 1);
       setFocusedIndex(nextIdx);
-      onSelect(points[nextIdx].ply);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
-      const nextIdx = Math.min(points.length - 1, focusedIndex + 1);
+      const current = focusedIndex !== null ? focusedIndex : currentPly;
+      const nextIdx = Math.min(points.length - 1, current + 1);
       setFocusedIndex(nextIdx);
-      onSelect(points[nextIdx].ply);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      onSelect(points[focusedIndex].ply);
+      const current = focusedIndex !== null ? focusedIndex : currentPly;
+      onSelect(points[current].ply);
+      setFocusedIndex(null);
     }
   };
 
   const activeHoverPly = hoveredIndex !== null ? points[hoveredIndex] : null;
-  const currentPlyX = getX(Math.min(currentPly, maxPly));
+  const markerIndex = focusedIndex !== null && focusedIndex !== undefined ? focusedIndex : currentPly;
+  const currentPlyX = getX(Math.min(markerIndex, maxPly));
 
   return (
     <div
@@ -243,89 +400,21 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
         className="w-full h-24 sm:h-28 overflow-visible cursor-pointer"
         onPointerDown={handlePointerDown}
       >
-        {/* Baseline 50% dashed line */}
-        <line
-          x1={paddingX}
-          y1={midY}
-          x2={viewWidth - paddingX}
-          y2={midY}
-          stroke="#475569"
-          strokeDasharray="4 4"
-          strokeWidth={1}
+        <StaticEvalSvg
+          paddingX={paddingX}
+          midY={midY}
+          viewWidth={viewWidth}
+          areaD={areaD}
+          pathD={pathD}
+          points={points}
+          getX={getX}
+          getY={getY}
+          onSelect={onSelect}
+          setHoveredIndex={setHoveredIndex}
+          setFocusedIndex={setFocusedIndex}
         />
 
-        {/* 50% label */}
-        <text
-          x={paddingX - 4}
-          y={midY + 3}
-          textAnchor="end"
-          fontSize="9"
-          fill="#64748b"
-          className="font-mono"
-        >
-          50%
-        </text>
-
-        {/* Area fill */}
-        {areaD && <path d={areaD} fill="rgba(59, 130, 246, 0.15)" />}
-
-        {/* Evaluation Line */}
-        {pathD && (
-          <path
-            d={pathD}
-            fill="none"
-            stroke="#38bdf8"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        )}
-
-        {/* Mistakes, Blunders and Missed Wins symbol markers */}
-        {points.map((p, idx) => {
-          if (!p.classification) return null;
-          const cls = p.classification.class;
-          if (cls !== 'Mistake' && cls !== 'Blunder' && cls !== 'Missed Win') return null;
-          if (p.winPercent === null || p.winPercent === undefined) return null;
-
-          const cx = getX(idx);
-          const cy = getY(p.winPercent);
-          const symbol = cls === 'Mistake' ? '?' : cls === 'Blunder' ? '⁇' : '✕';
-          const badgeColor =
-            cls === 'Mistake' ? '#f59e0b' : cls === 'Blunder' ? '#ef4444' : '#a855f7';
-          const accessibleName = `Ply ${p.ply}: ${p.moveNumber}${p.color === 'w' ? '.' : '...'}${p.san} ${cls}`;
-
-          return (
-            <g
-              key={`marker-${p.ply}`}
-              data-testid={`graph-marker-ply-${p.ply}`}
-              aria-label={accessibleName}
-              className="cursor-pointer"
-              onClick={e => {
-                e.stopPropagation();
-                onSelect(p.ply);
-              }}
-              onMouseEnter={() => setHoveredIndex(idx)}
-              onMouseLeave={() => setHoveredIndex(null)}
-            >
-              <title>{accessibleName}</title>
-              <circle cx={cx} cy={cy} r={7} fill={badgeColor} stroke="#0f172a" strokeWidth={1.5} />
-              <text
-                x={cx}
-                y={cy + 3}
-                textAnchor="middle"
-                fontSize="9"
-                fontWeight="bold"
-                fill="#ffffff"
-                className="select-none pointer-events-none"
-              >
-                {symbol}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Current-ply marker */}
+        {/* Current / Focused ply marker */}
         <g data-testid="current-ply-marker">
           <line
             x1={currentPlyX}
@@ -335,10 +424,10 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
             stroke="#facc15"
             strokeWidth={2}
           />
-          {points[currentPly] && points[currentPly].winPercent !== null && (
+          {points[markerIndex] && points[markerIndex].winPercent !== null && (
             <circle
               cx={currentPlyX}
-              cy={getY(points[currentPly].winPercent!)}
+              cy={getY(points[markerIndex].winPercent!)}
               r={4}
               fill="#facc15"
               stroke="#0f172a"
@@ -346,32 +435,6 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
             />
           )}
         </g>
-
-        {/* Hover and click hit points across the timeline for games up to 200 plies */}
-        {points.length <= 200 &&
-          points.map((p, idx) => (
-            <circle
-              key={`hit-${idx}`}
-              cx={getX(idx)}
-              cy={p.winPercent !== null ? getY(p.winPercent) : midY}
-              r={8}
-              fill="transparent"
-              data-testid={`graph-point-${p.ply}`}
-              onClick={e => {
-                e.stopPropagation();
-                setFocusedIndex(idx);
-                onSelect(p.ply);
-              }}
-              onPointerDown={e => {
-                e.stopPropagation();
-                setFocusedIndex(idx);
-                onSelect(p.ply);
-              }}
-              onMouseEnter={() => setHoveredIndex(idx)}
-              onMouseLeave={() => setHoveredIndex(null)}
-              className="cursor-pointer"
-            />
-          ))}
       </svg>
 
       {/* Hover Tooltip */}
@@ -400,4 +463,5 @@ export const EvalGraph: React.FC<EvalGraphProps> = ({
       )}
     </div>
   );
-};
+});
+EvalGraph.displayName = 'EvalGraph';

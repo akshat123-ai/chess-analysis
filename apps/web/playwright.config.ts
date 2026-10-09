@@ -29,5 +29,8 @@ export default defineConfig({
     url: 'http://localhost:3000',
     timeout: 120000,
     reuseExistingServer: !process.env.CI,
+    env: {
+      NEXT_PUBLIC_E2E: '1',
+    },
   }
 });

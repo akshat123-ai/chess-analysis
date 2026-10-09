@@ -89,7 +89,16 @@ export const MoveList: React.FC = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.defaultPrevented) return;
+      if (
+        e.target instanceof HTMLElement &&
+        (e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement ||
+          e.target.getAttribute('data-testid') === 'eval-graph' ||
+          Boolean(e.target.closest('[data-testid="eval-graph"]')))
+      ) {
+        return;
+      }
 
       if (e.key === 'ArrowLeft') {
         if (currentPath.length > 0) goToPath(currentPath.slice(0, -1));
@@ -246,7 +255,7 @@ export const MoveList: React.FC = () => {
         {moveListContent}
       </div>
 
-      <div className="bg-slate-100 p-2 border-t border-slate-200 flex justify-center gap-2">
+      <div className="bg-slate-100 p-2 border-t border-slate-200 flex items-center justify-center gap-2">
         <button
           data-testid="nav-first"
           aria-label="First move"
@@ -265,6 +274,12 @@ export const MoveList: React.FC = () => {
         >
           <ChevronLeft size={20} />
         </button>
+        <span
+          data-testid="current-ply"
+          className="text-xs font-mono font-semibold text-slate-700 px-1 select-none"
+        >
+          {currentPath.length}
+        </span>
         <button
           data-testid="nav-next"
           aria-label="Next move"

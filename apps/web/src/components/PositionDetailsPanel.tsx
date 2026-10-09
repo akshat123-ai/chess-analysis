@@ -5,18 +5,26 @@ import { getPositionDetails, getNodeAtPath } from '@chess/core';
 export interface PositionDetailsPanelProps {
   fen?: string;
   pgn?: string;
+  isActive?: boolean;
 }
 
-export const PositionDetailsPanel: React.FC<PositionDetailsPanelProps> = ({
+const EMPTY_PATH: number[] = [];
+
+export const PositionDetailsPanel = React.memo<PositionDetailsPanelProps>(({
   fen: propFen,
   pgn: propPgn,
+  isActive = true,
 }) => {
+  if (typeof window !== 'undefined') {
+    (window as any).__renderedPositionDetails = ((window as any).__renderedPositionDetails || 0) + 1;
+  }
   const storeTree = useChessStore(s => s.tree);
-  const storeCurrentPath = useChessStore(s => s.currentPath);
-  const storePreviewFen = useChessStore(s => s.previewFen);
+  const storeCurrentPath = useChessStore(s => (isActive ? s.currentPath : EMPTY_PATH));
+  const storePreviewFen = useChessStore(s => (isActive ? s.previewFen : null));
   const storePgn = useChessStore(s => s.pgn);
 
   const currentFen = useMemo(() => {
+    if (!isActive) return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     if (propFen) return propFen;
     try {
       const node = getNodeAtPath(storeTree, storeCurrentPath);
@@ -29,13 +37,25 @@ export const PositionDetailsPanel: React.FC<PositionDetailsPanelProps> = ({
     } catch {
       return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     }
-  }, [propFen, storePreviewFen, storeTree, storeCurrentPath]);
+  }, [isActive, propFen, storePreviewFen, storeTree, storeCurrentPath]);
 
   const pgn = propPgn !== undefined ? propPgn : storePgn;
 
   const details = useMemo(() => {
+    if (!isActive) {
+      return {
+        sideToMove: 'White',
+        moveNumber: 1,
+        halfmoveClock: 0,
+        castlingRights: 'KQkq',
+        enPassantSquare: 'None',
+        claimableDraw: null,
+        gameResult: null,
+        materialBalance: { white: 39, black: 39, diff: 0 },
+      };
+    }
     return getPositionDetails(currentFen);
-  }, [currentFen]);
+  }, [isActive, currentFen]);
 
   const materialDiffText =
     details.materialBalance.diff > 0
@@ -176,4 +196,5 @@ export const PositionDetailsPanel: React.FC<PositionDetailsPanelProps> = ({
       )}
     </div>
   );
-};
+});
+PositionDetailsPanel.displayName = 'PositionDetailsPanel';

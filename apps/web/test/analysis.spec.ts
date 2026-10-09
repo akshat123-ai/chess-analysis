@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { findCriticalPlies } from '@chess/core';
 
 test.describe('Analysis E2E', () => {
   test('loads a PGN, runs analysis, sees evals appear, and cancels', async ({ page }) => {
@@ -134,7 +135,11 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
 
     // Start full analysis
     const startBtn = page.locator('[data-testid="start-analysis-btn"], button:has-text("Start Full Analysis")').first();
-    await startBtn.click();
+    const [analyzeRes] = await Promise.all([
+      page.waitForResponse(res => res.url().includes('/api/analyze-game')),
+      startBtn.click(),
+    ]);
+    const { jobId } = await analyzeRes.json();
 
     // Wait for analysis to begin and then complete
     await expect(page.locator('[data-testid="engine-status-line"]')).toHaveText(/done/, { timeout: 60000 });
@@ -182,14 +187,14 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     const ply30Text = await ply30.textContent();
     expect(ply30Text).not.toContain('Great');
     expect(ply30Text).not.toContain('Best');
-    expect(ply30Text).toMatch(/(Blunder|\?\?|⁇)/);
+    expect(ply30Text).toContain('Blunder');
 
-    // Assert: 9...b5 is Mistake or Blunder (ply 18)
+    // Assert: 9...b5 is Mistake (ply 18)
     const ply18 = page.locator('[data-testid="move-class-18"], #class-label-18, [data-testid="class-label-18"]').first();
     await ply18.scrollIntoViewIfNeeded();
     await expect(ply18).toBeVisible();
     const ply18Text = await ply18.textContent();
-    expect(ply18Text).toMatch(/(Mistake|\?|Blunder|⁇)/);
+    expect(ply18Text).toContain('Mistake');
 
     // Assert: 17.Rd8# is Best (ply 33)
     const ply33 = page.locator('[data-testid="move-class-33"], #class-label-33, [data-testid="class-label-33"]').first();
@@ -206,14 +211,29 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     expect(await whiteAcc.textContent()).toMatch(/\d+(\.\d+)?%/);
     expect(await blackAcc.textContent()).toMatch(/\d+(\.\d+)?%/);
 
-    // 9. Assert: Next Mistake shortcut lands on 4...Bxf3 first or 6...Nf6 per the classification table
+    // 9. Assert: Next Mistake shortcut lands strictly on critical moments
+    const jobRes = await page.request.get(`http://localhost:3001/api/jobs/${jobId}`);
+    const jobSnapshot = await jobRes.json();
+    const criticalPlies = findCriticalPlies(jobSnapshot.summary, 'all');
+    expect(criticalPlies.length).toBeGreaterThanOrEqual(2);
+
     await page.click('button[data-testid="nav-first"]');
     await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
       'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
     );
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('0');
+
+    // First press lands exactly on first critical ply
     await page.keyboard.press('m');
-    const curPly = await page.evaluate(() => (window as any).useChessStore.getState().currentPath.length);
-    expect([8, 12]).toContain(curPly);
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(criticalPlies[0]));
+
+    // Second press lands exactly on second critical ply
+    await page.keyboard.press('m');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(criticalPlies[1]));
+
+    // Documented previous-key goes back to first critical ply
+    await page.keyboard.press('Shift+M');
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText(String(criticalPlies[0]));
   });
 
   test('live analysis', async ({ page }) => {
@@ -227,25 +247,41 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     await page.fill('[data-testid="fen-input"]', testFen);
     await page.click('[data-testid="load-fen-btn"]');
 
-    // Switch to Engine tab and start live browser analysis
+    // Switch to Engine tab and start live browser (WASM) analysis
     await page.click('[data-testid="tab-engine"]');
     await expect(page.locator('[data-testid="start-live-wasm-btn"]')).toBeVisible();
     await page.click('[data-testid="start-live-wasm-btn"]');
 
-    // Live WASM eval should become M2 (or contain M2)
-    const wasmEval = page.locator('[data-testid="live-wasm-eval"]');
-    await expect(wasmEval).toHaveText(/M2/, { timeout: 25000 });
+    // 1. Assert: the depth label increases over time
+    const depthLocator = page.locator('[data-testid="live-wasm-depth"]');
+    await expect(depthLocator).toBeVisible();
+    const initialDepth = Number((await depthLocator.textContent())?.replace(/\D/g, '') || 1);
+    if (initialDepth < 25) {
+      await expect.poll(async () => {
+        const currentText = await depthLocator.textContent();
+        return Number(currentText?.replace(/\D/g, '') || 0);
+      }, { timeout: 15000 }).toBeGreaterThan(initialDepth);
+    } else {
+      expect(initialDepth).toBeGreaterThanOrEqual(10);
+    }
 
-    // Switch to Lines tab and assert eval becomes M2 and best move Qxh6-style SAN appears
+    // 2. Assert: the eval bar label becomes M2
+    const evalBarLabel = page.locator('[data-testid="eval-bar-label"]');
+    await expect(evalBarLabel).toHaveText(/M2/, { timeout: 25000 });
+
+    // 3. Assert: the first line in the lines panel starts with Qh6+ (best move d2h6, which is not a capture)
     await page.click('[data-testid="tab-lines"]');
     await expect(page.locator('[data-testid="line-eval-1"]')).toHaveText(/M2/, { timeout: 15000 });
     const firstMove = page.locator('[data-testid="pv-move-1-0"]');
     await expect(firstMove).toBeVisible();
-    expect(await firstMove.textContent()).toMatch(/(Qh6\+|Qxh6\+?)/);
+    await expect(firstMove).toHaveText(/^Qh6\+/);
 
-    // Stop live WASM
+    // 4. Assert: Stop halts updates
     await page.click('[data-testid="tab-engine"]');
-    await page.click('[data-testid="stop-live-wasm-btn"]');
+    const stopBtn = page.locator('[data-testid="stop-live-wasm-btn"]');
+    await stopBtn.click();
+    await expect(page.locator('[data-testid="start-live-wasm-btn"]')).toBeVisible();
+    await expect(page.locator('[data-testid="live-wasm-results"]')).not.toBeVisible();
   });
 
   test('performance test: with all panels mounted and the Opera Game analyzed', async ({ page }) => {
@@ -315,6 +351,11 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
           (window as any).__renderedGameInputs = 0;
           (window as any).__renderedAnalysisPanel = 0;
           (window as any).__renderedAnalysisTable = 0;
+          (window as any).__renderedSummaryPanel = 0;
+          (window as any).__renderedLinesPanel = 0;
+          (window as any).__renderedPositionDetails = 0;
+          (window as any).__renderedEvalGraph = 0;
+          (window as any).__renderedEvalBar = 0;
         }
 
         performance.mark(startMark);
@@ -330,7 +371,12 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
             gameInputs: (window as any).__renderedGameInputs || 0,
             analysisPanel: (window as any).__renderedAnalysisPanel || 0,
             analysisTable: (window as any).__renderedAnalysisTable || 0,
-          };
+            summaryPanel: (window as any).__renderedSummaryPanel || 0,
+            linesPanel: (window as any).__renderedLinesPanel || 0,
+            positionDetails: (window as any).__renderedPositionDetails || 0,
+            evalGraph: (window as any).__renderedEvalGraph || 0,
+            evalBar: (window as any).__renderedEvalBar || 0,
+          } as any;
         }
 
         performance.measure(cpuMeasureName, startMark, cpuMark);
@@ -395,6 +441,11 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     console.log(`GameInputs re-rendered: ${timingResults.singlePlyRenderCounts.gameInputs}`);
     console.log(`AnalysisPanel re-rendered: ${timingResults.singlePlyRenderCounts.analysisPanel}`);
     console.log(`AnalysisTable re-rendered: ${timingResults.singlePlyRenderCounts.analysisTable}`);
+    console.log(`SummaryPanel re-rendered: ${(timingResults.singlePlyRenderCounts as any).summaryPanel}`);
+    console.log(`LinesPanel re-rendered: ${(timingResults.singlePlyRenderCounts as any).linesPanel}`);
+    console.log(`PositionDetails re-rendered: ${(timingResults.singlePlyRenderCounts as any).positionDetails}`);
+    console.log(`EvalGraph re-rendered: ${(timingResults.singlePlyRenderCounts as any).evalGraph}`);
+    console.log(`EvalBar re-rendered: ${(timingResults.singlePlyRenderCounts as any).evalBar}`);
 
     // Assert p95 requirements
     expect(timingResults.singlePly.p95).toBeLessThanOrEqual(20);

@@ -18,14 +18,21 @@ export interface CandidateLine {
 export interface LinesPanelProps {
   fen?: string;
   lines?: CandidateLine[];
+  isActive?: boolean;
 }
 
-export const LinesPanel: React.FC<LinesPanelProps> = ({
+const EMPTY_PATH: number[] = [];
+
+export const LinesPanel = React.memo<LinesPanelProps>(({
   fen: propFen,
   lines: propLines,
+  isActive = true,
 }) => {
+  if (typeof window !== 'undefined') {
+    (window as any).__renderedLinesPanel = ((window as any).__renderedLinesPanel || 0) + 1;
+  }
   const storeTree = useChessStore(s => s.tree);
-  const storeCurrentPath = useChessStore(s => s.currentPath);
+  const storeCurrentPath = useChessStore(s => (isActive ? s.currentPath : EMPTY_PATH));
   const storePreviewPath = useChessStore(s => s.previewPath);
   const storeSetPreview = useChessStore(s => s.setPreview);
   const storeClearPreview = useChessStore(s => s.clearPreview);
@@ -35,6 +42,7 @@ export const LinesPanel: React.FC<LinesPanelProps> = ({
   const storeLiveWasm = useChessStore(s => s.liveWasm);
 
   const baseFen = useMemo(() => {
+    if (!isActive) return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     if (propFen) return propFen;
     try {
       const node = getNodeAtPath(storeTree, storeCurrentPath);
@@ -42,9 +50,10 @@ export const LinesPanel: React.FC<LinesPanelProps> = ({
     } catch {
       return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     }
-  }, [propFen, storeTree, storeCurrentPath]);
+  }, [isActive, propFen, storeTree, storeCurrentPath]);
 
   const candidateLines: CandidateLine[] = useMemo(() => {
+    if (!isActive) return [];
     if (propLines) return propLines;
 
     // Live WASM if active
@@ -192,4 +201,5 @@ export const LinesPanel: React.FC<LinesPanelProps> = ({
       )}
     </div>
   );
-};
+});
+LinesPanel.displayName = 'LinesPanel';

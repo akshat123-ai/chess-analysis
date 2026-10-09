@@ -187,3 +187,38 @@ Following Lichess `gameAccuracy` in `AccuracyPercent.scala`:
 3. **Independent Classification Model:**
    - This implementation strictly follows public chess mathematical models and Lichess open-source reference implementations.
    - It makes **no claim** to replicate Chess.com or any proprietary commercial classification algorithm.
+
+---
+
+## 7. Depth Sensitivity
+
+### Depth 14 vs Depth 20 Comparison Table
+
+Target plies comparison across Stockfish 19 reference analysis fixtures at Depth 14 and Depth 20 (MultiPV 2):
+
+| Game | Ply | Move | Depth 14 Class | Depth 20 Class | Depth 14 Win% (Before $\to$ After) | Depth 20 Win% (Before $\to$ After) | Depth 14 Loss | Depth 20 Loss |
+|---|---|---|---|---|---|---|---|---|
+| Opera Game | 29 | 15. Bxd7+ | Inaccuracy | Best | 96.7% $\to$ 75.8% | 97.4% $\to$ 97.4% | 20.9% | 0.0% |
+| Opera Game | 30 | 15... Nxd7 | Blunder | Inaccuracy | 24.2% $\to$ 0.0% | 2.7% $\to$ 0.0% | 24.2% | 2.7% |
+| Evergreen Game | 33 | 17. Nf6+ | Missed Win | Missed Win | 90.5% $\to$ 57.9% | 98.6% $\to$ 57.3% | 32.6% | 41.3% |
+| Evergreen Game | 38 | 19... Qxf3 | Blunder | Blunder | 45.1% $\to$ 17.5% | 41.3% $\to$ 0.0% | 27.6% | 41.3% |
+| Evergreen Game | 40 | 20... Nxe7 | Blunder | Inaccuracy | 19.6% $\to$ 0.0% | 8.4% $\to$ 0.0% | 19.6% | 8.4% |
+
+### Opera Game Ply 30 (15... Nxd7) Analysis
+- **At Depth 14:**
+  - White position evaluation before: `+3.10` cp $\to$ Black win% before is `24.2%`.
+  - After `15... Nxd7`, White finds forced mate in 2 (`#-2` for Black) $\to$ Black win% after is `0.0%`.
+  - Win% loss is $24.2\% - 0.0\% = 24.2\% > 15.0\%$ (threshold for Blunder). Position was not mathematically decided before the move, so it is classified as a **Blunder**.
+- **At Depth 20:**
+  - At deeper search depth, Stockfish evaluates White's crushing attack before move 30 at `+9.76` cp $\to$ Black win% before is already down to `2.7%`.
+  - After `15... Nxd7`, White still has mate in 2 (`#-2`) $\to$ Black win% after is `0.0%`.
+  - Win% loss is only $2.7\% - 0.0\% = 2.7\%$.
+  - Because Black's win% before was $\le 10.0\%$, the **Decided Position Guard** applies (`decidedPosition: true`), which caps penalties at `Inaccuracy`.
+  - However, because the move allows a forced mate against the mover, the **Forced Mate Guard** simultaneously applies: `15... Nxd7` can **never** be Best, Great, Excellent, Good, or Brilliant.
+  - Therefore, at depth 20, the forced-mate guard with the decided-position cap assigns **`Inaccuracy`**.
+
+### Invariant Consistency Across Depths
+- In the Opera Game, `9... b5` (ply 18) remains a **Mistake** at both depth 14 (loss 11.3%) and depth 20 (loss 11.3%).
+- `17. Rd8#` (ply 33) is checkmate and remains **Best** at both depths.
+- In all games, no move allowing a forced mate against the mover is ever marked Best, Great, Excellent, Good, or Brilliant at either depth.
+- Shifts between Blunder and Inaccuracy in lost positions (e.g., Opera ply 30, Evergreen ply 40) are mathematically expected when increased engine depth recognizes the position as already decided prior to the move.

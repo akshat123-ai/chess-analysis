@@ -26,7 +26,7 @@ interface AnalysisPanelProps {
   initialSummary?: GameClassificationSummary;
 }
 
-export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
+export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
   initialClassification,
   initialSummary,
 }) => {
@@ -330,7 +330,8 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
       )}
     </div>
   );
-};
+});
+AnalysisPanel.displayName = 'AnalysisPanel';
 
 const MoveClassificationsTable: React.FC<{
   classification: MoveClassification[];
@@ -384,3 +385,4 @@ const MoveClassificationsTable: React.FC<{
     </div>
   );
 });
+MoveClassificationsTable.displayName = 'MoveClassificationsTable';

@@ -5,6 +5,7 @@ import {
   MoveClassification,
   CLASS_SYMBOLS,
   MoveClass,
+  findCriticalPlies,
 } from '@chess/core';
 
 export interface SummaryPanelProps {
@@ -13,15 +14,17 @@ export interface SummaryPanelProps {
   onSelectPly?: (ply: number) => void;
 }
 
-export const SummaryPanel: React.FC<SummaryPanelProps> = ({
+export const SummaryPanel = React.memo<SummaryPanelProps>(({
   summary: propSummary,
   classification: propClassification,
   onSelectPly: propOnSelectPly,
 }) => {
+  if (typeof window !== 'undefined') {
+    (window as any).__renderedSummaryPanel = ((window as any).__renderedSummaryPanel || 0) + 1;
+  }
   const storeSummary = useChessStore(s => s.summary);
   const storeClassification = useChessStore(s => s.classification);
   const storeGoToPath = useChessStore(s => s.goToPath);
-  const currentPly = useChessStore(s => s.currentPath.length);
 
   const summary = propSummary !== undefined ? propSummary : storeSummary;
   const classification =
@@ -38,28 +41,36 @@ export const SummaryPanel: React.FC<SummaryPanelProps> = ({
     [propOnSelectPly, storeGoToPath]
   );
 
-  // Plies considered mistakes for navigation: Inaccuracy, Mistake, Blunder, Missed Win
+  // Plies considered mistakes for navigation
   const mistakePlies = useMemo(() => {
-    return classification
-      .filter(c => ['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win'].includes(c.class))
-      .map(c => c.ply)
-      .sort((a, b) => a - b);
-  }, [classification]);
+    if (classification && classification.length > 0) {
+      return classification
+        .filter(c => ['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win'].includes(c.class))
+        .map(c => c.ply)
+        .sort((a, b) => a - b);
+    }
+    if (summary) {
+      return findCriticalPlies(summary, 'all');
+    }
+    return [];
+  }, [summary, classification]);
 
   const goToNextMistake = useCallback(() => {
     if (mistakePlies.length === 0) return;
-    const next = mistakePlies.find(p => p > currentPly);
+    const curPly = useChessStore.getState().currentPath.length;
+    const next = mistakePlies.find(p => p > curPly);
     const target = next !== undefined ? next : mistakePlies[0];
     onSelect(target);
-  }, [mistakePlies, currentPly, onSelect]);
+  }, [mistakePlies, onSelect]);
 
   const goToPrevMistake = useCallback(() => {
     if (mistakePlies.length === 0) return;
+    const curPly = useChessStore.getState().currentPath.length;
     const reversed = [...mistakePlies].reverse();
-    const prev = reversed.find(p => p < currentPly);
+    const prev = reversed.find(p => p < curPly);
     const target = prev !== undefined ? prev : mistakePlies[mistakePlies.length - 1];
     onSelect(target);
-  }, [mistakePlies, currentPly, onSelect]);
+  }, [mistakePlies, onSelect]);
 
   // Global Keyboard shortcuts: 'm' / ']' for next mistake, 'Shift+M' / '[' for previous mistake
   useEffect(() => {
@@ -275,4 +286,5 @@ export const SummaryPanel: React.FC<SummaryPanelProps> = ({
       )}
     </div>
   );
-};
+});
+SummaryPanel.displayName = 'SummaryPanel';

@@ -43,7 +43,8 @@ const onProfilerRender: ProfilerOnRenderCallback = (
 type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis';
 
 export default function Page() {
-  const { loadFen, loadPgn } = useChessStore();
+  const loadFen = useChessStore(s => s.loadFen);
+  const loadPgn = useChessStore(s => s.loadPgn);
   const [selectedGame, setSelectedGame] = useState('');
   const [showEditor, setShowEditor] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('summary');
@@ -258,7 +259,7 @@ export default function Page() {
               </div>
               <div className={activeTab === 'lines' ? 'block' : 'hidden'}>
                 <Profiler id="LinesPanel" onRender={onProfilerRender}>
-                  <LinesPanel />
+                  <LinesPanel isActive={activeTab === 'lines' && !isCollapsed} />
                 </Profiler>
               </div>
               <div className={activeTab === 'engine' ? 'block' : 'hidden'}>
@@ -268,7 +269,7 @@ export default function Page() {
               </div>
               <div className={activeTab === 'details' ? 'block' : 'hidden'}>
                 <Profiler id="PositionDetailsPanel" onRender={onProfilerRender}>
-                  <PositionDetailsPanel />
+                  <PositionDetailsPanel isActive={activeTab === 'details' && !isCollapsed} />
                 </Profiler>
               </div>
               <div className={activeTab === 'inputs' ? 'block' : 'hidden'}>

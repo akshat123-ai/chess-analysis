@@ -3,19 +3,55 @@ import { useChessStore } from '../store/chessStore';
 import { Download, Upload, Copy, FileText } from 'lucide-react';
 import { exportPgn, getNodeAtPath, ChessPosition } from '@chess/core';
 
-export const GameInputs: React.FC = () => {
+const CurrentFenDisplay: React.FC = React.memo(() => {
+  const currentFen = useChessStore(s => {
+    if (s.previewFen) return s.previewFen;
+    try {
+      const node = getNodeAtPath(s.tree, s.currentPath);
+      return node.fenAfter || node.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    } catch {
+      return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    }
+  });
+
+  const copyToClipboard = (text: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+    }
+  };
+
+  return (
+    <div className="flex bg-white border border-slate-200 rounded overflow-hidden">
+      <input
+        data-testid="fen-display"
+        type="text"
+        readOnly
+        value={currentFen}
+        className="flex-1 p-2 text-xs font-mono outline-none text-slate-600 bg-transparent"
+      />
+      <button
+        data-testid="copy-fen"
+        onClick={() => copyToClipboard(currentFen)}
+        className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 transition"
+        title="Copy FEN"
+      >
+        <Copy size={16} />
+      </button>
+    </div>
+  );
+});
+CurrentFenDisplay.displayName = 'CurrentFenDisplay';
+
+export const GameInputs: React.FC = React.memo(() => {
   if (typeof window !== 'undefined') {
     (window as any).__renderedGameInputs = ((window as any).__renderedGameInputs || 0) + 1;
   }
-  // Split selectors: tree changes only on load/move, currentPath changes on navigation
+  // Split selectors: tree changes only on load/move
   const tree = useChessStore(s => s.tree);
-  const currentPath = useChessStore(s => s.currentPath);
   const loadFen = useChessStore(s => s.loadFen);
   const loadPgn = useChessStore(s => s.loadPgn);
   const error = useChessStore(s => s.error);
   const clearError = useChessStore(s => s.clearError);
-
-  const previewFen = useChessStore(s => s.previewFen);
 
   const [fenInput, setFenInput] = useState('');
   const [pgnInput, setPgnInput] = useState('');
@@ -23,13 +59,6 @@ export const GameInputs: React.FC = () => {
 
   // Memoize PGN export – only recompute when tree reference changes (not on path navigation)
   const currentPgn = useMemo(() => exportPgn(tree), [tree]);
-
-  // Memoize FEN lookup – recompute when currentPath or previewFen changes
-  const currentFen = useMemo(() => {
-    if (previewFen) return previewFen;
-    const node = getNodeAtPath(tree, currentPath);
-    return node.fenAfter || node.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  }, [tree, currentPath, previewFen]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -101,10 +130,7 @@ export const GameInputs: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-100">
         <div className="flex flex-col gap-2">
           <label className="text-sm font-semibold text-slate-600">Current FEN</label>
-          <div className="flex bg-white border border-slate-200 rounded overflow-hidden">
-            <input data-testid="fen-display" type="text" readOnly value={currentFen} className="flex-1 p-2 text-xs font-mono outline-none text-slate-600 bg-transparent" />
-            <button data-testid="copy-fen" onClick={() => copyToClipboard(currentFen)} className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Copy FEN"><Copy size={16} /></button>
-          </div>
+          <CurrentFenDisplay />
         </div>
         <div className="flex flex-col gap-2">
           <label className="text-sm font-semibold text-slate-600">Current PGN</label>
@@ -161,4 +187,5 @@ export const GameInputs: React.FC = () => {
       </div>
     </div>
   );
-};
+});
+GameInputs.displayName = 'GameInputs';

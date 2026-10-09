@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 
 test.describe('Board Performance & Interactions', () => {
+  test.describe.configure({ mode: 'serial' });
 
   test('1000-ply game performance', async ({ page }) => {
     test.setTimeout(60000);
@@ -54,6 +55,14 @@ test.describe('Board Performance & Interactions', () => {
       }
       const realPlyCount = endPath.length;
 
+      // Warmup
+      for (let w = 0; w < 5; w++) {
+        store.goToPath([0]);
+        await waitPaint();
+        store.goToPath([]);
+        await waitPaint();
+      }
+
       // 1. Single-ply steps (35 samples)
       store.goToPath([]);
       await waitPaint();
@@ -79,6 +88,11 @@ test.describe('Board Performance & Interactions', () => {
           (window as any).__renderedGameInputs = 0;
           (window as any).__renderedAnalysisPanel = 0;
           (window as any).__renderedAnalysisTable = 0;
+          (window as any).__renderedSummaryPanel = 0;
+          (window as any).__renderedLinesPanel = 0;
+          (window as any).__renderedPositionDetails = 0;
+          (window as any).__renderedEvalGraph = 0;
+          (window as any).__renderedEvalBar = 0;
         }
 
         const commitStartIdx = ((window as any).__reactProfilerCommits || []).length;
@@ -99,7 +113,12 @@ test.describe('Board Performance & Interactions', () => {
             gameInputs: (window as any).__renderedGameInputs || 0,
             analysisPanel: (window as any).__renderedAnalysisPanel || 0,
             analysisTable: (window as any).__renderedAnalysisTable || 0,
-          };
+            summaryPanel: (window as any).__renderedSummaryPanel || 0,
+            linesPanel: (window as any).__renderedLinesPanel || 0,
+            positionDetails: (window as any).__renderedPositionDetails || 0,
+            evalGraph: (window as any).__renderedEvalGraph || 0,
+            evalBar: (window as any).__renderedEvalBar || 0,
+          } as any;
         }
 
         performance.measure(cpuMeasureName, startMark, cpuMark);
@@ -173,7 +192,14 @@ test.describe('Board Performance & Interactions', () => {
     console.log(`GameInputs re-rendered: ${timingResults.singlePlyRenderCounts.gameInputs}`);
     console.log(`AnalysisPanel re-rendered: ${timingResults.singlePlyRenderCounts.analysisPanel}`);
     console.log(`AnalysisTable re-rendered: ${timingResults.singlePlyRenderCounts.analysisTable}`);
+    console.log(`SummaryPanel re-rendered: ${(timingResults.singlePlyRenderCounts as any).summaryPanel}`);
+    console.log(`LinesPanel re-rendered: ${(timingResults.singlePlyRenderCounts as any).linesPanel}`);
+    console.log(`PositionDetails re-rendered: ${(timingResults.singlePlyRenderCounts as any).positionDetails}`);
+    console.log(`EvalGraph re-rendered: ${(timingResults.singlePlyRenderCounts as any).evalGraph}`);
+    console.log(`EvalBar re-rendered: ${(timingResults.singlePlyRenderCounts as any).evalBar}`);
 
+    expect(timingResults.singlePly.p95).toBeLessThanOrEqual(20);
+    expect(timingResults.jumpToEnd.p95).toBeLessThan(50);
     expect(timingResults.realPlyCount).toBeGreaterThanOrEqual(1000);
   });
 
@@ -374,14 +400,70 @@ test.describe('Board Performance & Interactions', () => {
   test('360px viewport test', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('http://localhost:3000');
-    // Ensure the board and eval bar are visible
+
+    // 1. Ensure the board, eval bar, eval graph, and tab bar are visible
     const board = page.locator('[data-testid="chess-board"]');
     await expect(board).toBeVisible();
     const evalBar = page.locator('[data-testid="eval-bar"]');
     await expect(evalBar).toBeVisible();
+    const evalGraph = page.locator('[data-testid="eval-graph"]');
+    await expect(evalGraph).toBeVisible();
+    const tabBar = page.locator('[role="tablist"]');
+    await expect(tabBar).toBeVisible();
 
-    // Verify no horizontal scrolling at 360px
-    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(scrollWidth).toBeLessThanOrEqual(360);
+    // 2. Verify no horizontal scrolling at 360px (document.documentElement.scrollWidth <= innerWidth)
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+
+    // 3. Open a panel tab with the keyboard
+    const linesTab = page.locator('[data-testid="tab-lines"]');
+    await linesTab.focus();
+    await page.keyboard.press('Enter');
+    await expect(linesTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('[data-testid="lines-panel"]')).toBeVisible();
+
+    // 4. Eval-graph keyboard test:
+    // Load a short test game
+    const pgn = '1. e4 e5 2. Nf3 Nc6';
+    await page.locator('[data-testid="tab-inputs"]').focus();
+    await page.keyboard.press('Enter');
+    await page.fill('[data-testid="pgn-input"]', pgn);
+    await page.click('[data-testid="load-pgn-btn"]');
+    await page.click('button[data-testid="nav-first"]');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    );
+
+    // Focus eval graph
+    await evalGraph.focus();
+
+    // Arrow keys move marker without jumping FEN until Enter
+    const markerLine = page.locator('[data-testid="current-ply-marker"] line');
+    const startX1 = Number(await markerLine.getAttribute('x1'));
+
+    await page.keyboard.press('ArrowRight');
+    const rightX1 = Number(await markerLine.getAttribute('x1'));
+    expect(rightX1).toBeGreaterThan(startX1);
+
+    // FEN has not jumped yet before Enter
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    );
+
+    // Press Enter to jump to ply 1 (1. e4)
+    await page.keyboard.press('Enter');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+    );
+
+    // Press ArrowRight and Enter to jump to ply 2 (1...e5)
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+      'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+    );
   });
 });

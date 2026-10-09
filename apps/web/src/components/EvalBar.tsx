@@ -10,13 +10,16 @@ export interface EvalBarProps {
   flipped?: boolean;
 }
 
-export const EvalBar: React.FC<EvalBarProps> = ({
+export const EvalBar = React.memo<EvalBarProps>(({
   evalWhite: propEvalWhite,
   terminalState: propTerminalState,
   depth: propDepth,
   isAnalyzing: propIsAnalyzing,
   flipped: propFlipped,
 }) => {
+  if (typeof window !== 'undefined') {
+    (window as any).__renderedEvalBar = ((window as any).__renderedEvalBar || 0) + 1;
+  }
   const storeTree = useChessStore(s => s.tree);
   const storeCurrentPath = useChessStore(s => s.currentPath);
   const storePreviewFen = useChessStore(s => s.previewFen);
@@ -42,8 +45,14 @@ export const EvalBar: React.FC<EvalBarProps> = ({
     try {
       const node = getNodeAtPath(storeTree, storeCurrentPath);
       const currentFen = storePreviewFen || node.fenAfter || node.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-      const pos = ChessPosition.fromFen(currentFen);
-      const { terminal } = pos.getTerminalState();
+      let terminal: string | null = null;
+      if (!storePreviewFen && node.terminalState) {
+        terminal = node.terminalState !== 'none' ? node.terminalState : null;
+      } else {
+        const pos = ChessPosition.fromFen(currentFen);
+        const term = pos.getTerminalState().terminal;
+        terminal = term !== 'none' ? term : null;
+      }
 
       // Check live WASM first if running
       if (storeLiveWasm && storeLiveWasm.isRunning && storeLiveWasm.eval) {
@@ -152,4 +161,5 @@ export const EvalBar: React.FC<EvalBarProps> = ({
       </div>
     </div>
   );
-};
+});
+EvalBar.displayName = 'EvalBar';

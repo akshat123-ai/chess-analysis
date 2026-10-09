@@ -13,7 +13,7 @@ export interface EngineControlsProps {
   onStopLiveWasm?: () => void;
 }
 
-export const EngineControls: React.FC<EngineControlsProps> = ({
+export const EngineControls = React.memo<EngineControlsProps>(({
   statusOverride,
   progressOverride,
   failedCountOverride,
@@ -279,4 +279,5 @@ export const EngineControls: React.FC<EngineControlsProps> = ({
       </div>
     </div>
   );
-};
+});
+EngineControls.displayName = 'EngineControls';
