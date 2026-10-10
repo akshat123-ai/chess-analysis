@@ -1,4 +1,4 @@
-import Fastify from 'fastify';
+import Fastify, { FastifyInstance } from 'fastify';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { z } from 'zod';
@@ -51,11 +51,11 @@ export function resolveCorsOrigin(origin?: string): string | null {
   return null;
 }
 
-export const buildApp = async (customPool?: EnginePool) => {
+export const buildApp = async (customPool?: EnginePool, customOptions?: any): Promise<FastifyInstance> => {
   const trustProxyEnv = process.env.TRUST_PROXY;
   const trustProxy = trustProxyEnv === 'false' ? false : true;
 
-  const loggerConfig = process.env.NODE_ENV === 'test'
+  const defaultLoggerConfig = process.env.NODE_ENV === 'test'
     ? false
     : {
         redact: [
@@ -71,9 +71,10 @@ export const buildApp = async (customPool?: EnginePool) => {
       };
 
   const fastify = Fastify({
-    logger: loggerConfig,
+    logger: customOptions?.logger !== undefined ? customOptions.logger : defaultLoggerConfig,
     trustProxy,
     bodyLimit: parseInt(process.env.MAX_BODY_LIMIT || '5242880', 10),
+    ...customOptions,
   });
 
   await fastify.register(helmet, {
@@ -89,6 +90,7 @@ export const buildApp = async (customPool?: EnginePool) => {
     timeWindow: rateLimitWindowMs,
     keyGenerator: (req) => req.ip,
     errorResponseBuilder: (req, context: any) => ({
+      statusCode: 429,
       error: 'RATE_LIMIT',
       message: 'Rate limit exceeded',
       retryAfter: Math.ceil(Number(context.after) / 1000),
@@ -130,12 +132,19 @@ export const buildApp = async (customPool?: EnginePool) => {
     if (fastify.log && typeof fastify.log.error === 'function') {
       fastify.log.error(error);
     }
-    const statusCode = error.statusCode || 500;
+    const statusCode = error.statusCode || (error.error === 'RATE_LIMIT' || error.code === 'FST_ERR_RATE_LIMIT' ? 429 : 500);
     const isProd = process.env.NODE_ENV === 'production';
     if (statusCode === 429) {
+      if (error.headers) {
+        reply.headers(error.headers);
+      }
+      if (error.retryAfter && !reply.getHeader('retry-after')) {
+        reply.header('Retry-After', String(error.retryAfter));
+      }
       return reply.status(429).send({
         error: 'RATE_LIMIT',
         message: 'Rate limit exceeded',
+        retryAfter: error.retryAfter,
       });
     }
     return reply.status(statusCode).send({
@@ -329,7 +338,7 @@ export const buildApp = async (customPool?: EnginePool) => {
     return reply.send({ success: true });
   });
 
-  return fastify;
+  return fastify as unknown as FastifyInstance;
 };
 
 export const disposePool = async () => {

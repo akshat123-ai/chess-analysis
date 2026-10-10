@@ -228,6 +228,19 @@ describe('Importers with local fake upstream', () => {
     });
   });
 
+  it('malformed PGN syntax is marked unparseable with INVALID_PGN', async () => {
+    responseHandler = (req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/x-chess-pgn' });
+      res.end('[Event "Malformed"\n[White "Alice"\n1. e4 {unclosed comment');
+    };
+
+    const source = new LichessSource();
+    const games = await source.listGames({ username: 'malformeduser' });
+    expect(games).toHaveLength(1);
+    expect(games[0].parseStatus).toBe('unparseable');
+    expect(games[0].errorCode).toBe('INVALID_PGN');
+  });
+
   it('Chess.com archives, month games, empty month, 404, 410, bad JSON', async () => {
     const source = new ChesscomSource();
 
@@ -308,6 +321,19 @@ describe('Importers with local fake upstream', () => {
     await expect(source.listArchives('magnuscarlsen')).rejects.toMatchObject({
       code: 'UPSTREAM_BAD_RESPONSE',
       statusCode: 502,
+    });
+  });
+
+  it('Chess.com repeated 429 returns UPSTREAM_RATE_LIMITED', async () => {
+    responseHandler = (req, res) => {
+      res.writeHead(429, { 'Retry-After': '10', 'Content-Type': 'application/json' });
+      res.end('{}');
+    };
+
+    const source = new ChesscomSource();
+    await expect(source.listArchives('spamuser')).rejects.toMatchObject({
+      code: 'UPSTREAM_RATE_LIMITED',
+      statusCode: 429,
     });
   });
 
@@ -409,6 +435,99 @@ describe('Importers with local fake upstream', () => {
     expect(extractLichessGameId('')).toBeNull();
     expect(extractLichessGameId('invalid!!!')).toBeNull();
   });
+
+  it('token safety: sets LICHESS_TOKEN, captures every response body and log line, asserting token never appears in either and upstream receives Authorization only when configured', async () => {
+    const SECRET_TOKEN = 'lip_superSecretLichessToken98765';
+    process.env.LICHESS_TOKEN = SECRET_TOKEN;
+
+    const capturedLogs: string[] = [];
+    const { Writable } = await import('stream');
+    const logWritable = new Writable({
+      write(chunk, encoding, callback) {
+        capturedLogs.push(chunk.toString());
+        callback();
+      },
+    });
+
+    const tokenApp = await buildApp(undefined, {
+      logger: {
+        stream: logWritable,
+        level: 'info',
+        redact: [
+          'req.headers.authorization',
+          'req.headers.cookie',
+          'headers.authorization',
+          'headers.cookie',
+          'authorization',
+          'cookie',
+          'token',
+          'LICHESS_TOKEN',
+        ],
+      },
+    });
+
+    try {
+      // 1. Upstream configured response for success
+      responseHandler = (req, res) => {
+        res.writeHead(200, { 'Content-Type': 'application/x-chess-pgn' });
+        res.end('[Event "Game"]\n[White "W"]\n[Black "B"]\n[Result "*"]\n1. e4 *');
+      };
+
+      const res1 = await tokenApp.inject({
+        method: 'GET',
+        url: '/api/import/lichess/testuser/games',
+      });
+      expect(res1.statusCode).toBe(200);
+
+      // Upstream received Authorization header when token configured
+      expect(requestLog.length).toBeGreaterThan(0);
+      const upstreamReqWithToken = requestLog[requestLog.length - 1];
+      expect(upstreamReqWithToken.headers['authorization']).toBe(`Bearer ${SECRET_TOKEN}`);
+
+      // 2. Upstream error case (404)
+      SafeFetcher.getInstance().reset();
+      responseHandler = (req, res) => {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('User not found');
+      };
+      const res2 = await tokenApp.inject({
+        method: 'GET',
+        url: '/api/import/lichess/nonexistent/games',
+      });
+      expect(res2.statusCode).toBe(404);
+
+      // 3. Without token configured
+      delete process.env.LICHESS_TOKEN;
+      SafeFetcher.getInstance().reset();
+      responseHandler = (req, res) => {
+        res.writeHead(200, { 'Content-Type': 'application/x-chess-pgn' });
+        res.end('[Event "Game"]\n[White "W"]\n[Black "B"]\n[Result "*"]\n1. e4 *');
+      };
+      const res3 = await tokenApp.inject({
+        method: 'GET',
+        url: '/api/import/lichess/anotheruser/games',
+      });
+      expect(res3.statusCode).toBe(200);
+
+      // Upstream did not receive Authorization header when token not configured
+      const upstreamReqNoToken = requestLog[requestLog.length - 1];
+      expect(upstreamReqNoToken.headers['authorization']).toBeUndefined();
+
+      // Assert token never appears in ANY response body
+      const allResponseBodies = [res1.body, res2.body, res3.body];
+      for (const body of allResponseBodies) {
+        expect(body).not.toContain(SECRET_TOKEN);
+      }
+
+      // Assert token never appears in ANY server log line
+      for (const logLine of capturedLogs) {
+        expect(logLine).not.toContain(SECRET_TOKEN);
+      }
+    } finally {
+      delete process.env.LICHESS_TOKEN;
+      await tokenApp.close();
+    }
+  });
 });
 
 describe('Route Tests for Import API', () => {
@@ -470,6 +589,15 @@ describe('Route Tests for Import API', () => {
     expect(res.json().error).toBe('INVALID_GAME_ID');
   });
 
+  it('rejects invalid game ID (bad length or characters)', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/import/lichess/game/abc',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('INVALID_GAME_ID');
+  });
+
   it('helmet security headers present in responses', async () => {
     const res = await app.inject({
       method: 'GET',
@@ -509,6 +637,32 @@ describe('Route Tests for Import API', () => {
     const body = res.json();
     expect(body.stack).toBeUndefined();
     expect(body.error).toBe('INVALID_FEN');
+  });
+
+  it('route rate limit returns 429 with Retry-After header when rate limit is exceeded', async () => {
+    const prevLimit = process.env.RATE_LIMIT_GLOBAL_MAX;
+    process.env.RATE_LIMIT_GLOBAL_MAX = '2';
+    try {
+      const rateLimitedApp = await buildApp();
+      try {
+        const res1 = await rateLimitedApp.inject({ method: 'GET', url: '/health' });
+        expect(res1.statusCode).toBe(200);
+        const res2 = await rateLimitedApp.inject({ method: 'GET', url: '/health' });
+        expect(res2.statusCode).toBe(200);
+        const res3 = await rateLimitedApp.inject({ method: 'GET', url: '/health' });
+        expect(res3.statusCode).toBe(429);
+        expect(res3.headers['retry-after']).toBeDefined();
+        expect(res3.json().error).toBe('RATE_LIMIT');
+      } finally {
+        await rateLimitedApp.close();
+      }
+    } finally {
+      if (prevLimit !== undefined) {
+        process.env.RATE_LIMIT_GLOBAL_MAX = prevLimit;
+      } else {
+        delete process.env.RATE_LIMIT_GLOBAL_MAX;
+      }
+    }
   });
 
   it('POST /api/import/pgn parses pasted and uploaded PGNs with valid, unsupported variant, and unparseable states', async () => {
