@@ -13,6 +13,8 @@ A web-based chess analysis product.
 2. `pnpm dev`
 
 ### Production with Docker Compose
+> **Note**: Docker and Docker Compose files are written but NOT built or run; untested until someone builds them in an environment with Docker installed.
+
 ```bash
 docker compose up -d
 # App accessible at http://localhost (via Nginx reverse proxy)

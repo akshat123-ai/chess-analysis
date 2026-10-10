@@ -751,6 +751,8 @@ describe('Real Network Import Tests (RUN_NETWORK_TESTS=1 only)', () => {
   it.runIf(isNetworkEnabled)('real-network through server routes: lichess and chesscom', async () => {
     delete process.env.LICHESS_BASE_URL;
     delete process.env.CHESSCOM_BASE_URL;
+    delete process.env.IMPORT_MAX_BYTES;
+    delete process.env.IMPORT_TIMEOUT_MS;
     resetDefaultRegistry();
 
     const netApp = await buildApp();

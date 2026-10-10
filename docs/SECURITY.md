@@ -96,6 +96,9 @@ Audit run date: October 2026. Next.js upgraded from 16.3.6 to 16.4.0, fixing all
 
 ## 4. Container Hardening & Image Security
 
+> [!WARNING]
+> **Container Status**: Docker and compose configs are written but NOT built or run; untested until someone builds them in an environment with Docker installed. There is no git remote configured, so CI has never run, and Docker is not installed on the development host.
+
 ### A. Non-Root Execution
 Both production container images enforce non-root unprivileged users:
 - `apps/server/Dockerfile`: Runs as user `appuser` (UID 10001, GID 10001).

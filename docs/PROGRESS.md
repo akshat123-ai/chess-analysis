@@ -103,6 +103,18 @@
   - 24 Playwright E2E tests (5 files), including comprehensive import flow with fake upstream
   - Total test count: 342 passing tests across all workspaces.
 
+## Stage 9: Production Readiness, Containers, Metrics, Load Tests (Completed)
+- **What changed**:
+  - Implemented Part 1: Production server configuration with Zod validation, `/health` and `/ready` endpoints, structured Pino logging with automatic redaction, Prometheus metrics exporter (`GET /metrics`), graceful shutdown on SIGINT/SIGTERM/IPC, SSE robustness (heartbeats, connection cap, disconnect cleanup), and pluggable error reporter.
+  - Implemented Part 2: Multi-stage Dockerfiles for `@chess/server` and `@chess/web`, `docker-compose.yml`, `docker/nginx.conf` (with SSE anti-buffering), and CI workflow `.github/workflows/ci.yml`.
+    - **Container Status**: Docker and compose configs are written but NOT built or run; untested until someone builds them in an environment with Docker installed. There is no git remote, so CI has never run, and Docker is not installed, so no image was ever built.
+  - Implemented Part 3: Sizing benchmarks, load test suite (`scripts/load-test.mjs`), engine pool performance matrix, and operational documentation in `docs/DEPLOYMENT.md`, `docs/OPERATIONS.md`, and `docs/ENGINE_PERFORMANCE.md`.
+  - Implemented Web bundle budget verification and WASM lazy-load assertions.
+- **What was tested**:
+  - 145 core tests, 40 engine tests, 109 server tests, 79 web unit tests, 24 Playwright E2E tests (407 passing total).
+  - All load testing scenarios (Sequential 100 jobs, 10 concurrent jobs, 20 SSE clients on one job, Cancel storm).
+- **Known limitations**: Docker daemon is not installed on the local Windows host and no git remote exists, so Docker containers and CI workflows have not been built or executed in an active container runtime.
+
 ## Current Status
 - Stage 1 (Foundation): **Completed**
 - Stage 2 (Core Rules & PGN): **Completed**
@@ -113,5 +125,7 @@
 - Stage 7 (Full Analysis UI & Interactive Review): **Completed**
 - Stage 8 Part 0 (Stage 7 Follow-ups): **Completed**
 - Stage 8B (Game Import & Security Hardening): **Completed**
+- Stage 9 (Production Readiness & Sizing): **Completed**
+
 
 

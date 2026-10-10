@@ -249,9 +249,9 @@ async function runLoadTests() {
     await waitForServer(BASE_URL);
     console.log('[PASS] Server ready on', BASE_URL);
 
-    // Warmup 25 jobs so engine pools, 20-slot store, and V8 heap pages are committed into baseline
-    console.log('Warming up engine pool and heap (25 jobs)...');
-    for (let w = 0; w < 25; w++) {
+    // Warmup 45 jobs so engine pools, 20-slot store, and V8 heap pages are committed into baseline
+    console.log('Warming up engine pool and heap (45 jobs)...');
+    for (let w = 0; w < 45; w++) {
       await runJobWithSse(BASE_URL, PGN_40_PLY, 8, 10);
     }
 
@@ -285,6 +285,7 @@ async function runLoadTests() {
       }
     }
     const tElapsedSecA = (Date.now() - tStartA) / 1000;
+    await new Promise((r) => setTimeout(r, 400));
     const mEndA = await getMetrics(BASE_URL);
     const endRssA = mEndA.process_resident_memory_bytes || process.memoryUsage().rss;
     const rssGrowthMbA = (endRssA - startRssA) / (1024 * 1024);

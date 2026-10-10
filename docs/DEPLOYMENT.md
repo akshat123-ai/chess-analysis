@@ -29,6 +29,9 @@ pnpm --filter @chess/web run start
 
 ## 2. Docker & Docker Compose Deployment
 
+> [!WARNING]
+> **Build & Test Status**: Docker and Docker Compose files are written but NOT built or run; untested until someone builds them in an environment with Docker installed. There is no git remote configured, so CI has never run, and Docker is not installed on the development host.
+
 The project includes production-ready Dockerfiles for both services and a unified `docker-compose.yml` with an Nginx reverse proxy.
 
 ### Architecture Overview

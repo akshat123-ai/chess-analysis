@@ -1,5 +1,8 @@
 # Operations Runbook
 
+> [!WARNING]
+> **Container Status**: Docker and compose configs are written but NOT built or run; untested until someone builds them in an environment with Docker installed. There is no git remote configured, so CI has never run, and Docker is not installed on the development host.
+
 This document provides operational runbooks for monitoring, diagnosing, and resolving common production failure modes in the Chess Analysis service.
 
 ---
@@ -166,3 +169,13 @@ This document provides operational runbooks for monitoring, diagnosing, and reso
   - Windows: `Stop-Process -Name stockfish -Force`
   - Linux: `pkill -9 stockfish`
 - Restart the server service to restore clean process tracking.
+
+---
+
+### Runbook 7: Graceful Shutdown & Windows Signal Handling
+
+**Platform Signal Nuance**:
+On Windows, POSIX signals like `SIGTERM` and `SIGINT` do not exist at the OS kernel level. When running Node.js on Windows:
+- Calling `process.kill(pid, 'SIGTERM')` from another process uses the Win32 `TerminateProcess` API, which terminates the target process immediately without executing JavaScript signal handlers.
+- Therefore, for subprocess testing and controlled shutdown automation on Windows, graceful shutdown is triggered either via IPC messaging (`child.send('SIGTERM')`), via interactive console Ctrl+C events, or by directly invoking the exported `gracefulShutdown(app, 'SIGTERM')` function.
+- In Linux container environments (Docker/Kubernetes), `SIGTERM` signals sent by the container runtime are true POSIX signals and trigger Node's `process.on('SIGTERM')` listener as expected.
