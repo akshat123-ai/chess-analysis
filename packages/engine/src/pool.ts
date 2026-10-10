@@ -1,8 +1,16 @@
 import { ChessEngine, AnalysisResult, AnalysisLimits } from '@chess/core';
-import { NativeStockfishEngine } from './native';
+import { NativeStockfishEngine, NativeEngineOptions } from './native';
+
+export interface EnginePoolOptions extends NativeEngineOptions {
+  stockfishPath?: string;
+  onEngineSpawn?: () => void;
+  onEngineCrash?: (err: any) => void;
+  onEngineRestart?: () => void;
+}
 
 export class EnginePool implements ChessEngine {
   private maxWorkers: number;
+  private options: EnginePoolOptions;
   private engines: NativeStockfishEngine[] = [];
   private availableEngines: NativeStockfishEngine[] = [];
   private queue: Array<{
@@ -18,11 +26,14 @@ export class EnginePool implements ChessEngine {
   private maxQueueSize = 100;
   private jobTimeoutMs = 300000;
   private crashes = 0;
+  private _totalCrashes = 0;
+  private _totalRestarts = 0;
   private lastCrashTime = 0;
   private nextJobId = 1;
 
-  constructor(maxWorkers: number = 2) {
+  constructor(maxWorkers: number = 2, options: EnginePoolOptions = {}) {
     this.maxWorkers = maxWorkers;
+    this.options = options;
   }
 
   public async init(): Promise<void> {
@@ -32,10 +43,18 @@ export class EnginePool implements ChessEngine {
   }
 
   private async spawnEngine(): Promise<void> {
-    const engine = new NativeStockfishEngine();
+    const engine = new NativeStockfishEngine({
+      stockfishPath: this.options.stockfishPath,
+      threads: this.options.threads,
+      hash: this.options.hash,
+      numaPolicy: this.options.numaPolicy,
+    });
     await engine.init();
     this.engines.push(engine);
     this.availableEngines.push(engine);
+    if (this.options.onEngineSpawn) {
+      this.options.onEngineSpawn();
+    }
   }
 
   public async analyze(fen: string, limits: AnalysisLimits, options?: Record<string, string>, signal?: AbortSignal): Promise<AnalysisResult> {
@@ -126,6 +145,7 @@ export class EnginePool implements ChessEngine {
 
           console.error('Engine error in pool:', err);
 
+          this._totalCrashes++;
           const now = Date.now();
           if (now - this.lastCrashTime > 10000) {
             this.crashes = 1;
@@ -133,6 +153,9 @@ export class EnginePool implements ChessEngine {
             this.crashes++;
           }
           this.lastCrashTime = now;
+          if (this.options.onEngineCrash) {
+            this.options.onEngineCrash(err);
+          }
 
           this.engines = this.engines.filter(e => e !== engine);
           await engine.dispose().catch(() => {});
@@ -153,6 +176,10 @@ export class EnginePool implements ChessEngine {
             }
             this.queue = [];
           } else {
+            this._totalRestarts++;
+            if (this.options.onEngineRestart) {
+              this.options.onEngineRestart();
+            }
             await this.spawnEngine().catch(() => {});
             
             if (!jobFailed) {
@@ -214,5 +241,25 @@ export class EnginePool implements ChessEngine {
 
   public get queueLength(): number {
     return this.queue.length;
+  }
+
+  public get totalEngines(): number {
+    return this.engines.length;
+  }
+
+  public get availableCount(): number {
+    return this.availableEngines.length;
+  }
+
+  public get totalCrashes(): number {
+    return this._totalCrashes;
+  }
+
+  public get totalRestarts(): number {
+    return this._totalRestarts;
+  }
+
+  public async isReady(): Promise<boolean> {
+    return this.engines.length > 0 && this.engines.some(e => typeof (e as any).isAlive === 'function' ? (e as any).isAlive() : true);
   }
 }

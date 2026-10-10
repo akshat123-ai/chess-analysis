@@ -7,15 +7,31 @@ A web-based chess analysis product.
 - pnpm
 
 ## Setup
+
+### Local Development
 1. `pnpm install`
 2. `pnpm dev`
 
+### Production with Docker Compose
+```bash
+docker compose up -d
+# App accessible at http://localhost (via Nginx reverse proxy)
+```
+
 ## Scripts
 - `dev`: Run all apps locally
-- `build`: Build all projects
-- `test`: Run unit tests
-- `lint`: Run linting
-- `typecheck`: Typecheck all projects
+- `build`: Build all workspaces
+- `test`: Run all unit and integration tests
+- `test:e2e`: Run Playwright E2E browser tests
+- `lint`: Run linting across all packages
+- `typecheck`: Typecheck all TypeScript workspaces
+
+## Documentation
+- [Deployment Guide](docs/DEPLOYMENT.md): Production run, Docker & Compose, complete env table, sizing for 6 cores / 16 GB, proxy/TLS/SSE.
+- [Operations Runbook](docs/OPERATIONS.md): Alerting thresholds, runbooks for common failures, metrics & logs indicators.
+- [Engine Performance & Load Tests](docs/ENGINE_PERFORMANCE.md): Load benchmarks (1,300+ jobs/min), hardware tuning matrix, sizing recommendations.
+- [Architecture](docs/ARCHITECTURE.md): System components, data flow, error hierarchy, terminal state model.
+- [Security Policy](docs/SECURITY.md): Threat modeling, input hardening, audit status, container security.
 
 ## Features
 - **Interactive Chessboard**: Fully responsive, high-performance chessboard with click-to-move, drag-and-drop, board flipping (`f`), legal move highlights, check indicators, promotion dialogs, and SVG pieces.

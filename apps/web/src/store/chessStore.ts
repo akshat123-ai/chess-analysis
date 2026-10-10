@@ -15,7 +15,8 @@ import {
   Evaluation,
   pvToSan,
 } from '@chess/core';
-import { WasmStockfishEngine } from '@chess/engine/wasm';
+import type { WasmStockfishEngine } from '@chess/engine/wasm';
+import { getApiBaseUrl } from '../utils/apiUrl';
 
 export interface LiveWasmState {
   isRunning: boolean;
@@ -344,7 +345,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
     });
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const quickDepth = options?.quickDepth ?? 10;
       const deepDepth = options?.deepDepth ?? state.deepPassDepth ?? 18;
 
@@ -466,7 +467,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
   cancelServerAnalysis: async () => {
     const { jobId } = get();
     if (jobId) {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       try {
         await fetch(`${apiUrl}/api/jobs/${jobId}`, { method: 'DELETE' });
       } catch {
@@ -489,7 +490,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const node = getNodeAtPath(state.tree, state.currentPath);
       const fen = node.fenAfter || node.fenBefore || START_FEN;
 
-      const serverUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const serverUrl = getApiBaseUrl();
       const response = await fetch(`${serverUrl}/api/analyze-position`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -523,6 +524,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const currentFen = state.previewFen || node.fenAfter || node.fenBefore || START_FEN;
 
       if (!activeWasmEngine) {
+        const { WasmStockfishEngine } = await import('@chess/engine/wasm');
         activeWasmEngine = new WasmStockfishEngine();
         await activeWasmEngine.init();
       }

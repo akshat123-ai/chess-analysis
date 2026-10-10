@@ -89,7 +89,7 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
       await backendServer.listen({ port: SERVER_PORT, host: '0.0.0.0' });
     } catch (e: any) {
       if (e.code === 'EADDRINUSE') {
-        throw new Error(`Port ${SERVER_PORT} is already in use (EADDRINUSE). Ensure no existing server instance is running before launching E2E tests.`);
+        throw new Error(`Port ${SERVER_PORT} is already in use (EADDRINUSE). Ensure no existing server instance is running before launching E2E tests.`, { cause: e });
       }
       throw e;
     }

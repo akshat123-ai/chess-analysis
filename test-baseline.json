@@ -8,12 +8,12 @@
     "tests": 40
   },
   "@chess/server": {
-    "testFiles": 5,
-    "tests": 66
+    "testFiles": 13,
+    "tests": 109
   },
   "@chess/web-unit": {
-    "testFiles": 14,
-    "tests": 78
+    "testFiles": 15,
+    "tests": 79
   },
   "@chess/web-e2e": {
     "testFiles": 5,

@@ -14,6 +14,7 @@ import {
 } from '@chess/core';
 import { AnalysisOrchestrator } from '@chess/engine';
 import { randomUUID } from 'crypto';
+import { metricsRegistry } from './metrics';
 
 export interface JobConfig {
   positions: AnalysisPosition[];
@@ -46,19 +47,57 @@ export interface JobState {
   summary?: GameClassificationSummary;
 }
 
+export interface JobLifecycleListener {
+  onJobCreated?: (event: { jobId: string; totalPositions: number; quickDepth?: number; deepDepth?: number; ip?: string }) => void;
+  onQuickPassDone?: (event: { jobId: string; durationMs: number; positionsCount: number }) => void;
+  onDeepPassDone?: (event: { jobId: string; durationMs: number; positionsCount: number }) => void;
+  onJobCancelled?: (event: { jobId: string; durationMs: number; completedPositions: number; totalPositions: number }) => void;
+  onJobFailed?: (event: { jobId: string; durationMs: number; error: string }) => void;
+  onJobCompleted?: (event: { jobId: string; durationMs: number; totalPositions: number }) => void;
+}
+
+export interface JobStoreOptions {
+  jobTtlMs?: number;
+  completedJobTtlMs?: number;
+  maxCompletedJobs?: number;
+}
+
 export class JobStore {
   private jobs = new Map<string, JobState>();
   private ipCounts = new Map<string, number>();
   private readonly maxGlobalConcurrent = 20;
   private readonly maxPerIpConcurrent = 5;
-  private readonly jobTtl = 5 * 60 * 1000; // 5 mins
+  private readonly jobTtl: number;
+  private readonly completedJobTtl: number;
+  private readonly maxCompletedJobs: number;
   private cleanupInterval: NodeJS.Timeout | null = null;
 
-  constructor(private orchestrator: AnalysisOrchestrator) {
-    this.cleanupInterval = setInterval(() => this.cleanup(), 60000);
+  constructor(
+    private orchestrator: AnalysisOrchestrator,
+    private listener?: JobLifecycleListener,
+    options?: JobStoreOptions
+  ) {
+    this.jobTtl = options?.jobTtlMs ?? 5 * 60 * 1000;
+    this.completedJobTtl = options?.completedJobTtlMs ?? 60 * 1000;
+    this.maxCompletedJobs = options?.maxCompletedJobs ?? 20;
+    this.cleanupInterval = setInterval(() => this.cleanup(), 15000);
     if (this.cleanupInterval && typeof this.cleanupInterval.unref === 'function') {
       this.cleanupInterval.unref();
     }
+  }
+
+  public get activeJobCount(): number {
+    let count = 0;
+    for (const job of this.jobs.values()) {
+      if (job.status === 'pending' || job.status === 'running') {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  public get size(): number {
+    return this.jobs.size;
   }
 
   dispose() {
@@ -78,6 +117,7 @@ export class JobStore {
   }
 
   createJob(config: JobConfig): JobState {
+    this.pruneCompletedJobs();
     let activeJobCount = 0;
     for (const job of this.jobs.values()) {
       if (job.status === 'pending' || job.status === 'running') {
@@ -115,6 +155,16 @@ export class JobStore {
     
     this.jobs.set(id, job);
     
+    if (this.listener?.onJobCreated) {
+      this.listener.onJobCreated({
+        jobId: id,
+        totalPositions: totalCount,
+        quickDepth: config.quickDepth,
+        deepDepth: config.deepDepth,
+        ip: config.ip,
+      });
+    }
+
     // Start job in background
     this.runJob(job, config).catch(console.error);
 
@@ -155,7 +205,12 @@ export class JobStore {
         
         job.completedPositions++;
         if (result.result) {
-          job.results.push(result.result);
+          const existingIdx = job.results.findIndex(r => r.fen === result.result!.fen);
+          if (existingIdx !== -1) {
+            job.results[existingIdx] = result.result;
+          } else {
+            job.results.push(result.result);
+          }
         }
         if (result.error) {
           job.hasPartialFailure = true;
@@ -164,6 +219,13 @@ export class JobStore {
         // When in two-pass mode, if the quick pass just finished:
         if (isTwoPass && !quickPassDone && (result.pass === 'deep' || job.completedPositions === config.positions.length)) {
           quickPassDone = true;
+          if (this.listener?.onQuickPassDone) {
+            this.listener.onQuickPassDone({
+              jobId: job.id,
+              durationMs: Date.now() - job.createdAt,
+              positionsCount: config.positions.length,
+            });
+          }
           try {
             const data = this.computeClassificationsAndSummary(job, config, true);
             if (data) {
@@ -225,6 +287,24 @@ export class JobStore {
         }
 
         job.status = 'completed';
+        metricsRegistry.recordJobStatus('completed');
+        metricsRegistry.recordPositionsAnalyzed(job.completedPositions);
+
+        if (isTwoPass && this.listener?.onDeepPassDone) {
+          this.listener.onDeepPassDone({
+            jobId: job.id,
+            durationMs: Date.now() - job.createdAt,
+            positionsCount: config.positions.length,
+          });
+        }
+        if (this.listener?.onJobCompleted) {
+          this.listener.onJobCompleted({
+            jobId: job.id,
+            durationMs: Date.now() - job.createdAt,
+            totalPositions: job.completedPositions,
+          });
+        }
+
         job.events.push({
           id: String(eventCounter++),
           type: 'complete',
@@ -245,6 +325,14 @@ export class JobStore {
     } catch (err: any) {
       if (!job.abortController.signal.aborted) {
         job.status = 'failed';
+        metricsRegistry.recordJobStatus('failed');
+        if (this.listener?.onJobFailed) {
+          this.listener.onJobFailed({
+            jobId: job.id,
+            durationMs: Date.now() - job.createdAt,
+            error: err.message || 'Job failed',
+          });
+        }
         job.events.push({
           id: String(job.events.length),
           type: 'error',
@@ -252,6 +340,7 @@ export class JobStore {
         });
       }
     } finally {
+      this.pruneCompletedJobs();
       if (job.ip) {
         const count = this.ipCounts.get(job.ip);
         if (count && count > 0) {
@@ -360,6 +449,15 @@ export class JobStore {
     
     job.abortController.abort();
     job.status = 'cancelled';
+    metricsRegistry.recordJobStatus('cancelled');
+    if (this.listener?.onJobCancelled) {
+      this.listener.onJobCancelled({
+        jobId: job.id,
+        durationMs: Date.now() - job.createdAt,
+        completedPositions: job.completedPositions,
+        totalPositions: job.totalPositions,
+      });
+    }
     job.events.push({
       id: String(job.events.length),
       type: 'cancelled',
@@ -368,17 +466,35 @@ export class JobStore {
     return true;
   }
 
+  private pruneCompletedJobs() {
+    const terminalJobs: JobState[] = [];
+    for (const job of this.jobs.values()) {
+      if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
+        terminalJobs.push(job);
+      }
+    }
+    if (terminalJobs.length > this.maxCompletedJobs) {
+      terminalJobs.sort((a, b) => a.lastAccessed - b.lastAccessed);
+      const toRemove = terminalJobs.length - this.maxCompletedJobs;
+      for (let i = 0; i < toRemove; i++) {
+        this.jobs.delete(terminalJobs[i].id);
+      }
+    }
+  }
+
   cleanup(customTtl?: number) {
-    const ttl = customTtl !== undefined ? customTtl : this.jobTtl;
     const now = Date.now();
     for (const [id, job] of this.jobs.entries()) {
+      const isTerminal = job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled';
+      const ttl = customTtl !== undefined ? customTtl : (isTerminal ? this.completedJobTtl : this.jobTtl);
       if (now - job.lastAccessed > ttl) {
-        if (job.status === 'pending' || job.status === 'running') {
+        if (!isTerminal) {
           this.cancelJob(id);
         }
         this.jobs.delete(id);
       }
     }
+    this.pruneCompletedJobs();
   }
 }
 

@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+engines
+*.log
+test-results
+.test-results
+coverage
+docs/history
+.env
+.env.local

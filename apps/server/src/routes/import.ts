@@ -32,16 +32,23 @@ const importPgnBodySchema = z.object({
   pgn: z.string().min(1).max(5242880),
 });
 
+import { metricsRegistry } from '../metrics';
+
 export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   const registry = getDefaultRegistry();
 
   // Helper to send error response with stable code and headers
   const handleImportError = (request: any, err: any, reply: any, upstream?: string) => {
+    const statusCode = err.statusCode || (err instanceof ImportError ? err.statusCode : 500);
+    if (upstream) {
+      metricsRegistry.recordImportUpstream(upstream, statusCode);
+    }
     request.log.error(
       {
+        event: 'import_error',
         err: err.message,
         errorCode: err.code || 'INTERNAL_ERROR',
-        statusCode: err.statusCode || 500,
+        statusCode,
         upstream,
       },
       'Upstream import error occurred'
@@ -93,6 +100,8 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
         username,
         ...queryParse.data,
       });
+      metricsRegistry.recordImportUpstream('lichess', 200);
+      request.log.info({ event: 'import_success', upstream: 'lichess', count: games.length }, 'Imported games from Lichess');
       return reply.send({ games });
     } catch (err: any) {
       return handleImportError(request, err, reply, 'lichess');
@@ -117,6 +126,8 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
           return reply.status(500).send({ error: 'SOURCE_UNAVAILABLE' });
         }
         const archives = await source.listArchives(username);
+        metricsRegistry.recordImportUpstream('chesscom', 200);
+        request.log.info({ event: 'import_success', upstream: 'chesscom', count: archives.length }, 'Imported archives from Chess.com');
         return reply.send({ archives });
       } catch (err: any) {
         return handleImportError(request, err, reply, 'chesscom');
@@ -155,6 +166,8 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
         username,
         ...queryParse.data,
       });
+      metricsRegistry.recordImportUpstream('chesscom', 200);
+      request.log.info({ event: 'import_success', upstream: 'chesscom', count: games.length }, 'Imported games from Chess.com');
       return reply.send({ games });
     } catch (err: any) {
       return handleImportError(request, err, reply, 'chesscom');
@@ -180,6 +193,8 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
           return reply.status(500).send({ error: 'SOURCE_UNAVAILABLE' });
         }
         const pgn = await source.getPgn(gameId);
+        metricsRegistry.recordImportUpstream('lichess', 200);
+        request.log.info({ event: 'import_success', upstream: 'lichess', gameId }, 'Imported game from Lichess');
 
         let parseStatus: GameSummary['parseStatus'] = 'valid';
         let errorCode: string | undefined;

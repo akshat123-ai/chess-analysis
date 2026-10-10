@@ -1,0 +1,12 @@
+# Example override for local development.
+# Copy to docker-compose.override.yml to publish ports directly to your host machine.
+services:
+  server:
+    ports:
+      - "3001:3001"
+    environment:
+      - LOG_LEVEL=debug
+
+  web:
+    ports:
+      - "3000:3000"

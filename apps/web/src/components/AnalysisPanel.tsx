@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
+import { getApiBaseUrl } from '../utils/apiUrl';
 import {
   getPositionsFromTree,
   findCriticalPlies,
@@ -104,7 +105,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
     setProgress({ current: 0, total: 0 });
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       const res = await fetch(`${apiUrl}/api/analyze-game`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -182,7 +183,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
 
   const stopAnalysis = async () => {
     if (jobId) {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = getApiBaseUrl();
       try {
         await fetch(`${apiUrl}/api/jobs/${jobId}`, {
           method: 'DELETE',

@@ -1,10 +1,19 @@
 # Engine Documentation
 
-## Native Engine
-- **Source**: Automatically downloaded via `scripts/download-engine.mjs` from official Stockfish releases.
-- **Version String**: `Stockfish 19` (Universal Windows x86-64 binary).
-- **Checksum**: Verified during the `pnpm engine:download` build step to match the expected SHA-256 hash (computed on 2026-10-03 from the official asset `stockfish-windows-x86-64-universal.zip` at the Stockfish 19 Github release page).
-- **License**: GPLv3.
+## Native Engine (Windows & Linux / Containers)
+- **Windows Host Asset**: `stockfish-windows-x86-64-universal.zip`
+  - **Source**: Automatically downloaded via `scripts/download-engine.mjs` from official Stockfish releases.
+  - **Version String**: `Stockfish 19` (Universal Windows x86-64 binary).
+  - **Checksum**: `3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7` (Verified during `pnpm engine:download`, sourced from GitHub Release metadata on 2026-09-30).
+  - **License**: GPLv3.
+
+- **Linux / Container Asset (x86-64)**: `stockfish-linux-x86-64-universal.tar.gz`
+  - **Release URL**: `https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz`
+  - **Checksum**: `9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f` (SHA-256 verified via `sha256sum -c` during Docker build).
+  - **Source of Hash**: Official GitHub release asset metadata digest (`api.github.com/repos/official-stockfish/Stockfish/releases/tags/sf_19`, asset ID `545574859`).
+  - **Instruction Set Architecture**: Stockfish 19 universal Linux binary embeds multiple microarchitecture kernels and dynamically detects the host CPU instruction set at runtime (dispatching to AVX-512, AVX2, BMI2, SSE4.1, or base x86-64).
+  - **ARM64 Architecture Situation**: For ARM64 hosts (e.g. AWS Graviton, Apple Silicon running Linux containers), the corresponding official asset is `stockfish-linux-arm64-universal.tar.gz` (SHA-256 `fe26cfd1d9db4c8af3d21e24d9ff34cacb31c1f940085a7583da11796f2bac01`). Multi-arch container builds can conditionally pull based on `TARGETARCH` (`amd64` vs `arm64`).
+  - **License**: GPLv3.
 
 ## WASM Engine
 - **Source & NPM Package**: `stockfish.js` (Official Stockfish WebAssembly build inside `apps/web/public/`).

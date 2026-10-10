@@ -10,10 +10,12 @@ import { EngineControls } from '../components/EngineControls';
 import { PositionDetailsPanel } from '../components/PositionDetailsPanel';
 import { GameInputs } from '../components/GameInputs';
 import { MoveList } from '../components/MoveList';
+import dynamic from 'next/dynamic';
+
 import { MultiGamePicker } from '../components/MultiGamePicker';
-import { BoardEditor } from '../components/BoardEditor';
-import { AnalysisPanel } from '../components/AnalysisPanel';
-import { ImportTab } from '../components/ImportTab';
+const BoardEditor = dynamic(() => import('../components/BoardEditor').then(m => m.BoardEditor), { ssr: false });
+const AnalysisPanel = dynamic(() => import('../components/AnalysisPanel').then(m => m.AnalysisPanel), { ssr: false });
+const ImportTab = dynamic(() => import('../components/ImportTab').then(m => m.ImportTab), { ssr: false });
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
 import { ChevronDown, ChevronUp } from 'lucide-react';

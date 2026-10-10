@@ -94,11 +94,37 @@ Audit run date: October 2026. Next.js upgraded from 16.3.6 to 16.4.0, fixing all
 
 ---
 
-## 4. Pre-Deploy Checklist
+## 4. Container Hardening & Image Security
+
+### A. Non-Root Execution
+Both production container images enforce non-root unprivileged users:
+- `apps/server/Dockerfile`: Runs as user `appuser` (UID 10001, GID 10001).
+- `apps/web/Dockerfile`: Runs as user `nextjs` (UID 1001, GID 1001).
+
+### B. Binary Integrity & Supply Chain
+- The Linux Stockfish 19 asset is downloaded from the official GitHub release digest with strict SHA-256 validation (`sha256sum -c`) in the Dockerfile. Build aborts immediately if the checksum differs.
+- Multi-stage builds ensure build tools (`gcc`, `make`, full `pnpm` store) are excluded from the final slim runtime image.
+- `.dockerignore` excludes all test suites, dev scripts, local engines, logs, and Git metadata from build contexts.
+
+### C. Resource Boundaries & Denial of Service
+`docker-compose.yml` specifies strict limits preventing container starvation:
+- CPU limit: `cpus: "2.0"` (or `deploy.resources.limits.cpus`).
+- Memory limit: `mem_limit: 1024M` (or `deploy.resources.limits.memory`).
+- Restart policy: `restart: unless-stopped`.
+
+### D. Metrics Endpoint Protection
+- `GET /metrics` exports internal server and process telemetry.
+- Protected by `METRICS_TOKEN` Bearer authentication. When unset, access is strictly limited to loopback addresses (`127.0.0.1`, `::1`).
+
+---
+
+## 5. Pre-Deploy Checklist
 - [x] Verify `.env` is ignored in `.gitignore` and `.env.example` contains no real API keys.
-- [x] Ensure `STOCKFISH_PATH` points to a verified, executable engine binary on the host.
+- [x] Ensure `STOCKFISH_PATH` points to a verified, executable engine binary on the host or in container.
 - [x] Verify `CORS_ORIGINS` is configured to the exact production domain (no `*` wildcard in production).
 - [x] Set `NODE_ENV=production` to disable verbose stack traces in Fastify error responses.
-- [x] Set `TRUST_PROXY` to true if behind a reverse proxy (e.g., Nginx, Cloudflare) for accurate client IP rate limiting.
-- [x] Verify body size cap `MAX_BODY_LIMIT` and response size cap `IMPORT_MAX_BYTES`.
+- [x] Set `TRUST_PROXY=true` when deployed behind a reverse proxy (Nginx, Cloudflare) for accurate client IP rate limiting.
+- [x] Set `METRICS_TOKEN` if Prometheus scraper resides on a remote or non-loopback network.
+- [x] Verify container resource limits in `docker-compose.yml` match host sizing guidelines.
+- [x] Verify reverse proxy disables buffering on SSE endpoints (`proxy_buffering off;`).
 - [x] Run `pnpm audit` and ensure no critical runtime vulnerabilities.

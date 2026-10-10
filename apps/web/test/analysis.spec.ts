@@ -259,7 +259,13 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     test.setTimeout(60000);
     const testFen = 'r1bq2r1/b4pk1/p1pp1p2/1p2pP2/1P2P1PB/3P4/1PPQ2P1/R3K2R w - - 0 1';
 
+    const requestedUrls: string[] = [];
+    page.on('request', (req) => requestedUrls.push(req.url()));
+
     await page.goto('/');
+
+    // Assert that on initial page load, WASM engine files are NOT requested
+    expect(requestedUrls.some((u) => u.includes('stockfish.js') || u.includes('stockfish.wasm'))).toBe(false);
 
     // Load FEN
     await page.click('[data-testid="tab-inputs"]');
@@ -270,6 +276,12 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     await page.click('[data-testid="tab-engine"]');
     await expect(page.locator('[data-testid="start-live-wasm-btn"]')).toBeVisible();
     await page.click('[data-testid="start-live-wasm-btn"]');
+
+    // Assert that WASM engine script is only fetched once live analysis starts
+    await expect.poll(
+      () => requestedUrls.some((u) => u.includes('stockfish.js')),
+      { timeout: 10000 }
+    ).toBe(true);
 
     // 1. Assert: the depth label increases over time
     const depthLocator = page.locator('[data-testid="live-wasm-depth"]');

@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { Download, Upload, AlertCircle, Clock, Play, FileText } from 'lucide-react';
+import { getApiBaseUrl } from '../utils/apiUrl';
 
 export interface GameSummaryItem {
   id: string;
@@ -78,7 +79,7 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
     if (!trimmed || platform !== 'chesscom') return;
     setIsLoadingArchives(true);
     try {
-      const serverUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const serverUrl = getApiBaseUrl();
       const res = await fetch(`${serverUrl}/api/import/chesscom/${encodeURIComponent(trimmed)}/archives`);
       if (res.ok) {
         const data = await res.json();
@@ -109,7 +110,7 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
     setGames([]);
 
     try {
-      const serverUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      const serverUrl = getApiBaseUrl();
       let endpoint = '';
 
       if (platform === 'lichess') {
@@ -178,7 +179,7 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
       setIsLoading(true);
       setErrorMessage(null);
       try {
-        const serverUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const serverUrl = getApiBaseUrl();
         const res = await fetch(`${serverUrl}/api/import/pgn`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

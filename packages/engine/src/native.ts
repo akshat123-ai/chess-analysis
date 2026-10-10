@@ -2,6 +2,13 @@ import { ChildProcess, spawn } from 'child_process';
 import { ChessEngine, AnalysisResult, AnalysisLimits, ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
 import { UciClient, UciInfo } from './uci';
 
+export interface NativeEngineOptions {
+  stockfishPath?: string;
+  threads?: number;
+  hash?: number;
+  numaPolicy?: string;
+}
+
 export class NativeStockfishEngine implements ChessEngine {
   private client: UciClient | null = null;
   private process: ChildProcess | null = null;
@@ -12,9 +19,18 @@ export class NativeStockfishEngine implements ChessEngine {
   private currentInfosByMultipv: Map<number, UciInfo> = new Map();
   private currentTurn: 'w' | 'b' = 'w';
   public currentJobId: string | null = null;
+  private engineOptions: NativeEngineOptions;
+
+  constructor(options: NativeEngineOptions = {}) {
+    this.engineOptions = options;
+  }
+
+  public isAlive(): boolean {
+    return Boolean(this.process && !this.process.killed);
+  }
 
   public async init(): Promise<void> {
-    const stockfishPath = process.env.STOCKFISH_PATH;
+    const stockfishPath = this.engineOptions.stockfishPath || process.env.STOCKFISH_PATH;
     if (!stockfishPath) {
       throw new Error('STOCKFISH_PATH environment variable is not set');
     }
@@ -54,6 +70,15 @@ export class NativeStockfishEngine implements ChessEngine {
       });
 
       this.client.sendCommand('uci');
+      if (this.engineOptions.threads !== undefined) {
+        this.client.sendCommand(`setoption name Threads value ${this.engineOptions.threads}`);
+      }
+      if (this.engineOptions.hash !== undefined) {
+        this.client.sendCommand(`setoption name Hash value ${this.engineOptions.hash}`);
+      }
+      if (this.engineOptions.numaPolicy !== undefined) {
+        this.client.sendCommand(`setoption name NumaPolicy value ${this.engineOptions.numaPolicy}`);
+      }
       this.client.sendCommand('isready');
     });
   }

@@ -4,14 +4,22 @@ import rateLimit from '@fastify/rate-limit';
 import { z } from 'zod';
 import { ChessPosition, terminalEvalWhitePerspective, AnalysisCache, getPositionsToAnalyze } from '@chess/core';
 import { EnginePool, AnalysisOrchestrator } from '@chess/engine';
-import path from 'path';
+import { randomUUID } from 'crypto';
+import type { ServerResponse } from 'http';
 import { JobStore } from './jobStore';
 import { importRoutes } from './routes/import';
+import { getServerConfig, ServerConfig } from './config';
+import { metricsRegistry } from './metrics';
+import { getErrorReporter } from './errorReporter';
 
 let pool: EnginePool | null = null;
 let orchestrator: AnalysisOrchestrator | null = null;
 let jobStore: JobStore | null = null;
 let cache: AnalysisCache | null = null;
+
+const sseIpCounts = new Map<string, number>();
+const activeSseResponses = new Set<any>();
+let isShuttingDown = false;
 
 const analyzePositionSchema = z.object({
   fen: z.string(),
@@ -21,9 +29,14 @@ const analyzePositionSchema = z.object({
 });
 
 export function getDefaultDeepDepth(): number {
-  const envVal = process.env.DEEP_ANALYSIS_DEPTH ? parseInt(process.env.DEEP_ANALYSIS_DEPTH, 10) : 18;
-  const maxCap = process.env.MAX_DEPTH_CAP ? parseInt(process.env.MAX_DEPTH_CAP, 10) : 30;
-  return Math.min(maxCap, Math.max(1, isNaN(envVal) ? 18 : envVal));
+  try {
+    const config = getServerConfig();
+    return Math.min(config.MAX_DEPTH_CAP, Math.max(1, config.DEEP_ANALYSIS_DEPTH));
+  } catch {
+    const envVal = process.env.DEEP_ANALYSIS_DEPTH ? parseInt(process.env.DEEP_ANALYSIS_DEPTH, 10) : 18;
+    const maxCap = process.env.MAX_DEPTH_CAP ? parseInt(process.env.MAX_DEPTH_CAP, 10) : 30;
+    return Math.min(maxCap, Math.max(1, isNaN(envVal) ? 18 : envVal));
+  }
 }
 
 const analyzeGameSchema = z.object({
@@ -38,10 +51,12 @@ export const getJobStore = () => jobStore;
 export const getOrchestrator = () => orchestrator;
 export const getCache = () => cache;
 export const getPool = () => pool;
+export const getActiveSseCount = () => activeSseResponses.size;
+export const getSseIpCount = (ip: string) => sseIpCounts.get(ip) || 0;
 
 export function resolveCorsOrigin(origin?: string): string | null {
-  const envVal = process.env.CORS_ORIGINS || process.env.WEB_URL || 'http://localhost:3000';
-  const allowedList = envVal.split(',').map(s => s.trim()).filter(Boolean);
+  const config = getServerConfig();
+  const allowedList = config.CORS_ORIGINS.split(',').map(s => s.trim()).filter(Boolean);
   if (allowedList.includes('*')) {
     return '*';
   }
@@ -60,21 +75,25 @@ export const PRODUCTION_LOGGER_REDACT = [
   'cookie',
   'token',
   'LICHESS_TOKEN',
+  'METRICS_TOKEN',
 ];
 
 export function getProductionLoggerConfig(overrides: Record<string, any> = {}) {
+  const config = getServerConfig();
   return {
-    level: process.env.LOG_LEVEL || 'info',
+    level: config.LOG_LEVEL || 'info',
     redact: [...PRODUCTION_LOGGER_REDACT],
     ...overrides,
   };
 }
 
 export const buildApp = async (customPool?: EnginePool, customOptions?: any): Promise<FastifyInstance> => {
-  const trustProxyEnv = process.env.TRUST_PROXY;
-  const trustProxy = trustProxyEnv === 'false' ? false : true;
+  const config = getServerConfig();
+  if (!process.env.STOCKFISH_PATH) {
+    process.env.STOCKFISH_PATH = config.STOCKFISH_PATH;
+  }
 
-  let loggerConfig: any = process.env.NODE_ENV === 'test' ? false : getProductionLoggerConfig();
+  let loggerConfig: any = config.NODE_ENV === 'test' ? false : getProductionLoggerConfig();
 
   if (customOptions?.logger !== undefined) {
     if (customOptions.logger && typeof customOptions.logger === 'object') {
@@ -86,8 +105,16 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
 
   const fastify = Fastify({
     logger: loggerConfig,
-    trustProxy,
-    bodyLimit: parseInt(process.env.MAX_BODY_LIMIT || '5242880', 10),
+    trustProxy: config.TRUST_PROXY,
+    bodyLimit: config.MAX_BODY_LIMIT,
+    requestIdHeader: false,
+    genReqId: (req) => {
+      const header = req.headers['x-request-id'];
+      if (typeof header === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(header)) {
+        return header;
+      }
+      return randomUUID();
+    },
     ...customOptions,
   });
 
@@ -95,13 +122,10 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
     contentSecurityPolicy: false,
   });
 
-  const rateLimitGlobalMax = parseInt(process.env.RATE_LIMIT_GLOBAL_MAX || '1000', 10);
-  const rateLimitWindowMs = parseInt(process.env.RATE_LIMIT_WINDOW_MS || '60000', 10);
-
   await fastify.register(rateLimit, {
     global: true,
-    max: rateLimitGlobalMax,
-    timeWindow: rateLimitWindowMs,
+    max: config.RATE_LIMIT_GLOBAL_MAX,
+    timeWindow: config.RATE_LIMIT_WINDOW_MS,
     keyGenerator: (req) => req.ip,
     errorResponseBuilder: (req, context: any) => ({
       statusCode: 429,
@@ -111,22 +135,96 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
     }),
   });
 
+  // Setup pool, cache, orchestrator, and jobStore
   if (customPool) {
     pool = customPool;
-    cache = new AnalysisCache();
+    cache = new AnalysisCache(config.CACHE_SIZE);
     orchestrator = new AnalysisOrchestrator(pool, cache);
-    jobStore = new JobStore(orchestrator);
   } else if (!pool) {
-    pool = new EnginePool(2);
-    // Ensure stockfish path
-    if (!process.env.STOCKFISH_PATH) {
-      process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe');
-    }
+    pool = new EnginePool(config.ENGINE_POOL_SIZE, {
+      stockfishPath: config.STOCKFISH_PATH,
+      threads: config.effectiveStockfishThreads,
+      hash: config.STOCKFISH_HASH,
+      numaPolicy: config.STOCKFISH_NUMA_POLICY,
+      onEngineSpawn: () => {
+        fastify.log.info({ event: 'engine_spawn' }, 'Engine spawned');
+      },
+      onEngineCrash: (err) => {
+        fastify.log.error({ event: 'engine_crash', error: err?.message || String(err) }, 'Engine crashed');
+      },
+      onEngineRestart: () => {
+        fastify.log.warn({ event: 'engine_restart', reason: 'crash_recovery' }, 'Engine restarted');
+      },
+    });
     await pool.init();
-    cache = new AnalysisCache();
+    cache = new AnalysisCache(config.CACHE_SIZE);
     orchestrator = new AnalysisOrchestrator(pool, cache);
-    jobStore = new JobStore(orchestrator);
   }
+
+  jobStore = new JobStore(orchestrator!, {
+    onJobCreated: (e) => {
+      fastify.log.info({
+        event: 'job_created',
+        jobId: e.jobId,
+        totalPositions: e.totalPositions,
+        quickDepth: e.quickDepth,
+        deepDepth: e.deepDepth,
+        ip: e.ip,
+      }, 'Job created');
+    },
+    onQuickPassDone: (e) => {
+      fastify.log.info({
+        event: 'quick_pass_done',
+        jobId: e.jobId,
+        durationMs: e.durationMs,
+        positionsCount: e.positionsCount,
+      }, 'Quick pass completed');
+    },
+    onDeepPassDone: (e) => {
+      fastify.log.info({
+        event: 'deep_pass_done',
+        jobId: e.jobId,
+        durationMs: e.durationMs,
+        positionsCount: e.positionsCount,
+      }, 'Deep pass completed');
+    },
+    onJobCompleted: (e) => {
+      fastify.log.info({
+        event: 'job_completed',
+        jobId: e.jobId,
+        durationMs: e.durationMs,
+        totalPositions: e.totalPositions,
+      }, 'Job completed');
+    },
+    onJobCancelled: (e) => {
+      fastify.log.info({
+        event: 'job_cancelled',
+        jobId: e.jobId,
+        durationMs: e.durationMs,
+        completedPositions: e.completedPositions,
+        totalPositions: e.totalPositions,
+      }, 'Job cancelled');
+    },
+    onJobFailed: (e) => {
+      fastify.log.error({
+        event: 'job_failed',
+        jobId: e.jobId,
+        durationMs: e.durationMs,
+        error: e.error,
+      }, 'Job failed');
+    },
+  }, {
+    jobTtlMs: config.JOB_TTL_MS,
+    completedJobTtlMs: Math.min(config.JOB_TTL_MS, 60000),
+    maxCompletedJobs: 20,
+  });
+
+  // Bind components to metrics registry
+  metricsRegistry.bind({
+    jobStore,
+    enginePool: pool,
+    cache,
+  });
 
   fastify.addHook('onRequest', async (request, reply) => {
     const origin = request.headers.origin;
@@ -136,10 +234,20 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       reply.header('Vary', 'Origin');
     }
     reply.header('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-    reply.header('Access-Control-Allow-Headers', 'Content-Type, Last-Event-ID');
+    reply.header('Access-Control-Allow-Headers', 'Content-Type, Last-Event-ID, X-Request-Id, Authorization');
     if (request.method === 'OPTIONS') {
       return reply.status(204).send();
     }
+  });
+
+  fastify.addHook('onSend', async (request, reply) => {
+    reply.header('x-request-id', request.id);
+  });
+
+  fastify.addHook('onResponse', async (request, reply) => {
+    const durationSeconds = reply.elapsedTime / 1000;
+    const route = request.routeOptions?.url || request.url.split('?')[0];
+    metricsRegistry.recordHttpRequest(route, reply.statusCode, durationSeconds);
   });
 
   fastify.setErrorHandler((error: any, request, reply) => {
@@ -147,7 +255,15 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       fastify.log.error(error);
     }
     const statusCode = error.statusCode || (error.error === 'RATE_LIMIT' || error.code === 'FST_ERR_RATE_LIMIT' ? 429 : 500);
-    const isProd = process.env.NODE_ENV === 'production';
+    const isProd = config.NODE_ENV === 'production';
+
+    if (statusCode === 500) {
+      getErrorReporter().captureException(error, {
+        reqId: request.id,
+        route: request.url,
+      });
+    }
+
     if (statusCode === 429) {
       if (error.headers) {
         reply.headers(error.headers);
@@ -169,10 +285,71 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
 
   await fastify.register(importRoutes);
 
+  // 1. GET /health (liveness, no dependencies)
   fastify.get('/health', async () => {
-    return { status: 'ok' };
+    return {
+      status: 'ok',
+      uptime: process.uptime(),
+      timestamp: new Date().toISOString(),
+    };
   });
 
+  // 2. GET /ready (200 only when engine pool initialized and at least one engine answered isready)
+  fastify.get('/ready', async (request, reply) => {
+    if (!pool) {
+      return reply.status(503).send({
+        status: 'not_ready',
+        reason: 'ENGINE_POOL_UNINITIALIZED',
+      });
+    }
+    const ready = await pool.isReady();
+    if (!ready || pool.totalEngines === 0) {
+      return reply.status(503).send({
+        status: 'not_ready',
+        reason: 'NO_ENGINES_AVAILABLE',
+      });
+    }
+    return reply.status(200).send({
+      status: 'ready',
+      engines: pool.totalEngines,
+      available: pool.availableCount,
+    });
+  });
+
+  // 3. GET /metrics (Prometheus text format)
+  fastify.get('/metrics', async (request, reply) => {
+    if (config.METRICS_TOKEN) {
+      const authHeader = request.headers.authorization;
+      const expected = `Bearer ${config.METRICS_TOKEN}`;
+      if (!authHeader || authHeader !== expected) {
+        return reply.status(401).send({ error: 'UNAUTHORIZED' });
+      }
+    } else {
+      const ip = request.ip;
+      const remoteAddress = request.socket.remoteAddress;
+      const isLoopback =
+        ip === '127.0.0.1' ||
+        ip === '::1' ||
+        ip === '::ffff:127.0.0.1' ||
+        ip === 'localhost' ||
+        remoteAddress === '127.0.0.1' ||
+        remoteAddress === '::1' ||
+        remoteAddress === '::ffff:127.0.0.1';
+
+      if (!isLoopback) {
+        return reply.status(403).send({
+          error: 'FORBIDDEN',
+          message: 'Metrics endpoint only accessible from loopback when METRICS_TOKEN is unset',
+        });
+      }
+    }
+
+    const payload = metricsRegistry.render();
+    reply.header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+    return reply.send(payload);
+  });
+
+  // 4. POST /api/analyze-position
   fastify.post('/api/analyze-position', async (request, reply) => {
     const parsed = analyzePositionSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -188,7 +365,6 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       return reply.status(400).send({ error: 'INVALID_FEN' });
     }
 
-    // Only true terminals skip the engine. Claimable draws return null and proceed to engine.
     const termEval = terminalEvalWhitePerspective(pos);
     if (termEval) {
       return reply.send({ evaluation: termEval });
@@ -201,10 +377,12 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       if (error.message === 'Engine unavailable' || error.message.includes('Queue full')) {
         return reply.status(503).send({ error: 'SERVER_BUSY' });
       }
+      getErrorReporter().captureException(error, { reqId: request.id, route: request.url });
       return reply.status(500).send({ error: 'ENGINE_UNAVAILABLE' });
     }
   });
 
+  // 5. POST /api/analyze-game
   fastify.post('/api/analyze-game', async (request, reply) => {
     const parsed = analyzeGameSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -261,26 +439,43 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       if (err.message === 'RATE_LIMIT') {
         return reply.status(429).send({ error: 'RATE_LIMIT' });
       }
+      getErrorReporter().captureException(err, { reqId: request.id, route: request.url });
       return reply.status(500).send({ error: 'INTERNAL_ERROR' });
     }
   });
 
+  // 6. GET /api/jobs/:id/events (SSE)
   fastify.get<{ Params: { id: string }, Querystring: { lastEventId?: string } }>('/api/jobs/:id/events', async (request, reply) => {
     const job = jobStore!.getJob(request.params.id);
     if (!job) {
       return reply.status(404).send({ error: 'JOB_NOT_FOUND' });
     }
 
+    const ip = request.ip;
+    const currentIpSseCount = sseIpCounts.get(ip) || 0;
+    if (currentIpSseCount >= config.SSE_MAX_CONCURRENT_PER_IP) {
+      return reply.status(503).header('Retry-After', '5').send({
+        error: 'SERVER_BUSY',
+        message: 'Too many concurrent SSE connections from this IP',
+      });
+    }
+
+    sseIpCounts.set(ip, currentIpSseCount + 1);
+    metricsRegistry.incSseConnections();
+    activeSseResponses.add(reply.raw);
+
     reply.raw.setHeader('Content-Type', 'text/event-stream');
-    reply.raw.setHeader('Cache-Control', 'no-cache');
+    reply.raw.setHeader('Cache-Control', 'no-cache, no-transform');
     reply.raw.setHeader('Connection', 'keep-alive');
+    reply.raw.setHeader('X-Accel-Buffering', 'no');
+
     const corsOrigin = resolveCorsOrigin(request.headers.origin as string | undefined);
     if (corsOrigin) {
       reply.raw.setHeader('Access-Control-Allow-Origin', corsOrigin);
       reply.raw.setHeader('Vary', 'Origin');
     }
     reply.raw.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    reply.raw.setHeader('Access-Control-Allow-Headers', 'Content-Type, Last-Event-ID');
+    reply.raw.setHeader('Access-Control-Allow-Headers', 'Content-Type, Last-Event-ID, X-Request-Id');
 
     const lastEventId = request.headers['last-event-id'] || request.query.lastEventId;
     let startIndex = 0;
@@ -300,10 +495,32 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
     }
     startIndex = job.events.length;
 
+    const cleanupSse = () => {
+      activeSseResponses.delete(reply.raw);
+      metricsRegistry.decSseConnections();
+      const count = sseIpCounts.get(ip) || 1;
+      if (count <= 1) {
+        sseIpCounts.delete(ip);
+      } else {
+        sseIpCounts.set(ip, count - 1);
+      }
+    };
+
     if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
+      cleanupSse();
       reply.raw.end();
       return;
     }
+
+    // SSE Heartbeat timer
+    const heartbeatTimer = setInterval(() => {
+      try {
+        reply.raw.write(': heartbeat\n\n');
+      } catch {
+        clearInterval(heartbeatTimer);
+      }
+    }, config.SSE_HEARTBEAT_MS);
+    if (heartbeatTimer.unref) heartbeatTimer.unref();
 
     const pollInterval = setInterval(() => {
       for (let i = startIndex; i < job.events.length; i++) {
@@ -313,21 +530,25 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       
       if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
         clearInterval(pollInterval);
+        clearInterval(heartbeatTimer);
+        cleanupSse();
         reply.raw.end();
       }
     }, 100);
 
     request.raw.on('close', () => {
       clearInterval(pollInterval);
+      clearInterval(heartbeatTimer);
+      cleanupSse();
       if (job.status === 'running' || job.status === 'pending') {
         jobStore!.cancelJob(job.id);
       }
     });
     
-    // Fastify handles the reply as hijacked when we use raw
     reply.hijack();
   });
 
+  // 7. GET /api/jobs/:id
   fastify.get<{ Params: { id: string } }>('/api/jobs/:id', async (request, reply) => {
     const job = jobStore!.getJob(request.params.id);
     if (!job) {
@@ -344,6 +565,7 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
     });
   });
 
+  // 8. DELETE /api/jobs/:id
   fastify.delete<{ Params: { id: string } }>('/api/jobs/:id', async (request, reply) => {
     const success = jobStore!.cancelJob(request.params.id);
     if (!success) {
@@ -353,6 +575,69 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
   });
 
   return fastify as unknown as FastifyInstance;
+};
+
+export const gracefulShutdown = async (server?: FastifyInstance, signal: string = 'SIGTERM'): Promise<void> => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  const config = getServerConfig();
+
+  const logger = server?.log || console;
+  if (typeof (logger as any).info === 'function') {
+    (logger as any).info({ event: 'shutdown_initiated', signal }, `Graceful shutdown initiated (${signal})`);
+  } else {
+    console.log(`Graceful shutdown initiated (${signal})`);
+  }
+
+  const forceTimeout = setTimeout(() => {
+    if (typeof (logger as any).error === 'function') {
+      (logger as any).error({ event: 'shutdown_timeout' }, 'Graceful shutdown timed out, force exiting');
+    }
+    process.exit(1);
+  }, config.SHUTDOWN_TIMEOUT_MS);
+  if (forceTimeout.unref) forceTimeout.unref();
+
+  try {
+    // 1. Close server to stop accepting new requests
+    if (server) {
+      await server.close().catch(() => {});
+    }
+
+    // 2. Broadcast error/shutdown event to all active SSE connections and end them
+    for (const res of activeSseResponses) {
+      try {
+        res.write('event: error\ndata: {"error":"SHUTDOWN","message":"Server is shutting down"}\n\n');
+        res.end();
+      } catch {
+        // Ignore closed socket write errors
+      }
+    }
+    activeSseResponses.clear();
+    sseIpCounts.clear();
+
+    // 3. Cancel all jobs and dispose pool
+    await disposePool();
+
+    if (typeof (logger as any).info === 'function') {
+      (logger as any).info({ event: 'shutdown_complete' }, 'Graceful shutdown complete');
+    }
+    clearTimeout(forceTimeout);
+    process.exit(0);
+  } catch (err: any) {
+    if (typeof (logger as any).error === 'function') {
+      (logger as any).error({ event: 'shutdown_error', error: err?.message }, 'Error during shutdown');
+    }
+    clearTimeout(forceTimeout);
+    process.exit(1);
+  }
+};
+
+export const setupGracefulShutdown = (server: FastifyInstance) => {
+  const handler = (sig: string) => () => {
+    gracefulShutdown(server, sig).catch(() => process.exit(1));
+  };
+  process.on('SIGTERM', handler('SIGTERM'));
+  process.on('SIGINT', handler('SIGINT'));
 };
 
 export const disposePool = async () => {

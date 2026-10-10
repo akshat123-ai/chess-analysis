@@ -109,4 +109,38 @@ The game importer pipeline ingests matches from external chess platforms (Liches
 - **Strict SSRF Immunity**: The frontend never supplies URLs for the server to fetch. Base URLs come strictly from server-side environment variables.
 - **Platform Eval Neutrality**: Any upstream platform evaluations (`[%eval ...]`, accuracy percentages) are disregarded; the application's engine analysis is the single source of truth.
 
+---
+
+## Production Readiness & Observability Architecture
+
+### 1. Configuration & Validation
+- Single source of truth in `apps/server/src/config.ts`.
+- Validated at startup with Zod: types, ranges, numerical limits, IP parsing, and defaults. Fails fast with human-readable error messages if any variable is invalid.
+- Sensitive environment variables (`LICHESS_TOKEN`, `METRICS_TOKEN`) are strictly masked and never echoed in error outputs.
+
+### 2. Structured Logging & Tracing
+- Production structured JSON logging via Pino.
+- Unique `X-Request-Id` propagation across HTTP requests and background analysis jobs.
+- Secret redaction and PGN privacy guarantees: chess move text and secrets are strictly redacted from logs.
+- High-cardinality lifecycle logging for job creation, quick/deep pass completions, cancellations, failures, engine restarts, and upstream imports.
+
+### 3. Prometheus Metrics Pipeline
+- Native Prometheus text exporter at `GET /metrics`.
+- Gauges: active jobs, engine queue length, cache size, active SSE streams, process RSS, event loop lag.
+- Counters: job statuses (completed, failed, cancelled), positions analyzed, cache hits/misses/evictions, engine restarts/crashes, upstream import responses.
+- Histograms: HTTP request duration by route and status class with standard latency buckets.
+- Protected by `METRICS_TOKEN` Bearer authentication, or restricted to loopback clients (`127.0.0.1` / `::1`).
+
+### 4. Container & Reverse Proxy Architecture
+- **Server Container (`apps/server/Dockerfile`)**: Multi-stage build with pnpm, unprivileged user `appuser`, Linux x86-64 universal Stockfish 19 verified via SHA-256 checksum guard, container healthcheck on `/health`.
+- **Web Container (`apps/web/Dockerfile`)**: Next.js standalone output (`output: 'standalone'`), unprivileged user `nextjs`, root filesystem isolation.
+- **Reverse Proxy (`docker/nginx.conf`)**: Nginx reverse proxy serving both services under a single origin (`:80`). Routes `/api/*` and `/health` to Fastify with `proxy_buffering off` for Server-Sent Events, and all other traffic to Next.js.
+- **Resource Constraints**: CPU and memory limits (`limits.cpus: "2.0"`, `limits.memory: "1024M"`) declared in `docker-compose.yml`.
+
+### 5. Frontend Bundle Optimization
+- Next.js dynamic imports (`next/dynamic`) for heavy interactive panels (`MultiGamePicker`, `BoardEditor`, `AnalysisPanel`, `ImportTab`).
+- Lazy-loaded WASM engine: `WasmStockfishEngine` worker and WASM assets (`stockfish.js`, `stockfish.wasm`) are never fetched on initial page load and are loaded on-demand only when live analysis is started.
+- First-load JS budget enforced via bundle size assertions (< 600 KB budget).
+
+
 

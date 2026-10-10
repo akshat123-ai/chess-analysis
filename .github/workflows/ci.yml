@@ -2,24 +2,93 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ master, main ]
   pull_request:
-    branches: [ main ]
+    branches: [ master, main ]
 
 jobs:
-  build:
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PNPM
+        uses: pnpm/action-setup@v3
         with:
           version: latest
-      - uses: actions/setup-node@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run lint
-      - run: pnpm run typecheck
-      - run: pnpm run test
-      - run: pnpm run build
+
+      - name: Cache Stockfish Engine
+        id: cache-stockfish
+        uses: actions/cache@v4
+        with:
+          path: engines/
+          key: stockfish-linux-sf19-${{ runner.os }}
+
+      - name: Download Stockfish Engine for Linux
+        if: steps.cache-stockfish.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p engines/stockfish
+          curl -fsSL -o /tmp/sf.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
+          echo "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f  /tmp/sf.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/sf.tar.gz -C /tmp
+          find /tmp -type f -name "stockfish*" -exec cp {} engines/stockfish/stockfish.exe \;
+          chmod +x engines/stockfish/stockfish.exe
+          rm -f /tmp/sf.tar.gz
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint Workspace
+        run: pnpm run lint
+
+      - name: Typecheck Workspace
+        run: pnpm run typecheck
+
+      - name: Run Test Suite with Baseline Guard
+        run: pnpm run test
+
+      - name: Run Reference Tests
+        run: pnpm run test:ref
+
+      - name: Build Packages & Applications
+        run: pnpm run build
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E Tests
+        run: pnpm --filter @chess/web run test:e2e
+
+  docker-build:
+    name: Docker Build Validation
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Server Container Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          push: false
+          tags: chess-server:latest
+
+      - name: Build Web Container Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          tags: chess-web:latest

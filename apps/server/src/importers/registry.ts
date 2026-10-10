@@ -1,6 +1,7 @@
 import { GameSource } from './types';
 import { LichessSource } from './lichess';
 import { ChesscomSource } from './chesscom';
+import { resetServerConfig } from '../config';
 
 export class ImporterRegistry {
   private sources = new Map<string, GameSource>();
@@ -31,4 +32,5 @@ export function getDefaultRegistry(): ImporterRegistry {
 
 export function resetDefaultRegistry(): void {
   defaultRegistry = null;
+  resetServerConfig();
 }
