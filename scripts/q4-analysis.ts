@@ -73,10 +73,10 @@ for (const file of d18Files) {
 }
 
 // 5 Key plies analysis across d14, d18, d20
-// Opera: ply 29 (15.Qb3), ply 30 (15...Nxd7)
+// Opera: ply 29 (15.Bxd7+), ply 30 (15...Nxd7)
 // Evergreen: ply 33 (17.Nf6+), ply 38 (19...Qxf3), ply 40 (20...Nxe7)
 const keyPlies = [
-  { game: 'opera', ply: 29, label: 'Opera ply 29 (15.Qb3)' },
+  { game: 'opera', ply: 29, label: 'Opera ply 29 (15.Bxd7+)' },
   { game: 'opera', ply: 30, label: 'Opera ply 30 (15...Nxd7)' },
   { game: 'evergreen', ply: 33, label: 'Evergreen ply 33 (17.Nf6+)' },
   { game: 'evergreen', ply: 38, label: 'Evergreen ply 38 (19...Qxf3)' },

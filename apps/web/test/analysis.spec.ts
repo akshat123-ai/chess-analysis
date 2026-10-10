@@ -297,6 +297,12 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
 
     // 4. Assert: Stop halts updates (Q7)
     await page.click('[data-testid="tab-engine"]');
+
+    // Assert __liveWasmMsgCount is a number and greater than 0 before pressing Stop
+    const msgCountBeforeStop = await page.evaluate(() => (window as any).__liveWasmMsgCount);
+    expect(typeof msgCountBeforeStop).toBe('number');
+    expect(msgCountBeforeStop).toBeGreaterThan(0);
+
     const stopBtn = page.locator('[data-testid="stop-live-wasm-btn"]');
     await stopBtn.click();
     await expect(page.locator('[data-testid="start-live-wasm-btn"]')).toBeVisible();
@@ -306,7 +312,9 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     const evalAfterStop = await page.locator('[data-testid="live-wasm-eval"]').textContent();
     expect(depthAfterStop).toBeTruthy();
     expect(evalAfterStop).toBeTruthy();
-    const msgCountAfterStop = await page.evaluate(() => (window as any).__liveWasmMsgCount || 0);
+    const msgCountAfterStop = await page.evaluate(() => (window as any).__liveWasmMsgCount);
+    expect(typeof msgCountAfterStop).toBe('number');
+    expect(msgCountAfterStop).toBeGreaterThanOrEqual(msgCountBeforeStop);
 
     // Wait 1.5 s
     await page.waitForTimeout(1500);
@@ -315,8 +323,8 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     await expect(page.locator('[data-testid="live-wasm-depth"]')).toHaveText(depthAfterStop!);
     await expect(page.locator('[data-testid="live-wasm-eval"]')).toHaveText(evalAfterStop!);
 
-    // Assert no new WASM worker messages arrived
-    const msgCountLater = await page.evaluate(() => (window as any).__liveWasmMsgCount || 0);
+    // Assert no new WASM worker messages arrived after 1.5 s (unchanged)
+    const msgCountLater = await page.evaluate(() => (window as any).__liveWasmMsgCount);
     expect(msgCountLater).toBe(msgCountAfterStop);
   });
 

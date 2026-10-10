@@ -901,9 +901,9 @@ IMPORT_CACHE_TTL_MS=600000
 ### 3. Five Key Plies Across Depths 14, 18, and 20
 | Game & Ply | Move | Depth | Win% Before | Win% After | Loss | Class | Best Move | Eval Disagreement |
 |---|---|---|---|---|---|---|---|---|
-| Opera ply 29 (15.Qb3) | 15. Bxd7+ (b5d7) | D14 | 96.7% | 75.8% | 20.9% | Inaccuracy | - | Yes |
-| Opera ply 29 (15.Qb3) | 15. Bxd7+ (b5d7) | D18 | 97.5% | 97.5% | 0.0% | Best | - | No |
-| Opera ply 29 (15.Qb3) | 15. Bxd7+ (b5d7) | D20 | 97.5% | 97.5% | 0.0% | Best | - | No |
+| Opera ply 29 (15.Bxd7+) | 15. Bxd7+ (b5d7) | D14 | 96.7% | 75.8% | 20.9% | Inaccuracy | - | Yes |
+| Opera ply 29 (15.Bxd7+) | 15. Bxd7+ (b5d7) | D18 | 97.5% | 97.5% | 0.0% | Best | - | No |
+| Opera ply 29 (15.Bxd7+) | 15. Bxd7+ (b5d7) | D20 | 97.5% | 97.5% | 0.0% | Best | - | No |
 | Opera ply 30 (15...Nxd7) | 15... Nxd7 (f6d7) | D14 | 24.2% | 0.0% | 24.2% | Blunder | - | Yes |
 | Opera ply 30 (15...Nxd7) | 15... Nxd7 (f6d7) | D18 | 2.8% | 0.0% | 2.8% | Inaccuracy | - | No |
 | Opera ply 30 (15...Nxd7) | 15... Nxd7 (f6d7) | D20 | 2.7% | 0.0% | 2.7% | Inaccuracy | - | No |

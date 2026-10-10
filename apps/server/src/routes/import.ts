@@ -36,7 +36,16 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
   const registry = getDefaultRegistry();
 
   // Helper to send error response with stable code and headers
-  const handleImportError = (err: any, reply: any) => {
+  const handleImportError = (request: any, err: any, reply: any, upstream?: string) => {
+    request.log.error(
+      {
+        err: err.message,
+        errorCode: err.code || 'INTERNAL_ERROR',
+        statusCode: err.statusCode || 500,
+        upstream,
+      },
+      'Upstream import error occurred'
+    );
     if (err instanceof ImportError) {
       if (err.retryAfterSeconds) {
         reply.header('Retry-After', String(err.retryAfterSeconds));
@@ -86,7 +95,7 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
       });
       return reply.send({ games });
     } catch (err: any) {
-      return handleImportError(err, reply);
+      return handleImportError(request, err, reply, 'lichess');
     }
   });
 
@@ -110,7 +119,7 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
         const archives = await source.listArchives(username);
         return reply.send({ archives });
       } catch (err: any) {
-        return handleImportError(err, reply);
+        return handleImportError(request, err, reply, 'chesscom');
       }
     }
   );
@@ -148,7 +157,7 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
       });
       return reply.send({ games });
     } catch (err: any) {
-      return handleImportError(err, reply);
+      return handleImportError(request, err, reply, 'chesscom');
     }
   });
 
@@ -207,7 +216,7 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
 
         return reply.send({ game: summary });
       } catch (err: any) {
-        return handleImportError(err, reply);
+        return handleImportError(request, err, reply, 'lichess');
       }
     }
   );

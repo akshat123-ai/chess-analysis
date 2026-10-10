@@ -1,0 +1,174 @@
+=== Raw Benchmark Outputs for Commit HEAD ===
+
+--- 1000-ply Game Benchmark (HEAD) ---
+
+Run 1:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+Time to jump 1000 plies (Playwright roundtrip): 68ms
+[P0.6 RENDER TIMING REPORT]
+Game real ply length: 1000 plies
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.20ms, avg = 0.12ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.70ms, p95 = 18.20ms, avg = 16.61ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.80ms, p95 = 1.40ms, avg = 0.91ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.70ms, p95 = 19.50ms, avg = 16.89ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 1000
+GameInputs re-rendered: 0
+AnalysisPanel re-rendered: 0
+AnalysisTable re-rendered: 0
+SummaryPanel re-rendered: 0
+LinesPanel re-rendered: 0
+PositionDetails re-rendered: 0
+EvalGraph re-rendered: 1
+EvalBar re-rendered: 1
+  ok 1 [chromium] › test\board.spec.ts:9:7 › Board Performance & Interactions › 1000-ply game performance (2.5s)
+
+  1 passed (10.5s)
+
+Run 2:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+Time to jump 1000 plies (Playwright roundtrip): 60ms
+[P0.6 RENDER TIMING REPORT]
+Game real ply length: 1000 plies
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.30ms, avg = 0.12ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.60ms, p95 = 17.90ms, avg = 16.61ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.70ms, p95 = 1.30ms, avg = 0.81ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.60ms, p95 = 18.20ms, avg = 16.69ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 1000
+GameInputs re-rendered: 0
+AnalysisPanel re-rendered: 0
+AnalysisTable re-rendered: 0
+SummaryPanel re-rendered: 0
+LinesPanel re-rendered: 0
+PositionDetails re-rendered: 0
+EvalGraph re-rendered: 1
+EvalBar re-rendered: 1
+  ok 1 [chromium] › test\board.spec.ts:9:7 › Board Performance & Interactions › 1000-ply game performance (2.5s)
+
+  1 passed (10.3s)
+
+Run 3:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+Time to jump 1000 plies (Playwright roundtrip): 75ms
+[P0.6 RENDER TIMING REPORT]
+Game real ply length: 1000 plies
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.30ms, avg = 0.13ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.60ms, p95 = 18.30ms, avg = 16.65ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.80ms, p95 = 1.60ms, avg = 0.91ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.80ms, p95 = 19.10ms, avg = 17.42ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 1000
+GameInputs re-rendered: 0
+AnalysisPanel re-rendered: 0
+AnalysisTable re-rendered: 0
+SummaryPanel re-rendered: 0
+LinesPanel re-rendered: 0
+PositionDetails re-rendered: 0
+EvalGraph re-rendered: 1
+EvalBar re-rendered: 1
+  ok 1 [chromium] › test\board.spec.ts:9:7 › Board Performance & Interactions › 1000-ply game performance (2.5s)
+
+  1 passed (10.3s)
+
+
+--- Opera Game Benchmark (HEAD) ---
+
+Run 1:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+[OPERA GAME PERFORMANCE BENCHMARK REPORT]
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.20ms, avg = 0.14ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.70ms, p95 = 17.90ms, avg = 16.60ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.30ms, avg = 0.17ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.60ms, p95 = 17.80ms, avg = 16.67ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 33
+GameInputs re-rendered: 0
+AnalysisPanel re-rendered: 0
+AnalysisTable re-rendered: 0
+SummaryPanel re-rendered: 0
+LinesPanel re-rendered: 0
+PositionDetails re-rendered: 0
+EvalGraph re-rendered: 1
+EvalBar re-rendered: 1
+  ok 1 [chromium] › test\analysis.spec.ts:287:7 › Opera Game Real Server Analysis (D7b) › performance test: with all panels mounted and the Opera Game analyzed (8.3s)
+
+  1 passed (17.6s)
+
+Run 2:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+[OPERA GAME PERFORMANCE BENCHMARK REPORT]
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.30ms, avg = 0.13ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.60ms, p95 = 18.10ms, avg = 16.62ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.20ms, p95 = 0.20ms, avg = 0.16ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.80ms, p95 = 17.60ms, avg = 16.72ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 33
+GameInputs re-rendered: 0
+AnalysisPanel re-rendered: 0
+AnalysisTable re-rendered: 0
+SummaryPanel re-rendered: 0
+LinesPanel re-rendered: 0
+PositionDetails re-rendered: 0
+EvalGraph re-rendered: 1
+EvalBar re-rendered: 1
+  ok 1 [chromium] › test\analysis.spec.ts:287:7 › Opera Game Real Server Analysis (D7b) › performance test: with all panels mounted and the Opera Game analyzed (2.6s)
+
+  1 passed (11.7s)
+
+Run 3:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+[OPERA GAME PERFORMANCE BENCHMARK REPORT]
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.20ms, avg = 0.11ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.80ms, p95 = 17.50ms, avg = 16.60ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.20ms, avg = 0.14ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.60ms, p95 = 18.10ms, avg = 16.60ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 33
+GameInputs re-rendered: 0
+AnalysisPanel re-rendered: 0
+AnalysisTable re-rendered: 0
+SummaryPanel re-rendered: 0
+LinesPanel re-rendered: 0
+PositionDetails re-rendered: 0
+EvalGraph re-rendered: 1
+EvalBar re-rendered: 1
+  ok 1 [chromium] › test\analysis.spec.ts:287:7 › Opera Game Real Server Analysis (D7b) › performance test: with all panels mounted and the Opera Game analyzed (2.5s)
+
+  1 passed (11.6s)

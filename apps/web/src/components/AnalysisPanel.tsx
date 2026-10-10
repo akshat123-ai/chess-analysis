@@ -40,12 +40,18 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
+  const storeClassification = useChessStore(s => s.classification);
+  const storeSummary = useChessStore(s => s.summary);
   const [classification, setClassification] = useState<MoveClassification[]>(
     initialClassification || []
   );
   const [summary, setSummary] = useState<GameClassificationSummary | null>(
     initialSummary || null
   );
+
+  const effectiveClassification =
+    classification.length > 0 ? classification : storeClassification || [];
+  const effectiveSummary = summary || storeSummary || null;
 
   const eventSourceRef = useRef<EventSource | null>(null);
 
@@ -58,18 +64,18 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
   }, [initialSummary]);
 
   const mistakePlies = useMemo(() => {
-    if (summary) {
-      const list = summary.classifications || summary.criticalMoments || [];
+    if (effectiveSummary) {
+      const list = effectiveSummary.classifications || effectiveSummary.criticalMoments || [];
       return list
         .filter(c => ['Mistake', 'Blunder', 'Missed Win'].includes(c.class))
         .map(c => c.ply)
         .sort((a, b) => a - b);
     }
-    return classification
+    return effectiveClassification
       .filter(c => ['Mistake', 'Blunder', 'Missed Win'].includes(c.class))
       .map(c => c.ply)
       .sort((a, b) => a - b);
-  }, [summary, classification]);
+  }, [effectiveSummary, effectiveClassification]);
 
   const goToNextMistake = () => {
     if (mistakePlies.length === 0) return;
@@ -252,22 +258,22 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
       )}
 
       {/* Accuracy & Mistake Navigation */}
-      {summary && (
+      {effectiveSummary && (
         <div className="bg-slate-900/60 p-4 rounded-lg border border-slate-700/80 mb-4">
           <div className="flex justify-between items-center mb-3">
             <div>
               <span className="text-slate-400 text-xs uppercase tracking-wider block">White Accuracy</span>
               <span className="text-lg font-bold text-white" data-testid="white-accuracy">
-                {summary.white.accuracy}%
+                {effectiveSummary.white.accuracy}%
               </span>
-              <span className="text-xs text-slate-400 ml-2">ACPL: {summary.white.acpl}</span>
+              <span className="text-xs text-slate-400 ml-2">ACPL: {effectiveSummary.white.acpl}</span>
             </div>
             <div className="text-right">
               <span className="text-slate-400 text-xs uppercase tracking-wider block">Black Accuracy</span>
               <span className="text-lg font-bold text-white" data-testid="black-accuracy">
-                {summary.black.accuracy}%
+                {effectiveSummary.black.accuracy}%
               </span>
-              <span className="text-xs text-slate-400 mr-2">ACPL: {summary.black.acpl}</span>
+              <span className="text-xs text-slate-400 mr-2">ACPL: {effectiveSummary.black.acpl}</span>
             </div>
           </div>
 
@@ -298,7 +304,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
             <div data-testid="white-counts">
               <span className="font-semibold text-slate-300 block mb-1">White Move Counts:</span>
               <div className="flex flex-wrap gap-1.5">
-                {Object.entries(summary.white.counts)
+                {Object.entries(effectiveSummary.white.counts)
                   .filter(([_, count]) => count > 0)
                   .map(([cls, count]) => (
                     <span
@@ -313,7 +319,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
             <div data-testid="black-counts">
               <span className="font-semibold text-slate-300 block mb-1">Black Move Counts:</span>
               <div className="flex flex-wrap gap-1.5">
-                {Object.entries(summary.black.counts)
+                {Object.entries(effectiveSummary.black.counts)
                   .filter(([_, count]) => count > 0)
                   .map(([cls, count]) => (
                     <span
@@ -330,8 +336,8 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
       )}
 
       {/* Analysis Table showing moves and classifications */}
-      {classification.length > 0 && (
-        <MoveClassificationsTable classification={classification} goToPath={goToPath} />
+      {effectiveClassification.length > 0 && (
+        <MoveClassificationsTable classification={effectiveClassification} goToPath={goToPath} />
       )}
     </div>
   );
@@ -372,7 +378,7 @@ const MoveClassificationsTable: React.FC<{
                   className={`cursor-pointer hover:bg-slate-700/50 transition ${
                     isCurrent ? 'bg-slate-700/80 font-bold' : ''
                   }`}
-                  data-testid={`row-ply-${c.ply}`}
+                  data-testid={`analysis-row-${c.ply}`}
                 >
                   <td className="p-2 text-slate-400">{c.ply}</td>
                   <td className="p-2 font-mono">{c.playedUci}</td>

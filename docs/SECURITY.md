@@ -47,15 +47,43 @@ Our security model evaluates attacks across five primary vectors:
 
 ## 2. Dependency Audit & Advisory Documentation
 
-Audit run date: October 2026.
+Audit run date: October 2026. Next.js upgraded from 16.3.6 to 16.4.0, fixing all 6 Next.js advisories.
+
+### A. Audit Summary & Advisory Tracking
 
 | Advisory ID | Package | Severity | Affected Versions | Status / Mitigation | Revisit Date |
 |---|---|---|---|---|---|
-| GHSA-68fv-2mgg-jv7q | `source-map-js` | High | `>=1.0.0 <1.2.2` | **Development dependency only**. Pulled via `vitest` / `vite` / `postcss` build tooling. Not present in runtime server or production bundle. | 2026-11-15 |
-| GHSA-cjq9-62q9-8jv4 | `next` | High | `>=16.0.0 <16.3.8` | **Mitigated**. Next.js Image Optimization SSRF. The application does not use Next.js `<Image />` optimizer endpoints (`/_next/image`); piece sprites and UI graphics are rendered using pure SVGs and static assets. | 2026-11-15 |
-| GHSA-mcj8-r9mp-w47p | `next` | Moderate | `>=16.0.0 <16.3.8` | Next.js development server Denial of Service via unhandled request errors. Mitigated in production deployment. | 2026-11-15 |
-| GHSA-g7r4-m6w7-qqqr | `esbuild` | Low | `>=0.27.3 <0.28.1` | Arbitrary file read in development server on Windows. Dev tooling only via vitest runner. | 2026-11-15 |
-| GHSA-39w2-rjm5-chcv | `next` | Low | `>=16.0.0 <16.3.8` | Information disclosure in development server MCP endpoint. Dev server only. | 2026-11-15 |
+| GHSA-cjq9-62q9-8jv4 | `next` | High | `>=16.0.0 <16.3.8` | **Fixed in `next@16.4.0`**. In addition, `next.config.ts` explicitly sets `images: { unoptimized: true }`, and grep verification proves zero imports of `next/image` across the codebase. | 2026-11-15 |
+| GHSA-3w37-wq28-93x7 | `next` | Moderate | `>=16.0.0 <16.3.8` | **Fixed in `next@16.4.0`**. | 2026-11-15 |
+| GHSA-4jqv-mc3x-m676 | `next` | Moderate | `>=16.0.0 <16.3.8` | **Fixed in `next@16.4.0`**. | 2026-11-15 |
+| GHSA-f87g-xv8r-7p7x | `next` | Moderate | `>=16.0.0 <16.3.8` | **Fixed in `next@16.4.0`**. | 2026-11-15 |
+| GHSA-mcj8-r9mp-w47p | `next` | Moderate | `>=16.0.0 <16.3.8` | **Fixed in `next@16.4.0`**. | 2026-11-15 |
+| GHSA-39w2-rjm5-chcv | `next` | Low | `>=16.0.0 <16.3.8` | **Fixed in `next@16.4.0`**. | 2026-11-15 |
+| GHSA-68fv-2mgg-jv7q | `source-map-js` | High | `>=1.0.0 <1.2.2` | **Development dependency only**. `pnpm why source-map-js` confirms it is pulled solely via dev-build tooling (`vitest`, `vite`, `postcss` in `tsup`). Never invoked on untrusted user input at runtime. | 2026-11-15 |
+| GHSA-g7r4-m6w7-qqqr | `esbuild` | Low | `>=0.27.3 <0.28.1` | **Development dependency only**. `pnpm why esbuild` confirms it is used exclusively by development runner (`vitest`, `tsup`). Zero runtime exposure. | 2026-11-15 |
+
+### B. Image Optimization & Zero-Exposure Proof
+- **Grep Proof for `next/image`:**
+  ```
+  git grep "next/image" apps/web
+  (0 results found)
+  ```
+- **Next.js Config (`apps/web/next.config.ts`):**
+  ```ts
+  import type { NextConfig } from 'next';
+
+  const nextConfig: NextConfig = {
+    transpilePackages: ['@chess/core'],
+    images: {
+      unoptimized: true,
+    },
+    env: {
+      NEXT_PUBLIC_E2E: process.env.NEXT_PUBLIC_E2E || '',
+    },
+  };
+
+  export default nextConfig;
+  ```
 
 ---
 

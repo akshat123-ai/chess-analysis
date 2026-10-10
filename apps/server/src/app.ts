@@ -51,27 +51,41 @@ export function resolveCorsOrigin(origin?: string): string | null {
   return null;
 }
 
+export const PRODUCTION_LOGGER_REDACT = [
+  'req.headers.authorization',
+  'req.headers.cookie',
+  'headers.authorization',
+  'headers.cookie',
+  'authorization',
+  'cookie',
+  'token',
+  'LICHESS_TOKEN',
+];
+
+export function getProductionLoggerConfig(overrides: Record<string, any> = {}) {
+  return {
+    level: process.env.LOG_LEVEL || 'info',
+    redact: [...PRODUCTION_LOGGER_REDACT],
+    ...overrides,
+  };
+}
+
 export const buildApp = async (customPool?: EnginePool, customOptions?: any): Promise<FastifyInstance> => {
   const trustProxyEnv = process.env.TRUST_PROXY;
   const trustProxy = trustProxyEnv === 'false' ? false : true;
 
-  const defaultLoggerConfig = process.env.NODE_ENV === 'test'
-    ? false
-    : {
-        redact: [
-          'req.headers.authorization',
-          'req.headers.cookie',
-          'headers.authorization',
-          'headers.cookie',
-          'authorization',
-          'cookie',
-          'token',
-          'LICHESS_TOKEN',
-        ],
-      };
+  let loggerConfig: any = process.env.NODE_ENV === 'test' ? false : getProductionLoggerConfig();
+
+  if (customOptions?.logger !== undefined) {
+    if (customOptions.logger && typeof customOptions.logger === 'object') {
+      loggerConfig = getProductionLoggerConfig(customOptions.logger);
+    } else {
+      loggerConfig = customOptions.logger;
+    }
+  }
 
   const fastify = Fastify({
-    logger: customOptions?.logger !== undefined ? customOptions.logger : defaultLoggerConfig,
+    logger: loggerConfig,
     trustProxy,
     bodyLimit: parseInt(process.env.MAX_BODY_LIMIT || '5242880', 10),
     ...customOptions,

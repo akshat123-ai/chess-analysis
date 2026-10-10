@@ -1,0 +1,144 @@
+=== Raw Benchmark Outputs for Commit b488e1f ===
+
+--- 1000-ply Game Benchmark (b488e1f) ---
+
+Run 1:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+Time to jump 1000 plies (Playwright roundtrip): 74ms
+[P0.6 RENDER TIMING REPORT]
+Game real ply length: 1000 plies
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.20ms, avg = 0.13ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.50ms, p95 = 18.00ms, avg = 16.51ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.70ms, p95 = 1.40ms, avg = 0.82ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.80ms, p95 = 19.60ms, avg = 17.00ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 1000
+GameInputs re-rendered: 1
+AnalysisPanel re-rendered: 1
+AnalysisTable re-rendered: 0
+  ok 1 [chromium] › test\board.spec.ts:8:7 › Board Performance & Interactions › 1000-ply game performance (2.4s)
+
+  1 passed (10.3s)
+
+Run 2:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+Time to jump 1000 plies (Playwright roundtrip): 57ms
+[P0.6 RENDER TIMING REPORT]
+Game real ply length: 1000 plies
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.30ms, avg = 0.15ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.70ms, p95 = 25.70ms, avg = 17.29ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.70ms, p95 = 1.20ms, avg = 0.81ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.60ms, p95 = 18.20ms, avg = 16.53ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 1000
+GameInputs re-rendered: 1
+AnalysisPanel re-rendered: 1
+AnalysisTable re-rendered: 0
+  ok 1 [chromium] › test\board.spec.ts:8:7 › Board Performance & Interactions › 1000-ply game performance (2.4s)
+
+  1 passed (10.1s)
+
+Run 3:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+Time to jump 1000 plies (Playwright roundtrip): 71ms
+[P0.6 RENDER TIMING REPORT]
+Game real ply length: 1000 plies
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.20ms, p95 = 0.20ms, avg = 0.14ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.40ms, p95 = 18.90ms, avg = 16.50ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.70ms, p95 = 1.30ms, avg = 0.84ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.70ms, p95 = 20.00ms, avg = 17.19ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 1000
+GameInputs re-rendered: 1
+AnalysisPanel re-rendered: 1
+AnalysisTable re-rendered: 0
+  ok 1 [chromium] › test\board.spec.ts:8:7 › Board Performance & Interactions › 1000-ply game performance (2.3s)
+
+  1 passed (10.1s)
+
+
+--- Opera Game Benchmark (b488e1f) ---
+
+Run 1:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+[OPERA GAME PERFORMANCE BENCHMARK REPORT]
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.20ms, p95 = 0.30ms, avg = 0.17ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.50ms, p95 = 18.80ms, avg = 16.64ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.50ms, avg = 0.17ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.50ms, p95 = 17.50ms, avg = 16.46ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 33
+GameInputs re-rendered: 1
+AnalysisPanel re-rendered: 1
+AnalysisTable re-rendered: 0
+  ok 1 [chromium] › test\analysis.spec.ts:251:7 › Opera Game Real Server Analysis (D7b) › performance test: with all panels mounted and the Opera Game analyzed (7.2s)
+
+  1 passed (16.7s)
+
+Run 2:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+[OPERA GAME PERFORMANCE BENCHMARK REPORT]
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.20ms, avg = 0.10ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.60ms, p95 = 17.60ms, avg = 16.63ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.20ms, avg = 0.12ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.70ms, p95 = 17.60ms, avg = 16.63ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 33
+GameInputs re-rendered: 1
+AnalysisPanel re-rendered: 1
+AnalysisTable re-rendered: 0
+  ok 1 [chromium] › test\analysis.spec.ts:251:7 › Opera Game Real Server Analysis (D7b) › performance test: with all panels mounted and the Opera Game analyzed (2.7s)
+
+  1 passed (10.7s)
+
+Run 3:
+[WebServer] $ next build
+[WebServer] $ next start -p 3000
+
+Running 1 test using 1 worker
+
+[OPERA GAME PERFORMANCE BENCHMARK REPORT]
+Single-ply step JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.20ms, avg = 0.12ms
+Single-ply step state-update + next paint (35 samples): p50 = 16.50ms, p95 = 18.00ms, avg = 16.64ms
+Jump-to-end JS/state-update CPU (35 samples): p50 = 0.10ms, p95 = 0.20ms, avg = 0.11ms
+Jump-to-end state-update + next paint (35 samples): p50 = 16.80ms, p95 = 17.40ms, avg = 16.68ms
+Long tasks count (>50ms) during 35 steps: 0
+[PER-COMPONENT RENDER COUNTERS ON SINGLE-PLY STEP]
+Squares re-rendered: 4 / 64
+Move spans re-rendered: 2 / 33
+GameInputs re-rendered: 1
+AnalysisPanel re-rendered: 1
+AnalysisTable re-rendered: 0
+  ok 1 [chromium] › test\analysis.spec.ts:251:7 › Opera Game Real Server Analysis (D7b) › performance test: with all panels mounted and the Opera Game analyzed (2.6s)
+
+  1 passed (10.9s)

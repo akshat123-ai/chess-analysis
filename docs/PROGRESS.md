@@ -77,6 +77,7 @@
   - Strengthened Next Mistake shortcut tests using `findCriticalPlies` and gated `window.useChessStore` behind `NEXT_PUBLIC_E2E === '1'` (0 production leaks verified).
   - Added live analysis test asserting depth increases, M2 eval, best move display, and Stop action halting worker updates.
   - Documented UI data flow and memoized move list architecture in `README.md` and `docs/ARCHITECTURE.md`.
+  - Note on Render-Time Measurements: The Stage 7 render-time regression (36.5 ms and 54.6 ms) did not reproduce when re-running commit `b488e1f` three times (paint p95 about 19 ms), so paint timings are noise-dominated by the display refresh and the render counters and long-task counts are the real signals. Raw outputs of the three runs for both commits are preserved under `docs/history/perf/`.
 - **What was tested**:
   - 137 core tests, 40 engine tests, 36 server tests, 57 web unit tests, 22 Playwright tests (292 total). All passing.
 

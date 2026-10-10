@@ -5,6 +5,7 @@ import { LichessSource, extractLichessGameId } from '../src/importers/lichess';
 import { ChesscomSource } from '../src/importers/chesscom';
 import { buildApp, disposePool } from '../src/app';
 import { ImportError } from '../src/importers/types';
+import { resetDefaultRegistry } from '../src/importers/registry';
 
 describe('Importers with local fake upstream', () => {
   let fakeServer: http.Server;
@@ -449,25 +450,16 @@ describe('Importers with local fake upstream', () => {
       },
     });
 
+    // Build the app with production logger configuration, overriding ONLY output stream and level 'debug'
     const tokenApp = await buildApp(undefined, {
       logger: {
         stream: logWritable,
-        level: 'info',
-        redact: [
-          'req.headers.authorization',
-          'req.headers.cookie',
-          'headers.authorization',
-          'headers.cookie',
-          'authorization',
-          'cookie',
-          'token',
-          'LICHESS_TOKEN',
-        ],
+        level: 'debug',
       },
     });
 
     try {
-      // 1. Upstream configured response for success
+      // 1. Upstream configured response for success (200)
       responseHandler = (req, res) => {
         res.writeHead(200, { 'Content-Type': 'application/x-chess-pgn' });
         res.end('[Event "Game"]\n[White "W"]\n[Black "B"]\n[Result "*"]\n1. e4 *');
@@ -496,7 +488,51 @@ describe('Importers with local fake upstream', () => {
       });
       expect(res2.statusCode).toBe(404);
 
-      // 3. Without token configured
+      // 3. Fake upstream echoing Authorization header and URL in 401 response body
+      SafeFetcher.getInstance().reset();
+      responseHandler = (req, res) => {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          error: 'Unauthorized',
+          authHeader: req.headers['authorization'],
+          requestedUrl: req.url,
+        }));
+      };
+      const res401 = await tokenApp.inject({
+        method: 'GET',
+        url: '/api/import/lichess/user401/games',
+      });
+      expect(res401.statusCode).toBe(502);
+
+      // 4. Fake upstream echoing Authorization header and URL in 403 response body
+      SafeFetcher.getInstance().reset();
+      responseHandler = (req, res) => {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          error: 'Forbidden',
+          authHeader: req.headers['authorization'],
+          requestedUrl: req.url,
+        }));
+      };
+      const res403 = await tokenApp.inject({
+        method: 'GET',
+        url: '/api/import/lichess/user403/games',
+      });
+      expect(res403.statusCode).toBe(502);
+
+      // 5. Fake upstream echoing Authorization header and URL in 500 response body
+      SafeFetcher.getInstance().reset();
+      responseHandler = (req, res) => {
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+        res.end(`Internal Server Error: auth=${req.headers['authorization']} url=${req.url}`);
+      };
+      const res500 = await tokenApp.inject({
+        method: 'GET',
+        url: '/api/import/lichess/user500/games',
+      });
+      expect(res500.statusCode).toBe(502);
+
+      // 6. Without token configured
       delete process.env.LICHESS_TOKEN;
       SafeFetcher.getInstance().reset();
       responseHandler = (req, res) => {
@@ -513,13 +549,14 @@ describe('Importers with local fake upstream', () => {
       const upstreamReqNoToken = requestLog[requestLog.length - 1];
       expect(upstreamReqNoToken.headers['authorization']).toBeUndefined();
 
-      // Assert token never appears in ANY response body
-      const allResponseBodies = [res1.body, res2.body, res3.body];
+      // Assert token never appears in ANY client response body
+      const allResponseBodies = [res1.body, res2.body, res3.body, res401.body, res403.body, res500.body];
       for (const body of allResponseBodies) {
         expect(body).not.toContain(SECRET_TOKEN);
       }
 
-      // Assert token never appears in ANY server log line
+      // Assert token never appears in ANY server log line (including upstream-error lines)
+      expect(capturedLogs.length).toBeGreaterThan(0);
       for (const logLine of capturedLogs) {
         expect(logLine).not.toContain(SECRET_TOKEN);
       }
@@ -701,3 +738,51 @@ describe('Route Tests for Import API', () => {
     expect(body.games[2].errorCode).toBe('INVALID_PGN');
   });
 });
+
+describe('Real Network Import Tests (RUN_NETWORK_TESTS=1 only)', () => {
+  const isNetworkEnabled = process.env.RUN_NETWORK_TESTS?.trim() === '1';
+
+  beforeAll(() => {
+    if (!isNetworkEnabled) {
+      console.log('SKIPPING NETWORK TESTS: RUN_NETWORK_TESTS is not set to 1');
+    }
+  });
+
+  it.runIf(isNetworkEnabled)('real-network through server routes: lichess and chesscom', async () => {
+    delete process.env.LICHESS_BASE_URL;
+    delete process.env.CHESSCOM_BASE_URL;
+    resetDefaultRegistry();
+
+    const netApp = await buildApp();
+    try {
+      const res1 = await netApp.inject({
+        method: 'GET',
+        url: '/api/import/lichess/thibault/games?max=1',
+      });
+      expect(res1.statusCode).toBe(200);
+      const json1 = JSON.parse(res1.body);
+      expect(json1.games.length).toBeGreaterThanOrEqual(1);
+      expect(json1.games[0].parseStatus).toBe('valid');
+
+      const res2 = await netApp.inject({
+        method: 'GET',
+        url: '/api/import/chesscom/erik/archives',
+      });
+      expect(res2.statusCode).toBe(200);
+      const json2 = JSON.parse(res2.body);
+      expect(Array.isArray(json2.archives)).toBe(true);
+
+      const res3 = await netApp.inject({
+        method: 'GET',
+        url: '/api/import/chesscom/erik/games?year=2024&month=1',
+      });
+      expect(res3.statusCode).toBe(200);
+      const json3 = JSON.parse(res3.body);
+      expect(json3.games.length).toBeGreaterThanOrEqual(1);
+      expect(json3.games[0].parseStatus).toBe('valid');
+    } finally {
+      await netApp.close();
+    }
+  }, 30000);
+});
+
