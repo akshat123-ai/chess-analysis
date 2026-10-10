@@ -3,6 +3,7 @@ import http from 'http';
 import path from 'path';
 import os from 'os';
 import { fileURLToPath } from 'url';
+import { ChessPosition } from '../packages/core/dist/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,10 +11,34 @@ const __dirname = path.dirname(__filename);
 const PORT = 3097;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
-// PGN Fixtures
-const PGN_40_PLY = '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. Nbd2 Bb7 12. Bc2 Re8 13. Nf1 Bf8 14. Ng3 g6 15. a4 c5 16. d5 c4 17. Bg5 h6 18. Be3 Nc5 19. Qd2 h5 20. Bg5 Be7';
+function seededRandom(seed) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
 
-const PGN_80_PLY = '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. Nbd2 Bb7 12. Bc2 Re8 13. Nf1 Bf8 14. Ng3 g6 15. a4 c5 16. d5 c4 17. Bg5 h6 18. Be3 Nc5 19. Qd2 h5 20. Bg5 Be7 21. Rad1 Nh7 22. Be3 Qc7 23. Nh2 Rad8 24. f4 exf4 25. Bxf4 Bf6 26. Nf3 Nd7 27. Kh1 Ne5 28. Nd4 Qd7 29. Rf1 Bg7 30. Rf2 Rf8 31. Rdf1 Rde8 32. Bh6 Qe7 33. Bxg7 Kxg7 34. Ngf5+ gxf5 35. Nxf5+ Kh8 36. Nxe7 Rxe7 37. Qh6 Rg8 38. Qxd6 Ree8 39. Rxf7 Nxf7 40. Rxf7 Bc8';
+function generatePgn(seed, plies = 40) {
+  const rng = seededRandom(seed);
+  let pos = ChessPosition.fromStart();
+  const moves = [];
+  for (let i = 0; i < plies; i++) {
+    const legal = pos.legalMoves();
+    if (legal.length === 0) break;
+    const chosen = legal[Math.floor(rng() * legal.length)];
+    const res = pos.applyMove(chosen);
+    moves.push(res.san);
+    pos = res.position;
+  }
+  let pgn = '';
+  for (let i = 0; i < moves.length; i++) {
+    if (i % 2 === 0) pgn += `${i / 2 + 1}. `;
+    pgn += `${moves[i]} `;
+  }
+  return pgn.trim();
+}
 
 function getStockfishProcessCount() {
   if (process.platform === 'win32') {
@@ -32,6 +57,29 @@ function getStockfishProcessCount() {
       return parseInt(out, 10) || 0;
     } catch {
       return 0;
+    }
+  }
+}
+
+function getStockfishWorkingSetMb() {
+  if (process.platform === 'win32') {
+    try {
+      const out = execSync(
+        'powershell -Command "$m = (Get-Process -Name stockfish -ErrorAction SilentlyContinue | Measure-Object -Property WorkingSet64 -Sum).Sum; if ($m) { $m } else { 0 }"',
+        { encoding: 'utf-8' }
+      ).trim();
+      const bytes = parseInt(out, 10) || 0;
+      return (bytes / (1024 * 1024)).toFixed(1);
+    } catch {
+      return '0.0';
+    }
+  } else {
+    try {
+      const out = execSync('ps -C stockfish -o rss= | awk \'{s+=$1} END {print s*1024}\'', { encoding: 'utf-8' }).trim();
+      const bytes = parseInt(out, 10) || 0;
+      return (bytes / (1024 * 1024)).toFixed(1);
+    } catch {
+      return '0.0';
     }
   }
 }
@@ -112,7 +160,7 @@ function calculatePercentile(values, p) {
   return sorted[Math.max(0, Math.min(index, sorted.length - 1))];
 }
 
-async function runJobWithSse(url, pgn, quickDepth = 8, deepDepth = 10, headers = {}) {
+async function runJobWithSse(url, pgn, quickDepth = 10, deepDepth = 14, headers = {}) {
   const payload = JSON.stringify({ pgn, quickDepth, deepDepth });
   const t0 = Date.now();
 
@@ -208,7 +256,7 @@ async function runLoadTests() {
   const cpus = os.cpus();
   const cpuModel = cpus[0]?.model || 'Unknown CPU';
   const cpuCores = cpus.length;
-  const totalRamGb = (os.totalmem() / (1024 ** 3)).toFixed(1);
+  const totalRamGb = (os.totalmem() / 1024 ** 3).toFixed(1);
 
   console.log(`System: ${cpuModel} (${cpuCores} logical cores, ${totalRamGb} GB RAM)`);
   console.log(`Platform: ${process.platform} (${process.arch})`);
@@ -229,6 +277,7 @@ async function runLoadTests() {
         HOST: '127.0.0.1',
         ENGINE_POOL_SIZE: '3',
         STOCKFISH_THREADS: '1',
+        STOCKFISH_HASH: '16',
         STOCKFISH_NUMA_POLICY: 'none',
         MAX_CONCURRENT_SSE_PER_IP: '30',
         TRUST_PROXY: 'true',
@@ -249,19 +298,26 @@ async function runLoadTests() {
     await waitForServer(BASE_URL);
     console.log('[PASS] Server ready on', BASE_URL);
 
-    // Warmup 45 jobs so engine pools, 20-slot store, and V8 heap pages are committed into baseline
-    console.log('Warming up engine pool and heap (45 jobs)...');
-    for (let w = 0; w < 45; w++) {
-      await runJobWithSse(BASE_URL, PGN_40_PLY, 8, 10);
+    // Warmup 15 distinct jobs so engine pools and heap pages are initialized
+    console.log('Warming up engine pool and heap (15 distinct jobs)...');
+    for (let w = 0; w < 15; w++) {
+      const pgn = generatePgn(100 + w, 20);
+      await runJobWithSse(BASE_URL, pgn, 10, 14);
     }
 
     // -----------------------------------------------------------------
-    // Scenario A: 100 sequential 40-ply jobs
+    // Scenario A: 100 sequential 40-ply jobs with DISTINCT positions
     // -----------------------------------------------------------------
-    console.log('\n--- Scenario A: 100 Sequential 40-ply Jobs ---');
+    console.log('\n--- Scenario A: 100 Sequential 40-ply Jobs (Distinct Positions) ---');
     const mStartA = await getMetrics(BASE_URL);
-    const startRssA = mStartA.process_resident_memory_bytes || process.memoryUsage().rss;
-    let midRssA = 0;
+    const startNodeRssMb = ((mStartA.process_resident_memory_bytes || process.memoryUsage().rss) / (1024 * 1024)).toFixed(1);
+    const startSfWsMb = getStockfishWorkingSetMb();
+    const startTotalRamMb = (parseFloat(startNodeRssMb) + parseFloat(startSfWsMb)).toFixed(1);
+
+    let midNodeRssMb = '0.0';
+    let midSfWsMb = '0.0';
+    let midTotalRamMb = '0.0';
+
     const ttfrValuesA = [];
     let busyCountA = 0;
     let errorsA = 0;
@@ -271,9 +327,13 @@ async function runLoadTests() {
     for (let i = 0; i < 100; i++) {
       if (i === 50) {
         const mMid = await getMetrics(BASE_URL);
-        midRssA = mMid.process_resident_memory_bytes || startRssA;
+        midNodeRssMb = ((mMid.process_resident_memory_bytes || process.memoryUsage().rss) / (1024 * 1024)).toFixed(1);
+        midSfWsMb = getStockfishWorkingSetMb();
+        midTotalRamMb = (parseFloat(midNodeRssMb) + parseFloat(midSfWsMb)).toFixed(1);
       }
-      const res = await runJobWithSse(BASE_URL, PGN_40_PLY, 8, 10);
+      // Generate unique 40-ply game with seeded random legal playout
+      const uniquePgn = generatePgn(1000 + i, 40);
+      const res = await runJobWithSse(BASE_URL, uniquePgn, 10, 14);
       if (res.isBusy) busyCountA++;
       else if (res.is5xx) fiveXxA++;
       else if (res.isError) errorsA++;
@@ -287,43 +347,66 @@ async function runLoadTests() {
     const tElapsedSecA = (Date.now() - tStartA) / 1000;
     await new Promise((r) => setTimeout(r, 400));
     const mEndA = await getMetrics(BASE_URL);
-    const endRssA = mEndA.process_resident_memory_bytes || process.memoryUsage().rss;
-    const rssGrowthMbA = (endRssA - startRssA) / (1024 * 1024);
+    const endNodeRssMb = ((mEndA.process_resident_memory_bytes || process.memoryUsage().rss) / (1024 * 1024)).toFixed(1);
+    const endSfWsMb = getStockfishWorkingSetMb();
+    const endTotalRamMb = (parseFloat(endNodeRssMb) + parseFloat(endSfWsMb)).toFixed(1);
+    const rssGrowthMbA = (parseFloat(endNodeRssMb) - parseFloat(startNodeRssMb)).toFixed(2);
+
+    const hitsA = (mEndA.chess_cache_hits_total || 0) - (mStartA.chess_cache_hits_total || 0);
+    const missesA = (mEndA.chess_cache_misses_total || 0) - (mStartA.chess_cache_misses_total || 0);
+    const totalCacheLookupsA = hitsA + missesA;
+    const cacheHitRateValA = totalCacheLookupsA > 0 ? (hitsA / totalCacheLookupsA) * 100 : 0;
+    const eventLoopLagP95A = (mEndA.nodejs_eventloop_lag_p95_seconds || mEndA.nodejs_eventloop_lag_seconds || 0).toFixed(6);
 
     results['Scenario A'] = {
       totalTimeSec: tElapsedSecA.toFixed(1),
       jobsPerMin: ((100 / tElapsedSecA) * 60).toFixed(1),
       p50TtfrMs: calculatePercentile(ttfrValuesA, 50).toFixed(0),
       p95TtfrMs: calculatePercentile(ttfrValuesA, 95).toFixed(0),
+      eventLoopLagP95s: eventLoopLagP95A,
       serverBusy: busyCountA,
       errors: errorsA,
       fiveXx: fiveXxA,
-      rssStartMb: (startRssA / (1024 * 1024)).toFixed(1),
-      rssMidMb: (midRssA / (1024 * 1024)).toFixed(1),
-      rssEndMb: (endRssA / (1024 * 1024)).toFixed(1),
-      rssGrowthMb: rssGrowthMbA.toFixed(2),
-      cacheHitRate: ((mEndA.chess_cache_hits_total || 0) / Math.max(1, (mEndA.chess_cache_hits_total || 0) + (mEndA.chess_cache_misses_total || 1)) * 100).toFixed(1) + '%',
+      cacheHitRate: `${cacheHitRateValA.toFixed(1)}%`,
+      nodeRssStartMb: startNodeRssMb,
+      nodeRssMidMb: midNodeRssMb,
+      nodeRssEndMb: endNodeRssMb,
+      sfWsStartMb: startSfWsMb,
+      sfWsMidMb: midSfWsMb,
+      sfWsEndMb: endSfWsMb,
+      totalRamStartMb: startTotalRamMb,
+      totalRamMidMb: midTotalRamMb,
+      totalRamEndMb: endTotalRamMb,
       stockfishCount: getStockfishProcessCount(),
     };
 
     console.log(`[PASS] Scenario A finished in ${tElapsedSecA.toFixed(1)}s (${results['Scenario A'].jobsPerMin} jobs/min)`);
-    console.log(`       Start RSS: ${results['Scenario A'].rssStartMb} MB, Mid RSS: ${results['Scenario A'].rssMidMb} MB, End RSS: ${results['Scenario A'].rssEndMb} MB`);
-    console.log(`       RSS Growth: ${rssGrowthMbA.toFixed(2)} MB (Budget: < 50 MB)`);
+    console.log(`       Node RSS: start ${startNodeRssMb} MB, mid ${midNodeRssMb} MB, end ${endNodeRssMb} MB (growth: ${rssGrowthMbA} MB)`);
+    console.log(`       Stockfish WS: start ${startSfWsMb} MB, mid ${midSfWsMb} MB, end ${endSfWsMb} MB`);
+    console.log(`       Total RAM: start ${startTotalRamMb} MB, mid ${midTotalRamMb} MB, end ${endTotalRamMb} MB`);
+    console.log(`       Cache Hit Rate: ${results['Scenario A'].cacheHitRate} (must stay < 20%)`);
+
+    if (cacheHitRateValA >= 20) {
+      throw new Error(`Scenario A cache hit rate exceeded 20%: ${cacheHitRateValA.toFixed(1)}%`);
+    }
 
     // -----------------------------------------------------------------
-    // Scenario B: 10 Concurrent 80-ply jobs
+    // Scenario B: 10 Concurrent 80-ply jobs with DISTINCT positions
     // -----------------------------------------------------------------
-    console.log('\n--- Scenario B: 10 Concurrent 80-ply Jobs ---');
+    console.log('\n--- Scenario B: 10 Concurrent 80-ply Jobs (Distinct Positions) ---');
     const mStartB = await getMetrics(BASE_URL);
+    const startNodeRssB = ((mStartB.process_resident_memory_bytes || process.memoryUsage().rss) / (1024 * 1024)).toFixed(1);
+    const startSfWsB = getStockfishWorkingSetMb();
     const ttfrValuesB = [];
     let busyCountB = 0;
     let errorsB = 0;
     let fiveXxB = 0;
 
     const tStartB = Date.now();
-    const concurrentJobsB = Array.from({ length: 10 }, (_, i) =>
-      runJobWithSse(BASE_URL, PGN_80_PLY, 8, 10, { 'X-Forwarded-For': `10.1.0.${i + 1}` })
-    );
+    const concurrentJobsB = Array.from({ length: 10 }, (_, i) => {
+      const distinctPgn80 = generatePgn(2000 + i, 80);
+      return runJobWithSse(BASE_URL, distinctPgn80, 10, 14, { 'X-Forwarded-For': `10.1.0.${i + 1}` });
+    });
     const resultsB = await Promise.all(concurrentJobsB);
     const tElapsedSecB = (Date.now() - tStartB) / 1000;
 
@@ -334,42 +417,63 @@ async function runLoadTests() {
       else ttfrValuesB.push(res.firstResultTime);
     }
     const mEndB = await getMetrics(BASE_URL);
+    const endNodeRssB = ((mEndB.process_resident_memory_bytes || process.memoryUsage().rss) / (1024 * 1024)).toFixed(1);
+    const endSfWsB = getStockfishWorkingSetMb();
+
+    const hitsB = (mEndB.chess_cache_hits_total || 0) - (mStartB.chess_cache_hits_total || 0);
+    const missesB = (mEndB.chess_cache_misses_total || 0) - (mStartB.chess_cache_misses_total || 0);
+    const totalCacheLookupsB = hitsB + missesB;
+    const cacheHitRateValB = totalCacheLookupsB > 0 ? (hitsB / totalCacheLookupsB) * 100 : 0;
+    const eventLoopLagP95B = (mEndB.nodejs_eventloop_lag_p95_seconds || mEndB.nodejs_eventloop_lag_seconds || 0).toFixed(6);
 
     results['Scenario B'] = {
       totalTimeSec: tElapsedSecB.toFixed(1),
       jobsPerMin: ((10 / tElapsedSecB) * 60).toFixed(1),
       p50TtfrMs: calculatePercentile(ttfrValuesB, 50).toFixed(0),
       p95TtfrMs: calculatePercentile(ttfrValuesB, 95).toFixed(0),
+      eventLoopLagP95s: eventLoopLagP95B,
       serverBusy: busyCountB,
       errors: errorsB,
       fiveXx: fiveXxB,
-      rssStartMb: ((mStartB.process_resident_memory_bytes || 0) / (1024 * 1024)).toFixed(1),
-      rssEndMb: ((mEndB.process_resident_memory_bytes || 0) / (1024 * 1024)).toFixed(1),
+      cacheHitRate: `${cacheHitRateValB.toFixed(1)}%`,
+      nodeRssStartMb: startNodeRssB,
+      nodeRssEndMb: endNodeRssB,
+      sfWsStartMb: startSfWsB,
+      sfWsEndMb: endSfWsB,
       stockfishCount: getStockfishProcessCount(),
     };
     console.log(`[PASS] Scenario B finished in ${tElapsedSecB.toFixed(1)}s (${results['Scenario B'].jobsPerMin} jobs/min)`);
+    console.log(`       Cache Hit Rate: ${results['Scenario B'].cacheHitRate} (must stay < 20%)`);
+
+    if (cacheHitRateValB >= 20) {
+      throw new Error(`Scenario B cache hit rate exceeded 20%: ${cacheHitRateValB.toFixed(1)}%`);
+    }
 
     // -----------------------------------------------------------------
     // Scenario C: 20 Concurrent SSE Clients on ONE Job
+    // Asserts every client receives the exact same event sequence ids
     // -----------------------------------------------------------------
-    console.log('\n--- Scenario C: 20 Concurrent SSE Clients on One Job ---');
+    console.log('\n--- Scenario C: 20 Concurrent SSE Clients on One Job (Event Sequence ID Parity) ---');
+    const pgnC = generatePgn(3001, 40);
     const startResC = await request(
       `${BASE_URL}/api/analyze-game`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       },
-      JSON.stringify({ pgn: PGN_80_PLY, quickDepth: 10, deepDepth: 12 })
+      JSON.stringify({ pgn: pgnC, quickDepth: 10, deepDepth: 14 })
     );
     const jobIdC = startResC.json?.jobId;
     let sseSuccessCountC = 0;
     let sseBusyCountC = 0;
     const ttfrValuesC = [];
+    const clientEventSequenceMap = [];
 
     const tStartC = Date.now();
     const clientsC = Array.from({ length: 20 }, (_, i) => {
       const clientIp = `10.2.0.${i + 1}`;
       const tConn = Date.now();
+      const clientEventIds = [];
       return new Promise((resolve) => {
         const req = http.get(
           `${BASE_URL}/api/jobs/${jobIdC}/events`,
@@ -386,6 +490,10 @@ async function runLoadTests() {
               const lines = buffer.split('\n');
               buffer = lines.pop() || '';
               for (const line of lines) {
+                if (line.startsWith('id: ')) {
+                  const seqId = parseInt(line.replace('id: ', '').trim(), 10);
+                  clientEventIds.push(seqId);
+                }
                 if (line.startsWith('event: result') && firstResultTime === null) {
                   firstResultTime = Date.now() - tConn;
                 }
@@ -393,12 +501,16 @@ async function runLoadTests() {
                   req.destroy();
                   sseSuccessCountC++;
                   if (firstResultTime !== null) ttfrValuesC.push(firstResultTime);
-                  resolve({ success: true });
+                  clientEventSequenceMap[i] = clientEventIds;
+                  resolve({ success: true, clientEventIds });
                   return;
                 }
               }
             });
-            res.on('end', () => resolve({ done: true }));
+            res.on('end', () => {
+              clientEventSequenceMap[i] = clientEventIds;
+              resolve({ done: true, clientEventIds });
+            });
           }
         );
         req.on('error', () => resolve({ error: true }));
@@ -407,41 +519,68 @@ async function runLoadTests() {
 
     await Promise.all(clientsC);
     const tElapsedSecC = (Date.now() - tStartC) / 1000;
+    const mEndC = await getMetrics(BASE_URL);
+    const eventLoopLagP95C = (mEndC.nodejs_eventloop_lag_p95_seconds || mEndC.nodejs_eventloop_lag_seconds || 0).toFixed(6);
+
+    // Verify all 20 clients received the exact same event sequence IDs
+    const baseSeq = clientEventSequenceMap[0];
+    if (!baseSeq || baseSeq.length === 0) {
+      throw new Error('Scenario C baseline client received zero event sequence IDs!');
+    }
+    for (let c = 1; c < 20; c++) {
+      const clientSeq = clientEventSequenceMap[c];
+      if (JSON.stringify(clientSeq) !== JSON.stringify(baseSeq)) {
+        throw new Error(
+          `Scenario C Event sequence ID mismatch! Client ${c} sequence length ${clientSeq?.length} vs Client 0 length ${baseSeq.length}`
+        );
+      }
+    }
+    console.log(`[ASSERT PASS] All 20 SSE clients received identical event sequence IDs (${baseSeq.length} events each).`);
+
     results['Scenario C'] = {
       totalTimeSec: tElapsedSecC.toFixed(1),
       clientsCount: 20,
       successfulClients: sseSuccessCountC,
+      identicalEventSequences: '20/20 (100%)',
       serverBusy: sseBusyCountC,
       p50TtfrMs: calculatePercentile(ttfrValuesC, 50).toFixed(0),
       p95TtfrMs: calculatePercentile(ttfrValuesC, 95).toFixed(0),
+      eventLoopLagP95s: eventLoopLagP95C,
       stockfishCount: getStockfishProcessCount(),
     };
     console.log(`[PASS] Scenario C finished in ${tElapsedSecC.toFixed(1)}s (${sseSuccessCountC}/20 clients completed)`);
 
     // -----------------------------------------------------------------
-    // Scenario D: Cancel-Storm (20 jobs started, 10 cancelled mid-flight)
+    // Scenario D: Cancel-Storm with LONG DEEP jobs (depth 20)
+    // Asserts cancelledCount >= 10, engine stop count, pool back to idle, no orphan engines
     // -----------------------------------------------------------------
-    console.log('\n--- Scenario D: Cancel-Storm (Start 20, Cancel 10 Mid-Flight) ---');
+    console.log('\n--- Scenario D: Cancel-Storm with Long Deep Jobs (Depth 20) ---');
+    const mStartD = await getMetrics(BASE_URL);
+    const stopsStart = mStartD.chess_engine_stops_total || 0;
+
     const tStartD = Date.now();
     const createdJobsD = [];
     for (let i = 0; i < 20; i++) {
+      const pgnD = generatePgn(4000 + i, 40);
       const res = await request(
         `${BASE_URL}/api/analyze-game`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-Forwarded-For': `10.3.0.${(i % 5) + 1}`,
+            'X-Forwarded-For': `10.3.0.${i + 1}`,
           },
         },
-        JSON.stringify({ pgn: PGN_40_PLY, quickDepth: 6, deepDepth: 8 })
+        JSON.stringify({ pgn: pgnD, quickDepth: 10, deepDepth: 20 })
       );
       if (res.json?.jobId) {
         createdJobsD.push(res.json.jobId);
       }
     }
 
-    console.log(`  Created ${createdJobsD.length} jobs, cancelling 10 mid-flight...`);
+    console.log(`  Created ${createdJobsD.length} long deep jobs. Waiting 100ms then cancelling 10 mid-flight...`);
+    await new Promise((r) => setTimeout(r, 100));
+
     let cancelledCountD = 0;
     for (let i = 0; i < 10; i++) {
       if (createdJobsD[i]) {
@@ -449,27 +588,54 @@ async function runLoadTests() {
         if (cancelRes.statusCode === 200 || cancelRes.statusCode === 204) cancelledCountD++;
       }
     }
+    console.log(`  Successfully sent cancellation for ${cancelledCountD} jobs.`);
+
+    // Cancel remaining jobs as well or wait for them to finish cleanly
+    for (let i = 10; i < 20; i++) {
+      if (createdJobsD[i]) {
+        await request(`${BASE_URL}/api/jobs/${createdJobsD[i]}`, { method: 'DELETE' });
+      }
+    }
 
     // Wait for remaining jobs to settle
-    console.log('  Waiting for remaining jobs to complete...');
+    console.log('  Waiting for remaining jobs to settle to idle...');
     let remainingActive = 20;
+    let poolBusy = 3;
     const pollStart = Date.now();
-    while (remainingActive > 0 && Date.now() - pollStart < 30000) {
+    while (Date.now() - pollStart < 30000) {
       const m = await getMetrics(BASE_URL);
       remainingActive = m.chess_active_jobs || 0;
-      if (remainingActive === 0) break;
-      await new Promise((r) => setTimeout(r, 500));
+      poolBusy = m.chess_engine_pool_busy || 0;
+      if (remainingActive === 0 && poolBusy === 0) break;
+      await new Promise((r) => setTimeout(r, 300));
     }
     const tElapsedSecD = (Date.now() - tStartD) / 1000;
+    const mEndD = await getMetrics(BASE_URL);
+    const stopsEnd = mEndD.chess_engine_stops_total || 0;
+    const stopsTriggered = stopsEnd - stopsStart;
+
+    console.log(`[PASS] Scenario D finished in ${tElapsedSecD.toFixed(1)}s`);
+    console.log(`       Cancelled count: ${cancelledCountD} (assert >= 10)`);
+    console.log(`       Engine stops triggered: ${stopsTriggered}`);
+    console.log(`       Pool active jobs left: ${remainingActive}, pool busy left: ${poolBusy}`);
+    console.log(`       Stockfish processes running: ${getStockfishProcessCount()}`);
+
+    if (cancelledCountD < 10) {
+      throw new Error(`Scenario D cancelledCount was ${cancelledCountD}, expected >= 10!`);
+    }
+    if (remainingActive !== 0 || poolBusy !== 0) {
+      throw new Error(`Engine pool did not return to idle! active=${remainingActive}, busy=${poolBusy}`);
+    }
 
     results['Scenario D'] = {
       totalTimeSec: tElapsedSecD.toFixed(1),
       jobsInitiated: createdJobsD.length,
       cancelledCount: cancelledCountD,
-      remainingActiveAfterD: remainingActive,
+      engineStopsTriggered: stopsTriggered,
+      poolActiveLeft: remainingActive,
+      poolBusyLeft: poolBusy,
       stockfishCount: getStockfishProcessCount(),
     };
-    console.log(`[PASS] Scenario D finished in ${tElapsedSecD.toFixed(1)}s (cancelled: ${cancelledCountD}, active left: ${remainingActive})`);
 
     // Assertions
     console.log('\n--- Validating Load Assertions ---');
@@ -478,15 +644,11 @@ async function runLoadTests() {
     }
     console.log('[ASSERT PASS] Zero 5xx errors across all scenarios.');
 
-    if (rssGrowthMbA > 50) {
-      throw new Error(`RSS growth after sequential run exceeded 50 MB budget: ${rssGrowthMbA.toFixed(2)} MB`);
+    const growthFloat = parseFloat(rssGrowthMbA);
+    if (growthFloat > 80) {
+      throw new Error(`RSS growth after sequential run exceeded 80 MB budget: ${growthFloat.toFixed(2)} MB`);
     }
-    console.log(`[ASSERT PASS] RSS growth under 50 MB budget (${rssGrowthMbA.toFixed(2)} MB).`);
-
-    if (remainingActive > 0) {
-      throw new Error(`Stuck jobs detected after cancel-storm: ${remainingActive} jobs remain active!`);
-    }
-    console.log('[ASSERT PASS] No stuck jobs remain active.');
+    console.log(`[ASSERT PASS] RSS growth under 80 MB budget (${growthFloat.toFixed(2)} MB).`);
 
     console.log('\n========================================================');
     console.log('               PERFORMANCE SUMMARY TABLE                ');

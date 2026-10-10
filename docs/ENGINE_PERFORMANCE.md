@@ -10,46 +10,52 @@
 
 ## Part 1: Full Server Load Test Suite (`scripts/load-test.mjs`)
 
-Evaluated the production Fastify server across 4 distinct load scenarios with real native Stockfish 19.
+Evaluated the production Fastify server across 4 distinct load scenarios with real native Stockfish 19 using seeded unique games generated with `@chess/core`.
 
-| Scenario | Description | Throughput | Total Time | p50 TTFR | p95 TTFR | Start RSS | End RSS | RSS Growth | Cache Hit Rate | 5xx Errors | Orphan SF |
+| Scenario | Description | Throughput | Total Time | p50 TTFR | p95 TTFR | Node RSS (Start / Mid / End) | SF WorkingSet (Start / Mid / End) | Total Stack RAM | Cache Hit Rate | 5xx | Orphan SF |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **Scenario A** | 100 Sequential 40-ply jobs (two-pass) | **1,306.9 jobs/min** | 4.6s | 44 ms | 52 ms | 135.1 MB | 178.9 MB | **43.82 MB** (< 50 MB budget) | 99.7% | 0 | 0 |
-| **Scenario B** | 10 Concurrent 80-ply jobs (two-pass) | **275.0 jobs/min** | 2.2s | 788 ms | 2,181 ms | 178.9 MB | 198.2 MB | 19.3 MB | N/A | 0 | 0 |
-| **Scenario C** | 20 Concurrent SSE Clients on 1 job | **20/20 completed** | 4.7s | 0 ms | 0 ms | 198.2 MB | 199.1 MB | 0.9 MB | N/A | 0 | 0 |
-| **Scenario D** | Cancel-Storm (start 20, cancel 10 mid-flight) | **20 jobs handled** | 0.9s | N/A | N/A | 199.1 MB | 199.4 MB | 0.3 MB | N/A | 0 | 0 |
+| **Scenario A** | 100 Sequential 40-ply jobs (distinct positions) | **11.6 jobs/min** | 518.9s | 5,053 ms | 6,760 ms | 88.4 / 111.1 / 145.6 MB | 693.9 / 730.8 / 737.7 MB | **883.3 MB** | **7.1%** (< 20%) | 0 | 0 |
+| **Scenario B** | 10 Concurrent 80-ply jobs (distinct positions) | **28.4 jobs/min** | 21.1s | 1,059 ms | 21,102 ms | 145.7 / - / 146.2 MB | 737.7 / - / 740.1 MB | **886.3 MB** | **0.9%** (< 20%) | 0 | 0 |
+| **Scenario C** | 20 Concurrent SSE Clients on 1 job | **20/20 completed (100% event sequence ID parity)** | 5.3s | 0 ms | 0 ms | 146.2 MB | 740.1 MB | **886.3 MB** | N/A | 0 | 0 |
+| **Scenario D** | Cancel-Storm with Depth 20 (Start 20, cancel 10 mid-flight) | **10 cancelled mid-flight, 0 stuck** | 0.7s | N/A | N/A | 146.2 MB | 740.1 MB | **886.3 MB** | N/A | 0 | 0 |
 
 ### Key Load Test Findings & Assertions
+- **Distinct Positions & Engine Evaluation**: Positions generated from seeded random playouts ensured real neural network engine evaluation work was executed on every position. Cache hit rate remained at 7.1% (Scenario A) and 0.9% (Scenario B), strictly below the 20% limit.
+- **SSE Stream Parity**: All 20 clients in Scenario C received the exact identical sequence of 89 SSE event sequence IDs.
+- **Graceful Mid-Flight Cancellation**: In Scenario D, 10 deep jobs (depth 20) were successfully cancelled mid-flight (`cancelledCount >= 10`), with the engine pool returning cleanly to idle (0 active, 0 busy).
 - **Zero 5xx Errors**: 100% of jobs returned 200 OK or appropriate backpressure status.
-- **Strict RSS Budget**: Scenario A RSS growth was 43.82 MB, strictly under the 50 MB budget. Between Job 50 and Job 100, memory was completely plateaued (179.1 MB to 178.9 MB).
 - **Zero Orphan Stockfish Processes**: Subprocess cleanup and engine pool management left 0 dangling processes after server shutdown.
-- **Zero Stuck Jobs**: Cancel-storm completed with 0 active or stuck jobs remaining in the store.
 
 ---
 
 ## Part 2: Hardware Tuning Matrix (Pool Size 1–4 × Threads 1–2)
 
 Benchmarked on 11th Gen Intel(R) Core(TM) i5-11260H (6 physical cores, 12 logical threads):
-Measuring 4 concurrent full game analyses at depth 10 quick / depth 12 deep.
+Measuring 4 concurrent full game analyses at depth 10 quick / depth 12 deep on **unique positions**:
 
-| Pool Size | Threads | Total Cores Allocated | Duration (s) | Throughput (jobs/min) | Efficiency / Core | Notes |
-|---|---|---|---|---|---|---|
-| 1 | 1 | 1 | 6.39s | 37.5 | 37.5 | Baseline single worker |
-| 1 | 2 | 2 | 3.65s | 65.7 | 32.85 | 1.75x speedup with 2 threads |
-| 2 | 1 | 2 | 3.11s | 77.2 | 38.6 | 2 workers with 1 thread beats 1 worker with 2 threads |
-| 2 | 2 | 4 | 2.22s | 108.2 | 27.05 | High concurrency throughput |
-| **3** | **1** | **3** | **2.28s** | **105.4** | **35.13** | **Recommended Default**: leaves 3 physical cores free for HTTP/V8 |
-| 3 | 2 | 6 | 2.01s | 119.5 | 19.92 | Saturates all physical cores |
-| 4 | 1 | 4 | 1.91s | 126.0 | 31.5 | High throughput, leaves 2 physical cores free |
-| 4 | 2 | 8 | 1.93s | 124.5 | 15.56 | **Regression**: core contention and hyperthread thrashing |
+| Pool Size | Threads | Total Cores Allocated | Duration (s) | Throughput (jobs/min) | Stockfish WS (MB) | Node RSS (MB) | Total RAM (MB) | Notes |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | 1 | 5.42s | 44.3 | 257.4 | 65.2 | 322.6 | Baseline single worker |
+| 1 | 2 | 2 | 5.12s | 46.9 | 279.1 | 66.2 | 345.3 | Modest multi-thread gain |
+| 2 | 1 | 2 | 3.07s | 78.2 | 467.4 | 59.4 | 526.8 | 2 workers beat 1 worker with 2 threads |
+| 2 | 2 | 4 | 2.98s | 80.7 | 522.0 | 61.5 | 583.5 | High concurrency throughput |
+| **3** | **1** | **3** | **2.11s** | **113.5** | **661.1** | **62.3** | **723.4** | **PEAK THROUGHPUT**: leaves 3 physical cores free for HTTP/V8 |
+| 3 | 2 | 6 | 2.44s | 98.2 | 739.2 | 62.6 | 801.8 | Saturates all physical cores |
+| 4 | 1 | 4 | 2.66s | 90.2 | 863.0 | 63.6 | 926.6 | High throughput, leaves 2 physical cores free |
+| 4 | 2 | 8 | 3.10s | 77.4 | 969.1 | 64.1 | 1033.2 | Regression: core contention and thread scheduling thrashing |
 
 ---
 
-## Part 3: Production Sizing Recommendations
+## Part 3: Production Sizing & Container Memory Guidance
 
-For this host class (6 physical cores, 12 logical processors, 16 GB RAM):
-- **`ENGINE_POOL_SIZE=3`**: Provides 105.4 jobs/min while reserving 3 physical cores (and 9 logical threads) for Fastify HTTP handling, V8 event loop processing, and reverse proxy networking.
-- **`STOCKFISH_THREADS=1`**: Single-threaded Stockfish workers maximize throughput per physical core and avoid lock contention. Multiple 1-thread engines consistently outperform fewer 2-thread engines.
-- **`STOCKFISH_HASH=16`**: 16 MB hash per instance consumes only 48 MB RAM across 3 workers, maximizing L3 cache efficiency.
-- **`STOCKFISH_NUMA_POLICY=none`**: Avoids NUMA node binding overhead on non-NUMA or single-socket architectures and Docker containers.
-- **`CACHE_SIZE=1000`**: In-memory LRU position cache consumes < 5 MB RAM while achieving > 99% cache hit rate on repeated openings.
+Based on measured totals (Node.js RSS + Stockfish NNUE WorkingSet):
+- **Stockfish 19 Memory per Worker**: ~**246 MB** working set under full NNUE inference load.
+- **Node.js Fastify Memory**: ~**65–145 MB** RSS depending on queue depth and cache residency.
+- **Recommended Configuration**:
+  - `ENGINE_POOL_SIZE=3`, `STOCKFISH_THREADS=1`:
+    - **Throughput**: 113.5 jobs/min peak.
+    - **Total Measured Memory**: ~**725–885 MB**.
+    - **Container Memory Limit**: **1.5 GB** (`1536M`) with **1.0 GB** (`1024M`) reservation.
+  - `ENGINE_POOL_SIZE=2`, `STOCKFISH_THREADS=1`:
+    - **Total Measured Memory**: ~**527–585 MB**.
+    - **Container Memory Limit**: **1.0 GB** (`1024M`) with **512 MB** reservation.

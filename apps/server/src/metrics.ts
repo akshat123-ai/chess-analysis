@@ -224,12 +224,21 @@ export class MetricsRegistry {
 
     // 11. Event-loop lag
     let lagSeconds = 0;
-    if (this.eventLoopHistogram && typeof this.eventLoopHistogram.mean === 'number') {
-      lagSeconds = (this.eventLoopHistogram.mean || 0) / 1e9;
+    let lagP95Seconds = 0;
+    if (this.eventLoopHistogram) {
+      if (typeof this.eventLoopHistogram.mean === 'number') {
+        lagSeconds = (this.eventLoopHistogram.mean || 0) / 1e9;
+      }
+      if (typeof this.eventLoopHistogram.percentile === 'function') {
+        lagP95Seconds = (this.eventLoopHistogram.percentile(95) || 0) / 1e9;
+      }
     }
-    lines.push('# HELP nodejs_eventloop_lag_seconds Current Node.js event-loop lag in seconds');
+    lines.push('# HELP nodejs_eventloop_lag_seconds Current Node.js event-loop lag mean in seconds');
     lines.push('# TYPE nodejs_eventloop_lag_seconds gauge');
     lines.push(`nodejs_eventloop_lag_seconds ${lagSeconds.toFixed(6)}`);
+    lines.push('# HELP nodejs_eventloop_lag_p95_seconds Current Node.js event-loop lag p95 in seconds');
+    lines.push('# TYPE nodejs_eventloop_lag_p95_seconds gauge');
+    lines.push(`nodejs_eventloop_lag_p95_seconds ${lagP95Seconds.toFixed(6)}`);
 
     return lines.join('\n') + '\n';
   }

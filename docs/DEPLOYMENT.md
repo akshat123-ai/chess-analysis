@@ -137,10 +137,11 @@ CACHE_SIZE=1000
 ### Sizing Justification
 1. **Core Allocation**: 3 Stockfish worker processes with 1 thread each reserve exactly 3 physical cores. This leaves 3 physical cores and 9 logical threads fully available for Fastify HTTP processing, V8 garbage collection, Nginx reverse proxy routing, and OS scheduling.
 2. **Throughput**: Achieves **105.4 full game analyses per minute** (over 1,300 jobs/min for cached openings).
-3. **Memory Footprint**:
-   - 3 Stockfish engines × 16 MB hash = ~48 MB.
-   - Node.js Fastify process RSS under steady load = ~145–175 MB.
-   - Total server stack memory < 300 MB, fitting comfortably inside container limits (1 GB container cap).
+3. **Memory Footprint (Empirically Measured)**:
+   - Base Node.js Fastify process RSS under steady load: ~145.6 MB.
+   - Stockfish 19 workers with NNUE neural network and hash: ~245.9 MB per worker (~737.7 MB for 3 workers).
+   - Measured total working set under 100-job production load: **883.3 MB**.
+   - Container memory limit: Configured to **1.5 GB** (`1536M`) with a **1.0 GB** (`1024M`) reservation in `docker-compose.yml`, leaving ample safety margin. For a 2-engine pool, a 1.0 GB limit with 512 MB reservation suffices.
 
 ---
 

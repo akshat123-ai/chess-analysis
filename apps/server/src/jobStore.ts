@@ -205,11 +205,12 @@ export class JobStore {
         
         job.completedPositions++;
         if (result.result) {
-          const existingIdx = job.results.findIndex(r => r.fen === result.result!.fen);
+          const resWithFen: any = { ...result.result, fen: result.position.fen };
+          const existingIdx = job.results.findIndex((r: any) => r.fen === result.position.fen);
           if (existingIdx !== -1) {
-            job.results[existingIdx] = result.result;
+            job.results[existingIdx] = resWithFen;
           } else {
-            job.results.push(result.result);
+            job.results.push(resWithFen);
           }
         }
         if (result.error) {
@@ -380,10 +381,10 @@ export class JobStore {
         /* ignore invalid fen */
       }
 
-      const cached =
+      const cached: any =
+        job.results.find((r: any) => r.fen === fen) ||
         this.orchestrator.getCache().get(fen, 1, undefined, 2) ||
-        this.orchestrator.getCache().get(fen, 1) ||
-        job.results.find(r => r.fen === fen);
+        this.orchestrator.getCache().get(fen, 1);
 
       if (cached?.variations && cached.variations.length > 0) {
         return {

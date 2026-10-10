@@ -20,7 +20,7 @@ services:
       resources:
         limits:
           cpus: '3.0'
-          memory: 4G
+          memory: 1.5G
         reservations:
           cpus: '1.0'
           memory: 1G
