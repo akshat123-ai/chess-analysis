@@ -1,5 +1,6 @@
 import * as fs from 'fs';
-import { parsePgn, buildGameTree } from './pgn.js';
+import { parsePgn } from './pgn.js';
+import type { PlyNode } from './gametree.js';
 
 const pgnPath = process.argv[2];
 if (!pgnPath) {
@@ -12,7 +13,7 @@ const trees = parsePgn(pgnText);
 
 console.log(`Found ${trees.length} games.`);
 
-function printTree(node: any, depth: number = 0) {
+function printTree(node: PlyNode, depth: number = 0) {
   const indent = '  '.repeat(depth);
   if (node.san) {
     console.log(`${indent}Ply ${node.moveNumber}${node.color === 'w' ? '.' : '...'} ${node.san} (UCI: ${node.uci}) -> ${node.fenAfter} [${node.terminalState}]`);

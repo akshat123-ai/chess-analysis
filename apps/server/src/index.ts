@@ -48,7 +48,7 @@ const start = async () => {
       hash: config.STOCKFISH_HASH,
       numaPolicy: config.STOCKFISH_NUMA_POLICY,
     }, `Server listening on ${config.HOST}:${config.PORT}`);
-  } catch (err: any) {
+  } catch (err: unknown) {
     getErrorReporter().captureException(err, { type: 'startup_error' });
     console.error(err);
     process.exit(1);

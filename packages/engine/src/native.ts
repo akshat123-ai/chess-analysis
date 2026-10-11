@@ -1,5 +1,5 @@
 import { ChildProcess, spawn } from 'child_process';
-import { ChessEngine, AnalysisResult, AnalysisLimits, ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
+import { ChessEngine, AnalysisResult, AnalysisVariation, AnalysisLimits, ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
 import { UciClient, UciInfo } from './uci';
 
 export interface NativeEngineOptions {
@@ -7,13 +7,14 @@ export interface NativeEngineOptions {
   threads?: number;
   hash?: number;
   numaPolicy?: string;
+  onGoCommand?: () => void;
 }
 
 export class NativeStockfishEngine implements ChessEngine {
   private client: UciClient | null = null;
   private process: ChildProcess | null = null;
   private currentAnalysisResolve: ((info: AnalysisResult) => void) | null = null;
-  private currentAnalysisReject: ((err: any) => void) | null = null;
+  private currentAnalysisReject: ((err: unknown) => void) | null = null;
   private currentAnalysisInfo: Partial<AnalysisResult> = {};
   private currentInfo: UciInfo | null = null;
   private currentInfosByMultipv: Map<number, UciInfo> = new Map();
@@ -53,7 +54,7 @@ export class NativeStockfishEngine implements ChessEngine {
           if (this.process?.stdin && !this.process.killed) {
             try {
               this.process.stdin.write(cmd);
-            } catch (err: any) {
+            } catch {
               // Ignore EPIPE
             }
           }
@@ -115,7 +116,7 @@ export class NativeStockfishEngine implements ChessEngine {
         }
       }
 
-      const variations = Array.from(this.currentInfosByMultipv.values())
+      const variations: AnalysisVariation[] = Array.from(this.currentInfosByMultipv.values())
         .sort((a, b) => (a.multipv || 1) - (b.multipv || 1))
         .map(inf => ({
           multipv: inf.multipv || 1,
@@ -123,7 +124,7 @@ export class NativeStockfishEngine implements ChessEngine {
           score: {
             kind: (inf.scoreCp !== undefined ? 'cp' : 'mate') as 'cp' | 'mate',
             value: inf.scoreCp !== undefined ? inf.scoreCp : (inf.scoreMate || 0),
-            matedSide: inf.scoreMate !== undefined ? (inf.scoreMate < 0 ? 'w' : (inf.scoreMate > 0 ? 'b' : undefined)) : undefined,
+            matedSide: (inf.scoreMate !== undefined ? (inf.scoreMate < 0 ? 'w' : (inf.scoreMate > 0 ? 'b' : undefined)) : undefined) as 'w' | 'b' | undefined,
           },
           pv: inf.pv || [],
         }));
@@ -192,6 +193,7 @@ export class NativeStockfishEngine implements ChessEngine {
       if (limits.nodes !== undefined) goCmd += ` nodes ${limits.nodes}`;
       if (limits.movetime !== undefined) goCmd += ` movetime ${limits.movetime}`;
       
+      this.engineOptions.onGoCommand?.();
       this.client!.sendCommand(goCmd);
     });
   }

@@ -83,7 +83,7 @@ CurrentFenDisplay.displayName = 'CurrentFenDisplay';
 
 export const GameInputs: React.FC = React.memo(() => {
   if (typeof window !== 'undefined') {
-    (window as any).__renderedGameInputs = ((window as any).__renderedGameInputs || 0) + 1;
+    window.__renderedGameInputs = ((window.__renderedGameInputs || 0) + 1);
   }
   // Split selectors: tree changes only on load/move
   const tree = useChessStore(s => s.tree);
@@ -118,7 +118,7 @@ export const GameInputs: React.FC = React.memo(() => {
       }
       try {
         loadPgn(content);
-      } catch (err: any) {
+      } catch {
         // Handled by store
       }
     };

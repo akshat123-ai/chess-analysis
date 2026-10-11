@@ -2,7 +2,7 @@ export interface ErrorContext {
   reqId?: string;
   jobId?: string;
   route?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface ErrorReporter {

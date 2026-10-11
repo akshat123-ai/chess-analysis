@@ -27,9 +27,10 @@ export function EngineDebugPanel({ engine, fen, depth = 10 }: EngineDebugPanelPr
           setResult(res);
           setLoading(false);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!canceled) {
-          setError(err.message || 'Analysis failed');
+          const error = err as Error;
+          setError(error?.message || 'Analysis failed');
           setLoading(false);
         }
       }

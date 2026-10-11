@@ -1,6 +1,12 @@
 import { ChessEngine, AnalysisResult, AnalysisLimits, ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
 import { UciClient, UciInfo } from './uci';
 
+declare global {
+  interface Window {
+    __liveWasmMsgCount?: number;
+  }
+}
+
 export class WasmStockfishEngine implements ChessEngine {
   private worker: Worker | null = null;
   private client: UciClient | null = null;
@@ -25,7 +31,7 @@ export class WasmStockfishEngine implements ChessEngine {
 
       this.worker.onmessage = (event) => {
         if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
-          (window as any).__liveWasmMsgCount = ((window as any).__liveWasmMsgCount || 0) + 1;
+          window.__liveWasmMsgCount = (window.__liveWasmMsgCount || 0) + 1;
         }
         this.client!.receive(event.data + '\n');
       };

@@ -1,7 +1,8 @@
 /**
  * Step 6(b): Accessibility audit using @axe-core/playwright
  * Scans each tab and state at 1280px and 360px viewports.
- * Reports violations before and after fixes. Fails on serious/critical violations.
+ * Asserts 0 serious/critical WCAG violations.
+ * No rules are disabled.
  */
 import { test, expect } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
@@ -12,105 +13,125 @@ const VIEWPORTS = [
 ];
 
 // All tabs and application states required by Step 6(b)
+// Each setup function explicitly waits for its specific tab content element to be visible before scanning.
 const STATES = [
   {
     label: 'tab-summary',
+    expectedSelector: '[data-testid="summary-panel"]',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
       await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-summary"]');
       if (await tab.isVisible()) await tab.click();
+      await page.waitForSelector('[data-testid="summary-panel"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
     label: 'tab-lines',
+    expectedSelector: '[data-testid="lines-panel"]',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
+      await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-lines"]');
       if (await tab.isVisible()) await tab.click();
-      await page.waitForTimeout(200);
+      await page.waitForSelector('[data-testid="lines-panel"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
     label: 'tab-engine',
+    expectedSelector: '[data-testid="engine-source-wasm"]',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
+      await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-engine"]');
       if (await tab.isVisible()) await tab.click();
-      await page.waitForTimeout(200);
+      await page.waitForSelector('[data-testid="engine-source-wasm"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
     label: 'tab-details',
+    expectedSelector: '[data-testid="pos-details-material"]',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
+      await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-details"]');
       if (await tab.isVisible()) await tab.click();
-      await page.waitForTimeout(200);
+      await page.waitForSelector('[data-testid="pos-details-material"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
     label: 'tab-inputs',
+    expectedSelector: 'input[data-testid="fen-input"]',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
+      await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-inputs"]');
       if (await tab.isVisible()) await tab.click();
-      await page.waitForTimeout(200);
+      await page.waitForSelector('input[data-testid="fen-input"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
     label: 'tab-analysis',
+    expectedSelector: 'button:has-text("Start Full Analysis")',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
+      await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-analysis"]');
       if (await tab.isVisible()) await tab.click();
-      await page.waitForTimeout(200);
+      await page.waitForSelector('button:has-text("Start Full Analysis")', { state: 'visible', timeout: 5000 });
     },
   },
   {
     label: 'tab-import',
+    expectedSelector: '[data-testid="import-platform-select"]',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
+      await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-import"]');
       if (await tab.isVisible()) await tab.click();
-      await page.waitForTimeout(200);
+      await page.waitForSelector('[data-testid="import-platform-select"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
     label: 'state-analyzed-game',
+    expectedSelector: '[data-testid="move-list"]',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
+      await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-inputs"]');
       if (await tab.isVisible()) await tab.click();
+      await page.waitForSelector('textarea[data-testid="pgn-input"]', { state: 'visible' });
       await page.fill('textarea[data-testid="pgn-input"]', '[Event "Test"]\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *');
       await page.click('button[data-testid="load-pgn-btn"]');
-      await page.waitForTimeout(300);
+      await page.waitForSelector('[data-testid="move-list"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
     label: 'state-error-banner',
+    expectedSelector: '[data-testid="error-banner"]',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
+      await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-inputs"]');
       if (await tab.isVisible()) await tab.click();
       const fenInput = page.locator('input[data-testid="fen-input"]');
-      if (await fenInput.isVisible()) {
-        await fenInput.fill('invalid-fen-string');
-        const loadBtn = page.locator('button[data-testid="load-fen-btn"]');
-        if (await loadBtn.isVisible()) await loadBtn.click();
-        await page.waitForTimeout(300);
-      }
+      await fenInput.waitFor({ state: 'visible' });
+      await fenInput.fill('invalid-fen-string');
+      const loadBtn = page.locator('button[data-testid="load-fen-btn"]');
+      await loadBtn.click();
+      await page.waitForSelector('[data-testid="error-banner"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
     label: 'state-dialog-board-editor',
+    expectedSelector: '[role="dialog"]',
     setup: async (page: any) => {
       await page.goto('http://localhost:3000');
+      await page.waitForLoadState('networkidle');
       const openBtn = page.getByText('Open Board Editor');
-      if (await openBtn.isVisible()) {
-        await openBtn.click();
-        await page.waitForTimeout(300);
-      }
+      await openBtn.waitFor({ state: 'visible' });
+      await openBtn.click();
+      await page.waitForSelector('[role="dialog"]', { state: 'visible', timeout: 5000 });
     },
   },
 ];
@@ -125,6 +146,8 @@ for (const vp of VIEWPORTS) {
       test(`axe scan: ${state.label} @ ${vp.label}`, async ({ page }) => {
         await state.setup(page);
 
+        // Run axe scan with WCAG 2.0 and 2.1 AA tags.
+        // No rules are disabled.
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
           .analyze();
@@ -156,11 +179,13 @@ for (const vp of VIEWPORTS) {
     if (vp.width === 1280) {
       test(`keyboard-only navigation @ ${vp.label}`, async ({ page }) => {
         await page.goto('http://localhost:3000');
+        await page.waitForLoadState('networkidle');
         const tab = page.locator('[data-testid="tab-inputs"]');
         if (await tab.isVisible()) await tab.click();
+        await page.waitForSelector('textarea[data-testid="pgn-input"]', { state: 'visible' });
         await page.fill('textarea[data-testid="pgn-input"]', '[Event "Test"]\n1. e4 e5 2. Nf3 *');
         await page.click('button[data-testid="load-pgn-btn"]');
-        await page.waitForTimeout(500);
+        await page.waitForSelector('[data-testid="move-list"]', { state: 'visible' });
 
         // Tab through the page — assert focus is visible and not trapped
         await page.keyboard.press('Tab');

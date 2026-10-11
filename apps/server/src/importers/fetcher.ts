@@ -2,7 +2,7 @@ import { ImportError } from './types';
 import { getImporterConfig } from './config';
 
 export class SerialQueue {
-  private tail: Promise<any> = Promise.resolve();
+  private tail: Promise<unknown> = Promise.resolve();
 
   enqueue<T>(task: () => Promise<T>): Promise<T> {
     const next = this.tail.then(task, task);
@@ -124,12 +124,13 @@ export class SafeFetcher {
         signal: controller.signal,
         redirect: 'manual', // Prevent silent redirects to different hosts
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       clearTimeout(timer);
-      if (err.name === 'AbortError') {
+      const error = err as Error;
+      if (error?.name === 'AbortError') {
         throw new ImportError('IMPORT_TIMEOUT', `Request timed out after ${config.timeoutMs}ms`, 504);
       }
-      throw new ImportError('UPSTREAM_UNAVAILABLE', `Network error contacting ${options.upstreamName}: ${err.message}`, 502);
+      throw new ImportError('UPSTREAM_UNAVAILABLE', `Network error contacting ${options.upstreamName}: ${error?.message || String(err)}`, 502);
     }
 
     // Check manual redirect
@@ -244,13 +245,14 @@ export class SafeFetcher {
           );
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       clearTimeout(timer);
       if (err instanceof ImportError) throw err;
-      if (err.name === 'AbortError') {
+      const error = err as Error;
+      if (error?.name === 'AbortError') {
         throw new ImportError('IMPORT_TIMEOUT', `Request timed out after ${config.timeoutMs}ms`, 504);
       }
-      throw new ImportError('UPSTREAM_BAD_RESPONSE', `Failed reading upstream response: ${err.message}`, 502);
+      throw new ImportError('UPSTREAM_BAD_RESPONSE', `Failed reading upstream response: ${error?.message || String(err)}`, 502);
     } finally {
       clearTimeout(timer);
     }

@@ -23,9 +23,9 @@ export class ChesscomSource implements GameSource {
       expectedContentType: 'json',
     });
 
-    let data: any;
+    let data: { archives?: unknown[] };
     try {
-      data = JSON.parse(text);
+      data = JSON.parse(text) as { archives?: unknown[] };
     } catch {
       throw new ImportError('UPSTREAM_BAD_RESPONSE', 'Invalid JSON returned from Chess.com archives', 502);
     }
@@ -86,9 +86,18 @@ export class ChesscomSource implements GameSource {
       expectedContentType: 'json',
     });
 
-    let data: any;
+interface ChesscomRawGame {
+  pgn?: string;
+  url?: string;
+  white?: { username?: string; rating?: number; result?: string };
+  black?: { username?: string; rating?: number; result?: string };
+  end_time?: number;
+  time_control?: string;
+}
+
+    let data: { games?: ChesscomRawGame[] };
     try {
-      data = JSON.parse(text);
+      data = JSON.parse(text) as { games?: ChesscomRawGame[] };
     } catch {
       throw new ImportError('UPSTREAM_BAD_RESPONSE', 'Invalid JSON returned from Chess.com monthly games', 502);
     }
@@ -99,7 +108,7 @@ export class ChesscomSource implements GameSource {
 
     const maxGames = query.max ? Math.min(query.max, config.maxGames) : config.maxGames;
     // Newest games first in the month
-    const rawGames = [...data.games].reverse().slice(0, maxGames);
+    const rawGames: ChesscomRawGame[] = [...data.games].reverse().slice(0, maxGames);
 
     const summaries: GameSummary[] = [];
 
@@ -139,15 +148,16 @@ export class ChesscomSource implements GameSource {
       } else {
         try {
           parsePgn(pgn);
-        } catch (err: any) {
-          if (err instanceof UnsupportedVariantError || err.code === 'UNSUPPORTED_VARIANT') {
+        } catch (err: unknown) {
+          const error = err as { code?: string; message?: string };
+          if (err instanceof UnsupportedVariantError || error.code === 'UNSUPPORTED_VARIANT') {
             parseStatus = 'unsupported variant';
             errorCode = 'UNSUPPORTED_VARIANT';
-            errorMessage = err.message;
+            errorMessage = error.message || 'Unsupported variant';
           } else {
             parseStatus = 'unparseable';
-            errorCode = err.code || 'INVALID_PGN';
-            errorMessage = err.message;
+            errorCode = error.code || 'INVALID_PGN';
+            errorMessage = error.message || String(err);
           }
         }
       }

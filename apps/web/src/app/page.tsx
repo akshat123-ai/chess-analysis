@@ -20,6 +20,14 @@ import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
+interface ReferenceFixture {
+  name: string;
+  pgn?: string;
+  fen?: string;
+}
+
+const fixtureList = fixtures as ReferenceFixture[];
+
 const onProfilerRender: ProfilerOnRenderCallback = (
   id,
   phase,
@@ -29,10 +37,10 @@ const onProfilerRender: ProfilerOnRenderCallback = (
   commitTime
 ) => {
   if (typeof window !== 'undefined') {
-    if (!(window as any).__reactProfilerCommits) {
-      (window as any).__reactProfilerCommits = [];
+    if (!window.__reactProfilerCommits) {
+      window.__reactProfilerCommits = [];
     }
-    (window as any).__reactProfilerCommits.push({
+    window.__reactProfilerCommits.push({
       id,
       phase,
       actualDuration,
@@ -56,10 +64,10 @@ export default function Page() {
   const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
     setSelectedGame(val);
-    const fixture = fixtures.find((f: any) => f.name === val);
+    const fixture = fixtureList.find((f: ReferenceFixture) => f.name === val);
     if (fixture) {
-      if ('pgn' in fixture) loadPgn(fixture.pgn as string);
-      else if ('fen' in fixture) loadFen(fixture.fen as string);
+      if ('pgn' in fixture && fixture.pgn) loadPgn(fixture.pgn);
+      else if ('fen' in fixture && fixture.fen) loadFen(fixture.fen);
     }
   };
 
@@ -89,7 +97,7 @@ export default function Page() {
               <option value="" disabled>
                 -- Load from Reference Fixtures --
               </option>
-              {fixtures.map((f: any, i: number) => (
+              {fixtureList.map((f: ReferenceFixture, i: number) => (
                 <option key={i} value={f.name}>
                   {f.name}
                 </option>

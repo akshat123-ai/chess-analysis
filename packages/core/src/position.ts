@@ -38,7 +38,7 @@ export class ChessPosition {
 
   pieceAt(square: string): Piece | undefined {
     const p = this.#chess.get(square as ChessSquare);
-    return p ? { type: p.type as any, color: p.color as any } : undefined;
+    return p ? { type: p.type as Piece['type'], color: p.color as Piece['color'] } : undefined;
   }
 
   applyMove(move: string | { from: string; to: string; promotion?: string }): { position: ChessPosition; san: string; uci: string } {

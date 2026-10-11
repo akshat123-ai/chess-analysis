@@ -1,12 +1,12 @@
-import Fastify, { FastifyInstance } from 'fastify';
+import Fastify, { FastifyInstance, FastifyBaseLogger, FastifyError, FastifyServerOptions } from 'fastify';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { z } from 'zod';
-import { ChessPosition, terminalEvalWhitePerspective, AnalysisCache, getPositionsToAnalyze } from '@chess/core';
+import { ChessPosition, terminalEvalWhitePerspective, AnalysisCache, getPositionsToAnalyze, AnalysisPosition } from '@chess/core';
 import { EnginePool, AnalysisOrchestrator } from '@chess/engine';
 import { randomUUID } from 'crypto';
 import type { ServerResponse } from 'http';
-import { JobStore } from './jobStore';
+import { JobStore, JobEvent } from './jobStore';
 import { importRoutes } from './routes/import';
 import { getServerConfig, ServerConfig } from './config';
 import { metricsRegistry } from './metrics';
@@ -18,7 +18,7 @@ let jobStore: JobStore | null = null;
 let cache: AnalysisCache | null = null;
 
 const sseIpCounts = new Map<string, number>();
-const activeSseResponses = new Set<any>();
+const activeSseResponses = new Set<ServerResponse>();
 let isShuttingDown = false;
 
 const analyzePositionSchema = z.object({
@@ -26,7 +26,7 @@ const analyzePositionSchema = z.object({
   depth: z.number().int().min(1).max(30),
   multipv: z.number().int().min(1).max(5).optional(),
   movetime: z.number().int().min(100).max(10000).optional(),
-});
+}).strict();
 
 export function getDefaultDeepDepth(): number {
   try {
@@ -41,11 +41,12 @@ export function getDefaultDeepDepth(): number {
 
 const analyzeGameSchema = z.object({
   pgn: z.string().optional(),
-  positions: z.array(z.any()).optional(),
+  positions: z.array(z.custom<AnalysisPosition>()).optional(),
   depth: z.number().int().min(1).max(30).optional(),
   quickDepth: z.number().int().min(1).max(30).optional(),
   deepDepth: z.number().int().min(1).max(30).optional(),
-});
+  multipv: z.number().int().min(1).max(5).optional(),
+}).strict();
 
 export const getJobStore = () => jobStore;
 export const getOrchestrator = () => orchestrator;
@@ -87,17 +88,17 @@ export function getProductionLoggerConfig(overrides: Record<string, any> = {}) {
   };
 }
 
-export const buildApp = async (customPool?: EnginePool, customOptions?: any): Promise<FastifyInstance> => {
+export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyServerOptions): Promise<FastifyInstance> => {
   const config = getServerConfig();
   if (!process.env.STOCKFISH_PATH) {
     process.env.STOCKFISH_PATH = config.STOCKFISH_PATH;
   }
 
-  let loggerConfig: any = config.NODE_ENV === 'test' ? false : getProductionLoggerConfig();
+  let loggerConfig: FastifyServerOptions['logger'] = config.NODE_ENV === 'test' ? false : getProductionLoggerConfig();
 
   if (customOptions?.logger !== undefined) {
     if (customOptions.logger && typeof customOptions.logger === 'object') {
-      loggerConfig = getProductionLoggerConfig(customOptions.logger);
+      loggerConfig = getProductionLoggerConfig(customOptions.logger as Record<string, unknown>);
     } else {
       loggerConfig = customOptions.logger;
     }
@@ -107,6 +108,8 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
     logger: loggerConfig,
     trustProxy: config.TRUST_PROXY,
     bodyLimit: config.MAX_BODY_LIMIT,
+    connectionTimeout: 10000,
+    requestTimeout: 10000,
     requestIdHeader: false,
     genReqId: (req) => {
       const header = req.headers['x-request-id'];
@@ -127,7 +130,7 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
     max: config.RATE_LIMIT_GLOBAL_MAX,
     timeWindow: config.RATE_LIMIT_WINDOW_MS,
     keyGenerator: (req) => req.ip,
-    errorResponseBuilder: (req, context: any) => ({
+    errorResponseBuilder: (req, context: { after: string | number }) => ({
       statusCode: 429,
       error: 'RATE_LIMIT',
       message: 'Rate limit exceeded',
@@ -149,8 +152,9 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       onEngineSpawn: () => {
         fastify.log.info({ event: 'engine_spawn' }, 'Engine spawned');
       },
-      onEngineCrash: (err) => {
-        fastify.log.error({ event: 'engine_crash', error: err?.message || String(err) }, 'Engine crashed');
+      onEngineCrash: (err: unknown) => {
+        const error = err as Error;
+        fastify.log.error({ event: 'engine_crash', error: error?.message || String(err) }, 'Engine crashed');
       },
       onEngineRestart: () => {
         fastify.log.warn({ event: 'engine_restart', reason: 'crash_recovery' }, 'Engine restarted');
@@ -250,7 +254,7 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
     metricsRegistry.recordHttpRequest(route, reply.statusCode, durationSeconds);
   });
 
-  fastify.setErrorHandler((error: any, request, reply) => {
+  fastify.setErrorHandler((error: FastifyError & { error?: string; retryAfter?: number; headers?: Record<string, string> }, request, reply) => {
     if (fastify.log && typeof fastify.log.error === 'function') {
       fastify.log.error(error);
     }
@@ -316,6 +320,11 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
     });
   });
 
+  // Dedicated endpoint that throws to verify error handler and stack trace suppression in production
+  fastify.get('/api/test-error', async () => {
+    throw new Error('Simulated internal server failure');
+  });
+
   // 3. GET /metrics (Prometheus text format)
   fastify.get('/metrics', async (request, reply) => {
     if (config.METRICS_TOKEN) {
@@ -373,8 +382,9 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
     try {
       const analysis = await pool!.analyze(fen, { depth, movetime }, { MultiPV: (multipv || 1).toString() });
       return reply.send(analysis);
-    } catch (error: any) {
-      if (error.message === 'Engine unavailable' || error.message.includes('Queue full')) {
+    } catch (error: unknown) {
+      const err = error as Error;
+      if (err.message === 'Engine unavailable' || err.message.includes('Queue full')) {
         return reply.status(503).send({ error: 'SERVER_BUSY' });
       }
       getErrorReporter().captureException(error, { reqId: request.id, route: request.url });
@@ -423,7 +433,7 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       }
 
       const job = jobStore!.createJob({
-        positions: positions as any,
+        positions,
         pgn: parsed.data.pgn,
         depth: singleDepth,
         quickDepth,
@@ -432,11 +442,12 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       });
       
       return reply.send({ jobId: job.id });
-    } catch (err: any) {
-      if (err.message === 'SERVER_BUSY') {
+    } catch (err: unknown) {
+      const error = err as Error;
+      if (error.message === 'SERVER_BUSY') {
         return reply.status(503).header('Retry-After', '30').send({ error: 'SERVER_BUSY' });
       }
-      if (err.message === 'RATE_LIMIT') {
+      if (error.message === 'RATE_LIMIT') {
         return reply.status(429).send({ error: 'RATE_LIMIT' });
       }
       getErrorReporter().captureException(err, { reqId: request.id, route: request.url });
@@ -486,7 +497,7 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: any): Pr
       }
     }
 
-    const sendEvent = (event: any) => {
+    const sendEvent = (event: JobEvent) => {
       reply.raw.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event.data)}\n\n`);
     };
 
@@ -583,14 +594,10 @@ export const gracefulShutdown = async (server?: FastifyInstance, signal: string 
   const config = getServerConfig();
 
   const logger = server?.log;
-  if (logger && typeof (logger as any).info === 'function') {
-    (logger as any).info({ event: 'shutdown_initiated', signal }, `Graceful shutdown initiated (${signal})`);
-  }
+  logger?.info({ event: 'shutdown_initiated', signal }, `Graceful shutdown initiated (${signal})`);
 
   const forceTimeout = setTimeout(() => {
-    if (typeof (logger as any).error === 'function') {
-      (logger as any).error({ event: 'shutdown_timeout' }, 'Graceful shutdown timed out, force exiting');
-    }
+    logger?.error({ event: 'shutdown_timeout' }, 'Graceful shutdown timed out, force exiting');
     process.exit(1);
   }, config.SHUTDOWN_TIMEOUT_MS);
   if (forceTimeout.unref) forceTimeout.unref();
@@ -616,15 +623,12 @@ export const gracefulShutdown = async (server?: FastifyInstance, signal: string 
     // 3. Cancel all jobs and dispose pool
     await disposePool();
 
-    if (typeof (logger as any).info === 'function') {
-      (logger as any).info({ event: 'shutdown_complete' }, 'Graceful shutdown complete');
-    }
+    logger?.info({ event: 'shutdown_complete' }, 'Graceful shutdown complete');
     clearTimeout(forceTimeout);
     process.exit(0);
-  } catch (err: any) {
-    if (typeof (logger as any).error === 'function') {
-      (logger as any).error({ event: 'shutdown_error', error: err?.message }, 'Error during shutdown');
-    }
+  } catch (err: unknown) {
+    const error = err as Error;
+    logger?.error({ event: 'shutdown_error', error: error?.message }, 'Error during shutdown');
     clearTimeout(forceTimeout);
     process.exit(1);
   }

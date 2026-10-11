@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
 import {
   Evaluation,
+  AnalysisVariation,
   formatEvalLabel,
   pvToSan,
   getNodeAtPath,
@@ -29,7 +30,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
   isActive = true,
 }) => {
   if (typeof window !== 'undefined') {
-    (window as any).__renderedLinesPanel = ((window as any).__renderedLinesPanel || 0) + 1;
+    window.__renderedLinesPanel = ((window.__renderedLinesPanel || 0) + 1);
   }
   const storeTree = useChessStore(s => s.tree);
   const storeCurrentPath = useChessStore(s => (isActive ? s.currentPath : EMPTY_PATH));
@@ -71,12 +72,24 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
     // Check store evaluations
     const cached = storeEvaluationsByFen?.[baseFen] || storeEvaluationsByPly?.[storeCurrentPath.length];
     if (cached?.variations && cached.variations.length > 0) {
-      return cached.variations.map((v: any, idx: number) => ({
-        multipv: v.multipv || idx + 1,
-        depth: v.depth || cached.depth || cached.evaluation?.depth || 12,
-        score: v.score || { kind: 'cp', value: 0 },
-        pv: v.pv || [],
-      }));
+      return cached.variations.map((v: AnalysisVariation, idx: number) => {
+        const lineMultipv = v.multipv || idx + 1;
+        const lineDepth = v.depth || cached.depth || cached.evaluation?.depth || 12;
+        const linePv = v.pv || [];
+        return {
+          multipv: lineMultipv,
+          depth: lineDepth,
+          score: {
+            kind: v.score?.kind || 'cp',
+            value: v.score?.value || 0,
+            matedSide: v.score?.matedSide,
+            depth: lineDepth,
+            pv: linePv,
+            multipv: lineMultipv,
+          },
+          pv: linePv,
+        };
+      });
     }
 
     if (cached?.evaluation) {

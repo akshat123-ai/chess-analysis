@@ -26,7 +26,7 @@ interface SquareProps {
 
 const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInCheck, isLegalTarget, isDragged, rankText, fileText, classBadge, onPointerDown, onPointerUp, onPointerEnter }: SquareProps) => {
   if (typeof window !== 'undefined') {
-    (window as any).__renderedSquares = ((window as any).__renderedSquares || 0) + 1;
+    window.__renderedSquares = ((window.__renderedSquares || 0) + 1);
   }
   let bgClass = isLight ? 'bg-[#ebecd0]' : 'bg-[#739552]';
   if (isLastMove) bgClass = isLight ? 'bg-[#f5f682]' : 'bg-[#b9ca43]';
@@ -45,7 +45,7 @@ const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInC
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onPointerDown(e as any, square);
+          onPointerDown(e as unknown as React.PointerEvent, square);
         }
       }}
       style={{ aspectRatio: '1 / 1' }}

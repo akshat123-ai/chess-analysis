@@ -1,4 +1,4 @@
-import { FastifyInstance, FastifyPluginAsync } from 'fastify';
+import { FastifyInstance, FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { parsePgn, UnsupportedVariantError } from '@chess/core';
 import {
@@ -38,16 +38,22 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
   const registry = getDefaultRegistry();
 
   // Helper to send error response with stable code and headers
-  const handleImportError = (request: any, err: any, reply: any, upstream?: string) => {
-    const statusCode = err.statusCode || (err instanceof ImportError ? err.statusCode : 500);
+  const handleImportError = (
+    request: FastifyRequest,
+    err: unknown,
+    reply: FastifyReply,
+    upstream?: string
+  ) => {
+    const error = err as { statusCode?: number; code?: string; message?: string };
+    const statusCode = error?.statusCode || (err instanceof ImportError ? err.statusCode : 500);
     if (upstream) {
       metricsRegistry.recordImportUpstream(upstream, statusCode);
     }
     request.log.error(
       {
         event: 'import_error',
-        err: err.message,
-        errorCode: err.code || 'INTERNAL_ERROR',
+        err: error?.message,
+        errorCode: error?.code || 'INTERNAL_ERROR',
         statusCode,
         upstream,
       },
@@ -65,7 +71,7 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
     }
     return reply.status(500).send({
       error: 'INTERNAL_ERROR',
-      message: err.message || 'Unexpected import error',
+      message: error?.message || 'Unexpected import error',
     });
   };
 
@@ -103,7 +109,7 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
       metricsRegistry.recordImportUpstream('lichess', 200);
       request.log.info({ event: 'import_success', upstream: 'lichess', count: games.length }, 'Imported games from Lichess');
       return reply.send({ games });
-    } catch (err: any) {
+    } catch (err: unknown) {
       return handleImportError(request, err, reply, 'lichess');
     }
   });
@@ -129,7 +135,7 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
         metricsRegistry.recordImportUpstream('chesscom', 200);
         request.log.info({ event: 'import_success', upstream: 'chesscom', count: archives.length }, 'Imported archives from Chess.com');
         return reply.send({ archives });
-      } catch (err: any) {
+      } catch (err: unknown) {
         return handleImportError(request, err, reply, 'chesscom');
       }
     }
@@ -169,7 +175,7 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
       metricsRegistry.recordImportUpstream('chesscom', 200);
       request.log.info({ event: 'import_success', upstream: 'chesscom', count: games.length }, 'Imported games from Chess.com');
       return reply.send({ games });
-    } catch (err: any) {
+    } catch (err: unknown) {
       return handleImportError(request, err, reply, 'chesscom');
     }
   });
@@ -202,15 +208,16 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
 
         try {
           parsePgn(pgn);
-        } catch (err: any) {
-          if (err instanceof UnsupportedVariantError || err.code === 'UNSUPPORTED_VARIANT') {
+        } catch (err: unknown) {
+          const error = err as { code?: string; message?: string };
+          if (err instanceof UnsupportedVariantError || error.code === 'UNSUPPORTED_VARIANT') {
             parseStatus = 'unsupported variant';
             errorCode = 'UNSUPPORTED_VARIANT';
-            errorMessage = err.message;
+            errorMessage = error.message || 'Unsupported variant';
           } else {
             parseStatus = 'unparseable';
-            errorCode = err.code || 'INVALID_PGN';
-            errorMessage = err.message;
+            errorCode = error.code || 'INVALID_PGN';
+            errorMessage = error.message || String(err);
           }
         }
 
@@ -230,7 +237,7 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
         };
 
         return reply.send({ game: summary });
-      } catch (err: any) {
+      } catch (err: unknown) {
         return handleImportError(request, err, reply, 'lichess');
       }
     }
@@ -265,15 +272,16 @@ export const importRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
 
       try {
         parsePgn(g);
-      } catch (err: any) {
-        if (err instanceof UnsupportedVariantError || err.code === 'UNSUPPORTED_VARIANT') {
+      } catch (err: unknown) {
+        const error = err as { code?: string; message?: string };
+        if (err instanceof UnsupportedVariantError || error.code === 'UNSUPPORTED_VARIANT') {
           parseStatus = 'unsupported variant';
           errorCode = 'UNSUPPORTED_VARIANT';
-          errorMessage = err.message;
+          errorMessage = error.message || 'Unsupported variant';
         } else {
           parseStatus = 'unparseable';
-          errorCode = err.code || 'INVALID_PGN';
-          errorMessage = err.message;
+          errorCode = error.code || 'INVALID_PGN';
+          errorMessage = error.message || String(err);
         }
       }
 

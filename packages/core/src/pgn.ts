@@ -15,11 +15,34 @@ export function parsePgn(pgnText: string): GameTree[] {
     throw new InvalidPgnError('Null bytes not allowed in PGN');
   }
 
-  let parsedGames;
+  interface RawParsedPgnMove {
+    notation: { notation: string };
+    variations?: Array<RawParsedPgnMove[] | { moves: RawParsedPgnMove[] }>;
+    commentDiag?: {
+      colorArrows?: string[];
+      colorFields?: string[];
+      clk?: string;
+      comment?: string;
+      eval?: string | number;
+    };
+    commentAfter?: string;
+    comments?: Array<{ comment: string }>;
+    nag?: string[];
+    nags?: string[];
+  }
+
+  interface RawParsedPgnGame {
+    tags?: Record<string, string>;
+    moves: RawParsedPgnMove[];
+  }
+
+  let parsedGames: RawParsedPgnGame[];
   try {
-    parsedGames = parsePgnTree(sanitizedText, { startRule: 'games' }) as any[];
-  } catch (e: any) {
-    throw new InvalidPgnError(`Failed to parse PGN: ${e.message}`);
+    // External parser @mliebelt/pgn-parser returns untyped AST
+    parsedGames = parsePgnTree(sanitizedText, { startRule: 'games' }) as unknown as RawParsedPgnGame[];
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    throw new InvalidPgnError(`Failed to parse PGN: ${msg}`);
   }
 
   if (parsedGames.length > MAX_PGN_GAMES_CAP) {
@@ -69,7 +92,7 @@ export function parsePgn(pgnText: string): GameTree[] {
     };
 
     function processMoves(
-      moves: any[],
+      moves: RawParsedPgnMove[],
       parentNode: PlyNode,
       currentPosition: ChessPosition,
       positionCounts: Map<string, number>,
@@ -131,7 +154,8 @@ export function parsePgn(pgnText: string): GameTree[] {
         // For variations, we must clone the map
         if (move.variations) {
           for (const variation of move.variations) {
-            processMoves(variation, parentNode, currentPosition, new Map(positionCounts), variationDepth + 1);
+            const varMoves = Array.isArray(variation) ? variation : variation.moves;
+            processMoves(varMoves, parentNode, currentPosition, new Map(positionCounts), variationDepth + 1);
           }
         }
 

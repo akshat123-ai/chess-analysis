@@ -114,12 +114,13 @@ export class AnalysisOrchestrator {
 
         this.cache.set(pos.fen, result, options?.engineId, multipv);
         pushResult({ position: pos, result, cached: false });
-      } catch (err: any) {
-        if (retries > 0 && err.message !== 'Job cancelled' && err.message !== 'Queue full') {
+      } catch (err: unknown) {
+        const errMsg = err instanceof Error ? err.message : String(err);
+        if (retries > 0 && errMsg !== 'Job cancelled' && errMsg !== 'Queue full') {
           // Retry once
           await processPosition(pos, retries - 1);
         } else {
-          pushResult({ position: pos, error: err.message || 'Unknown error', cached: false });
+          pushResult({ position: pos, error: errMsg, cached: false });
         }
       }
     };

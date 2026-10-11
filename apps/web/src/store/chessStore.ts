@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   GameTree,
+  PlyNode,
   buildGameTree,
   parsePgn,
   positionCountsForPath,
@@ -58,7 +59,7 @@ export interface ChessState {
   summary: GameClassificationSummary | null;
   evaluationsByFen: Record<string, AnalysisResult>;
   evaluationsByPly: Record<number, AnalysisResult>;
-  currentAnalysis: any | null;
+  currentAnalysis: AnalysisResult | null;
 
   // Live Browser WASM Analysis state (Step 7)
   liveWasm: LiveWasmState | null;
@@ -197,8 +198,9 @@ export const useChessStore = create<ChessState>((set, get) => ({
         evaluationsByFen: {},
         evaluationsByPly: {},
       });
-    } catch (e: any) {
-      set({ error: e.message || 'Failed to parse PGN' });
+    } catch (e: unknown) {
+      const err = e as Error;
+      set({ error: err?.message || 'Failed to parse PGN' });
     }
   },
 
@@ -240,8 +242,9 @@ export const useChessStore = create<ChessState>((set, get) => ({
         evaluationsByFen: {},
         evaluationsByPly: {},
       });
-    } catch (e: any) {
-      set({ error: e.message || 'Failed to parse FEN' });
+    } catch (e: unknown) {
+      const err = e as Error;
+      set({ error: err?.message || 'Failed to parse FEN' });
     }
   },
 
@@ -267,7 +270,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
           requestAnimationFrame(() => {
             performance.measure('chessboard-render', startMark);
             const measures = performance.getEntriesByName('chessboard-render');
-            (window as any).__perf = measures;
+            window.__perf = measures;
           });
         });
       }
@@ -293,7 +296,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const newPath = [...state.currentPath, childIndex];
 
       if (state.currentPath.length > 0) {
-        const buildPath = (currNode: any, pathIdx: number): any => {
+        const buildPath = (currNode: PlyNode, pathIdx: number): PlyNode => {
           if (pathIdx === state.currentPath.length) {
             return { ...currNode, children: newChildren };
           }
@@ -315,8 +318,9 @@ export const useChessStore = create<ChessState>((set, get) => ({
         previewPath: null,
         previewFen: null,
       });
-    } catch (e: any) {
-      set({ error: e.message || 'Invalid move' });
+    } catch (e: unknown) {
+      const err = e as Error;
+      set({ error: err?.message || 'Invalid move' });
     }
   },
 
@@ -372,7 +376,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const es = new EventSource(`${apiUrl}/api/jobs/${jobId}/events`);
       activeEventSource = es;
 
-      es.addEventListener('start', (e: any) => {
+      es.addEventListener('start', (e: MessageEvent) => {
         try {
           const d = JSON.parse(e.data);
           set(s => ({
@@ -384,7 +388,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
         }
       });
 
-      es.addEventListener('progress', (e: any) => {
+      es.addEventListener('progress', (e: MessageEvent) => {
         try {
           const d = JSON.parse(e.data);
           const pass = d.pass === 'deep' ? 'deep pass' : 'quick pass';
@@ -410,7 +414,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
         }
       });
 
-      es.addEventListener('classification', (e: any) => {
+      es.addEventListener('classification', (e: MessageEvent) => {
         try {
           const d = JSON.parse(e.data);
           set({ classification: d });
@@ -419,7 +423,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
         }
       });
 
-      es.addEventListener('summary', (e: any) => {
+      es.addEventListener('summary', (e: MessageEvent) => {
         try {
           const d = JSON.parse(e.data);
           set({ summary: d });
@@ -434,14 +438,15 @@ export const useChessStore = create<ChessState>((set, get) => ({
         activeEventSource = null;
       });
 
-      es.addEventListener('error', (e: any) => {
+      es.addEventListener('error', (e: Event) => {
         let msg = 'Analysis error';
-        if (e && e.data) {
+        const me = e as MessageEvent;
+        if (me && me.data) {
           try {
-            const d = JSON.parse(e.data);
+            const d = JSON.parse(me.data);
             msg = d.message || msg;
           } catch {
-            msg = String(e.data);
+            msg = String(me.data);
           }
         }
         set({ isAnalyzing: false, analysisStatus: 'failed', error: msg, jobId: null });
@@ -454,11 +459,12 @@ export const useChessStore = create<ChessState>((set, get) => ({
         es.close();
         activeEventSource = null;
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const error = err as Error;
       set({
         isAnalyzing: false,
         analysisStatus: 'failed',
-        error: err.message || 'Failed to start analysis',
+        error: error?.message || 'Failed to start analysis',
         jobId: null,
       });
     }
@@ -507,8 +513,9 @@ export const useChessStore = create<ChessState>((set, get) => ({
         isAnalyzing: false,
         evaluationsByFen: { ...s.evaluationsByFen, [fen]: result },
       }));
-    } catch (e: any) {
-      set({ error: e.message || 'Failed to analyze position', isAnalyzing: false });
+    } catch (e: unknown) {
+      const err = e as Error;
+      set({ error: err?.message || 'Failed to analyze position', isAnalyzing: false });
     }
   },
 
@@ -568,8 +575,9 @@ export const useChessStore = create<ChessState>((set, get) => ({
           }
         }
       })();
-    } catch (err: any) {
-      set({ error: err.message || 'WASM Engine failed to initialize' });
+    } catch (err: unknown) {
+      const error = err as Error;
+      set({ error: error?.message || 'WASM Engine failed to initialize' });
     }
   },
 
@@ -586,5 +594,5 @@ export const useChessStore = create<ChessState>((set, get) => ({
 }));
 
 if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
-  (window as any).useChessStore = useChessStore;
+  window.useChessStore = useChessStore;
 }

@@ -32,7 +32,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
   initialSummary,
 }) => {
   if (typeof window !== 'undefined') {
-    (window as any).__renderedAnalysisPanel = ((window as any).__renderedAnalysisPanel || 0) + 1;
+    window.__renderedAnalysisPanel = ((window.__renderedAnalysisPanel || 0) + 1);
   }
   const tree = useChessStore(s => s.tree);
   const pgn = useChessStore(s => s.pgn);
@@ -122,17 +122,17 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
       const es = new EventSource(`${apiUrl}/api/jobs/${data.jobId}/events`);
       eventSourceRef.current = es;
 
-      es.addEventListener('start', (e: any) => {
+      es.addEventListener('start', (e: MessageEvent) => {
         const d = JSON.parse(e.data);
         setProgress({ current: 0, total: d.total });
       });
 
-      es.addEventListener('progress', (e: any) => {
+      es.addEventListener('progress', (e: MessageEvent) => {
         const d = JSON.parse(e.data);
         setProgress({ current: d.current, total: d.total });
       });
 
-      es.addEventListener('classification', (e: any) => {
+      es.addEventListener('classification', (e: MessageEvent) => {
         try {
           const d = JSON.parse(e.data);
           setClassification(d);
@@ -141,7 +141,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
         }
       });
 
-      es.addEventListener('summary', (e: any) => {
+      es.addEventListener('summary', (e: MessageEvent) => {
         try {
           const d = JSON.parse(e.data);
           setSummary(d);
@@ -156,13 +156,14 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
         es.close();
       });
 
-      es.addEventListener('error', (e: any) => {
-        if (e && e.data) {
+      es.addEventListener('error', (e: Event) => {
+        const me = e as MessageEvent;
+        if (me && me.data) {
           try {
-            const d = JSON.parse(e.data);
+            const d = JSON.parse(me.data);
             setError(d.message || 'Analysis error');
           } catch {
-            setError(String(e.data));
+            setError(String(me.data));
           }
         }
         setAnalyzing(false);
@@ -175,8 +176,9 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
         setJobId(null);
         es.close();
       });
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      const error = err as Error;
+      setError(error?.message || 'Analysis request failed');
       setAnalyzing(false);
     }
   };
@@ -350,7 +352,7 @@ const MoveClassificationsTable: React.FC<{
   goToPath: (path: number[]) => void;
 }> = React.memo(({ classification, goToPath }) => {
   if (typeof window !== 'undefined') {
-    (window as any).__renderedAnalysisTable = ((window as any).__renderedAnalysisTable || 0) + 1;
+    window.__renderedAnalysisTable = ((window.__renderedAnalysisTable || 0) + 1);
   }
   const currentPly = useChessStore(s => s.currentPath.length);
 

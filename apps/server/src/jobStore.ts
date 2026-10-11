@@ -2,6 +2,7 @@ import {
   AnalysisPosition,
   AnalysisLimits,
   AnalysisResult,
+  AnalysisVariation,
   ChessPosition,
   parsePgn,
   classifyMove,
@@ -28,7 +29,7 @@ export interface JobConfig {
 export interface JobEvent {
   id: string;
   type: 'start' | 'progress' | 'complete' | 'done' | 'error' | 'cancelled' | 'classification' | 'summary';
-  data: any;
+  data: unknown;
 }
 
 export interface JobState {
@@ -205,8 +206,8 @@ export class JobStore {
         
         job.completedPositions++;
         if (result.result) {
-          const resWithFen: any = { ...result.result, fen: result.position.fen };
-          const existingIdx = job.results.findIndex((r: any) => r.fen === result.position.fen);
+          const resWithFen: AnalysisResult = { ...result.result, fen: result.position.fen };
+          const existingIdx = job.results.findIndex((r: AnalysisResult) => r.fen === result.position.fen);
           if (existingIdx !== -1) {
             job.results[existingIdx] = resWithFen;
           } else {
@@ -259,7 +260,7 @@ export class JobStore {
             error: result.error,
             pass: result.pass,
             swing: result.swing,
-            cached: Boolean((result as any).cached),
+            cached: Boolean(result.cached),
             hasPartialFailure: job.hasPartialFailure,
           }
         });
@@ -323,21 +324,22 @@ export class JobStore {
           }
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (!job.abortController.signal.aborted) {
         job.status = 'failed';
         metricsRegistry.recordJobStatus('failed');
+        const error = err as Error;
         if (this.listener?.onJobFailed) {
           this.listener.onJobFailed({
             jobId: job.id,
             durationMs: Date.now() - job.createdAt,
-            error: err.message || 'Job failed',
+            error: error?.message || 'Job failed',
           });
         }
         job.events.push({
           id: String(job.events.length),
           type: 'error',
-          data: { message: err.message || 'Job failed' }
+          data: { message: error?.message || 'Job failed' }
         });
       }
     } finally {
@@ -381,8 +383,8 @@ export class JobStore {
         /* ignore invalid fen */
       }
 
-      const cached: any =
-        job.results.find((r: any) => r.fen === fen) ||
+      const cached: AnalysisResult | undefined =
+        job.results.find((r: AnalysisResult) => r.fen === fen) ||
         this.orchestrator.getCache().get(fen, 1, undefined, 2) ||
         this.orchestrator.getCache().get(fen, 1);
 
@@ -390,12 +392,24 @@ export class JobStore {
         return {
           fen,
           depth: cached.depth || cached.evaluation?.depth || 12,
-          lines: cached.variations.map((v: any, idx: number) => ({
-            multipv: v.multipv || idx + 1,
-            depth: v.depth || cached.depth || 12,
-            score: v.score || { kind: 'cp', value: 0 },
-            pv: v.pv || [],
-          })),
+          lines: cached.variations.map((v: AnalysisVariation, idx: number) => {
+            const lineMultipv = v.multipv || idx + 1;
+            const lineDepth = v.depth || cached.depth || 12;
+            const linePv = v.pv || [];
+            return {
+              multipv: lineMultipv,
+              depth: lineDepth,
+              score: {
+                kind: v.score?.kind || 'cp',
+                value: v.score?.value || 0,
+                matedSide: v.score?.matedSide,
+                depth: lineDepth,
+                pv: linePv,
+                multipv: lineMultipv,
+              },
+              pv: linePv,
+            };
+          }),
         };
       }
 

@@ -16,7 +16,7 @@ export const PositionDetailsPanel = React.memo<PositionDetailsPanelProps>(({
   isActive = true,
 }) => {
   if (typeof window !== 'undefined') {
-    (window as any).__renderedPositionDetails = ((window as any).__renderedPositionDetails || 0) + 1;
+    window.__renderedPositionDetails = ((window.__renderedPositionDetails || 0) + 1);
   }
   const storeTree = useChessStore(s => s.tree);
   const storeCurrentPath = useChessStore(s => (isActive ? s.currentPath : EMPTY_PATH));

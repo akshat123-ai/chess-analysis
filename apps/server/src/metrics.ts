@@ -1,4 +1,4 @@
-import { monitorEventLoopDelay } from 'perf_hooks';
+import { monitorEventLoopDelay, type IntervalHistogram } from 'perf_hooks';
 import type { EnginePool } from '@chess/engine';
 import type { AnalysisCache } from '@chess/core';
 
@@ -30,7 +30,7 @@ export class MetricsRegistry {
   private importUpstreamCounts = new Map<string, number>(); // key: upstream:status
   private httpHistograms = new Map<string, HistogramData>(); // key: route:status_class
 
-  private eventLoopHistogram: any = null;
+  private eventLoopHistogram: IntervalHistogram | null = null;
   private startTime = Date.now();
   private lastPositionCheckTime = Date.now();
   private lastPositionCheckCount = 0;
@@ -166,9 +166,7 @@ export class MetricsRegistry {
     // 5. Engine restarts and crashes
     const restarts = this.enginePool ? this.enginePool.totalRestarts : 0;
     const crashes = this.enginePool ? this.enginePool.totalCrashes : 0;
-    const invocations = (this.enginePool && typeof (this.enginePool as any).totalInvocations === 'number')
-      ? (this.enginePool as any).totalInvocations
-      : 0;
+    const invocations = this.enginePool ? this.enginePool.totalInvocations : 0;
     lines.push('# HELP chess_engine_restarts_total Total engine restarts');
     lines.push('# TYPE chess_engine_restarts_total counter');
     lines.push(`chess_engine_restarts_total ${restarts}`);
@@ -219,9 +217,10 @@ export class MetricsRegistry {
     lines.push(`chess_sse_connections_active ${this.sseConnectionsActive}`);
 
     // 10. Process RSS
-    if (typeof (global as any).gc === 'function') {
+    const maybeGc = (globalThis as unknown as { gc?: () => void }).gc;
+    if (typeof maybeGc === 'function') {
       try {
-        (global as any).gc();
+        maybeGc();
       } catch {
         // ignore gc failure
       }
@@ -251,6 +250,12 @@ export class MetricsRegistry {
     lines.push('# HELP nodejs_eventloop_lag_p95_seconds Current Node.js event-loop lag p95 in seconds');
     lines.push('# TYPE nodejs_eventloop_lag_p95_seconds gauge');
     lines.push(`nodejs_eventloop_lag_p95_seconds ${lagP95Seconds.toFixed(6)}`);
+
+    // 12. Shutdown listener count
+    const shutdownListeners = process.listenerCount('SIGTERM') + process.listenerCount('SIGINT');
+    lines.push('# HELP process_shutdown_listeners_total Total process shutdown signal listeners');
+    lines.push('# TYPE process_shutdown_listeners_total gauge');
+    lines.push(`process_shutdown_listeners_total ${shutdownListeners}`);
 
     return lines.join('\n') + '\n';
   }

@@ -16,7 +16,7 @@ interface MoveSpanProps {
 const MoveSpan = React.memo(
   ({ testId, label, san, isSelected, path, classification, onSelect }: MoveSpanProps) => {
     if (typeof window !== 'undefined') {
-      (window as any).__renderedMoveSpans = ((window as any).__renderedMoveSpans || 0) + 1;
+      window.__renderedMoveSpans = ((window.__renderedMoveSpans || 0) + 1);
     }
     const symbol = classification ? CLASS_SYMBOLS[classification.class] || '' : '';
     const ariaLabel = classification

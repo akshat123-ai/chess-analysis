@@ -119,15 +119,16 @@ export class LichessSource implements GameSource {
 
       try {
         parsePgn(pgn);
-      } catch (err: any) {
-        if (err instanceof UnsupportedVariantError || err.code === 'UNSUPPORTED_VARIANT') {
+      } catch (err: unknown) {
+        const error = err as { code?: string; message?: string };
+        if (err instanceof UnsupportedVariantError || error.code === 'UNSUPPORTED_VARIANT') {
           parseStatus = 'unsupported variant';
           errorCode = 'UNSUPPORTED_VARIANT';
-          errorMessage = err.message;
+          errorMessage = error.message || 'Unsupported variant';
         } else {
           parseStatus = 'unparseable';
-          errorCode = err.code || 'INVALID_PGN';
-          errorMessage = err.message;
+          errorCode = error.code || 'INVALID_PGN';
+          errorMessage = error.message || String(err);
         }
       }
 

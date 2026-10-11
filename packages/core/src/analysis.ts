@@ -1,6 +1,6 @@
 import { parsePgn } from './pgn';
 import { ChessPosition } from './position';
-import { GameTree } from './gametree';
+import { GameTree, PlyNode } from './gametree';
 
 export interface AnalysisPosition {
   fen: string;
@@ -66,7 +66,7 @@ export function getPositionsFromTree(tree: GameTree, options: AnalysisFilterOpti
   addPosition(startPos, currentPly);
   
   // Also collect from all variations to handle transpositions correctly
-  const traverse = (node: any, pos: ChessPosition, ply: number) => {
+  const traverse = (node: PlyNode, pos: ChessPosition, ply: number) => {
     for (const child of node.children) {
       const { position: newPos } = pos.applyMove(child.san);
       addPosition(newPos, ply + 1);

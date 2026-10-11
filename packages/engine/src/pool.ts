@@ -4,7 +4,7 @@ import { NativeStockfishEngine, NativeEngineOptions } from './native';
 export interface EnginePoolOptions extends NativeEngineOptions {
   stockfishPath?: string;
   onEngineSpawn?: () => void;
-  onEngineCrash?: (err: any) => void;
+  onEngineCrash?: (err: unknown) => void;
   onEngineRestart?: () => void;
 }
 
@@ -18,7 +18,7 @@ export class EnginePool implements ChessEngine {
     limits: AnalysisLimits,
     options?: Record<string, string>,
     resolve: (info: AnalysisResult) => void,
-    reject: (err: any) => void,
+    reject: (err: unknown) => void,
     jobId: string,
     timeoutId: ReturnType<typeof setTimeout>
   }> = [];
@@ -49,6 +49,9 @@ export class EnginePool implements ChessEngine {
       threads: this.options.threads,
       hash: this.options.hash,
       numaPolicy: this.options.numaPolicy,
+      onGoCommand: () => {
+        this._totalInvocations++;
+      },
     });
     await engine.init();
     this.engines.push(engine);
@@ -103,7 +106,7 @@ export class EnginePool implements ChessEngine {
     }
     // If the job is currently running on an engine, the engine itself handles cancellation via the job token
     for (const engine of this.engines) {
-      if ((engine as any).currentJobId === jobId) {
+      if (engine.currentJobId === jobId) {
         engine.stop().catch(() => {});
       }
     }
@@ -114,9 +117,9 @@ export class EnginePool implements ChessEngine {
       const executeAsync = async () => {
         let timeoutId: ReturnType<typeof setTimeout> | null = null;
         
-        (engine as any).currentJobId = options?.jobId;
+        engine.currentJobId = options?.jobId || null;
         const onDone = () => {
-          (engine as any).currentJobId = undefined;
+          engine.currentJobId = null;
           if (timeoutId) clearTimeout(timeoutId);
           if (!this.availableEngines.includes(engine) && this.engines.includes(engine)) {
             this.availableEngines.push(engine);
@@ -131,7 +134,6 @@ export class EnginePool implements ChessEngine {
         }, this.jobTimeoutMs);
 
         try {
-          this._totalInvocations++;
           const result = await engine.analyze(fen, limits, options);
           resolve(result);
           onDone();
@@ -266,6 +268,6 @@ export class EnginePool implements ChessEngine {
   }
 
   public async isReady(): Promise<boolean> {
-    return this.engines.length > 0 && this.engines.some(e => typeof (e as any).isAlive === 'function' ? (e as any).isAlive() : true);
+    return this.engines.length > 0 && this.engines.some(e => e.isAlive());
   }
 }

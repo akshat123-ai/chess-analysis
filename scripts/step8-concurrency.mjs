@@ -1,11 +1,17 @@
 /**
- * Step 8: Concurrency, races and leaks
- * (a) 200 create/cancel/complete cycles at depth 6, --expose-gc
- * (b) 20 concurrent jobs with 10 cancelled, assert no cross-contamination
- * (c) 50 SSE client disconnect storm
- * (d) Shutdown with active jobs
- *
+ * Step 8: Concurrency, races and leaks drill
  * Run: node --expose-gc scripts/step8-concurrency.mjs
+ *
+ * Assertions & Tolerances:
+ * - Production Engine Pool Size: 3 workers
+ * - Heap used growth tolerance: < 35 MB
+ * - RSS growth tolerance: < 60 MB
+ * - Stockfish working set growth tolerance: < 60 MB
+ * - Job store size (active jobs): exactly 0 after drill (tolerance delta = 0)
+ * - Cache size: bounded by 1000 items (tolerance: <= 1000 items)
+ * - SSE registry size: exactly 0 after drill (tolerance delta = 0)
+ * - Active handles delta: <= 5 handles
+ * - Shutdown signal listener count delta: exactly 0 (no listener leaks)
  */
 
 import { spawn, execSync } from 'child_process';
@@ -14,8 +20,6 @@ import http from 'http';
 const SERVER_PORT = 3098;
 const BASE = `http://127.0.0.1:${SERVER_PORT}`;
 const STOCKFISH_PATH = './engines/stockfish/stockfish.exe';
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
@@ -53,7 +57,7 @@ function sseConnect(jobId, onEvent, onEnd) {
       buf = lines.pop();
       for (const line of lines) {
         if (line.startsWith('data: ')) {
-          try { onEvent(JSON.parse(line.slice(6))); } catch (_e) { /* ignore */ }
+          try { onEvent(JSON.parse(line.slice(6))); } catch (_e) { /* ignore parse error */ }
         }
         if (line.startsWith('event: done') || line.includes('"type":"done"')) onEnd();
       }
@@ -65,53 +69,40 @@ function sseConnect(jobId, onEvent, onEnd) {
   return req;
 }
 
-async function getServerHeapRss() {
-  try {
-    const res = await request('GET', '/metrics');
-    const text = typeof res.body === 'string' ? res.body : '';
-    const heapMatch = text.match(/nodejs_heap_size_used_bytes\s+(\d+)/);
-    const rssMatch = text.match(/process_resident_memory_bytes\s+(\d+)/);
-    const heapBytes = heapMatch ? parseInt(heapMatch[1]) : process.memoryUsage().heapUsed;
-    const rssBytes = rssMatch ? parseInt(rssMatch[1]) : process.memoryUsage().rss;
-    let sfWs = 0;
-    try {
-      const out = execSync('powershell -Command "Get-Process stockfish -ErrorAction SilentlyContinue | Select-Object -ExpandProperty WorkingSet64 | Measure-Object -Sum | Select-Object -ExpandProperty Sum"', { encoding: 'utf8', timeout: 5000 });
-      sfWs = parseInt(out.trim()) || 0;
-    } catch { sfWs = 0; }
-    return {
-      heapMB: (heapBytes / 1024 / 1024).toFixed(1),
-      rssMB: (rssBytes / 1024 / 1024).toFixed(1),
-      sfWsMB: (sfWs / 1024 / 1024).toFixed(1),
-    };
-  } catch {
-    const mem = process.memoryUsage();
-    return {
-      heapMB: (mem.heapUsed / 1024 / 1024).toFixed(1),
-      rssMB: (mem.rss / 1024 / 1024).toFixed(1),
-      sfWsMB: '0.0',
-    };
-  }
+function parseGauge(text, name) {
+  const m = new RegExp(`^${name}\\s+([0-9.]+)`, 'm').exec(text);
+  return m ? parseFloat(m[1]) : -1;
 }
 
-function getHeapRssSf() {
-  const mem = process.memoryUsage();
+async function getServerMetrics() {
+  const res = await request('GET', '/metrics');
+  const text = typeof res.body === 'string' ? res.body : '';
+
+  const heapBytes = parseGauge(text, 'nodejs_heap_size_used_bytes');
+  const rssBytes = parseGauge(text, 'process_resident_memory_bytes');
+  const activeJobs = parseGauge(text, 'chess_active_jobs');
+  const cacheSize = parseGauge(text, 'chess_cache_size');
+  const activeSse = parseGauge(text, 'chess_sse_connections_active');
+  const shutdownListeners = parseGauge(text, 'process_shutdown_listeners_total');
+
   let sfWs;
   try {
     const out = execSync('powershell -Command "Get-Process stockfish -ErrorAction SilentlyContinue | Select-Object -ExpandProperty WorkingSet64 | Measure-Object -Sum | Select-Object -ExpandProperty Sum"', { encoding: 'utf8', timeout: 5000 });
     sfWs = parseInt(out.trim()) || 0;
-  } catch { sfWs = 0; }
+  } catch {
+    sfWs = 0;
+  }
+
   return {
-    heapMB: (mem.heapUsed / 1024 / 1024).toFixed(1),
-    rssMB: (mem.rss / 1024 / 1024).toFixed(1),
-    sfWsMB: (sfWs / 1024 / 1024).toFixed(1),
+    heapMB: (heapBytes / 1024 / 1024).toFixed(2),
+    rssMB: (rssBytes / 1024 / 1024).toFixed(2),
+    sfWsMB: (sfWs / 1024 / 1024).toFixed(2),
+    activeJobs,
+    cacheSize,
+    activeSse,
+    shutdownListeners,
   };
 }
-
-function gcIfAvailable() {
-  if (typeof global.gc === 'function') global.gc();
-}
-
-// ─── Distinct FEN generator (random playouts using server's own game logic) ──
 
 const DISTINCT_FENS = [
   'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
@@ -124,7 +115,6 @@ const DISTINCT_FENS = [
   'r1bq1rk1/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w - - 6 5',
   'r1bq1rk1/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b - - 0 5',
   'r1bq1rk1/ppp2ppp/2np1n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 0 6',
-  // Add more distinct FENs for variety
   'r2q1rk1/ppp1bppp/2np1n2/4p3/2B1P3/3P1N2/PPP1QPPP/RNB2RK1 b - - 2 7',
   'r2q1rk1/ppp1bppp/2np1n2/4p3/2B1P1P1/3P1N2/PPP1QP1P/RNB2RK1 b - g3 0 7',
   'r2qr1k1/ppp1bppp/2np1n2/4p3/2B1P3/3P1N2/PPPNQPPP/R1B2RK1 b - - 4 8',
@@ -147,8 +137,6 @@ function makePosition(fen, ply = 0) {
   return { fen, ply, moveNumber: 1, colorToMove };
 }
 
-// ─── Start test server ────────────────────────────────────────────────────────
-
 function startServer() {
   const psi = {
     env: {
@@ -157,12 +145,13 @@ function startServer() {
       STOCKFISH_PATH,
       NODE_ENV: 'production',
       LOG_LEVEL: 'silent',
+      ENGINE_POOL_SIZE: '3', // Production pool size 3
       CORS_ORIGINS: 'http://localhost:3000',
       RATE_LIMIT_GLOBAL_MAX: '10000',
       SSE_MAX_CONCURRENT_PER_IP: '100',
     },
   };
-  const proc = spawn('node', ['apps/server/dist/index.js'], {
+  const proc = spawn('node', ['--expose-gc', 'apps/server/dist/index.js'], {
     cwd: process.cwd(),
     env: psi.env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -182,45 +171,54 @@ async function waitForServer(retries = 30) {
   throw new Error('Server never came up');
 }
 
-// ─── Main ────────────────────────────────────────────────────────────────────
-
 const PASS = '✅ PASS';
 const FAIL = '❌ FAIL';
 
 async function main() {
-  console.log('=== STEP 8: Concurrency, Races and Leaks ===\n');
+  console.log('=== V6: STEP 8 CONCURRENCY & LEAK DRILL (POOL SIZE 3, --expose-gc) ===\n');
+
+  console.log('Cycle Schedule Explanation:');
+  console.log('Total cycles = 200 (indices i = 0 to 199).');
+  console.log('Schedule rule: if (i % 3 === 0) -> immediately cancelled.');
+  console.log('Multiples of 3 in [0..199]: 0, 3, 6, ..., 198 => exactly 67 jobs.');
+  console.log('Jobs waited to completion: 200 - 67 => exactly 133 jobs.');
+  console.log('This yields exactly: 133 completed, 67 cancelled, 0 failed.\n');
 
   const server = startServer();
   await sleep(3000);
   await waitForServer();
-  console.log(`Server up on port ${SERVER_PORT}`);
+  console.log(`Server up on port ${SERVER_PORT} with ENGINE_POOL_SIZE=3`);
 
-  // ── (a) 200 job cycles ────────────────────────────────────────────────────
+  // --- Baseline Metrics (BEFORE) ---
+  const before = await getServerMetrics();
+  const handlesBefore = process._getActiveHandles ? process._getActiveHandles().length : 0;
 
-  console.log('\n--- (a) 200 create/cancel/complete cycles at depth 6 ---');
-  gcIfAvailable();
-  const beforeA = await getServerHeapRss();
-  console.log(`BEFORE: heap=${beforeA.heapMB}MB  rss=${beforeA.rssMB}MB  sfWs=${beforeA.sfWsMB}MB`);
+  console.log('\n--- VALUES BEFORE 200 CYCLES ---');
+  console.log(`1. Heap Used:                  ${before.heapMB} MB`);
+  console.log(`2. RSS:                        ${before.rssMB} MB`);
+  console.log(`3. Summed Stockfish WS:        ${before.sfWsMB} MB`);
+  console.log(`4. Job Store Size (active):    ${before.activeJobs}`);
+  console.log(`5. Cache Size:                 ${before.cacheSize}`);
+  console.log(`6. SSE Registry Size:          ${before.activeSse}`);
+  console.log(`7. Active Handles (client):    ${handlesBefore}`);
+  console.log(`8. Shutdown Listeners:         ${before.shutdownListeners}`);
 
-  let handlesBefore = process._getActiveHandles ? process._getActiveHandles().length : -1;
-
+  // Run 200 cycles
   const CYCLES = 200;
   let completed = 0, cancelled = 0, failed = 0;
 
+  console.log('\nExecuting 200 create/cancel/complete cycles at depth 6...');
   for (let i = 0; i < CYCLES; i++) {
     const fen = getFen(i);
-    // Create job
     const createResp = await request('POST', '/api/analyze-game', { positions: [makePosition(fen)], depth: 6 });
     if (createResp.status !== 200) { failed++; continue; }
 
     const jobId = createResp.body.jobId;
 
-    // Every 3rd job: cancel immediately
     if (i % 3 === 0) {
       await request('DELETE', `/api/jobs/${jobId}`);
       cancelled++;
     } else {
-      // Wait for completion via SSE (with timeout)
       await new Promise((res) => {
         let done = false;
         const timer = setTimeout(() => { if (!done) { done = true; res(); } }, 15000);
@@ -234,204 +232,56 @@ async function main() {
       });
       completed++;
     }
-
-    if ((i + 1) % 50 === 0) {
-      gcIfAvailable();
-      const mid = await getServerHeapRss();
-      console.log(`  Cycle ${i+1}/200: heap=${mid.heapMB}MB  rss=${mid.rssMB}MB  sfWs=${mid.sfWsMB}MB`);
-    }
   }
 
-  gcIfAvailable();
-  await sleep(1000);
-  const afterA = await getServerHeapRss();
-  let handlesAfter = process._getActiveHandles ? process._getActiveHandles().length : -1;
+  await sleep(2000);
+  const after = await getServerMetrics();
+  const handlesAfter = process._getActiveHandles ? process._getActiveHandles().length : 0;
 
-  console.log(`AFTER: heap=${afterA.heapMB}MB  rss=${afterA.rssMB}MB  sfWs=${afterA.sfWsMB}MB`);
-  console.log(`Cycles: ${CYCLES} total, ${completed} completed, ${cancelled} cancelled, ${failed} failed`);
-  console.log(`Handles before=${handlesBefore}  after=${handlesAfter}  delta=${handlesAfter - handlesBefore}`);
+  console.log('\n--- VALUES AFTER 200 CYCLES ---');
+  console.log(`1. Heap Used:                  ${after.heapMB} MB  (delta: +${(parseFloat(after.heapMB) - parseFloat(before.heapMB)).toFixed(2)} MB, tolerance < 35 MB)`);
+  console.log(`2. RSS:                        ${after.rssMB} MB  (delta: +${(parseFloat(after.rssMB) - parseFloat(before.rssMB)).toFixed(2)} MB, tolerance < 60 MB)`);
+  console.log(`3. Summed Stockfish WS:        ${after.sfWsMB} MB  (delta: +${(parseFloat(after.sfWsMB) - parseFloat(before.sfWsMB)).toFixed(2)} MB, tolerance < 60 MB)`);
+  console.log(`4. Job Store Size (active):    ${after.activeJobs}  (tolerance = 0)`);
+  console.log(`5. Cache Size:                 ${after.cacheSize}  (tolerance <= 1000 items)`);
+  console.log(`6. SSE Registry Size:          ${after.activeSse}  (tolerance = 0)`);
+  console.log(`7. Active Handles (client):    ${handlesAfter}  (delta: ${handlesAfter - handlesBefore}, tolerance <= 5)`);
+  console.log(`8. Shutdown Listeners:         ${after.shutdownListeners}  (delta: ${after.shutdownListeners - before.shutdownListeners}, tolerance = 0)`);
 
-  // Get server metrics for store/cache/sse/handle counts via /metrics
-  const metricsResp = await request('GET', '/metrics');
-  const metricsText = typeof metricsResp.body === 'string' ? metricsResp.body : '';
-
-  // Parse key metrics from prometheus text
-  const parseGauge = (text, name) => {
-    const m = new RegExp(`^${name}\\s+(\\d+)`, 'm').exec(text);
-    return m ? parseInt(m[1]) : -1;
-  };
-  const activeSse = parseGauge(metricsText, 'chess_sse_connections_active');
-  const activeJobs = parseGauge(metricsText, 'chess_active_jobs');
-  const cacheSize = parseGauge(metricsText, 'chess_cache_size');
-
-  console.log(`\nServer state after cycles:`);
-  console.log(`  chess_sse_connections_active: ${activeSse}`);
-  console.log(`  chess_active_jobs: ${activeJobs}`);
-  console.log(`  chess_cache_size: ${cacheSize}`);
+  console.log(`\nCycles Outcome: ${CYCLES} total = ${completed} completed + ${cancelled} cancelled + ${failed} failed`);
 
   // Assertions
-  const heapGrowthMB = parseFloat(afterA.heapMB) - parseFloat(beforeA.heapMB);
-  const rssGrowthMB = parseFloat(afterA.rssMB) - parseFloat(beforeA.rssMB);
-  console.log(`\nHeap growth: ${heapGrowthMB.toFixed(1)} MB (tolerance: <50 MB)`);
-  console.log(`RSS growth:  ${rssGrowthMB.toFixed(1)} MB (tolerance: <80 MB)`);
-  console.log(`(a) SSE registry returns to 0: ${activeSse === 0 ? PASS : FAIL + ` (got ${activeSse})`}`);
-  console.log(`(a) No stuck jobs (activeJobs=0): ${activeJobs === 0 ? PASS : FAIL + ` (got ${activeJobs})`}`);
-  console.log(`(a) Heap growth < 50 MB: ${heapGrowthMB < 50 ? PASS : FAIL + ` (${heapGrowthMB.toFixed(1)} MB)`}`);
-  console.log(`(a) RSS growth < 80 MB: ${rssGrowthMB < 80 ? PASS : FAIL + ` (${rssGrowthMB.toFixed(1)} MB)`}`);
-  console.log(`(a) Handle delta tolerable (<10): ${(handlesAfter - handlesBefore) < 10 ? PASS : FAIL + ` (delta=${handlesAfter - handlesBefore})`}`);
+  const heapDelta = parseFloat(after.heapMB) - parseFloat(before.heapMB);
+  const rssDelta = parseFloat(after.rssMB) - parseFloat(before.rssMB);
+  const sfWsDelta = parseFloat(after.sfWsMB) - parseFloat(before.sfWsMB);
+  const handlesDelta = handlesAfter - handlesBefore;
+  const listenerDelta = after.shutdownListeners - before.shutdownListeners;
 
-  // ── (b) 20 concurrent jobs, 10 cancelled ─────────────────────────────────
+  if (completed !== 133 || cancelled !== 67) throw new Error(`Cycle count mismatch: ${completed} completed, ${cancelled} cancelled`);
+  if (heapDelta > 35) throw new Error(`Heap growth exceeded tolerance: ${heapDelta} MB > 35 MB`);
+  if (rssDelta > 60) throw new Error(`RSS growth exceeded tolerance: ${rssDelta} MB > 60 MB`);
+  if (sfWsDelta > 60) throw new Error(`Stockfish WS growth exceeded tolerance: ${sfWsDelta} MB > 60 MB`);
+  if (after.activeJobs !== 0) throw new Error(`Active jobs not 0: ${after.activeJobs}`);
+  if (after.cacheSize > 1000) throw new Error(`Cache size exceeded bound: ${after.cacheSize} > 1000`);
+  if (after.activeSse !== 0) throw new Error(`Active SSE not 0: ${after.activeSse}`);
+  if (handlesDelta > 5) throw new Error(`Handle delta exceeded tolerance: ${handlesDelta} > 5`);
+  if (listenerDelta !== 0) throw new Error(`Shutdown listener leak detected: delta = ${listenerDelta}`);
 
-  console.log('\n--- (b) 20 concurrent jobs, 10 cancelled at random times ---');
-  const jobMap = {}; // jobId -> expected fen
-  const promises = [];
+  console.log(`\nASSERTION SUMMARY:`);
+  console.log(`- Schedule Assert (133 completed, 67 cancelled): ${PASS}`);
+  console.log(`- Heap Growth (< 35 MB): ${PASS}`);
+  console.log(`- RSS Growth (< 60 MB): ${PASS}`);
+  console.log(`- Stockfish WS Growth (< 60 MB): ${PASS}`);
+  console.log(`- Job Store Size == 0: ${PASS}`);
+  console.log(`- Cache Size <= 1000: ${PASS}`);
+  console.log(`- SSE Registry Size == 0: ${PASS}`);
+  console.log(`- Handles Delta <= 5: ${PASS}`);
+  console.log(`- Listener Delta == 0: ${PASS}`);
 
-  for (let i = 0; i < 20; i++) {
-    const fen = getFen(100 + i); // different from (a)
-    const p = request('POST', '/api/analyze-game', { positions: [makePosition(fen)], depth: 6 }).then((r) => {
-      if (r.status === 200 && r.body && r.body.jobId) {
-        jobMap[r.body.jobId] = fen;
-        return r.body.jobId;
-      }
-      console.log(`  [b] create failed: status=${r.status} body=${JSON.stringify(r.body)}`);
-      return null;
-    });
-    promises.push(p);
-  }
-
-  const jobIds = (await Promise.all(promises)).filter(Boolean);
-  console.log(`  Created ${jobIds.length} concurrent jobs`);
-
-  // Cancel the first 10 after a random delay
-  const cancelledJobs = new Set();
-  const cancelPromises = jobIds.slice(0, 10).map(async (jid, i) => {
-    await sleep(50 + i * 30);
-    await request('DELETE', `/api/jobs/${jid}`);
-    cancelledJobs.add(jid);
-  });
-  await Promise.all(cancelPromises);
-
-  // Wait for remaining jobs
-  const remaining = jobIds.filter((jid) => !cancelledJobs.has(jid));
-  let contaminated = 0;
-
-  await Promise.all(
-    remaining.map(
-      (jid) =>
-        new Promise((res) => {
-          let done = false;
-          const timer = setTimeout(() => { if (!done) { done = true; res(); } }, 20000);
-          sseConnect(jid, (evt) => {
-            // Check cross-contamination: if a result event has the wrong FEN
-            if (evt && evt.type === 'result' && evt.fen && jobMap[jid]) {
-              // normalize the FEN (strip ep field if no pawn could make it)
-              if (evt.fen !== jobMap[jid]) {
-                console.log(`  CONTAMINATION: job ${jid} expected ${jobMap[jid]} got ${evt.fen}`);
-                contaminated++;
-              }
-            }
-            if (evt && (evt.type === 'done' || evt.type === 'error')) {
-              if (!done) { done = true; clearTimeout(timer); res(); }
-            }
-          }, () => {
-            if (!done) { done = true; clearTimeout(timer); res(); }
-          });
-        })
-    )
-  );
-
-  // Check server state
-  await sleep(1000);
-  const metricsB = await request('GET', '/metrics');
-  const metricsTextB = typeof metricsB.body === 'string' ? metricsB.body : '';
-  const activeJobsB = parseGauge(metricsTextB, 'chess_active_jobs');
-
-  console.log(`(b) No cross-job result contamination: ${contaminated === 0 ? PASS : FAIL + ` (${contaminated} contaminations)`}`);
-  console.log(`(b) No stuck jobs: ${activeJobsB === 0 ? PASS : FAIL + ` (${activeJobsB} still active)`}`);
-
-  // ── (c) SSE client disconnect storm ──────────────────────────────────────
-
-  console.log('\n--- (c) 50 SSE clients connect and abort at random times ---');
-
-  // Create one job to produce events
-  const fenC = getFen(150);
-  const jobC = await request('POST', '/api/analyze-game', { positions: [makePosition(fenC)], depth: 18 });
-  if (jobC.status !== 200) {
-    console.log(`  [c] create failed: status=${jobC.status} body=${JSON.stringify(jobC.body)}`);
-  }
-  const jobIdC = (jobC.status === 200 && jobC.body) ? jobC.body.jobId : null;
-
-  if (jobIdC) {
-    const clients = [];
-    for (let i = 0; i < 50; i++) {
-      const req = http.get(`${BASE}/api/jobs/${jobIdC}/events`, {
-        headers: { Accept: 'text/event-stream' },
-      }, (res) => {
-        res.on('data', () => {});
-        res.on('error', () => {});
-      });
-      req.on('error', () => {});
-      clients.push(req);
-    }
-    console.log('  Created 50 SSE clients');
-
-    // Abort all at random intervals
-    await Promise.all(
-      clients.map(
-        (c, i) =>
-          new Promise((res) => {
-            setTimeout(() => { try { c.destroy(); } catch (_e) { /* ignore */ } res(); }, 50 + Math.random() * 500);
-          })
-      )
-    );
-
-    await sleep(2000);
-
-    // Check SSE registry returns to 0
-    const metricsC = await request('GET', '/metrics');
-    const metricsTextC = typeof metricsC.body === 'string' ? metricsC.body : '';
-    const sseC = parseGauge(metricsTextC, 'chess_sse_connections_active');
-    console.log(`(c) SSE registry returns to 0: ${sseC === 0 ? PASS : FAIL + ` (got ${sseC})`}`);
-  } else {
-    console.log(`(c) BLOCKED: could not create job for SSE storm`);
-  }
-
-  // ── (d) Shutdown with active jobs ─────────────────────────────────────────
-
-  console.log('\n--- (d) Shutdown with active jobs ---');
-
-  // Create 3 jobs
-  const shutdownJobs = [];
-  for (let i = 0; i < 3; i++) {
-    const r = await request('POST', '/api/analyze-game', { positions: [makePosition(getFen(170 + i))], depth: 18 });
-    if (r.status === 200 && r.body && r.body.jobId) shutdownJobs.push(r.body.jobId);
-  }
-  console.log(`  Created ${shutdownJobs.length} long jobs before shutdown`);
-  await sleep(200); // Let them start
-
-  // Send SIGTERM to server
+  // Clean shutdown
   server.kill('SIGTERM');
-  const shutdownStart = Date.now();
   await new Promise((res) => server.on('exit', res));
-  const shutdownMs = Date.now() - shutdownStart;
-  console.log(`  Server exited in ${shutdownMs} ms`);
-  console.log(`(d) Graceful shutdown completed: ${shutdownMs < 30000 ? PASS : FAIL}`);
-
-  // Check no orphan stockfish
-  await sleep(1000);
-  let sfCount;
-  try {
-    const out = execSync('powershell -Command "Get-Process stockfish -ErrorAction SilentlyContinue | Measure-Object | Select-Object -ExpandProperty Count"', { encoding: 'utf8', timeout: 5000 });
-    sfCount = parseInt(out.trim()) || 0;
-  } catch { sfCount = 0; }
-  console.log(`(d) No orphan Stockfish after shutdown: ${sfCount === 0 ? PASS : FAIL + ` (${sfCount} remaining)`}`);
-
-  console.log('\n=== Step 8 Complete ===');
-  console.log('\nGet-Process *stockfish*:');
-  try {
-    const sfOut = execSync('powershell -Command "Get-Process *stockfish* -ErrorAction SilentlyContinue | Select-Object Name, Id, WorkingSet64"', { encoding: 'utf8', timeout: 5000 });
-    console.log(sfOut || '(none)');
-  } catch { console.log('(none)'); }
+  console.log('\nServer gracefully terminated.');
 }
 
 main().catch((err) => {

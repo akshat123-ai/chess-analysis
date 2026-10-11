@@ -7,7 +7,7 @@ export function validateFen(fen: string): void {
   const chess = new Chess();
   try {
     chess.load(fen);
-  } catch (e: any) {
+  } catch {
     throw new InvalidFenError(`Malformed FEN: ${fen}`);
   }
 

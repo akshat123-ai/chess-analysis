@@ -5,6 +5,7 @@ import {
   getEvalWinPercent,
   MoveClassification,
   CLASS_SYMBOLS,
+  Evaluation,
 } from '@chess/core';
 
 export interface EvalGraphDataPoint {
@@ -13,7 +14,7 @@ export interface EvalGraphDataPoint {
   color: 'w' | 'b';
   san: string;
   fen: string;
-  evalWhite: any | null;
+  evalWhite: Evaluation | { kind: 'cp' | 'mate'; value: number; matedSide?: 'w' | 'b' } | null;
   winPercent: number | null;
   classification?: MoveClassification | null;
 }
@@ -180,7 +181,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   onSelectPly: propOnSelectPly,
 }) => {
   if (typeof window !== 'undefined') {
-    (window as any).__renderedEvalGraph = ((window as any).__renderedEvalGraph || 0) + 1;
+    window.__renderedEvalGraph = ((window.__renderedEvalGraph || 0) + 1);
   }
   const storeTree = useChessStore(s => s.tree);
   const storeCurrentPly = useChessStore(s => s.currentPath.length);
@@ -460,7 +461,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
               : `${activeHoverPly.moveNumber}${activeHoverPly.color === 'w' ? '.' : '...'}${activeHoverPly.san}`}
           </span>
           <span className="text-blue-400 font-mono">
-            {formatEvalLabel(activeHoverPly.evalWhite)}
+            {formatEvalLabel(activeHoverPly.evalWhite as Evaluation)}
           </span>
           {activeHoverPly.classification && (
             <span className="text-amber-300 font-semibold flex items-center gap-0.5">

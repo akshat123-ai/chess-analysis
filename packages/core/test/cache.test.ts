@@ -137,13 +137,37 @@ describe('AnalysisCache', () => {
     expect(cache.stats).toEqual({ hits: 1, misses: 3, evictions: 1 });
   });
 
-  it('hits cache across transpositions with different halfmove/fullmove numbers', () => {
+  it('proves all 5 cache key, normalization, depth and engine/multipv properties', () => {
     const cache = new AnalysisCache();
-    const fenMove3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
-    const fenMove4 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 3 4';
-    const result: AnalysisResult = { evaluation: { kind: 'cp', value: 15, depth: 10, pv: [], multipv: 1 } };
-    cache.set(fenMove3, result);
-    expect(cache.get(fenMove4, 10)).toBe(result);
-    expect(cache.hits).toBe(1);
+
+    // 1. Same normalized FEN with different halfmove counters hits
+    const fenHalf1 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+    const fenHalf4 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 4 5';
+    const resDeep: AnalysisResult = { evaluation: { kind: 'cp', value: 15, depth: 18, pv: [], multipv: 1 } };
+    cache.set(fenHalf1, resDeep);
+    expect(cache.get(fenHalf4, 18)).toBe(resDeep);
+
+    // 2. Deeper satisfies shallower
+    expect(cache.get(fenHalf1, 10)).toBe(resDeep);
+    expect(cache.get(fenHalf4, 12)).toBe(resDeep);
+
+    // 3. Shallower does not satisfy deeper
+    expect(cache.get(fenHalf4, 20)).toBeUndefined();
+
+    // 4. A shallower result never replaces a deeper entry
+    const resShallow: AnalysisResult = { evaluation: { kind: 'cp', value: 99, depth: 10, pv: [], multipv: 1 } };
+    cache.set(fenHalf4, resShallow);
+    // Depth 18 request still returns resDeep (depth 18), not resShallow (depth 10)
+    expect(cache.get(fenHalf1, 18)).toBe(resDeep);
+    expect(cache.get(fenHalf1, 18)?.evaluation.depth).toBe(18);
+
+    // 5. Different engine IDs and multipv never mix
+    expect(cache.get(fenHalf1, 18, 'stockfish-16', 1)).toBeUndefined();
+    expect(cache.get(fenHalf1, 18, 'default', 2)).toBeUndefined();
+
+    const resMultiPv: AnalysisResult = { evaluation: { kind: 'cp', value: 20, depth: 18, pv: [], multipv: 2 } };
+    cache.set(fenHalf1, resMultiPv, 'default', 2);
+    expect(cache.get(fenHalf1, 18, 'default', 2)).toBe(resMultiPv);
+    expect(cache.get(fenHalf1, 18, 'default', 1)).toBe(resDeep);
   });
 });

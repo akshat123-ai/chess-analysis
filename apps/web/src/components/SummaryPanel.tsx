@@ -20,7 +20,7 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
   onSelectPly: propOnSelectPly,
 }) => {
   if (typeof window !== 'undefined') {
-    (window as any).__renderedSummaryPanel = ((window as any).__renderedSummaryPanel || 0) + 1;
+    window.__renderedSummaryPanel = ((window.__renderedSummaryPanel || 0) + 1);
   }
   const storeSummary = useChessStore(s => s.summary);
   const storeClassification = useChessStore(s => s.classification);

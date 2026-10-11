@@ -149,8 +149,9 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
       if ((data.games || []).length === 0) {
         setErrorMessage('No games found for this query.');
       }
-    } catch (err: any) {
-      setErrorMessage(`Network error: ${err.message || 'Could not reach server'}`);
+    } catch (err: unknown) {
+      const error = err as Error;
+      setErrorMessage(`Network error: ${error?.message || 'Could not reach server'}`);
     } finally {
       setIsLoading(false);
     }
@@ -191,8 +192,9 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
         } else {
           setErrorMessage(data.message || 'Failed to parse uploaded PGN.');
         }
-      } catch (err: any) {
-        setErrorMessage(`Upload error: ${err.message}`);
+      } catch (err: unknown) {
+        const error = err as Error;
+        setErrorMessage(`Upload error: ${error?.message || String(err)}`);
       } finally {
         setIsLoading(false);
       }

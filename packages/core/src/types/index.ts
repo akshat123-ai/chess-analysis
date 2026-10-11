@@ -37,6 +37,17 @@ export interface EngineEval {
   multipv: number;
 }
 
+export interface AnalysisVariation {
+  multipv: number;
+  depth: number;
+  score: {
+    kind: 'cp' | 'mate';
+    value: number;
+    matedSide?: 'w' | 'b';
+  };
+  pv: string[];
+}
+
 export interface AnalysisResult {
   evaluation: EngineEval;
   engineId?: string;
@@ -44,7 +55,7 @@ export interface AnalysisResult {
   fen?: string;
   depth?: number;
   multipv?: number;
-  variations?: any[];
+  variations?: AnalysisVariation[];
 }
 
 export interface ChessEngine {

@@ -73,8 +73,9 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       ChessPosition.fromFen(fen); // validate
       loadFen(fen);
       onClose();
-    } catch (e: any) {
-      setError(e.message || 'Invalid position');
+    } catch (e: unknown) {
+      const err = e as Error;
+      setError(err?.message || 'Invalid position');
     }
   };
 
