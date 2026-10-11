@@ -29,6 +29,7 @@ export class EnginePool implements ChessEngine {
   private _totalCrashes = 0;
   private _totalRestarts = 0;
   private _totalInvocations = 0;
+  private _invocationsByPass: Record<string, number> = { quick: 0, deep: 0 };
   private lastCrashTime = 0;
   private nextJobId = 1;
 
@@ -132,6 +133,9 @@ export class EnginePool implements ChessEngine {
           reject(new Error('ENGINE_TIMEOUT'));
           onDone(); // Engine will eventually finish and become available
         }, this.jobTimeoutMs);
+
+        const pass = options?.pass === 'deep' ? 'deep' : 'quick';
+        this._invocationsByPass[pass] = (this._invocationsByPass[pass] || 0) + 1;
 
         try {
           const result = await engine.analyze(fen, limits, options);
@@ -265,6 +269,13 @@ export class EnginePool implements ChessEngine {
 
   public get totalInvocations(): number {
     return this._totalInvocations;
+  }
+
+  public get invocationsByPass(): { quick: number; deep: number } {
+    return {
+      quick: this._invocationsByPass.quick || 0,
+      deep: this._invocationsByPass.deep || 0,
+    };
   }
 
   public async isReady(): Promise<boolean> {

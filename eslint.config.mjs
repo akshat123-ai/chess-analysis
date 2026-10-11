@@ -14,9 +14,15 @@ export default tseslint.config(
       }
     },
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': 'off',
       'no-undef': 'off'
+    }
+  },
+  {
+    files: ['**/test/**', '**/tests/**', '**/*.test.*', '**/*.spec.*', '**/scripts/**'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off'
     }
   },
   {

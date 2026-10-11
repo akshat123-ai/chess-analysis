@@ -682,14 +682,18 @@ describe('Route Tests for Import API', () => {
     try {
       const rateLimitedApp = await buildApp();
       try {
-        const res1 = await rateLimitedApp.inject({ method: 'GET', url: '/health' });
-        expect(res1.statusCode).toBe(200);
-        const res2 = await rateLimitedApp.inject({ method: 'GET', url: '/health' });
-        expect(res2.statusCode).toBe(200);
-        const res3 = await rateLimitedApp.inject({ method: 'GET', url: '/health' });
+        const res1 = await rateLimitedApp.inject({ method: 'GET', url: '/api/jobs/test-rate-1' });
+        expect(res1.statusCode).toBe(404);
+        const res2 = await rateLimitedApp.inject({ method: 'GET', url: '/api/jobs/test-rate-2' });
+        expect(res2.statusCode).toBe(404);
+        const res3 = await rateLimitedApp.inject({ method: 'GET', url: '/api/jobs/test-rate-3' });
         expect(res3.statusCode).toBe(429);
         expect(res3.headers['retry-after']).toBeDefined();
         expect(res3.json().error).toBe('RATE_LIMIT');
+        expect(typeof res3.json().retryAfter).toBe('number');
+        // Verify /health is exempt and still returns 200
+        const healthRes = await rateLimitedApp.inject({ method: 'GET', url: '/health' });
+        expect(healthRes.statusCode).toBe(200);
       } finally {
         await rateLimitedApp.close();
       }

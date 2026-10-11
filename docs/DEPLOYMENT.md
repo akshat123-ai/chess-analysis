@@ -92,6 +92,12 @@ All environment variables are validated at startup with strict Zod schemas in `a
 | `DEEP_ANALYSIS_DEPTH` | number (10–30) | `18` | Default search depth for deep second-pass analysis. |
 | `MAX_DEPTH_CAP` | number (10–50) | `30` | Upper limit cap for user-requested analysis depth. |
 | `MAX_BODY_LIMIT` | number (bytes) | `5242880` (5 MB) | Maximum incoming HTTP request body size. |
+| `REQUEST_TIMEOUT_MS` | number (ms) | `15000` (15s) | Server request timeout for non-SSE requests. |
+| `HEADERS_TIMEOUT_MS` | number (ms) | `16000` (16s) | Node HTTP server headers timeout. |
+| `CONNECTION_TIMEOUT_MS` | number (ms) | `15000` (15s) | Node HTTP server connection timeout. |
+| `KEEP_ALIVE_TIMEOUT_MS` | number (ms) | `10000` (10s) | HTTP keep-alive timeout between requests. |
+| `MAX_CONNECTIONS` | number (optional) | *unset* | Maximum simultaneous TCP connections accepted by the HTTP server. |
+| `ENABLE_TEST_ROUTES` | enum (0/1) | `0` | Controls test-only routes (e.g. `/api/test-error`); returns 404 in production. |
 | `JOB_TTL_MS` | number (ms) | `300000` (5 min) | Time before completed/expired analysis jobs are purged from memory. |
 | `CACHE_SIZE` | number | `1000` | Maximum capacity of LRU in-memory position cache. |
 | `RATE_LIMIT_GLOBAL_MAX`| number | `1000` | Maximum requests permitted per IP per rate-limit window. |

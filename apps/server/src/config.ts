@@ -44,6 +44,12 @@ const rawConfigSchema = z.object({
     return val;
   }, z.union([z.boolean(), z.string()])).default(true),
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(100, 'Must be >= 100').max(30000, 'Must be <= 30000').default(5000),
+  REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000, 'Must be >= 1000').max(300000, 'Must be <= 300000').default(15000),
+  HEADERS_TIMEOUT_MS: z.coerce.number().int().min(1000, 'Must be >= 1000').max(300000, 'Must be <= 300000').default(16000),
+  CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(1000, 'Must be >= 1000').max(300000, 'Must be <= 300000').default(15000),
+  KEEP_ALIVE_TIMEOUT_MS: z.coerce.number().int().min(1000, 'Must be >= 1000').max(300000, 'Must be <= 300000').default(10000),
+  MAX_CONNECTIONS: z.coerce.number().int().min(1, 'Must be >= 1').max(50000, 'Must be <= 50000').optional(),
+  ENABLE_TEST_ROUTES: z.preprocess((val) => val === '1' || val === true || val === 'true', z.boolean()).default(false),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 });
 

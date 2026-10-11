@@ -49,3 +49,23 @@ Detailed benchmark runs are stored in [`ENGINE_PERFORMANCE.md`](./ENGINE_PERFORM
 - **Native (Windows AVX2):** ~1,000,000 to ~2,000,000 NPS (depending on CPU power and thermal limits).
 - **WASM (Single Thread):** ~400,000 to ~600,000 NPS.
 *Note: WASM is significantly slower than Native AVX2, which is expected due to the single-threaded Lite NNUE architecture running via WebAssembly without SIMD/multi-threading.*
+
+## Two-Pass Analysis Architecture and Real Engine Cost per Game
+
+The analysis pipeline uses a two-pass architecture to balance latency and tactical precision:
+
+1. **Quick Pass (`pass="quick"`, default depth 10)**:
+   - Evaluates all non-terminal positions in the game mainline sequentially.
+   - For a standard 34-ply game (e.g. Opera Game with 33 non-terminal positions), this incurs exactly **33 quick engine invocations**.
+   - Generates fast preliminary evaluations (`provisional: true`) and early classifications to provide instant user feedback.
+
+2. **Deep Pass (`pass="deep"`, default depth 18)**:
+   - Evaluates positions requiring deep tactical verification (blunders, mistakes, inaccuracies, critical moves, and evaluation disagreements).
+   - In full two-pass mode, all qualifying positions are re-searched at depth 18 (e.g. 33 deep invocations for the full Opera Game).
+   - Emits finalized evaluations (`provisional: false`) and deep multi-PV principal variations.
+
+3. **Real Engine Cost per Game**:
+   $$\text{Engine Invocations per Game} = N_{\text{quick\_uncached}} + N_{\text{deep\_uncached}}$$
+   - For a cold uncached 34-ply game (e.g. Opera Game): $33 + 33 = 66\text{ engine invocations}$.
+   - For a warm re-run or cached transposed openings: $0\text{ invocations}$ (served from `AnalysisCache`).
+   - Tracked in Prometheus metrics via `chess_engine_invocations_total{pass="quick"}` and `chess_engine_invocations_total{pass="deep"}`.

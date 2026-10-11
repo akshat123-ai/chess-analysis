@@ -3,6 +3,13 @@ import { ChessPosition } from '@chess/core';
 import fs from 'fs';
 import path from 'path';
 
+async function openInputsTab(page: any) {
+  const tab = page.locator('[data-testid="tab-inputs"]');
+  if (await tab.isVisible()) {
+    await tab.click();
+  }
+}
+
 test.describe('Board Performance & Interactions', () => {
   test.describe.configure({ mode: 'serial' });
 
@@ -16,6 +23,8 @@ test.describe('Board Performance & Interactions', () => {
     await page.goto('http://localhost:3000');
     
     // Load the 1000-ply PGN
+    const tabInputs = page.locator('[data-testid="tab-inputs"]');
+    if (await tabInputs.isVisible()) await tabInputs.click();
     await page.fill('textarea', pgn);
     await page.click('button[data-testid="load-pgn-btn"]');
     
@@ -56,12 +65,12 @@ test.describe('Board Performance & Interactions', () => {
       const realPlyCount = endPath.length;
 
       // Warmup
-      for (let w = 0; w < 5; w++) {
-        store.goToPath([0]);
-        await waitPaint();
-        store.goToPath([]);
+      for (let w = 0; w < 10; w++) {
+        store.goToPath(Array(w + 1).fill(0));
         await waitPaint();
       }
+      store.goToPath([]);
+      await waitPaint();
 
       // 1. Single-ply steps (35 samples)
       store.goToPath([]);
@@ -251,6 +260,7 @@ test.describe('Board Performance & Interactions', () => {
 
   test('Drag-and-drop: play a move by drag', async ({ page }) => {
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     // Load a custom FEN to drag a knight
     await page.fill('input[placeholder="rnbqkbnr/pppppppp/8..."]', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
     await page.click('button[data-testid="load-fen-btn"]');
@@ -263,6 +273,7 @@ test.describe('Board Performance & Interactions', () => {
 
   test('Castling UI test', async ({ page }) => {
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     await page.fill('input[placeholder="rnbqkbnr/pppppppp/8..."]', 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
     await page.click('button[data-testid="load-fen-btn"]');
     
@@ -275,6 +286,7 @@ test.describe('Board Performance & Interactions', () => {
 
   test('En passant UI test', async ({ page }) => {
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     await page.fill('input[placeholder="rnbqkbnr/pppppppp/8..."]', 'rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3');
     await page.click('button[data-testid="load-fen-btn"]');
     
@@ -289,6 +301,7 @@ test.describe('Board Performance & Interactions', () => {
 
   test('Promotion UI test', async ({ page }) => {
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     await page.fill('input[placeholder="rnbqkbnr/pppppppp/8..."]', 'k7/4P3/8/8/8/8/8/4K3 w - - 0 1');
     await page.click('button[data-testid="load-fen-btn"]');
     
@@ -326,6 +339,7 @@ test.describe('Board Performance & Interactions', () => {
 
   test('Keyboard regression: Home and End land on correct ply and match expected FEN', async ({ page }) => {
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     await page.fill('textarea', '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6');
     await page.click('button[data-testid="load-pgn-btn"]');
 
@@ -344,6 +358,7 @@ test.describe('Board Performance & Interactions', () => {
 
   test('Keyboard regression: ArrowLeft and ArrowRight navigate plies and match expected FEN', async ({ page }) => {
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     await page.fill('textarea', '1. e4 e5 2. Nf3 Nc6');
     await page.click('button[data-testid="load-pgn-btn"]');
 
@@ -380,6 +395,7 @@ test.describe('Board Performance & Interactions', () => {
 
   test('Keyboard regression: ArrowUp and ArrowDown navigate variations and match expected FEN', async ({ page }) => {
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     await page.fill('textarea', '1. e4 e5 (1... c5)');
     await page.click('button[data-testid="load-pgn-btn"]');
 
@@ -406,6 +422,7 @@ test.describe('Board Performance & Interactions', () => {
 
   test('Invalid FEN shows error banner', async ({ page }) => {
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     await page.fill('input[placeholder="rnbqkbnr/pppppppp/8..."]', 'invalid fen string');
     await page.click('button[data-testid="load-fen-btn"]');
     await expect(page.locator('div[data-testid="error-banner"]')).toBeVisible();
@@ -418,6 +435,7 @@ test.describe('Board Performance & Interactions', () => {
     const evergreen = fixtures.find((f: any) => f.name === 'Evergreen Game');
     
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     await page.fill('textarea', evergreen.pgn);
     await page.click('button[data-testid="load-pgn-btn"]');
     
@@ -508,6 +526,7 @@ test.describe('Board Performance & Interactions', () => {
     const pgn = longGame.pgn;
 
     await page.goto('http://localhost:3000');
+    await openInputsTab(page);
     
     // Load the 1000-ply PGN
     await page.fill('textarea', pgn);

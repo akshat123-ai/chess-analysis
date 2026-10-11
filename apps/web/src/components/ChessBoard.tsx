@@ -16,16 +16,18 @@ interface SquareProps {
   isKingInCheck: boolean;
   isLegalTarget: boolean;
   isDragged: boolean;
+  tabIndex: number;
   rankText: string | null;
   fileText: string | null;
   classBadge?: { class: string; symbol: string; provisional?: boolean } | null;
   onPointerDown: (e: React.PointerEvent, sq: string) => void;
   onPointerUp: (e: React.PointerEvent, sq: string) => void;
   onPointerEnter: (sq: string) => void;
+  onKeyDown: (e: React.KeyboardEvent, sq: string) => void;
 }
 
-const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInCheck, isLegalTarget, isDragged, rankText, fileText, classBadge, onPointerDown, onPointerUp, onPointerEnter }: SquareProps) => {
-  if (typeof window !== 'undefined') {
+const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInCheck, isLegalTarget, isDragged, tabIndex, rankText, fileText, classBadge, onPointerDown, onPointerUp, onPointerEnter, onKeyDown }: SquareProps) => {
+  if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     window.__renderedSquares = ((window.__renderedSquares || 0) + 1);
   }
   let bgClass = isLight ? 'bg-[#ebecd0]' : 'bg-[#739552]';
@@ -37,19 +39,14 @@ const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInC
     <div
       data-testid={`square-${square}`}
       role="button"
-      tabIndex={0}
+      tabIndex={tabIndex}
       aria-label={`${square} ${piece ? piece.color + piece.type : 'empty'}`}
       onPointerDown={(e) => onPointerDown(e, square)}
       onPointerUp={(e) => onPointerUp(e, square)}
       onPointerEnter={() => onPointerEnter(square)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onPointerDown(e as unknown as React.PointerEvent, square);
-        }
-      }}
+      onKeyDown={(e) => onKeyDown(e, square)}
       style={{ aspectRatio: '1 / 1' }}
-      className={`relative flex items-center justify-center ${bgClass}`}
+      className={`relative flex items-center justify-center outline-none ${bgClass}`}
     >
       {isLegalTarget && (
         <div className={`pointer-events-none absolute rounded-full bg-black/20 ${piece ? 'w-full h-full ring-4 ring-inset ring-black/20 bg-transparent' : 'w-[30%] h-[30%]'}`} />
@@ -89,6 +86,7 @@ const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInC
     prev.isKingInCheck === next.isKingInCheck &&
     prev.isLegalTarget === next.isLegalTarget &&
     prev.isDragged === next.isDragged &&
+    prev.tabIndex === next.tabIndex &&
     prev.rankText === next.rankText &&
     prev.fileText === next.fileText &&
     prev.piece?.type === next.piece?.type &&
@@ -133,6 +131,7 @@ export const ChessBoard: React.FC = () => {
   
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const selectedSquareRef = useRef<string | null>(null);
+  const [focusedSquare, setFocusedSquare] = useState<string>('e2');
   const [promotionPending, setPromotionPending] = useState<{from: string, to: string} | null>(null);
   
   const [dragSquare, setDragSquare] = useState<string | null>(null);
@@ -231,6 +230,55 @@ export const ChessBoard: React.FC = () => {
     setDragSquareSync(null);
     setDragPos(null);
   }, [attemptMove]);
+
+  const handleSquareKeyDown = useCallback((e: React.KeyboardEvent, square: string) => {
+    const file = square[0];
+    const rank = square[1];
+    let fIdx = FILES.indexOf(file);
+    let rIdx = RANKS.indexOf(rank);
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      rIdx = flipped ? Math.min(7, rIdx + 1) : Math.max(0, rIdx - 1);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      rIdx = flipped ? Math.max(0, rIdx - 1) : Math.min(7, rIdx + 1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      fIdx = flipped ? Math.max(0, fIdx - 1) : Math.min(7, fIdx + 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      fIdx = flipped ? Math.min(7, fIdx + 1) : Math.max(0, fIdx - 1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const pos = positionRef.current;
+      if (!selectedSquareRef.current) {
+        const piece = pos.pieceAt(square);
+        if (piece && piece.color === pos.turn()) {
+          setSelectedSquareSync(square);
+        }
+      } else {
+        if (selectedSquareRef.current === square) {
+          setSelectedSquareSync(null);
+        } else {
+          attemptMove(selectedSquareRef.current, square);
+        }
+      }
+      return;
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setSelectedSquareSync(null);
+      setPromotionPending(null);
+      return;
+    } else {
+      return;
+    }
+
+    const nextSquare = `${FILES[fIdx]}${RANKS[rIdx]}`;
+    setFocusedSquare(nextSquare);
+    const nextEl = boardRef.current?.querySelector<HTMLElement>(`[data-testid="square-${nextSquare}"]`);
+    nextEl?.focus();
+  }, [flipped, attemptMove]);
 
   const ranks = flipped ? [...RANKS].reverse() : RANKS;
   const files = flipped ? [...FILES].reverse() : FILES;
@@ -344,12 +392,14 @@ export const ChessBoard: React.FC = () => {
                 isKingInCheck={isCheck && piece?.type === 'k' && piece?.color === position.turn()}
                 isLegalTarget={selectedLegalTargets.has(square)}
                 isDragged={dragSquare === square}
+                tabIndex={square === focusedSquare ? 0 : -1}
                 rankText={fIdx === 0 ? rank : null}
                 fileText={rIdx === 7 ? file : null}
                 classBadge={classBadge}
                 onPointerDown={handleSquareDown}
                 onPointerUp={handleSquareUp}
                 onPointerEnter={handleSquareEnter}
+                onKeyDown={handleSquareKeyDown}
               />
             );
           })
@@ -360,7 +410,13 @@ export const ChessBoard: React.FC = () => {
             color={position.turn()} 
             fileIndex={flipped ? 7 - FILES.indexOf(promotionPending.to[0]) : FILES.indexOf(promotionPending.to[0])}
             onSelect={(pieceStr) => executeMove(`${promotionPending.from}${promotionPending.to}${pieceStr}`)}
-            onCancel={() => setPromotionPending(null)}
+            onCancel={() => {
+              const fromSq = promotionPending.from;
+              setPromotionPending(null);
+              setFocusedSquare(fromSq);
+              const el = boardRef.current?.querySelector<HTMLElement>(`[data-testid="square-${fromSq}"]`);
+              el?.focus();
+            }}
           />
         )}
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
-import { buildApp, disposePool, getJobStore, getCache, getPool } from '../src/app';
+import { buildApp, disposePool, getJobStore, getCache, getPool, clearSseCounts } from '../src/app';
 import { EnginePool, NativeStockfishEngine } from '@chess/engine';
 import fs from 'fs';
 import path from 'path';
@@ -11,6 +11,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  clearSseCounts();
   const jobStore = getJobStore();
   if (jobStore) jobStore.clear();
   const pool = getPool();

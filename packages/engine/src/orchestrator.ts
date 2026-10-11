@@ -149,7 +149,7 @@ export class AnalysisOrchestrator {
   ): AsyncGenerator<OrchestratorResult, void, unknown> {
     // 1. Quick Pass on all positions
     const quickResults = new Map<number, OrchestratorResult>();
-    for await (const res of this.analyzePositions(positions, quickLimits, options, signal)) {
+    for await (const res of this.analyzePositions(positions, quickLimits, { ...options, pass: 'quick' }, signal)) {
       quickResults.set(res.position.ply, res);
       yield { ...res, pass: 'quick' };
       if (signal?.aborted) return;
@@ -188,7 +188,7 @@ export class AnalysisOrchestrator {
     for (const pos of deepOrder) {
       if (signal?.aborted) return;
       const swing = swings.get(pos.ply) ?? 0;
-      for await (const deepRes of this.analyzePositions([pos], deepLimits, options, signal)) {
+      for await (const deepRes of this.analyzePositions([pos], deepLimits, { ...options, pass: 'deep' }, signal)) {
         yield { ...deepRes, pass: 'deep', swing };
       }
     }

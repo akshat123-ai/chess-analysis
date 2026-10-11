@@ -82,7 +82,7 @@ const CurrentFenDisplay: React.FC = React.memo(() => {
 CurrentFenDisplay.displayName = 'CurrentFenDisplay';
 
 export const GameInputs: React.FC = React.memo(() => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     window.__renderedGameInputs = ((window.__renderedGameInputs || 0) + 1);
   }
   // Split selectors: tree changes only on load/move
@@ -158,7 +158,7 @@ export const GameInputs: React.FC = React.memo(() => {
       onDrop={handleDrop}
     >
       {error && (
-        <div data-testid="error-banner" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded" role="alert">
+        <div data-testid="inputs-error-banner" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded" role="alert">
           <p className="font-bold">Error</p>
           <p>{error}</p>
           <button onClick={clearError} className="text-sm underline mt-2">Dismiss</button>

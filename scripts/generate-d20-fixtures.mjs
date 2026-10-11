@@ -2,7 +2,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { Chess } from 'chess.js';
+import { parsePgn } from '../packages/core/dist/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -197,15 +197,12 @@ class StockfishAnalyzer {
 }
 
 async function processGame(analyzer, name, pgn, targetDepth = 20) {
-  const chess = new Chess();
-  chess.loadPgn(pgn);
-  const history = chess.history({ verbose: true });
+  const [tree] = parsePgn(pgn);
 
   const moves = [];
   const positions = [];
 
-  const playChess = new Chess();
-  const startFen = playChess.fen();
+  const startFen = tree.rootNode.fen;
 
   console.log(`Analyzing ${name} at depth ${targetDepth}:`);
   console.log(`  Analyzing ply 0 (initial position)...`);
@@ -218,31 +215,32 @@ async function processGame(analyzer, name, pgn, targetDepth = 20) {
     lines: startLines,
   });
 
-  for (let i = 0; i < history.length; i++) {
-    const ply = i + 1;
-    const move = history[i];
-    const fenBefore = playChess.fen();
-    const legalMoveCount = playChess.moves().length;
-    const color = playChess.turn();
-
-    const playedUci = `${move.from}${move.to}${move.promotion || ''}`;
-    playChess.move(move);
-    const fenAfter = playChess.fen();
+  let curr = tree.rootNode;
+  while (curr.children.length > 0) {
+    const next = curr.children[0];
+    const ply = next.ply;
+    const san = next.san;
+    const uci = next.uci;
+    const fenBefore = curr.fen;
+    const fenAfter = next.fen;
+    const legalMoveCount = curr.position.legalMoves().length;
+    const color = curr.position.turn();
 
     moves.push({
       ply,
-      san: move.san,
-      uci: playedUci,
+      san,
+      uci,
       color,
       fenBefore,
       fenAfter,
       legalMoveCount,
     });
 
-    console.log(`  Analyzing ply ${ply} / ${history.length} (${move.san})...`);
+    console.log(`  Analyzing ply ${ply} (${san})...`);
     let lines;
-    if (playChess.isCheckmate()) {
-      const matedSide = playChess.turn();
+    const term = next.position.getTerminalState();
+    if (term.terminal === 'checkmate') {
+      const matedSide = next.position.turn();
       lines = [
         {
           multipv: 1,
@@ -252,7 +250,7 @@ async function processGame(analyzer, name, pgn, targetDepth = 20) {
           pv: [],
         },
       ];
-    } else if (playChess.isStalemate() || playChess.isInsufficientMaterial()) {
+    } else if (term.terminal === 'stalemate' || term.terminal === 'insufficient') {
       lines = [
         {
           multipv: 1,
@@ -273,6 +271,8 @@ async function processGame(analyzer, name, pgn, targetDepth = 20) {
       nodes: lines[0]?.nodes ?? 0,
       lines,
     });
+
+    curr = next;
   }
 
   return {

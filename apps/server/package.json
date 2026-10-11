@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
+    "pretest": "tsc",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir test --reporter=default --reporter=json --outputFile=../../.test-results/server.json"

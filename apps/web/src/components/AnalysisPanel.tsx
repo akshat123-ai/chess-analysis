@@ -31,7 +31,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
   initialClassification,
   initialSummary,
 }) => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     window.__renderedAnalysisPanel = ((window.__renderedAnalysisPanel || 0) + 1);
   }
   const tree = useChessStore(s => s.tree);
@@ -227,6 +227,8 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
 
       <div className="flex items-center gap-4 mb-4">
         <button
+          data-testid="start-full-analysis-btn"
+          aria-label="Start Full Analysis"
           onClick={startAnalysis}
           disabled={analyzing || !tree}
           className="bg-green-600 text-white px-4 py-2 rounded font-semibold hover:bg-green-700 disabled:opacity-50 transition"
@@ -351,7 +353,7 @@ const MoveClassificationsTable: React.FC<{
   classification: MoveClassification[];
   goToPath: (path: number[]) => void;
 }> = React.memo(({ classification, goToPath }) => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     window.__renderedAnalysisTable = ((window.__renderedAnalysisTable || 0) + 1);
   }
   const currentPly = useChessStore(s => s.currentPath.length);

@@ -36,7 +36,7 @@ const onProfilerRender: ProfilerOnRenderCallback = (
   startTime,
   commitTime
 ) => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     if (!window.__reactProfilerCommits) {
       window.__reactProfilerCommits = [];
     }
@@ -52,14 +52,37 @@ const onProfilerRender: ProfilerOnRenderCallback = (
 };
 
 type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import';
+const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import'];
 
 export default function Page() {
   const loadFen = useChessStore(s => s.loadFen);
   const loadPgn = useChessStore(s => s.loadPgn);
+  const error = useChessStore(s => s.error);
+  const clearError = useChessStore(s => s.clearError);
   const [selectedGame, setSelectedGame] = useState('');
   const [showEditor, setShowEditor] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('summary');
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, currentTab: ActiveTab) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const idx = TABS.indexOf(currentTab);
+      const nextTab = TABS[(idx + 1) % TABS.length];
+      setActiveTab(nextTab);
+      setIsCollapsed(false);
+      const nextEl = document.querySelector<HTMLButtonElement>(`[data-testid="tab-${nextTab}"]`);
+      nextEl?.focus();
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const idx = TABS.indexOf(currentTab);
+      const prevTab = TABS[(idx - 1 + TABS.length) % TABS.length];
+      setActiveTab(prevTab);
+      setIsCollapsed(false);
+      const prevEl = document.querySelector<HTMLButtonElement>(`[data-testid="tab-${prevTab}"]`);
+      prevEl?.focus();
+    }
+  };
 
   const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
@@ -105,6 +128,7 @@ export default function Page() {
             </select>
           </div>
           <button
+            data-testid="toggle-board-editor-btn"
             onClick={() => setShowEditor(!showEditor)}
             className="bg-indigo-600 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm transition whitespace-nowrap"
           >
@@ -112,6 +136,25 @@ export default function Page() {
           </button>
         </div>
       </header>
+
+      {error && (
+        <div
+          data-testid="error-banner"
+          className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded max-w-4xl w-full mb-4 shadow-sm flex items-center justify-between"
+          role="alert"
+        >
+          <div>
+            <p className="font-bold">Error</p>
+            <p>{error}</p>
+          </div>
+          <button
+            onClick={clearError}
+            className="text-sm underline px-2 py-1 hover:text-red-900 transition focus:ring-2 focus:ring-red-500 outline-none rounded"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <main className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
         {/* Left Column: Board, Eval Bar, Eval Graph & Tabs */}
@@ -152,11 +195,13 @@ export default function Page() {
                   role="tab"
                   data-testid="tab-summary"
                   aria-selected={activeTab === 'summary'}
+                  tabIndex={activeTab === 'summary' ? 0 : -1}
                   aria-label="Summary panel tab"
                   onClick={() => {
                     setActiveTab('summary');
                     setIsCollapsed(false);
                   }}
+                  onKeyDown={e => handleTabKeyDown(e, 'summary')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'summary' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -169,11 +214,13 @@ export default function Page() {
                   role="tab"
                   data-testid="tab-lines"
                   aria-selected={activeTab === 'lines'}
+                  tabIndex={activeTab === 'lines' ? 0 : -1}
                   aria-label="Candidate lines panel tab"
                   onClick={() => {
                     setActiveTab('lines');
                     setIsCollapsed(false);
                   }}
+                  onKeyDown={e => handleTabKeyDown(e, 'lines')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'lines' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -186,11 +233,13 @@ export default function Page() {
                   role="tab"
                   data-testid="tab-engine"
                   aria-selected={activeTab === 'engine'}
+                  tabIndex={activeTab === 'engine' ? 0 : -1}
                   aria-label="Engine controls tab"
                   onClick={() => {
                     setActiveTab('engine');
                     setIsCollapsed(false);
                   }}
+                  onKeyDown={e => handleTabKeyDown(e, 'engine')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'engine' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -203,11 +252,13 @@ export default function Page() {
                   role="tab"
                   data-testid="tab-details"
                   aria-selected={activeTab === 'details'}
+                  tabIndex={activeTab === 'details' ? 0 : -1}
                   aria-label="Position details tab"
                   onClick={() => {
                     setActiveTab('details');
                     setIsCollapsed(false);
                   }}
+                  onKeyDown={e => handleTabKeyDown(e, 'details')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'details' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -220,11 +271,13 @@ export default function Page() {
                   role="tab"
                   data-testid="tab-inputs"
                   aria-selected={activeTab === 'inputs'}
+                  tabIndex={activeTab === 'inputs' ? 0 : -1}
                   aria-label="Game inputs tab"
                   onClick={() => {
                     setActiveTab('inputs');
                     setIsCollapsed(false);
                   }}
+                  onKeyDown={e => handleTabKeyDown(e, 'inputs')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'inputs' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -237,11 +290,13 @@ export default function Page() {
                   role="tab"
                   data-testid="tab-analysis"
                   aria-selected={activeTab === 'analysis'}
+                  tabIndex={activeTab === 'analysis' ? 0 : -1}
                   aria-label="Analysis panel tab"
                   onClick={() => {
                     setActiveTab('analysis');
                     setIsCollapsed(false);
                   }}
+                  onKeyDown={e => handleTabKeyDown(e, 'analysis')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'analysis' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -254,11 +309,13 @@ export default function Page() {
                   role="tab"
                   data-testid="tab-import"
                   aria-selected={activeTab === 'import'}
+                  tabIndex={activeTab === 'import' ? 0 : -1}
                   aria-label="Import games tab"
                   onClick={() => {
                     setActiveTab('import');
                     setIsCollapsed(false);
                   }}
+                  onKeyDown={e => handleTabKeyDown(e, 'import')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'import' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
@@ -281,38 +338,38 @@ export default function Page() {
             </div>
 
             {/* Tab content body - all panels stay mounted */}
-            <div className={`p-3 bg-slate-900 text-white ${isCollapsed ? 'hidden' : 'block'}`}>
-              <div className={activeTab === 'summary' ? 'block' : 'hidden'}>
+            <div className={`p-3 bg-slate-900 text-white ${isCollapsed ? 'hidden' : 'block'}`} style={{ display: isCollapsed ? 'none' : 'block' }}>
+              <div className={activeTab === 'summary' ? 'block' : 'hidden'} style={{ display: activeTab === 'summary' ? 'block' : 'none' }}>
                 <Profiler id="SummaryPanel" onRender={onProfilerRender}>
                   <SummaryPanel />
                 </Profiler>
               </div>
-              <div className={activeTab === 'lines' ? 'block' : 'hidden'}>
+              <div className={activeTab === 'lines' ? 'block' : 'hidden'} style={{ display: activeTab === 'lines' ? 'block' : 'none' }}>
                 <Profiler id="LinesPanel" onRender={onProfilerRender}>
                   <LinesPanel isActive={activeTab === 'lines' && !isCollapsed} />
                 </Profiler>
               </div>
-              <div className={activeTab === 'engine' ? 'block' : 'hidden'}>
+              <div className={activeTab === 'engine' ? 'block' : 'hidden'} style={{ display: activeTab === 'engine' ? 'block' : 'none' }}>
                 <Profiler id="EngineControls" onRender={onProfilerRender}>
                   <EngineControls />
                 </Profiler>
               </div>
-              <div className={activeTab === 'details' ? 'block' : 'hidden'}>
+              <div className={activeTab === 'details' ? 'block' : 'hidden'} style={{ display: activeTab === 'details' ? 'block' : 'none' }}>
                 <Profiler id="PositionDetailsPanel" onRender={onProfilerRender}>
                   <PositionDetailsPanel isActive={activeTab === 'details' && !isCollapsed} />
                 </Profiler>
               </div>
-              <div className={activeTab === 'inputs' ? 'block' : 'hidden'}>
+              <div className={activeTab === 'inputs' ? 'block' : 'hidden'} style={{ display: activeTab === 'inputs' ? 'block' : 'none' }}>
                 <Profiler id="GameInputs" onRender={onProfilerRender}>
                   <GameInputs />
                 </Profiler>
               </div>
-              <div className={activeTab === 'analysis' ? 'block' : 'hidden'}>
+              <div className={activeTab === 'analysis' ? 'block' : 'hidden'} style={{ display: activeTab === 'analysis' ? 'block' : 'none' }}>
                 <Profiler id="AnalysisPanel" onRender={onProfilerRender}>
                   <AnalysisPanel />
                 </Profiler>
               </div>
-              <div className={activeTab === 'import' ? 'block' : 'hidden'}>
+              <div className={activeTab === 'import' ? 'block' : 'hidden'} style={{ display: activeTab === 'import' ? 'block' : 'none' }}>
                 <Profiler id="ImportTab" onRender={onProfilerRender}>
                   <ImportTab
                     onSwitchToInputs={() => setActiveTab('inputs')}

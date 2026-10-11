@@ -15,7 +15,7 @@ interface MoveSpanProps {
 
 const MoveSpan = React.memo(
   ({ testId, label, san, isSelected, path, classification, onSelect }: MoveSpanProps) => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
       window.__renderedMoveSpans = ((window.__renderedMoveSpans || 0) + 1);
     }
     const symbol = classification ? CLASS_SYMBOLS[classification.class] || '' : '';
@@ -251,7 +251,7 @@ export const MoveList: React.FC = () => {
         </span>
       </div>
 
-      <div data-testid="move-list" className="flex-1 overflow-y-auto p-4 leading-relaxed text-slate-800">
+      <div data-testid="move-list" tabIndex={0} aria-label="Move list" className="flex-1 overflow-y-auto p-4 leading-relaxed text-slate-800 outline-none">
         {moveListContent}
       </div>
 

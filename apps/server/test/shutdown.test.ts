@@ -1,11 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { spawn, execSync } from 'child_process';
 import path from 'path';
+import fs from 'fs';
 import http from 'http';
 
 describe('Graceful Shutdown Subprocess Test', () => {
   it('spawns built server, starts a job, triggers shutdown, asserts exit 0, logs, and zero orphan engines', async () => {
     const serverScript = path.resolve(__dirname, '../dist/index.js');
+    if (!fs.existsSync(serverScript)) {
+      execSync('npx tsc', { cwd: path.resolve(__dirname, '..'), stdio: 'ignore' });
+    }
     const port = 3095;
 
     let output = '';

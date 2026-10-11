@@ -180,7 +180,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   currentPly: propCurrentPly,
   onSelectPly: propOnSelectPly,
 }) => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     window.__renderedEvalGraph = ((window.__renderedEvalGraph || 0) + 1);
   }
   const storeTree = useChessStore(s => s.tree);

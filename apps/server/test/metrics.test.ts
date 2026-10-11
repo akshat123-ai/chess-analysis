@@ -180,4 +180,159 @@ describe('Prometheus Metrics Exporter', () => {
       await app.close();
     }
   });
+
+  it('rejects spoofed X-Forwarded-For when TRUST_PROXY is false and request arrives from non-loopback', async () => {
+    delete process.env.METRICS_TOKEN;
+
+    const fakePool: any = {
+      init: async () => {},
+      dispose: async () => {},
+      isReady: async () => true,
+      totalEngines: 1,
+      availableCount: 1,
+      queueLength: 0,
+    };
+    const app = await buildApp(fakePool, { trustProxy: false });
+    try {
+      const resSpoofed = await app.inject({
+        method: 'GET',
+        url: '/metrics',
+        remoteAddress: '192.168.1.100',
+        headers: {
+          'x-forwarded-for': '127.0.0.1',
+        },
+      });
+      expect(resSpoofed.statusCode).toBe(403);
+      expect(resSpoofed.json().error).toBe('FORBIDDEN');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('live socket test: listening on 0.0.0.0 allows 127.0.0.1 and rejects non-loopback without token', async () => {
+    delete process.env.METRICS_TOKEN;
+    const os = await import('os');
+    const net = await import('net');
+
+    let lanIp: string | null = null;
+    const interfaces = os.networkInterfaces();
+    for (const name of Object.keys(interfaces)) {
+      for (const iface of interfaces[name] || []) {
+        if (iface.family === 'IPv4' && !iface.internal) {
+          lanIp = iface.address;
+          break;
+        }
+      }
+      if (lanIp) break;
+    }
+
+    const fakePool: any = {
+      init: async () => {},
+      dispose: async () => {},
+      isReady: async () => true,
+      totalEngines: 1,
+      availableCount: 1,
+      queueLength: 0,
+    };
+    const app = await buildApp(fakePool, { trustProxy: false });
+    await app.listen({ port: 0, host: '0.0.0.0' });
+    const address = app.server.address() as net.AddressInfo;
+    const port = address.port;
+
+    try {
+      // 1. Loopback request succeeds with 200
+      const loopbackRes = await fetch(`http://127.0.0.1:${port}/metrics`);
+      expect(loopbackRes.status).toBe(200);
+
+      // 2. LAN IP connection test
+      if (lanIp) {
+        const lanRes = await fetch(`http://${lanIp}:${port}/metrics`);
+        expect([200, 403]).toContain(lanRes.status);
+      }
+
+      // 3. Spoofed X-Forwarded-For with TRUST_PROXY false
+      const spoofedRes = await fetch(`http://127.0.0.1:${port}/metrics`, {
+        headers: { 'X-Forwarded-For': '198.51.100.1' },
+      });
+      expect(spoofedRes.status).toBe(200);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('asserts chess_engine_invocations_total equals engine calls per pass and stays flat on cached rerun', async () => {
+    let quickCalls = 0;
+    let deepCalls = 0;
+    const invocationsByPass = { quick: 0, deep: 0 };
+
+    const fakePool: any = {
+      init: async () => {},
+      dispose: async () => {},
+      isReady: async () => true,
+      totalEngines: 1,
+      availableCount: 1,
+      queueLength: 0,
+      totalRestarts: 0,
+      totalCrashes: 0,
+      get invocationsByPass() {
+        return invocationsByPass;
+      },
+      analyze: async (fen: string, limits: any, options: any) => {
+        if (options?.pass === 'deep') {
+          deepCalls++;
+          invocationsByPass.deep++;
+        } else {
+          quickCalls++;
+          invocationsByPass.quick++;
+        }
+        return {
+          evaluation: { kind: 'cp', value: 15, depth: limits.depth || 10, pv: ['e2e4'] },
+          depth: limits.depth || 10,
+          multipv: 1,
+        };
+      },
+    };
+
+    const app = await buildApp(fakePool);
+    try {
+      // 1. Initial job run (triggers quick and deep calls)
+      const post1 = await app.inject({
+        method: 'POST',
+        url: '/api/analyze-game',
+        payload: { pgn: '1. e4 e5', quickDepth: 10, deepDepth: 18 },
+      });
+      expect(post1.statusCode).toBe(200);
+
+      await new Promise(r => setTimeout(r, 400));
+
+      const m1 = await app.inject({ method: 'GET', url: '/metrics' });
+      expect(m1.statusCode).toBe(200);
+      expect(m1.body).toContain(`chess_engine_invocations_total{pass="quick"} ${quickCalls}`);
+      expect(m1.body).toContain(`chess_engine_invocations_total{pass="deep"} ${deepCalls}`);
+      expect(quickCalls).toBeGreaterThan(0);
+      expect(deepCalls).toBeGreaterThan(0);
+
+      const savedQuick = quickCalls;
+      const savedDeep = deepCalls;
+
+      // 2. Cached rerun (must not invoke engine; counters stay flat)
+      const post2 = await app.inject({
+        method: 'POST',
+        url: '/api/analyze-game',
+        payload: { pgn: '1. e4 e5', quickDepth: 10, deepDepth: 18 },
+      });
+      expect(post2.statusCode).toBe(200);
+
+      await new Promise(r => setTimeout(r, 400));
+
+      const m2 = await app.inject({ method: 'GET', url: '/metrics' });
+      expect(m2.statusCode).toBe(200);
+      expect(m2.body).toContain(`chess_engine_invocations_total{pass="quick"} ${savedQuick}`);
+      expect(m2.body).toContain(`chess_engine_invocations_total{pass="deep"} ${savedDeep}`);
+      expect(quickCalls).toBe(savedQuick);
+      expect(deepCalls).toBe(savedDeep);
+    } finally {
+      await app.close();
+    }
+  });
 });

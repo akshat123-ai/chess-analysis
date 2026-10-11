@@ -142,5 +142,24 @@ The game importer pipeline ingests matches from external chess platforms (Liches
 - Lazy-loaded WASM engine: `WasmStockfishEngine` worker and WASM assets (`stockfish.js`, `stockfish.wasm`) are never fetched on initial page load and are loaded on-demand only when live analysis is started.
 - First-load JS budget enforced via bundle size assertions (< 600 KB budget).
 
+### 6. Error Handling & Standard Error Codes
+All server error responses carry a consistent JSON structure with `error`, human-readable `message`, and full security headers (`x-content-type-options: nosniff`, `x-frame-options: SAMEORIGIN`, `x-request-id`):
+
+| Error Code | HTTP Status | Description & Fields |
+|---|---|---|
+| `INVALID_REQUEST` | 400 | Request validation failure (malformed JSON, invalid parameters, out-of-range bounds). |
+| `INVALID_FEN` | 400 | Unparseable or illegal chess FEN string (e.g. invalid board matrix, missing king). |
+| `INVALID_PGN` | 400 | Malformed PGN syntax or unparseable chess moves. |
+| `JOB_NOT_FOUND` | 404 | Requested analysis job ID does not exist in active or completed job store. |
+| `PAYLOAD_TOO_LARGE` | 413 | Request body exceeds configured `MAX_BODY_LIMIT` (default 5 MB). |
+| `REQUEST_TIMEOUT` | 408 | Request exceeded `REQUEST_TIMEOUT_MS` without sending complete body. |
+| `RATE_LIMIT` | 429 | IP exceeded `RATE_LIMIT_GLOBAL_MAX`. Body carries numeric `retryAfter` in seconds matching `Retry-After` header. |
+| `SERVER_BUSY` | 503 | Engine pool queue full or per-IP concurrent SSE limit exceeded. |
+| `UPSTREAM_RATE_LIMITED`| 502 / 429 | Upstream platform (Lichess/Chess.com) rate limit exceeded after retries. |
+| `UPSTREAM_ERROR` | 502 | Upstream platform returned non-200 HTTP error. |
+| `IMPORT_TIMEOUT` | 504 | Upstream platform failed to answer within `IMPORT_TIMEOUT_MS`. |
+| `INTERNAL_ERROR` | 500 | Unhandled internal exception; logged with request ID and reported to error reporter. |
+
+
 
 

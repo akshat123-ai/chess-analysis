@@ -88,3 +88,44 @@ test('Terminal states: checkmate, stalemate, 3fold, 50-move, insufficient', () =
   // Wait, isDraw() was removed. Fifty-move uses this.chess.isDraw(). Let's make sure it still works.
   expect(ChessPosition.fromFen('8/8/8/8/4k3/8/8/4KBB1 w - - 100 1').getTerminalState().claimableDraw).toBe('fifty-move');
 });
+
+test('Fifty-move rule (claimable) and seventy-five-move rule (mandatory)', () => {
+  // 100 half-moves without pawn move or capture = 50-move claimable draw
+  const pos100 = ChessPosition.fromFen('8/8/8/8/4k3/8/8/4KBB1 w - - 100 51');
+  const term100 = pos100.getTerminalState();
+  expect(term100.claimableDraw).toBe('fifty-move');
+  expect(term100.terminal).toBe('none');
+
+  // 150 half-moves without pawn move or capture = 75-move mandatory draw
+  const pos150 = ChessPosition.fromFen('8/8/8/8/4k3/8/8/4KBB1 w - - 150 76');
+  const term150 = pos150.getTerminalState();
+  expect(term150.terminal).toBe('seventy-five-move');
+});
+
+test('Insufficient material: K+B vs K+B on same vs opposite colored bishops', () => {
+  // White bishop on f3 (light square), Black bishop on d1 (light square) -> dead position, draw
+  const sameColorBishops = ChessPosition.fromFen('8/8/8/4k3/8/5B2/8/3bK3 w - - 0 1');
+  expect(sameColorBishops.isInsufficientMaterial()).toBe(true);
+  expect(sameColorBishops.getTerminalState().terminal).toBe('insufficient');
+
+  // White bishop on f3 (light square), Black bishop on c1 (dark square) -> mate theoretically possible, not insufficient
+  const oppColorBishops = ChessPosition.fromFen('8/8/8/4k3/8/5B2/8/2b1K3 w - - 0 1');
+  expect(oppColorBishops.isInsufficientMaterial()).toBe(false);
+  expect(oppColorBishops.getTerminalState().terminal).toBe('none');
+});
+
+test('Repetition: threefold claimable draw and fivefold mandatory draw', () => {
+  const pos = ChessPosition.fromStart();
+  const normalized = ChessPosition.normalizeFenForRepetition(pos.fen());
+
+  // 3 occurrences: claimable threefold
+  const counts3 = new Map([[normalized, 3]]);
+  const term3 = pos.getTerminalState(counts3);
+  expect(term3.claimableDraw).toBe('threefold');
+  expect(term3.terminal).toBe('none');
+
+  // 5 occurrences: mandatory fivefold
+  const counts5 = new Map([[normalized, 5]]);
+  const term5 = pos.getTerminalState(counts5);
+  expect(term5.terminal).toBe('fivefold-repetition');
+});

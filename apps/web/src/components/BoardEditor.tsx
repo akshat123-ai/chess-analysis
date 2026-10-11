@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { ChessPosition } from '@chess/core';
 
@@ -8,6 +8,20 @@ const PIECES = ['P', 'N', 'B', 'R', 'Q', 'K', 'p', 'n', 'b', 'r', 'q', 'k'];
 
 export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { loadFen } = useChessStore();
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    prevFocusRef.current = document.activeElement as HTMLElement;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        prevFocusRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
   const [board, setBoard] = useState<Record<string, string>>({
     a8: 'r', b8: 'n', c8: 'b', d8: 'q', e8: 'k', f8: 'b', g8: 'n', h8: 'r',
     a7: 'p', b7: 'p', c7: 'p', d7: 'p', e7: 'p', f7: 'p', g7: 'p', h7: 'p',
@@ -164,7 +178,7 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       </div>
 
       <div className="w-full flex gap-4 justify-end mt-4 pt-4 border-t border-slate-200">
-        <button onClick={onClose} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded font-medium">Cancel</button>
+        <button onClick={() => { onClose(); prevFocusRef.current?.focus(); }} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded font-medium">Cancel</button>
         <button onClick={handleLoad} className="px-6 py-2 bg-indigo-600 text-white rounded font-bold hover:bg-indigo-700">Load Position</button>
       </div>
     </div>

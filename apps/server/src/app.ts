@@ -1,4 +1,4 @@
-import Fastify, { FastifyInstance, FastifyBaseLogger, FastifyError, FastifyServerOptions } from 'fastify';
+import Fastify, { FastifyInstance, FastifyReply, FastifyBaseLogger, FastifyError, FastifyServerOptions } from 'fastify';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { z } from 'zod';
@@ -6,11 +6,16 @@ import { ChessPosition, terminalEvalWhitePerspective, AnalysisCache, getPosition
 import { EnginePool, AnalysisOrchestrator } from '@chess/engine';
 import { randomUUID } from 'crypto';
 import type { ServerResponse } from 'http';
+import type { Duplex } from 'stream';
 import { JobStore, JobEvent } from './jobStore';
 import { importRoutes } from './routes/import';
 import { getServerConfig, ServerConfig } from './config';
 import { metricsRegistry } from './metrics';
 import { getErrorReporter } from './errorReporter';
+
+interface ClientErrorWithCode extends Error {
+  code?: string;
+}
 
 let pool: EnginePool | null = null;
 let orchestrator: AnalysisOrchestrator | null = null;
@@ -54,6 +59,10 @@ export const getCache = () => cache;
 export const getPool = () => pool;
 export const getActiveSseCount = () => activeSseResponses.size;
 export const getSseIpCount = (ip: string) => sseIpCounts.get(ip) || 0;
+export const clearSseCounts = () => {
+  activeSseResponses.clear();
+  sseIpCounts.clear();
+};
 
 export function resolveCorsOrigin(origin?: string): string | null {
   const config = getServerConfig();
@@ -79,13 +88,38 @@ export const PRODUCTION_LOGGER_REDACT = [
   'METRICS_TOKEN',
 ];
 
-export function getProductionLoggerConfig(overrides: Record<string, any> = {}) {
+export function getProductionLoggerConfig(overrides: Record<string, unknown> = {}) {
   const config = getServerConfig();
   return {
     level: config.LOG_LEVEL || 'info',
     redact: [...PRODUCTION_LOGGER_REDACT],
     ...overrides,
   };
+}
+
+export const HELMET_SECURITY_HEADERS: Record<string, string> = {
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-resource-policy': 'same-origin',
+  'origin-agent-cluster': '?1',
+  'referrer-policy': 'no-referrer',
+  'strict-transport-security': 'max-age=31536000; includeSubDomains',
+  'x-content-type-options': 'nosniff',
+  'x-dns-prefetch-control': 'off',
+  'x-download-options': 'noopen',
+  'x-frame-options': 'SAMEORIGIN',
+  'x-permitted-cross-domain-policies': 'none',
+  'x-xss-protection': '0',
+};
+
+export function ensureSecurityHeaders(reply: FastifyReply, requestId?: string) {
+  if (requestId && !reply.getHeader('x-request-id')) {
+    reply.header('x-request-id', requestId);
+  }
+  for (const [key, value] of Object.entries(HELMET_SECURITY_HEADERS)) {
+    if (!reply.getHeader(key)) {
+      reply.header(key, value);
+    }
+  }
 }
 
 export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyServerOptions): Promise<FastifyInstance> => {
@@ -108,8 +142,9 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
     logger: loggerConfig,
     trustProxy: config.TRUST_PROXY,
     bodyLimit: config.MAX_BODY_LIMIT,
-    connectionTimeout: 10000,
-    requestTimeout: 10000,
+    connectionTimeout: config.CONNECTION_TIMEOUT_MS,
+    requestTimeout: config.REQUEST_TIMEOUT_MS,
+    keepAliveTimeout: config.KEEP_ALIVE_TIMEOUT_MS,
     requestIdHeader: false,
     genReqId: (req) => {
       const header = req.headers['x-request-id'];
@@ -118,8 +153,60 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
       }
       return randomUUID();
     },
+    clientErrorHandler: (err: ClientErrorWithCode, socket: Duplex) => {
+      if (err.code === 'ECONNRESET' || socket.destroyed || !socket.writable) {
+        return;
+      }
+      let statusCode = 400;
+      let statusMessage = 'Bad Request';
+      let error = 'INVALID_REQUEST';
+      let message = 'Client Error';
+
+      if (err.code === 'ERR_HTTP_REQUEST_TIMEOUT') {
+        statusCode = 408;
+        statusMessage = 'Request Timeout';
+        error = 'REQUEST_TIMEOUT';
+        message = 'Client request timed out';
+      } else if (err.code === 'HPE_HEADER_OVERFLOW') {
+        statusCode = 431;
+        statusMessage = 'Request Header Fields Too Large';
+        error = 'HEADER_FIELDS_TOO_LARGE';
+        message = 'Exceeded maximum allowed HTTP header size';
+      }
+
+      const reqId = randomUUID();
+      const body = JSON.stringify({ error, message, statusCode });
+      const headers = [
+        `HTTP/1.1 ${statusCode} ${statusMessage}`,
+        `Content-Type: application/json; charset=utf-8`,
+        `Content-Length: ${Buffer.byteLength(body)}`,
+        `Connection: close`,
+        `x-request-id: ${reqId}`,
+        `x-content-type-options: nosniff`,
+        `x-frame-options: SAMEORIGIN`,
+        `strict-transport-security: max-age=31536000; includeSubDomains`,
+        `referrer-policy: no-referrer`,
+      ].join('\r\n');
+
+      try {
+        socket.write(`${headers}\r\n\r\n${body}`);
+      } catch {
+        // ignore
+      }
+      socket.destroy(err);
+    },
     ...customOptions,
   });
+
+  if (fastify.server) {
+    fastify.server.requestTimeout = config.REQUEST_TIMEOUT_MS;
+    fastify.server.headersTimeout = config.HEADERS_TIMEOUT_MS;
+    fastify.server.keepAliveTimeout = config.KEEP_ALIVE_TIMEOUT_MS;
+    fastify.server.timeout = config.CONNECTION_TIMEOUT_MS;
+    if (config.MAX_CONNECTIONS) {
+      fastify.server.maxConnections = config.MAX_CONNECTIONS;
+    }
+  }
 
   await fastify.register(helmet, {
     contentSecurityPolicy: false,
@@ -130,12 +217,19 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
     max: config.RATE_LIMIT_GLOBAL_MAX,
     timeWindow: config.RATE_LIMIT_WINDOW_MS,
     keyGenerator: (req) => req.ip,
-    errorResponseBuilder: (req, context: { after: string | number }) => ({
-      statusCode: 429,
-      error: 'RATE_LIMIT',
-      message: 'Rate limit exceeded',
-      retryAfter: Math.ceil(Number(context.after) / 1000),
-    }),
+    allowList: (req) => {
+      const url = req.url || '';
+      return url === '/health' || url === '/ready' || url.startsWith('/health?') || url.startsWith('/ready?');
+    },
+    errorResponseBuilder: (req, context: { ttl?: number; after?: string | number }) => {
+      const retryAfterSec = Math.max(1, Math.ceil((context.ttl || 1000) / 1000));
+      return {
+        statusCode: 429,
+        error: 'RATE_LIMIT',
+        message: 'Rate limit exceeded',
+        retryAfter: retryAfterSec,
+      };
+    },
   });
 
   // Setup pool, cache, orchestrator, and jobStore
@@ -245,7 +339,7 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
   });
 
   fastify.addHook('onSend', async (request, reply) => {
-    reply.header('x-request-id', request.id);
+    ensureSecurityHeaders(reply, request.id);
   });
 
   fastify.addHook('onResponse', async (request, reply) => {
@@ -255,6 +349,7 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
   });
 
   fastify.setErrorHandler((error: FastifyError & { error?: string; retryAfter?: number; headers?: Record<string, string> }, request, reply) => {
+    ensureSecurityHeaders(reply, request.id);
     if (fastify.log && typeof fastify.log.error === 'function') {
       fastify.log.error(error);
     }
@@ -272,25 +367,52 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
       if (error.headers) {
         reply.headers(error.headers);
       }
-      if (error.retryAfter && !reply.getHeader('retry-after')) {
-        reply.header('Retry-After', String(error.retryAfter));
+      let retryAfter = 1;
+      if (typeof error.retryAfter === 'number') {
+        retryAfter = Math.ceil(error.retryAfter);
+      } else {
+        const headerVal = reply.getHeader('retry-after');
+        if (headerVal) {
+          retryAfter = Math.ceil(Number(headerVal));
+        }
       }
+      reply.header('Retry-After', String(retryAfter));
       return reply.status(429).send({
         error: 'RATE_LIMIT',
         message: 'Rate limit exceeded',
-        retryAfter: error.retryAfter,
+        retryAfter,
       });
     }
+
+    if (statusCode === 413 || error.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
+      return reply.status(413).send({
+        error: 'PAYLOAD_TOO_LARGE',
+        message: 'Request body is too large',
+      });
+    }
+
+    if (statusCode === 408 || error.code === 'FST_ERR_REQUEST_TIMEOUT') {
+      return reply.status(408).send({
+        error: 'REQUEST_TIMEOUT',
+        message: 'Request timed out',
+      });
+    }
+
+    let errorCode = error.code || 'INTERNAL_ERROR';
+    if (statusCode === 400 && (errorCode === 'FST_ERR_VALIDATION' || errorCode === 'BAD_REQUEST')) {
+      errorCode = 'INVALID_REQUEST';
+    }
+
     return reply.status(statusCode).send({
-      error: error.code || 'INTERNAL_ERROR',
+      error: errorCode,
       message: isProd && statusCode === 500 ? 'Internal Server Error' : error.message,
     });
   });
 
   await fastify.register(importRoutes);
 
-  // 1. GET /health (liveness, no dependencies)
-  fastify.get('/health', async () => {
+  // 1. GET /health (liveness, no dependencies, exempt from rate limit)
+  fastify.get('/health', { config: { rateLimit: false } }, async () => {
     return {
       status: 'ok',
       uptime: process.uptime(),
@@ -298,8 +420,8 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
     };
   });
 
-  // 2. GET /ready (200 only when engine pool initialized and at least one engine answered isready)
-  fastify.get('/ready', async (request, reply) => {
+  // 2. GET /ready (200 only when engine pool initialized, exempt from rate limit)
+  fastify.get('/ready', { config: { rateLimit: false } }, async (request, reply) => {
     if (!pool) {
       return reply.status(503).send({
         status: 'not_ready',
@@ -320,10 +442,12 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
     });
   });
 
-  // Dedicated endpoint that throws to verify error handler and stack trace suppression in production
-  fastify.get('/api/test-error', async () => {
-    throw new Error('Simulated internal server failure');
-  });
+  // Dedicated endpoint that throws to verify error handler and stack trace suppression in production (gated by ENABLE_TEST_ROUTES)
+  if (config.ENABLE_TEST_ROUTES || process.env.ENABLE_TEST_ROUTES === '1') {
+    fastify.get('/api/test-error', async () => {
+      throw new Error('Simulated internal server failure');
+    });
+  }
 
   // 3. GET /metrics (Prometheus text format)
   fastify.get('/metrics', async (request, reply) => {
@@ -334,16 +458,12 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
         return reply.status(401).send({ error: 'UNAUTHORIZED' });
       }
     } else {
-      const ip = request.ip;
-      const remoteAddress = request.socket.remoteAddress;
+      const clientIp = config.TRUST_PROXY ? request.ip : request.socket.remoteAddress;
       const isLoopback =
-        ip === '127.0.0.1' ||
-        ip === '::1' ||
-        ip === '::ffff:127.0.0.1' ||
-        ip === 'localhost' ||
-        remoteAddress === '127.0.0.1' ||
-        remoteAddress === '::1' ||
-        remoteAddress === '::ffff:127.0.0.1';
+        clientIp === '127.0.0.1' ||
+        clientIp === '::1' ||
+        clientIp === '::ffff:127.0.0.1' ||
+        clientIp === 'localhost';
 
       if (!isLoopback) {
         return reply.status(403).send({
@@ -457,7 +577,10 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
 
   // 6. GET /api/jobs/:id/events (SSE)
   fastify.get<{ Params: { id: string }, Querystring: { lastEventId?: string } }>('/api/jobs/:id/events', async (request, reply) => {
-    const job = jobStore!.getJob(request.params.id);
+    if (!jobStore) {
+      return reply.status(503).send({ error: 'SERVER_BUSY', message: 'Job store not available' });
+    }
+    const job = jobStore.getJob(request.params.id);
     if (!job) {
       return reply.status(404).send({ error: 'JOB_NOT_FOUND' });
     }
@@ -474,6 +597,28 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
     sseIpCounts.set(ip, currentIpSseCount + 1);
     metricsRegistry.incSseConnections();
     activeSseResponses.add(reply.raw);
+
+    try {
+      if (typeof request.raw?.setTimeout === 'function') {
+        request.raw.setTimeout(0, () => {});
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      if (typeof reply.raw?.setTimeout === 'function') {
+        reply.raw.setTimeout(0, () => {});
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      if (typeof request.raw?.socket?.setTimeout === 'function') {
+        request.raw.socket.setTimeout(0);
+      }
+    } catch {
+      // ignore
+    }
 
     reply.raw.setHeader('Content-Type', 'text/event-stream');
     reply.raw.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -506,7 +651,10 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
     }
     startIndex = job.events.length;
 
+    let isCleanedUp = false;
     const cleanupSse = () => {
+      if (isCleanedUp) return;
+      isCleanedUp = true;
       activeSseResponses.delete(reply.raw);
       metricsRegistry.decSseConnections();
       const count = sseIpCounts.get(ip) || 1;
@@ -554,6 +702,18 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
       if (job.status === 'running' || job.status === 'pending') {
         jobStore!.cancelJob(job.id);
       }
+    });
+
+    reply.raw.on('finish', () => {
+      clearInterval(pollInterval);
+      clearInterval(heartbeatTimer);
+      cleanupSse();
+    });
+
+    reply.raw.on('close', () => {
+      clearInterval(pollInterval);
+      clearInterval(heartbeatTimer);
+      cleanupSse();
     });
     
     reply.hijack();
@@ -643,6 +803,7 @@ export const setupGracefulShutdown = (server: FastifyInstance) => {
 };
 
 export const disposePool = async () => {
+  clearSseCounts();
   if (jobStore) {
     jobStore.dispose();
     jobStore = null;

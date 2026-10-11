@@ -252,7 +252,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
     const state = get();
     try {
       getNodeAtPath(state.tree, path);
-      let startMark: string;
+      let startMark: string | undefined = undefined;
       if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
         startMark = `goto-${performance.now()}`;
         performance.mark(startMark);
@@ -265,13 +265,11 @@ export const useChessStore = create<ChessState>((set, get) => ({
         previewFen: null,
       });
 
-      if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+      if (process.env.NEXT_PUBLIC_E2E === '1' && typeof window !== 'undefined' && startMark) {
         requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            performance.measure('chessboard-render', startMark);
-            const measures = performance.getEntriesByName('chessboard-render');
-            window.__perf = measures;
-          });
+          performance.measure('chessboard-render', startMark);
+          const measures = performance.getEntriesByName('chessboard-render');
+          window.__perf = measures;
         });
       }
     } catch {

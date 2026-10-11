@@ -44,6 +44,8 @@ test.describe('Additional UI Features', () => {
     await page.goto('http://localhost:3000');
     
     // Checkmate (Scholar's mate)
+    const tabInputs = page.locator('[data-testid="tab-inputs"]');
+    if (await tabInputs.isVisible()) await tabInputs.click();
     await page.fill('input[placeholder="rnbqkbnr/pppppppp/8..."]', 'r1bqkbnr/pppp1Qpp/2n5/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4');
     await page.click('button[data-testid="load-fen-btn"]');
     await expect(page.locator('span[data-testid="game-over"]')).toBeVisible();

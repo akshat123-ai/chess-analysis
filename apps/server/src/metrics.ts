@@ -173,9 +173,11 @@ export class MetricsRegistry {
     lines.push('# HELP chess_engine_crashes_total Total engine crashes');
     lines.push('# TYPE chess_engine_crashes_total counter');
     lines.push(`chess_engine_crashes_total ${crashes}`);
-    lines.push('# HELP chess_engine_invocations_total Total engine invocations');
+    const passInvocations = this.enginePool?.invocationsByPass ?? { quick: 0, deep: 0 };
+    lines.push('# HELP chess_engine_invocations_total Total engine invocations partitioned by pass');
     lines.push('# TYPE chess_engine_invocations_total counter');
-    lines.push(`chess_engine_invocations_total ${invocations}`);
+    lines.push(`chess_engine_invocations_total{pass="quick"} ${passInvocations.quick}`);
+    lines.push(`chess_engine_invocations_total{pass="deep"} ${passInvocations.deep}`);
 
     // 6. Positions analyzed and rate
     lines.push('# HELP chess_positions_analyzed_total Total chess positions analyzed');

@@ -17,7 +17,7 @@ export const EvalBar = React.memo<EvalBarProps>(({
   isAnalyzing: propIsAnalyzing,
   flipped: propFlipped,
 }) => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     window.__renderedEvalBar = ((window.__renderedEvalBar || 0) + 1);
   }
   const storeTree = useChessStore(s => s.tree);

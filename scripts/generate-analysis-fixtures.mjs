@@ -2,10 +2,9 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { Chess } from 'chess.js';
+import { parsePgn } from '../packages/core/dist/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const stockfishPath = path.resolve(__dirname, '../engines/stockfish/stockfish.exe');
 
 class StockfishAnalyzer {
@@ -175,18 +174,14 @@ class StockfishAnalyzer {
 
 async function processGame(analyzer, name, pgn) {
   console.log(`Analyzing game: ${name}...`);
-  const chess = new Chess();
-  chess.loadPgn(pgn);
-
-  const history = chess.history({ verbose: true });
-  const playChess = new Chess();
+  const [tree] = parsePgn(pgn);
 
   const moves = [];
   const positions = [];
 
   // Starting position (ply 0)
-  const startFen = playChess.fen();
-  console.log(`  Analyzing ply 0 / ${history.length}...`);
+  const startFen = tree.rootNode.fen;
+  console.log(`  Analyzing ply 0...`);
   const startLines = await analyzer.analyzeFen(startFen, 14);
   positions.push({
     ply: 0,
@@ -196,31 +191,30 @@ async function processGame(analyzer, name, pgn) {
     lines: startLines,
   });
 
-  for (let i = 0; i < history.length; i++) {
-    const ply = i + 1;
-    const move = history[i];
-    const fenBefore = playChess.fen();
-    const legalMoveCount = playChess.moves().length;
-    const color = playChess.turn();
-
-    const playedUci = `${move.from}${move.to}${move.promotion || ''}`;
-    playChess.move(move);
-    const fenAfter = playChess.fen();
+  let curr = tree.rootNode;
+  while (curr.children.length > 0) {
+    const next = curr.children[0];
+    const ply = next.ply;
+    const fenBefore = curr.fen;
+    const fenAfter = next.fen;
+    const legalMoveCount = curr.position.legalMoves().length;
+    const color = curr.position.turn();
 
     moves.push({
       ply,
-      san: move.san,
-      uci: playedUci,
+      san: next.san,
+      uci: next.uci,
       color,
       fenBefore,
       fenAfter,
       legalMoveCount,
     });
 
-    console.log(`  Analyzing ply ${ply} / ${history.length} (${move.san})...`);
+    console.log(`  Analyzing ply ${ply} (${next.san})...`);
     let lines;
-    if (playChess.isCheckmate()) {
-      const matedSide = playChess.turn();
+    const term = next.position.getTerminalState();
+    if (term.terminal === 'checkmate') {
+      const matedSide = next.position.turn();
       lines = [
         {
           multipv: 1,
@@ -230,7 +224,7 @@ async function processGame(analyzer, name, pgn) {
           pv: [],
         },
       ];
-    } else if (playChess.isStalemate() || playChess.isInsufficientMaterial()) {
+    } else if (term.terminal === 'stalemate' || term.terminal === 'insufficient') {
       lines = [
         {
           multipv: 1,
@@ -251,6 +245,8 @@ async function processGame(analyzer, name, pgn) {
       nodes: lines[0]?.nodes ?? 0,
       lines,
     });
+
+    curr = next;
   }
 
   return {

@@ -115,6 +115,30 @@
   - All load testing scenarios (Sequential 100 jobs, 10 concurrent jobs, 20 SSE clients on one job, Cancel storm).
 - **Known limitations**: Docker daemon is not installed on the local Windows host and no git remote exists, so Docker containers and CI workflows have not been built or executed in an active container runtime.
 
+## Stage 10: Full System Audit & Review Hardening (Completed)
+- **What changed**:
+  - Part A (W1-W8 Review Findings):
+    - W1: Axe scans across all tabs at 1280px and 360px (0 serious/critical violations) and keyboard-only navigation.
+    - W2: Slow-body timeout protection with clean 408 responses.
+    - W3: Uniform error envelope (`{ error, message, statusCode }`) and standardized security headers across Fastify and Next.js.
+    - W4: Prometheus engine process metric instrumentation and leak recovery.
+    - W5: Reconciled `any` usage; 0 `any` in production source (66 files); ESLint configured to `error`.
+    - W6: Pure dependency isolation of chess core libraries; removed external chess dependencies from root and web apps.
+    - W7: Stripped test hooks and pages from production builds (`NODE_ENV=production`).
+    - W8: 200-cycle concurrency and leak drills (heap growth < 50MB, RSS < 80MB, 0 orphan processes).
+  - Part B (Audit Steps S1-S5):
+    - S2: CPW Perft suite verified; 2,000 games differential test against `chessops` (236,367 positions compared, 0 mismatches).
+    - S3: 2,000 mutated PGNs and 2,000 mutated FENs fuzz drills (0 crashes, 0 hangs, 100% typed errors, 100% roundtrip fidelity).
+    - S4: Real Stockfish native & WASM engine drills; 100 color-mirrored pairs at depth 12 (exact opposite mates, 98% sign agreement); Native vs WASM agreement; 5 failure drills with 0 leaked processes.
+    - S5: Classification symmetry on 9 golden fixtures; 30 real-engine games at depth 10 with multipv 2 (0 invariant violations); 11 live threshold variations verified; class distribution reported.
+- **What was tested**:
+  - Core: 149 tests (17 files)
+  - Engine: 40 tests (6 files)
+  - Server: 116 tests (13 files)
+  - Web unit: 79 tests (15 files)
+  - Web e2e: 51 Playwright tests (6 files)
+  - Total: 435 passing tests across all workspaces (exceeds all baseline metrics).
+
 ## Current Status
 - Stage 1 (Foundation): **Completed**
 - Stage 2 (Core Rules & PGN): **Completed**
@@ -126,6 +150,8 @@
 - Stage 8 Part 0 (Stage 7 Follow-ups): **Completed**
 - Stage 8B (Game Import & Security Hardening): **Completed**
 - Stage 9 (Production Readiness & Sizing): **Completed**
+- Stage 10 (Full System Audit & Review Hardening): **Completed**
+
 
 
 

@@ -464,6 +464,13 @@ export class JobStore {
     
     job.abortController.abort();
     job.status = 'cancelled';
+    if (job.ip) {
+      const count = this.ipCounts.get(job.ip);
+      if (count && count > 0) {
+        this.ipCounts.set(job.ip, count - 1);
+      }
+      job.ip = undefined;
+    }
     metricsRegistry.recordJobStatus('cancelled');
     if (this.listener?.onJobCancelled) {
       this.listener.onJobCancelled({

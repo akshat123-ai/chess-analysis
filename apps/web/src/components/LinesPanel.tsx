@@ -29,7 +29,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
   lines: propLines,
   isActive = true,
 }) => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     window.__renderedLinesPanel = ((window.__renderedLinesPanel || 0) + 1);
   }
   const storeTree = useChessStore(s => s.tree);
