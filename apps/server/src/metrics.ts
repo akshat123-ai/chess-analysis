@@ -1,7 +1,10 @@
 import { monitorEventLoopDelay } from 'perf_hooks';
-import type { JobStore } from './jobStore';
 import type { EnginePool } from '@chess/engine';
 import type { AnalysisCache } from '@chess/core';
+
+export interface JobMetricsSource {
+  readonly activeJobCount: number;
+}
 
 interface HistogramData {
   count: number;
@@ -12,7 +15,7 @@ interface HistogramData {
 const HISTOGRAM_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
 
 export class MetricsRegistry {
-  private jobStore: JobStore | null = null;
+  private jobStore: JobMetricsSource | null = null;
   private enginePool: EnginePool | null = null;
   private cache: AnalysisCache | null = null;
 
@@ -42,7 +45,7 @@ export class MetricsRegistry {
     }
   }
 
-  public bind(opts: { jobStore?: JobStore | null; enginePool?: EnginePool | null; cache?: AnalysisCache | null }) {
+  public bind(opts: { jobStore?: JobMetricsSource | null; enginePool?: EnginePool | null; cache?: AnalysisCache | null }) {
     if (opts.jobStore !== undefined) this.jobStore = opts.jobStore;
     if (opts.enginePool !== undefined) this.enginePool = opts.enginePool;
     if (opts.cache !== undefined) this.cache = opts.cache;
@@ -163,12 +166,18 @@ export class MetricsRegistry {
     // 5. Engine restarts and crashes
     const restarts = this.enginePool ? this.enginePool.totalRestarts : 0;
     const crashes = this.enginePool ? this.enginePool.totalCrashes : 0;
+    const invocations = (this.enginePool && typeof (this.enginePool as any).totalInvocations === 'number')
+      ? (this.enginePool as any).totalInvocations
+      : 0;
     lines.push('# HELP chess_engine_restarts_total Total engine restarts');
     lines.push('# TYPE chess_engine_restarts_total counter');
     lines.push(`chess_engine_restarts_total ${restarts}`);
     lines.push('# HELP chess_engine_crashes_total Total engine crashes');
     lines.push('# TYPE chess_engine_crashes_total counter');
     lines.push(`chess_engine_crashes_total ${crashes}`);
+    lines.push('# HELP chess_engine_invocations_total Total engine invocations');
+    lines.push('# TYPE chess_engine_invocations_total counter');
+    lines.push(`chess_engine_invocations_total ${invocations}`);
 
     // 6. Positions analyzed and rate
     lines.push('# HELP chess_positions_analyzed_total Total chess positions analyzed');
@@ -221,6 +230,9 @@ export class MetricsRegistry {
     lines.push('# HELP process_resident_memory_bytes Resident memory size in bytes');
     lines.push('# TYPE process_resident_memory_bytes gauge');
     lines.push(`process_resident_memory_bytes ${memory.rss}`);
+    lines.push('# HELP nodejs_heap_size_used_bytes Process heap memory used in bytes');
+    lines.push('# TYPE nodejs_heap_size_used_bytes gauge');
+    lines.push(`nodejs_heap_size_used_bytes ${memory.heapUsed}`);
 
     // 11. Event-loop lag
     let lagSeconds = 0;

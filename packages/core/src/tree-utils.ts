@@ -1,4 +1,4 @@
-import { GameTree, PlyNode } from './gametree.js';
+import { GameTree, PlyNode } from './gametree';
 
 /**
  * Returns the node at the specified path of child indices.
@@ -33,8 +33,8 @@ export function previousPly(currentPath: number[]): number[] {
   return currentPath.slice(0, -1);
 }
 
-import { ChessPosition } from './position.js';
-import { IllegalMoveError } from './errors.js';
+import { ChessPosition } from './position';
+import { IllegalMoveError } from './errors';
 
 /**
  * Computes the FEN repetition counts along a specific path in the tree.

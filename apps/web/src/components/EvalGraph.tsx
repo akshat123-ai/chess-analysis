@@ -51,6 +51,19 @@ const StaticEvalSvg = React.memo<StaticEvalSvgProps>(({
   setHoveredIndex,
   setFocusedIndex,
 }) => {
+  const criticalMarkers = useMemo(() => {
+    const list: { p: EvalGraphDataPoint; idx: number }[] = [];
+    for (let idx = 0; idx < points.length; idx++) {
+      const p = points[idx];
+      if (!p.classification) continue;
+      const cls = p.classification.class;
+      if (cls !== 'Mistake' && cls !== 'Blunder' && cls !== 'Missed Win') continue;
+      if (p.winPercent === null || p.winPercent === undefined) continue;
+      list.push({ p, idx });
+    }
+    return list;
+  }, [points]);
+
   return (
     <>
       {/* Baseline 50% dashed line */}
@@ -92,14 +105,10 @@ const StaticEvalSvg = React.memo<StaticEvalSvgProps>(({
       )}
 
       {/* Mistakes, Blunders and Missed Wins symbol markers */}
-      {points.map((p, idx) => {
-        if (!p.classification) return null;
-        const cls = p.classification.class;
-        if (cls !== 'Mistake' && cls !== 'Blunder' && cls !== 'Missed Win') return null;
-        if (p.winPercent === null || p.winPercent === undefined) return null;
-
+      {criticalMarkers.map(({ p, idx }) => {
+        const cls = p.classification!.class;
         const cx = getX(idx);
-        const cy = getY(p.winPercent);
+        const cy = getY(p.winPercent!);
         const symbol = cls === 'Mistake' ? '?' : cls === 'Blunder' ? '⁇' : '✕';
         const badgeColor =
           cls === 'Mistake' ? '#f59e0b' : cls === 'Blunder' ? '#ef4444' : '#a855f7';

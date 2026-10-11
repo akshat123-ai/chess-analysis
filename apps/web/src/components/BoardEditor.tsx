@@ -79,7 +79,7 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
 
   return (
-    <div className="w-full flex flex-col gap-4 items-center bg-white p-6 rounded-xl shadow-lg border border-slate-200">
+    <div role="dialog" aria-label="Board Editor" aria-modal="true" className="w-full flex flex-col gap-4 items-center bg-white p-6 rounded-xl shadow-lg border border-slate-200">
       <h2 className="text-xl font-bold text-slate-800">Board Editor</h2>
       
       {error && <div className="text-red-600 bg-red-100 p-2 rounded w-full text-center text-sm font-semibold">{error}</div>}
@@ -138,8 +138,8 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="font-semibold text-slate-700">Side to Move</label>
-            <select value={turn} onChange={e => setTurn(e.target.value as 'w'|'b')} className="p-2 border rounded">
+            <label className="font-semibold text-slate-700" htmlFor="board-editor-turn">Side to Move</label>
+            <select id="board-editor-turn" aria-label="Side to Move" value={turn} onChange={e => setTurn(e.target.value as 'w'|'b')} className="p-2 border rounded">
               <option value="w">White</option>
               <option value="b">Black</option>
             </select>
@@ -148,16 +148,16 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <div className="flex flex-col gap-2">
             <span className="font-semibold text-slate-700">Castling Rights</span>
             <div className="grid grid-cols-2 gap-2 text-sm">
-              <label><input type="checkbox" checked={castling.K} onChange={e => setCastling({...castling, K: e.target.checked})} /> White O-O</label>
-              <label><input type="checkbox" checked={castling.Q} onChange={e => setCastling({...castling, Q: e.target.checked})} /> White O-O-O</label>
-              <label><input type="checkbox" checked={castling.k} onChange={e => setCastling({...castling, k: e.target.checked})} /> Black O-O</label>
-              <label><input type="checkbox" checked={castling.q} onChange={e => setCastling({...castling, q: e.target.checked})} /> Black O-O-O</label>
+              <label><input type="checkbox" aria-label="White kingside castling" checked={castling.K} onChange={e => setCastling({...castling, K: e.target.checked})} /> White O-O</label>
+              <label><input type="checkbox" aria-label="White queenside castling" checked={castling.Q} onChange={e => setCastling({...castling, Q: e.target.checked})} /> White O-O-O</label>
+              <label><input type="checkbox" aria-label="Black kingside castling" checked={castling.k} onChange={e => setCastling({...castling, k: e.target.checked})} /> Black O-O</label>
+              <label><input type="checkbox" aria-label="Black queenside castling" checked={castling.q} onChange={e => setCastling({...castling, q: e.target.checked})} /> Black O-O-O</label>
             </div>
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="font-semibold text-slate-700">En Passant Target</label>
-            <input type="text" value={ep} onChange={e => setEp(e.target.value)} className="p-2 border rounded" placeholder="e.g. e3 or -" />
+            <label className="font-semibold text-slate-700" htmlFor="board-editor-ep">En Passant Target</label>
+            <input id="board-editor-ep" aria-label="En Passant Target" type="text" value={ep} onChange={e => setEp(e.target.value)} className="p-2 border rounded" placeholder="e.g. e3 or -" />
           </div>
         </div>
       </div>

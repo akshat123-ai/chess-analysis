@@ -35,7 +35,7 @@ FROM node:22-bookworm-slim AS runner
 LABEL org.opencontainers.image.title="Chess Analysis Web" \
       org.opencontainers.image.description="Next.js Frontend for Chess Analysis Platform" \
       org.opencontainers.image.source="https://github.com/org/chess-analysis" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="NOASSERTION" \# project license pending; contains GPLv3 Stockfish
 
 WORKDIR /app
 

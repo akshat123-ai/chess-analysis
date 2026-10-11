@@ -136,4 +136,14 @@ describe('AnalysisCache', () => {
     // Stats getter matches
     expect(cache.stats).toEqual({ hits: 1, misses: 3, evictions: 1 });
   });
+
+  it('hits cache across transpositions with different halfmove/fullmove numbers', () => {
+    const cache = new AnalysisCache();
+    const fenMove3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+    const fenMove4 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 3 4';
+    const result: AnalysisResult = { evaluation: { kind: 'cp', value: 15, depth: 10, pv: [], multipv: 1 } };
+    cache.set(fenMove3, result);
+    expect(cache.get(fenMove4, 10)).toBe(result);
+    expect(cache.hits).toBe(1);
+  });
 });

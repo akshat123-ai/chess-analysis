@@ -36,10 +36,18 @@ const Square = memo(({ square, piece, isLight, isSelected, isLastMove, isKingInC
   return (
     <div
       data-testid={`square-${square}`}
+      role="button"
+      tabIndex={0}
       aria-label={`${square} ${piece ? piece.color + piece.type : 'empty'}`}
       onPointerDown={(e) => onPointerDown(e, square)}
       onPointerUp={(e) => onPointerUp(e, square)}
       onPointerEnter={() => onPointerEnter(square)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onPointerDown(e as any, square);
+        }
+      }}
       style={{ aspectRatio: '1 / 1' }}
       className={`relative flex items-center justify-center ${bgClass}`}
     >
@@ -291,6 +299,8 @@ export const ChessBoard: React.FC = () => {
 
       <div 
         ref={boardRef}
+        role="region"
+        aria-label="Chess Board"
         className="relative w-full max-w-2xl aspect-square grid grid-cols-8 grid-rows-8 rounded-md overflow-hidden shadow-2xl border-4 border-slate-700 select-none touch-none"
         style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gridTemplateRows: 'repeat(8, minmax(0, 1fr))' }}
         onPointerMove={handleSquareMove}

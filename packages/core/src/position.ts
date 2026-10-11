@@ -1,7 +1,7 @@
 import { Chess, Square as ChessSquare } from 'chess.js';
-import { IllegalMoveError } from './errors.js';
-import { validateFen } from './fen.js';
-import { Board, Piece } from './types/index.js';
+import { IllegalMoveError } from './errors';
+import { validateFen } from './fen';
+import { Board, Piece } from './types/index';
 
 export type TerminalState = 'checkmate' | 'stalemate' | 'insufficient' | 'fivefold-repetition' | 'seventy-five-move' | 'none';
 export type ClaimableDraw = 'threefold' | 'fifty-move' | null;

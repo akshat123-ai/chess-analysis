@@ -1,7 +1,7 @@
 import { parse as parsePgnTree } from '@mliebelt/pgn-parser';
-import { ChessPosition, TerminalState } from './position.js';
-import { GameTree, PlyNode } from './gametree.js';
-import { InvalidPgnError, UnsupportedVariantError } from './errors.js';
+import { ChessPosition, TerminalState } from './position';
+import { GameTree, PlyNode } from './gametree';
+import { InvalidPgnError, UnsupportedVariantError } from './errors';
 
 export const MAX_PGN_GAMES_CAP = 200;
 export const MAX_PGN_HEADER_COUNT = 100;

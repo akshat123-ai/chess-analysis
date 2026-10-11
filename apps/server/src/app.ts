@@ -582,11 +582,9 @@ export const gracefulShutdown = async (server?: FastifyInstance, signal: string 
   isShuttingDown = true;
   const config = getServerConfig();
 
-  const logger = server?.log || console;
-  if (typeof (logger as any).info === 'function') {
+  const logger = server?.log;
+  if (logger && typeof (logger as any).info === 'function') {
     (logger as any).info({ event: 'shutdown_initiated', signal }, `Graceful shutdown initiated (${signal})`);
-  } else {
-    console.log(`Graceful shutdown initiated (${signal})`);
   }
 
   const forceTimeout = setTimeout(() => {

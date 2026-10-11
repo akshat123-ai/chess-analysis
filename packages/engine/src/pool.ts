@@ -28,6 +28,7 @@ export class EnginePool implements ChessEngine {
   private crashes = 0;
   private _totalCrashes = 0;
   private _totalRestarts = 0;
+  private _totalInvocations = 0;
   private lastCrashTime = 0;
   private nextJobId = 1;
 
@@ -130,6 +131,7 @@ export class EnginePool implements ChessEngine {
         }, this.jobTimeoutMs);
 
         try {
+          this._totalInvocations++;
           const result = await engine.analyze(fen, limits, options);
           resolve(result);
           onDone();
@@ -257,6 +259,10 @@ export class EnginePool implements ChessEngine {
 
   public get totalRestarts(): number {
     return this._totalRestarts;
+  }
+
+  public get totalInvocations(): number {
+    return this._totalInvocations;
   }
 
   public async isReady(): Promise<boolean> {

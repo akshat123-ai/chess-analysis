@@ -15,7 +15,7 @@ export interface MoveArrowsProps {
   onTogglePlayed?: () => void;
 }
 
-export function getSquareCenter(sq: string, flipped: boolean): { x: number; y: number } | null {
+function getSquareCenter(sq: string, flipped: boolean): { x: number; y: number } | null {
   if (!sq || sq.length < 2) return null;
   const file = sq[0].toLowerCase();
   const rank = sq[1];

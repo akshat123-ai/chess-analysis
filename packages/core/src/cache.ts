@@ -1,5 +1,13 @@
 import { AnalysisResult } from './types';
 
+function normalizeFenKey(fen: string): string {
+  const parts = fen.trim().split(/\s+/);
+  if (parts.length >= 4) {
+    return parts.slice(0, 4).join(' ');
+  }
+  return fen;
+}
+
 export class AnalysisCache {
   private cache: Map<string, AnalysisResult>;
   private maxItems: number;
@@ -18,7 +26,8 @@ export class AnalysisCache {
     engineId: string = 'default',
     multipv: number = 1
   ): AnalysisResult | undefined {
-    const key = `${fen}|${engineId}|${multipv}`;
+    const normFen = normalizeFenKey(fen);
+    const key = `${normFen}|${engineId}|${multipv}`;
     if (!this.cache.has(key)) {
       this.misses++;
       return undefined;
@@ -42,8 +51,9 @@ export class AnalysisCache {
     engineId: string = 'default',
     multipv?: number
   ): void {
+    const normFen = normalizeFenKey(fen);
     const mp = multipv || result.multipv || result.evaluation.multipv || 1;
-    const key = `${fen}|${engineId}|${mp}`;
+    const key = `${normFen}|${engineId}|${mp}`;
     
     if (this.cache.has(key)) {
       const existing = this.cache.get(key)!;
