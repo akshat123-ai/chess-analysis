@@ -1,0 +1,90 @@
+=== P3: Eval Mirror Noise Drill (Y4) ===
+Evaluated 100 mirrored pairs at depth 12 (1 thread, fixed 16MB hash, ucinewgame + Clear Hash before each):
+  CP comparisons:             99
+  Max CP diff observed:       162 cp
+  Mean CP diff:               31.75 cp
+  Pairs with CP diff > 30 cp:  38
+  Mate opposite matches:      0/1
+  Sign / mate agreement rate: 99.0%
+
+--- SIGN FAILURE ANALYSIS ---
+  Pair #34:
+    Position 1:        r1bqkb1r/p1pppp1p/np3np1/P7/6P1/7N/1PPPPP1P/RNBQKB1R w KQkq - 1 5
+    Score 1:           +2 cp
+    Mirrored Position: rnbqkb1r/1ppppp1p/7n/6p1/p7/NP3NP1/P1PPPP1P/R1BQKB1R b KQkq - 1 5
+    Score 2:           +15 cp (inverted: -15 cp)
+    CP Difference:     17 cp
+    Diagnosis:         Near-zero score oscillation around 0.00. Sign flip between small positive and small negative cp values is standard engine evaluation noise in balanced positions.
+
+--- FIVE WORST MIRRORED PAIRS (BY CP DIFFERENCE) ---
+  1. Pair #46 (diff: 162 cp):
+     Original FEN: rn1qkb1r/pb1ppp2/5n1p/1pp5/8/1PP1PBpN/P1QPKPPP/RNB4R w kq - 0 9 (eval: 852 cp)
+     Mirrored FEN: rnb4r/p1qpkppp/1pp1pbPn/8/1PP5/5N1P/PB1PPP2/RN1QKB1R b KQ - 0 9 (eval: -690 cp, inverted: 690 cp)
+     Castling check: orig="kq" -> mirrored="KQ" [CORRECT]
+     En-passant check: orig="-" -> mirrored="-" [CORRECT]
+  2. Pair #68 (diff: 136 cp):
+     Original FEN: rn1q2nr/p1pk1ppp/bp6/3pp3/1b4P1/3PKN1P/P1PQPP2/RNB2B1R b - - 5 8 (eval: -1032 cp)
+     Mirrored FEN: rnb2b1r/p1pqpp2/3pkn1p/1B4p1/3PP3/BP6/P1PK1PPP/RN1Q2NR w - - 5 8 (eval: 1168 cp, inverted: -1168 cp)
+     Castling check: orig="-" -> mirrored="-" [CORRECT]
+     En-passant check: orig="-" -> mirrored="-" [CORRECT]
+  3. Pair #96 (diff: 110 cp):
+     Original FEN: rnb2knr/p1p5/1p2Qp2/3pq1pp/1PPb2P1/4P2N/PB1P1PBP/RN2K2R w Q - 0 14 (eval: 1030 cp)
+     Mirrored FEN: rn2k2r/pb1p1pbp/4p2n/1ppB2p1/3PQ1PP/1P2qP2/P1P5/RNB2KNR b q - 0 14 (eval: -920 cp, inverted: 920 cp)
+     Castling check: orig="Q" -> mirrored="q" [CORRECT]
+     En-passant check: orig="-" -> mirrored="-" [CORRECT]
+  4. Pair #11 (diff: 99 cp):
+     Original FEN: r2qkbr1/p3p2p/3p3n/Ppp2pp1/2PP4/NP1P3P/3K1P1R/R1BQ1BNb w q - 1 15 (eval: 958 cp)
+     Mirrored FEN: r1bq1bnB/3k1p1r/np1p3p/2pp4/pPP2PP1/3P3N/P3P2P/R2QKBR1 b Q - 1 15 (eval: -859 cp, inverted: 859 cp)
+     Castling check: orig="q" -> mirrored="Q" [CORRECT]
+     En-passant check: orig="-" -> mirrored="-" [CORRECT]
+  5. Pair #4 (diff: 95 cp):
+     Original FEN: 2bq1bnr/rp1n1k2/P6p/3pQpp1/2PP4/P3P3/R2B1PPP/1N2KBNR b K - 0 17 (eval: -858 cp)
+     Mirrored FEN: 1n2kbnr/r2b1ppp/p3p3/2pp4/3PqPP1/p6P/RP1N1K2/2BQ1BNR w k - 0 17 (eval: 763 cp, inverted: -763 cp)
+     Castling check: orig="K" -> mirrored="k" [CORRECT]
+     En-passant check: orig="-" -> mirrored="-" [CORRECT]
+
+=== P3: Classification Fixtures (Y5) ===
+1. Forced Move:
+   - Check position with single reply: 'r6k/8/8/8/8/8/1P6/K1B5 w - - 0 1' -> only legal move is 'Kb1'
+   - Test: 'Check position with exactly one legal reply produces Forced through full pipeline' in 'packages/core/test/golden-classification.test.ts' -> PASS
+   - Golden fixture: Opera Game ply 32 (16... Nxb8) produces Forced with { forced: true, onlyMove: true } -> PASS
+
+2. Great Move:
+   - Fixture file: 'tests/reference/analysis/great-game.json'
+   - Position: White e5f7 drops from 75.8% to 54.4% on 2nd best c1g5 (21.4% drop >= 15% threshold)
+   - Test: 'Great move fixture legitimately produces Great classification' in 'packages/core/test/golden-classification.test.ts' -> PASS
+
+3. Brilliant Queen Sacrifice:
+   - Fixture file: 'tests/reference/analysis/brilliant-queen-sacrifice.json'
+   - Position: White 10. Qxf7+! queen sacrifice with 3-ply PV net material -7
+   - Test: 'Brilliant queen sacrifice fixture legitimately produces Brilliant classification' in 'packages/core/test/golden-classification.test.ts' -> PASS
+
+=== P3: Sample POST /api/import/pgn Response with Fuzz Input (Y6) ===
+Request:
+POST /api/import/pgn
+Body: { "pgn": "1. e4 e5 2. Nf3 Z99# 1-0" }
+
+Response:
+HTTP Status: 200
+Body:
+{
+  "games": [
+    {
+      "id": "local-1",
+      "white": "White",
+      "black": "Black",
+      "result": "*",
+      "date": "?",
+      "timeControl": "?",
+      "sourceUrl": "",
+      "parseStatus": "unparseable",
+      "errorCode": "INVALID_PGN",
+      "errorMessage": "Failed to parse PGN: Expected \"!!\", \"!\", \"!?\", \"$\", \"(\", \"*\", \"+-\", \"-\", \"-+\", \"0-1\", \"1-0\", \"1/2\", \"1/2-1/2\", \";\", \"=\", \"?!\", \"?\", \"??\", \"D\", \"O-O\", \"O-O-O\", \"Z0\", \"[\", \"x\", \"{\", \"±\", \"‼\", \"⁇\", \"⁈\", \"⁉\", \"↑\", \"→\", \"⇆\", \"∓\", \"∞\", \"□\", \"⟳\", \"⨀\", \"⩱\", \"⩲\", \"﻿\", [RNBQKP], [a-h], end of input, integer, or whitespace but \"Z\" found.",
+      "pgn": "1. e4 e5 2. Nf3 Z99# 1-0"
+    }
+  ]
+}
+
+=== P3: docs/TESTING.md Documentation on Fuzz Drill Subsets ===
+Confirmed in docs/TESTING.md:
+"packages/core/test/fuzz-pgn-fen.test.ts (300 mutated PGNs, 300 mutated FENs) and apps/server/test/fuzz-pgn.test.ts (500 mutated PGNs) are deterministic fast CI subsets of the 2,000-input offline fuzz script scripts/s3-fuzz-pgn-fen.mjs executed under pnpm audit:drills."

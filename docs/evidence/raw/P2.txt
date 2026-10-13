@@ -1,0 +1,110 @@
+=== P2 (a) Header and docs license correction for chessops ===
+--- git diff 1798964^..1798964 -- docs/LICENSING.md ---
+diff --git a/docs/LICENSING.md b/docs/LICENSING.md
+index 91b730a..eeda389 100644
+--- a/docs/LICENSING.md
++++ b/docs/LICENSING.md
+@@ -29,3 +29,12 @@ Decision on final project license is pending owner review regarding GPLv3 (Stock
+   - `apps/web/public/stockfish.wasm`: `57AC2D72312ABA346760E3F173F687A8C211208E97A87268436F7F0E10BB5387`
+ - **Fresh Clone Guarantee**:
+   Committed directly in `apps/web/public/` with verified checksums. A fresh clone gets a fully functional WASM engine out-of-the-box without requiring post-clone network downloads.
++
++### Chessops (`@chess/core` Dev Dependency Oracle)
++- **NPM Package**: `chessops` (v0.15.1)
++- **Author**: Niklas Fiekas
++- **License**: GNU General Public License v3.0 or later (GPL-3.0-or-later).
++- **Distribution Scope**: Strict development-only dependency (`devDependencies`) of `@chess/core`. Used exclusively in offline differential rule test suites (`scripts/s2-differential-chessops.mjs` and `packages/core/test/differential-chessops.test.ts`) as an independent oracle.
++- **Shipping**: NOT bundled, compiled, or shipped in runtime production builds, server artifacts, or client web bundles.
++- **Project License Decision Flag**: Flagged for owner review alongside Stockfish GPLv3 engine integration for the final repository license decision.
+
+--- git diff 1798964^..1798964 -- scripts/s2-differential-chessops.mjs (header) ---
+diff --git a/scripts/s2-differential-chessops.mjs b/scripts/s2-differential-chessops.mjs
+index b067116..0157f1a 100644
+--- a/scripts/s2-differential-chessops.mjs
++++ b/scripts/s2-differential-chessops.mjs
+@@ -1,14 +1,16 @@
+ import { ChessPosition } from '../packages/core/dist/index.js';
+ import * as co from '../packages/core/node_modules/chessops/dist/esm/index.js';
+ import { parseFen, makeFen } from '../packages/core/node_modules/chessops/dist/esm/fen.js';
+ import { makeSan } from '../packages/core/node_modules/chessops/dist/esm/san.js';
+-import { Chess } from '../packages/core/node_modules/chess.js/dist/esm/chess.js';
+ 
+ console.log('================================================================');
+-console.log('S2: DIFFERENTIAL TEST AGAINST CHESSOPS ORACLE (MIT LICENSE)');
++console.log('S2: DIFFERENTIAL TEST AGAINST CHESSOPS ORACLE (GPL-3.0-or-later)');
+ console.log('================================================================');
++console.log('Notice: chessops is licensed under GPL-3.0-or-later (Niklas Fiekas).');
++console.log('It is strictly a development-only dependency of @chess/core and is NOT shipped in runtime releases.');
++console.log('Flagged for project owner review regarding repository license decision.\n');
+
+=== P2 (b) Oracle Implementation Using chessops (legal moves via allDests, FEN via makeFen) ===
+```ts
+function getChessopsUcis(p: co.Chess): string[] {
+  const ucis: string[] = [];
+  for (const [from, dests] of p.allDests()) {
+    for (const to of dests) {
+      if (p.board.king.has(from)) {
+        if (from === 4 && to === 0) { ucis.push('e1c1'); continue; }
+        if (from === 4 && to === 7) { ucis.push('e1g1'); continue; }
+        if (from === 60 && to === 56) { ucis.push('e8c8'); continue; }
+        if (from === 60 && to === 63) { ucis.push('e8g8'); continue; }
+      }
+      if (p.board.pawn.has(from) && (to < 8 || to >= 56)) {
+        for (const role of ['queen', 'rook', 'bishop', 'knight'] as const) {
+          ucis.push(co.makeUci({ from, to, promotion: role }));
+        }
+      } else {
+        ucis.push(co.makeUci({ from, to }));
+      }
+    }
+  }
+  return ucis.sort();
+}
+
+// Oracle FEN normalization via chessops makeFen:
+const normCoFen = makeFen(coPos.toSetup());
+```
+
+=== P2 (c) Targeted En-Passant Tests ===
+Test name: 'Targeted en-passant tests against chessops oracle'
+1. En passant available: Black pawn on d4, White plays e2e4 -> Black can capture dxe3. PASS
+2. En passant unavailable because capturing pawn is pinned along a file. PASS
+3. En passant that would expose king along a rank. PASS
+4. Double-step with no adjacent enemy pawn (starting pos e2e4). PASS
+Result: 4/4 assertions PASS.
+
+=== P2 (d) Endgame Set Playouts Terminal Verdict Counts ===
+200 seeded endgame positions playout results against chessops oracle:
+[ENDGAME_TERMINAL_VERDICTS] 200 endgame positions: {"checkmate":2,"stalemate":0,"insufficient":152,"maxPliesReached":46}
+Mismatches across legal moves, FEN, terminal verdicts, and SAN: 0
+
+=== P2 (e) Fault Injection Proof and Clean Revert ===
+--- Injected Fault: filter out 'd4e3' from legalMovesUci() ---
+Fail output:
+ FAIL  test/differential-chessops.test.ts > Targeted en-passant tests against chessops oracle
+AssertionError: expected [ 'a7a5', 'a7a6', 'b7b5', …(26) ] to include 'd4e3'
+ ❯ test/differential-chessops.test.ts:62:22
+     60|     const coUcis = getChessopsUcis(coPos);
+     61|
+     62|     expect(coreUcis).toContain('d4e3');
+       |                      ^
+     63|     expect(coUcis).toContain('d4e3');
+     64|     expect(coreUcis).toEqual(coUcis);
+
+--- Git status and diff after revert ---
+git status:
+On branch master
+Untracked files:
+	docs/FINAL_REVIEW_PROMPT.md
+	docs/evidence/
+nothing added to commit but untracked files present
+
+git diff:
+(clean, no output)
+
+=== P2 (f) Vitest Timeout and Run Duration ===
+Vitest timeout setting in packages/core/test/differential-chessops.test.ts:
+{ timeout: 60000 }
+Run output:
+✓ test/differential-chessops.test.ts (3 tests) 30962ms
+Duration: 31.91s

@@ -1,0 +1,65 @@
+=== git status ===
+On branch master
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	docs/FINAL_REVIEW_PROMPT.md
+
+nothing added to commit but untracked files present (use "git add" to track)
+
+=== git log --oneline -10 ===
+64e9733 audit: hygiene, memory sizing, final gate
+1798964 audit: independent oracle, endgame coverage, mirror noise, classification coverage
+d205dd6 audit: keyboard, axe, http probes, metrics
+638c059 audit: CI tests for rules, fuzz, drills
+8197ec9 audit: fixes W1-W8 and steps 1-5
+66f0703 audit: corrected evidence for steps 6-10
+15b9966 audit: UI, static checks, concurrency, security (steps 6-10)
+e75ede7 docs(ops): document engine load test and memory guidance
+bbc6461 docs(ops): correct container claims, add Stage 9 evidence
+ff3d71d feat(ops): production readiness, containers, metrics, load tests
+
+=== git show --stat HEAD ===
+commit 64e9733a63481947bd18d34b511c2c0e75d6a896
+Author: Akshat <akshataws123@gmail.com>
+Date:   Tue Oct 13 19:53:33 2026 +0530
+
+    audit: hygiene, memory sizing, final gate
+
+ .env.example                          |   6 +-
+ docs/AUDIT.md                         |  10 +
+ docs/DEPLOYMENT.md                    |   4 +-
+ docs/ENGINE_PERFORMANCE.md            |   9 +-
+ docs/PROGRESS.md                      |   8 +
+ docs/STAGE10D_EVIDENCE.md             | 415 ++++++++++++++++++++++++++++++++++
+ docs/TESTING.md                       |  16 +-
+ package.json                          |   1 +
+ packages/core/package.json            |   3 +-
+ packages/core/test/perft-deep.test.ts |  35 +++
+ packages/core/test/perft.test.ts      |  14 +-
+ 11 files changed, 501 insertions(+), 20 deletions(-)
+
+=== Get-Process *stockfish* count ===
+0
+
+=== git ls-files | Measure-Object ===
+Count    : 288
+Average  : 
+Sum      : 
+Maximum  : 
+Minimum  : 
+Property : 
+
+=== Per-package test counts (count-guard table) ===
+=== Test Count Verification Against Baseline ===
+
+┌─────────┬───────────────────┬───────────┬─────────────┬────────┐
+│ (index) │ package           │ files     │ passed      │ status │
+├─────────┼───────────────────┼───────────┼─────────────┼────────┤
+│ 0       │ '@chess/core'     │ '20 / 20' │ '160 / 160' │ 'PASS' │
+│ 1       │ '@chess/engine'   │ '6 / 6'   │ '40 / 40'   │ 'PASS' │
+│ 2       │ '@chess/server'   │ '13 / 13' │ '116 / 116' │ 'PASS' │
+│ 3       │ '@chess/web-unit' │ '15 / 15' │ '79 / 79'   │ 'PASS' │
+│ 4       │ '@chess/web-e2e'  │ '6 / 6'   │ '51 / 51'   │ 'PASS' │
+└─────────┴───────────────────┴───────────┴─────────────┴────────┘
+
+✅ All packages met or exceeded test baseline counts.

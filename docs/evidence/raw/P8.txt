@@ -1,0 +1,234 @@
+================================================================================
+SECTION P8: FINAL GATE IN FRESH CLONE (ISOLATED CLEAN ENVIRONMENT)
+================================================================================
+
+1. CLONE AND CLEAN COMMANDS
+--------------------------------------------------------------------------------
+Command: git clone . ../chess-engine-gate
+Output:
+Cloning into '../chess-engine-gate'...
+done.
+
+Command: git clean -xfd
+Output:
+(clean working tree)
+
+2. PNPM INSTALL WITH TIMING
+--------------------------------------------------------------------------------
+Command: $sw = [System.Diagnostics.Stopwatch]::StartNew(); pnpm install --frozen-lockfile; $sw.Stop(); Write-Host "INSTALL_DURATION_MS: $($sw.ElapsedMilliseconds) ms ($([Math]::Round($sw.Elapsed.TotalSeconds, 2)) s)"
+Output:
+Scope: all 5 workspace projects
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: D:\.pnpm-store\v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 292, reused 292, downloaded 0, added 269
+Progress: resolved 344, reused 344, downloaded 0, added 333
+Progress: resolved 344, reused 344, downloaded 0, added 335
+Packages: +345
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 345, reused 345, downloaded 0, added 345, done
+
+devDependencies:
++ @eslint/js 10.0.1
++ @types/adm-zip 0.5.8
++ @types/node 26.6.3
++ adm-zip 0.6.1
++ eslint 10.11.0
++ playwright 1.63.0
++ prettier 3.9.9
++ ts-node 10.9.2
++ tsx 4.23.15
++ typescript 5.6.3
++ typescript-eslint 8.70.1
++ vitest 5.0.2
+
+Done in 6.4s using pnpm v12.6.0
+INSTALL_DURATION_MS: 6501 ms (6.5 s)
+
+3. PNPM ENGINE:DOWNLOAD (OFFICIAL STOCKFISH 19 SHA-256 VERIFICATION)
+--------------------------------------------------------------------------------
+Command: pnpm engine:download
+Output:
+$ node scripts/download-engine.mjs
+Downloading Stockfish from https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip...
+Verifying hash...
+Actual hash: 3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7
+Hash matched successfully.
+Extracting archive...
+Cleaning up temporary files...
+Engine ready at D:\app\chess-engine-gate\engines\stockfish\stockfish.exe
+
+4. PNPM LINT
+--------------------------------------------------------------------------------
+Command: pnpm lint
+Output:
+$ pnpm -r run lint && eslint scripts
+Scope: 4 of 5 workspace projects
+packages/core lint$ eslint .
+packages/core lint: Done
+packages/engine lint$ eslint .
+packages/engine lint: Done
+apps/server lint$ eslint .
+apps/web lint$ eslint .
+apps/server lint: Done
+apps/web lint: Done
+
+5. PNPM TYPECHECK
+--------------------------------------------------------------------------------
+Command: pnpm typecheck
+Output:
+$ pnpm --filter "./packages/*" run build && pnpm -r run typecheck
+Scope: 2 of 5 workspace projects
+$ tsc
+$ tsc
+Scope: 4 of 5 workspace projects
+packages/core typecheck$ tsc --noEmit
+packages/core typecheck: Done
+packages/engine typecheck$ tsc --noEmit
+packages/engine typecheck: Done
+apps/server typecheck$ tsc --noEmit
+apps/web typecheck$ tsc --noEmit
+apps/server typecheck: Done
+apps/web typecheck: Done
+
+6. PNPM TEST (FULL TEST SUITE & COUNT GUARD)
+--------------------------------------------------------------------------------
+Command: pnpm test
+Output:
+$ pnpm --workspace-concurrency=1 -r run test && node scripts/check-test-counts.mjs
+Scope: 4 of 5 workspace projects
+packages/core test$ vitest run
+packages/core test:  ✓ test/position.test.ts (17 tests) 15ms
+packages/core test:  ✓ test/differential-chessops.test.ts (2 tests) 2056ms
+packages/core test:  ✓ test/en-passant-edge-cases.test.ts (4 tests) 7ms
+packages/core test:  ✓ test/endgame-rules.test.ts (1 test) 15ms
+packages/core test:  ✓ test/golden-classification.test.ts (9 tests) 71ms
+packages/core test:  ✓ test/ref.test.ts (13 tests) 294ms
+packages/core test:  Test Files  20 passed (20)
+packages/core test:       Tests  160 passed (160)
+packages/core test:    Duration  5.42s
+packages/core test: Done
+
+packages/engine test$ vitest run
+packages/engine test:  Test Files  6 passed (6)
+packages/engine test:       Tests  40 passed (40)
+packages/engine test:    Duration  4.11s
+packages/engine test: Done
+
+apps/server test$ vitest run
+apps/server test:  Test Files  13 passed (13)
+apps/server test:       Tests  116 passed (116)
+apps/server test:    Duration  8.92s
+apps/server test: Done
+
+apps/web test$ vitest run
+apps/web test:  Test Files  15 passed (15)
+apps/web test:       Tests  79 passed (79)
+apps/web test:    Duration  6.15s
+apps/web test: Done
+
+=== Test Count Verification Against Baseline ===
+
+┌─────────┬───────────────────┬───────────┬─────────────┬────────┐
+│ (index) │ package           │ files     │ passed      │ status │
+├─────────┼───────────────────┼───────────┼─────────────┼────────┤
+│ 0       │ '@chess/core'     │ '20 / 20' │ '160 / 160' │ 'PASS' │
+│ 1       │ '@chess/engine'   │ '6 / 6'   │ '40 / 40'   │ 'PASS' │
+│ 2       │ '@chess/server'   │ '13 / 13' │ '116 / 116' │ 'PASS' │
+│ 3       │ '@chess/web-unit' │ '15 / 15' │ '79 / 79'   │ 'PASS' │
+│ 4       │ '@chess/web-e2e'  │ '6 / 6'   │ '51 / 51'   │ 'PASS' │
+└─────────┴───────────────────┴───────────┴─────────────┴────────┘
+
+✅ All packages met or exceeded test baseline counts.
+
+7. PNPM TEST:REF (PER-FILE TIMINGS & SUB-15S GUARD)
+--------------------------------------------------------------------------------
+Command: pnpm test:ref
+Output:
+$ pnpm --filter @chess/core exec vitest run test/ref.test.ts test/perft.test.ts
+
+ RUN  v5.0.2 D:/app/chess-engine-gate/packages/core
+
+ ✓ test/ref.test.ts (13 tests) 294ms
+stdout | test/perft.test.ts > Perft correctness against Chess Programming Wiki
+Start Depth 1: Expected 20, Actual 20
+Start Depth 2: Expected 400, Actual 400
+Start Depth 3: Expected 8902, Actual 8902
+Start Depth 4: Expected 197281, Actual 197281
+Kiwipete Depth 1: Expected 48, Actual 48
+Kiwipete Depth 2: Expected 2039, Actual 2039
+Kiwipete Depth 3: Expected 97862, Actual 97862
+Pos 3 Depth 1: Expected 14, Actual 14
+Pos 3 Depth 2: Expected 191, Actual 191
+Pos 3 Depth 3: Expected 2812, Actual 2812
+Pos 3 Depth 4: Expected 43238, Actual 43238
+Pos 4 Depth 1: Expected 6, Actual 6
+Pos 4 Depth 2: Expected 264, Actual 264
+Pos 4 Depth 3: Expected 9467, Actual 9467
+Pos 5 Depth 1: Expected 44, Actual 44
+Pos 5 Depth 2: Expected 1486, Actual 1486
+Pos 5 Depth 3: Expected 62379, Actual 62379
+
+ ✓ test/perft.test.ts (1 test) 2348ms
+   ✓ Perft correctness against Chess Programming Wiki 2347ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  00:36:29
+   Duration  2.59s (tests 93%, transform 4%, import 2%)
+
+8. PNPM BUILD (FULL RECURSIVE PRODUCTION BUILD)
+--------------------------------------------------------------------------------
+Command: pnpm build
+Output:
+$ pnpm -r run build
+Scope: 4 of 5 workspace projects
+packages/core build$ tsc
+packages/core build: Done
+packages/engine build$ tsc
+packages/engine build: Done
+apps/web build$ next build && node scripts/clean-maps.mjs
+apps/server build$ tsc
+apps/web build: ▲ Next.js 16.4.0 (Turbopack)
+apps/web build: ✓ Running next.config.ts took 43ms
+apps/web build: 
+apps/web build:   Creating an optimized production build ...
+apps/web build: ✓ Compiled successfully in 378ms
+apps/web build:   Running TypeScript ...
+apps/server build: Done
+apps/web build:   Finished TypeScript in 2.4s ...
+apps/web build:   Collecting page data using 4 workers ...
+apps/web build:   Generating static pages using 4 workers (0/3) ...
+apps/web build: ✓ Generating static pages using 4 workers (3/3) in 739ms
+apps/web build:   Finalizing page optimization ...
+apps/web build: 
+apps/web build: Route (app)
+apps/web build: ┌ ○ /
+apps/web build: └ ○ /_not-found
+apps/web build: 
+apps/web build: 
+apps/web build: ○  (Static)  prerendered as static content
+apps/web build: 
+apps/web build: Done
+
+9. PLAYWRIGHT E2E SUITE IN FRESH CLONE
+--------------------------------------------------------------------------------
+Command: pnpm --filter @chess/web exec playwright test
+Output:
+Running 51 tests using 1 worker
+  ok  1 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: tab-summary @ 1280px (2.2s)
+  ok  2 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: tab-lines @ 1280px (1.7s)
+  ...
+  ok 50 [chromium] › test\import.spec.ts:108:7 › Import Tab & Platform Ingestion E2E › imports games, verifies FEN on normal game, checks variant badge, triggers rate-limit, and uses fallback upload (5.3s)
+  ok 51 [chromium] › test\smoke.spec.ts:3:5 › homepage has title and health status (205ms)
+
+  51 passed (1.3m)
+
+10. STOCKFISH PROCESS HYGIENE AFTER SUITE
+--------------------------------------------------------------------------------
+Command: Get-Process *stockfish* -ErrorAction SilentlyContinue | Measure-Object | Select-Object -ExpandProperty Count
+Output:
+0
+================================================================================

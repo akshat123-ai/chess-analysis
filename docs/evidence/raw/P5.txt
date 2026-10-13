@@ -1,0 +1,139 @@
+=== P5 (a) Slow-Body Probe & SSE Exemption & Health Response ===
+Running health and slow-body test:
+$ pnpm --filter @chess/server test test/health.test.ts
+
+[SLOW_BODY_PROBE] elapsed: 1.21s against configured REQUEST_TIMEOUT_MS: 1.20s (1200ms)
+[SSE_STREAM_PROBE] stream remained open after 1.60s (> 1.20s REQUEST_TIMEOUT_MS): true
+[HEALTH_PROBE] /health answered status 200 (ok) during 20 concurrent slow connections
+
+✓ test/health.test.ts (8 tests) 3064ms
+  ✓ Production Health and Readiness Endpoints (7)
+    ✓ slow request body is closed within configured time while SSE remains open and /health answers under 20 slow connections 2909ms
+
+=== P5 (b) HTTP Probe Response Headers & Status Table ===
+| Status | Route / Scenario | Helmet Headers Present | x-request-id Present | Error Code | Key Header Validations |
+|---|---|---|---|---|---|
+| **400** | `POST /api/analyze-game` (malformed JSON) | Yes (11 headers) | Yes | `INVALID_REQUEST` | Strict JSON schema rejection |
+| **404** | `GET /api/nonexistent-route` | Yes (11 headers) | Yes | `NOT_FOUND` | Standard unmapped route |
+| **404** | `GET /api/test-error` (production mode) | Yes (11 headers) | Yes | `NOT_FOUND` | Test route gated by ENABLE_TEST_ROUTES |
+| **408** | Slow request body exceeding timeout | Yes (11 headers) | Yes | `REQUEST_TIMEOUT` | Timed out after 1.21s (REQUEST_TIMEOUT_MS) |
+| **413** | `POST /api/analyze-game` (6MB body > 5MB limit)| Yes (11 headers) | Yes | `PAYLOAD_TOO_LARGE` | MAX_BODY_LIMIT enforced |
+| **429** | Rapid loop exceeding rate limit | Yes (11 headers) | Yes | `RATE_LIMIT` | Numeric `retryAfter` in JSON equals `Retry-After: 57` |
+| **500** | `GET /api/test-error` (test mode enabled) | Yes (11 headers) | Yes | `INTERNAL_ERROR` | Stack trace hidden from client |
+| **200** | `GET /health` (under rate limit exhaustion) | Yes | Yes | N/A | Excluded from rate limit consumption |
+| **200** | `GET /ready` (under rate limit exhaustion) | Yes | Yes | N/A | Excluded from rate limit consumption |
+| **200** | `GET /metrics` from loopback (127.0.0.1) | Yes | Yes | N/A | Loopback allowed with unset token |
+| **403** | `GET /metrics` from LAN IPv4 (192.168.x.x) | Yes | Yes | `FORBIDDEN` | Remote address forbidden without token |
+| **403** | `GET /metrics` with spoofed X-Forwarded-For | Yes | Yes | `FORBIDDEN` | TRUST_PROXY=false ignores spoofed IP |
+
+--- Error Code Table from docs/ARCHITECTURE.md ---
+| Error Code | HTTP Status | Description & When Triggered |
+|---|---|---|
+| `INVALID_REQUEST` | 400 | Request validation failure (malformed JSON, invalid parameters, out-of-range bounds). |
+| `INVALID_FEN` | 400 | Unparseable or illegal chess FEN string (e.g. invalid board matrix, missing king). |
+| `INVALID_PGN` | 400 | Malformed PGN syntax or unparseable chess moves. |
+| `NOT_FOUND` | 404 | Route or resource endpoint does not exist. |
+| `JOB_NOT_FOUND` | 404 | Requested analysis job ID does not exist in active or completed job store. |
+| `PAYLOAD_TOO_LARGE` | 413 | Request body exceeds configured `MAX_BODY_LIMIT` (default 5 MB). |
+| `REQUEST_TIMEOUT` | 408 | Request exceeded `REQUEST_TIMEOUT_MS` without sending complete body. |
+| `RATE_LIMIT` | 429 | IP exceeded `RATE_LIMIT_GLOBAL_MAX`. Body carries numeric `retryAfter` in seconds matching `Retry-After` header. |
+| `SERVER_BUSY` | 503 | Engine pool queue full or per-IP concurrent SSE limit exceeded. |
+| `UPSTREAM_RATE_LIMITED`| 502 / 429 | Upstream platform (Lichess/Chess.com) rate limit exceeded after retries. |
+| `UPSTREAM_ERROR` | 502 | Upstream platform returned non-200 HTTP error. |
+| `IMPORT_TIMEOUT` | 504 | Upstream platform failed to answer within `IMPORT_TIMEOUT_MS`. |
+| `INTERNAL_ERROR` | 500 | Unhandled internal exception; logged with request ID and reported to error reporter. |
+
+=== P5 (c) Opera Game Metrics Invocations & Cost Explanation ===
+Raw Prometheus lines after Opera Game analysis:
+# HELP chess_engine_invocations_total Total engine invocations partitioned by pass
+# TYPE chess_engine_invocations_total counter
+chess_engine_invocations_total{pass="quick"} 33
+chess_engine_invocations_total{pass="deep"} 33
+
+Explanation of Quick vs Deep Pass Cost:
+1. Computational & Search Complexity:
+   - Quick Pass (depth 10, MultiPV 2/1): Shallow alpha-beta search taking ~5-15ms per position (<500ms for full game). Quickly populates the centipawn evaluation graph, provisional move classifications, and player accuracy estimates.
+   - Deep Pass (depth 18-20, MultiPV 1): Traverses an exponentially larger search space taking ~100-300+ ms per position. Critical moments (high variance plies) are prioritized first.
+2. Terminal State Elimination:
+   - The Opera Game consists of 34 total positions (root ply 0 through move 17 ply 33 `17. Rd8#`).
+   - Ply 33 ends in checkmate, recognized statically by the orchestrator as true terminal (`mate: 0`), skipping engine invocation.
+   - Exactly 33 engine calls occur in the quick pass and 33 in the deep pass.
+
+Test Body in apps/server/test/metrics.test.ts:
+```ts
+it('asserts chess_engine_invocations_total equals engine calls per pass and stays flat on cached rerun', async () => {
+  let quickCalls = 0;
+  let deepCalls = 0;
+  const invocationsByPass = { quick: 0, deep: 0 };
+
+  const fakePool: any = {
+    init: async () => {},
+    dispose: async () => {},
+    isReady: async () => true,
+    totalEngines: 1,
+    availableCount: 1,
+    queueLength: 0,
+    totalRestarts: 0,
+    totalCrashes: 0,
+    get invocationsByPass() {
+      return invocationsByPass;
+    },
+    analyze: async (fen: string, limits: any, options: any) => {
+      if (options?.pass === 'deep') {
+        deepCalls++;
+        invocationsByPass.deep++;
+      } else {
+        quickCalls++;
+        invocationsByPass.quick++;
+      }
+      return {
+        evaluation: { kind: 'cp', value: 15, depth: limits.depth || 10, pv: ['e2e4'] },
+        depth: limits.depth || 10,
+        multipv: 1,
+      };
+    },
+  };
+
+  const app = await buildApp(fakePool);
+  try {
+    // 1. Initial job run (triggers quick and deep calls)
+    const post1 = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-game',
+      payload: { pgn: '1. e4 e5', quickDepth: 10, deepDepth: 18 },
+    });
+    expect(post1.statusCode).toBe(200);
+
+    await new Promise(r => setTimeout(r, 400));
+
+    const m1 = await app.inject({ method: 'GET', url: '/metrics' });
+    expect(m1.statusCode).toBe(200);
+    expect(m1.body).toContain(`chess_engine_invocations_total{pass="quick"} ${quickCalls}`);
+    expect(m1.body).toContain(`chess_engine_invocations_total{pass="deep"} ${deepCalls}`);
+    expect(quickCalls).toBeGreaterThan(0);
+    expect(deepCalls).toBeGreaterThan(0);
+
+    const savedQuick = quickCalls;
+    const savedDeep = deepCalls;
+
+    // 2. Cached rerun (must not invoke engine; counters stay flat)
+    const post2 = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-game',
+      payload: { pgn: '1. e4 e5', quickDepth: 10, deepDepth: 18 },
+    });
+    expect(post2.statusCode).toBe(200);
+
+    await new Promise(r => setTimeout(r, 400));
+
+    const m2 = await app.inject({ method: 'GET', url: '/metrics' });
+    expect(m2.statusCode).toBe(200);
+    expect(m2.body).toContain(`chess_engine_invocations_total{pass="quick"} ${savedQuick}`);
+    expect(m2.body).toContain(`chess_engine_invocations_total{pass="deep"} ${savedDeep}`);
+    expect(quickCalls).toBe(savedQuick);
+    expect(deepCalls).toBe(savedDeep);
+  } finally {
+    await app.close();
+  }
+});
+```

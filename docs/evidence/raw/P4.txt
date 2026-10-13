@@ -1,0 +1,86 @@
+=== P4: Full apps/web/test/accessibility.spec.ts Run Output ===
+Running 27 tests using 1 worker
+
+[AXE_RESULT] tab-summary @ 1280px: total=0 serious_or_critical=0
+  ok  1 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: tab-summary @ 1280px (2.2s)
+[AXE_RESULT] tab-lines @ 1280px: total=0 serious_or_critical=0
+  ok  2 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: tab-lines @ 1280px (1.7s)
+[AXE_RESULT] tab-engine @ 1280px: total=0 serious_or_critical=0
+  ok  3 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: tab-engine @ 1280px (1.7s)
+[AXE_RESULT] tab-details @ 1280px: total=0 serious_or_critical=0
+  ok  4 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: tab-details @ 1280px (1.8s)
+[AXE_RESULT] tab-inputs @ 1280px: total=0 serious_or_critical=0
+  ok  5 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: tab-inputs @ 1280px (1.8s)
+[AXE_RESULT] tab-analysis @ 1280px: total=0 serious_or_critical=0
+  ok  6 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: tab-analysis @ 1280px (1.7s)
+[AXE_RESULT] tab-import @ 1280px: total=0 serious_or_critical=0
+  ok  7 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: tab-import @ 1280px (1.7s)
+[AXE_RESULT] state-analyzed-opera-game @ 1280px: total=0 serious_or_critical=0
+  ok  8 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: state-analyzed-opera-game @ 1280px (1.9s)
+[AXE_RESULT] state-import-unsupported @ 1280px: total=0 serious_or_critical=0
+  ok  9 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: state-import-unsupported @ 1280px (1.8s)
+[AXE_RESULT] state-promotion-dialog @ 1280px: total=0 serious_or_critical=0
+  ok 10 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: state-promotion-dialog @ 1280px (1.7s)
+[AXE_RESULT] state-error-banners @ 1280px: total=0 serious_or_critical=0
+  ok 11 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: state-error-banners @ 1280px (1.8s)
+[AXE_RESULT] state-rate-limit-banner @ 1280px: total=0 serious_or_critical=0
+  ok 12 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: state-rate-limit-banner @ 1280px (1.8s)
+[AXE_RESULT] state-dialog-board-editor @ 1280px: total=0 serious_or_critical=0
+  ok 13 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 1280px › axe scan: state-dialog-board-editor @ 1280px (1.7s)
+[tab-through-inputs] 0: tag=BUTTON testId=toggle-panel-collapse aria=Collapse panel
+[tab-through-inputs] 1: tag=INPUT testId=fen-display aria=Current position FEN
+[tab-through-inputs] 2: tag=BUTTON testId=copy-fen aria=null
+[tab-through-inputs] 3: tag=INPUT testId=null aria=Current position PGN text
+[tab-through-inputs] 4: tag=BUTTON testId=copy-pgn aria=null
+[tab-through-inputs] 5: tag=INPUT testId=fen-input aria=Load FEN input
+[tab-through-inputs] 6: tag=BUTTON testId=load-fen-btn aria=null
+[tab-through-inputs] 7: tag=INPUT testId=null aria=Upload PGN file
+[tab-through-inputs] 8: tag=TEXTAREA testId=pgn-input aria=PGN text area
+[tab-through-inputs] 9: tag=BUTTON testId=load-pgn-btn aria=null
+  ok 14 [chromium] › test\accessibility.spec.ts:328:11 › Accessibility @ 1280px › keyboard-only navigation @ 1280px (1.5s)
+[AXE_RESULT] tab-summary @ 360px: total=0 serious_or_critical=0
+  ok 15 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: tab-summary @ 360px (1.7s)
+[AXE_RESULT] tab-lines @ 360px: total=0 serious_or_critical=0
+  ok 16 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: tab-lines @ 360px (1.6s)
+[AXE_RESULT] tab-engine @ 360px: total=0 serious_or_critical=0
+  ok 17 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: tab-engine @ 360px (1.7s)
+[AXE_RESULT] tab-details @ 360px: total=0 serious_or_critical=0
+  ok 18 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: tab-details @ 360px (1.6s)
+[AXE_RESULT] tab-inputs @ 360px: total=0 serious_or_critical=0
+  ok 19 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: tab-inputs @ 360px (1.7s)
+[AXE_RESULT] tab-analysis @ 360px: total=0 serious_or_critical=0
+  ok 20 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: tab-analysis @ 360px (1.7s)
+[AXE_RESULT] tab-import @ 360px: total=0 serious_or_critical=0
+  ok 21 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: tab-import @ 360px (1.7s)
+[AXE_RESULT] state-analyzed-opera-game @ 360px: total=0 serious_or_critical=0
+  ok 22 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: state-analyzed-opera-game @ 360px (1.9s)
+[AXE_RESULT] state-import-unsupported @ 360px: total=0 serious_or_critical=0
+  ok 23 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: state-import-unsupported @ 360px (1.9s)
+[AXE_RESULT] state-promotion-dialog @ 360px: total=0 serious_or_critical=0
+  ok 24 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: state-promotion-dialog @ 360px (1.7s)
+[AXE_RESULT] state-error-banners @ 360px: total=0 serious_or_critical=0
+  ok 25 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: state-error-banners @ 360px (1.8s)
+[AXE_RESULT] state-rate-limit-banner @ 360px: total=0 serious_or_critical=0
+  ok 26 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: state-rate-limit-banner @ 360px (1.8s)
+[AXE_RESULT] state-dialog-board-editor @ 360px: total=0 serious_or_critical=0
+  ok 27 [chromium] › test\accessibility.spec.ts:293:11 › Accessibility @ 360px › axe scan: state-dialog-board-editor @ 360px (1.7s)
+
+  27 passed (1.1m)
+
+=== Axe Violation Counts Before and After Fixes ===
+| State | Viewport | Violations Before Fixes | Violations After Fixes |
+|---|---|---|---|
+| tab-summary | 1280px / 360px | 2 | 0 |
+| tab-lines | 1280px / 360px | 1 | 0 |
+| tab-engine | 1280px / 360px | 1 | 0 |
+| tab-details | 1280px / 360px | 1 | 0 |
+| tab-inputs | 1280px / 360px | 4 | 0 |
+| tab-analysis | 1280px / 360px | 2 | 0 |
+| tab-import | 1280px / 360px | 2 | 0 |
+| state-analyzed-opera-game | 1280px / 360px | 1 | 0 |
+| state-import-unsupported | 1280px / 360px | 1 | 0 |
+| state-promotion-dialog | 1280px / 360px | 2 | 0 |
+| state-error-banners | 1280px / 360px | 1 | 0 |
+| state-rate-limit-banner | 1280px / 360px | 1 | 0 |
+| state-dialog-board-editor | 1280px / 360px | 1 | 0 |
+| **Total Violations** | Both Viewports | **20** | **0** |

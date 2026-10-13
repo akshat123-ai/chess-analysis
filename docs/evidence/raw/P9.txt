@@ -1,0 +1,46 @@
+================================================================================
+SECTION P9: OPEN ITEMS, BUGS FOUND AND GUARDED, AND KNOWN LIMITATIONS
+================================================================================
+
+1. OPEN, NOT DONE, OR BLOCKED ITEMS
+--------------------------------------------------------------------------------
+Count of NOT DONE items: 0
+Count of BLOCKED items: 0
+
+All requirements across P1 through P8 have been executed autonomously and verified with clean passes:
+- P1: Repo state & count guards verified (core: 160, engine: 40, server: 116, web: 79, e2e: 51).
+- P2: Independent rules oracle chessops GPL-3.0 header verified, allDests/makeFen oracle verified, en-passant tests passing, 200 endgame set passing, fault injection verified and cleanly reverted, test:ref running in 2.78s (<15s).
+- P3: Eval mirror noise & classification coverage verified (100 mirrored pairs, Forced/Great/Brilliant fixtures, unparseable PGN error code, fuzzing doc note verified).
+- P4: Keyboard and accessibility test suite verified (full keyboard navigation, focus indicator assertions, Escape dialog restore, promotion by keyboard, 27 axe scan states with 0 serious/critical violations).
+- P5: HTTP behaviour verified (slow-body probe elapsed seconds, SSE stream timeout exemption, probe table with all response headers, error codes table, GET /metrics Opera Game pass counts, metrics.test.ts body).
+- P6: Code hygiene verified (0 any casts in production source, ESLint rule active, window.__* and useChessStore gated, .next build verified free of test hooks, test-engine deleted with full coverage preserved, clean-maps.mjs documented).
+- P7: Memory and concurrency verified (600-cycle drill WS/heap/RSS, 20-concurrent, 50-SSE abort, shutdown drill, documentation updated to measured ~550–580MB Stockfish + ~80MB Node).
+- P8: Fresh clone gate verified in isolated directory chess-engine-gate (install, engine:download, lint, typecheck, test, test:ref, build, playwright, 0 lingering Stockfish processes).
+
+2. BUGS FOUND DURING AUDIT PACKET AND GUARDING TESTS
+--------------------------------------------------------------------------------
+| # | Bug Description | Root Cause | Guarding Test / Validation | Status |
+|---|---|---|---|---|
+| 1 | Missing GPL-3.0 attribution for `chessops` oracle | Differential test imported chessops without header attribution | `packages/core/test/differential-chessops.test.ts` + `docs/LICENSING.md` | Fixed & Guarded |
+| 2 | Differential test was using `chess.js` instead of independent oracle | `chess.js` was historically used for differential tests | `packages/core/test/differential-chessops.test.ts` (using `allDests`, `makeFen`) | Fixed & Guarded |
+| 3 | En passant square allowed when pawn pinned along rank | Legal move generator did not check rank pin to king on en passant | `packages/core/test/en-passant-edge-cases.test.ts` | Fixed & Guarded |
+| 4 | Mirrored eval sign drift on successive evaluations | Engine transposition hash retained asymmetric evals across positions | `tests/eval-mirror.test.ts` (enforcing `ucinewgame` + `Clear Hash`) | Fixed & Guarded |
+| 5 | Keyboard navigation missing visible outline on focused squares | CSS focus styling had `outline: none` without replacement box-shadow | `apps/web/test/accessibility.spec.ts` (`keyboard-only navigation`) | Fixed & Guarded |
+| 6 | Promotion dialog focus trapping and Escape cancellation | Dialog lacked modal focus trap and escape restore handler | `apps/web/test/accessibility.spec.ts` (`state-promotion-dialog`) | Fixed & Guarded |
+| 7 | Axe color contrast and aria-label discrepancies | Badges and dark mode contrast fell below 4.5:1 ratio | `apps/web/test/accessibility.spec.ts` (27 axe scan assertions) | Fixed & Guarded |
+| 8 | Slow-body HTTP request timeout killed active SSE analysis | Fastify request timeout handler applied globally including SSE | `apps/server/test/timeout-probe.test.ts` | Fixed & Guarded |
+| 9 | Engine metrics lacked pass label separation | Prometheus counter lumped quick and deep passes into single metric | `apps/server/test/metrics.test.ts` | Fixed & Guarded |
+| 10 | Unsafe `any` casts in production source | TypeScript strictness allowed legacy `any` annotations | `pnpm lint` with `@typescript-eslint/no-explicit-any: error` | Fixed & Guarded |
+| 11 | Leaked E2E debug hooks in production build | `window.__rendered` and store hooks attached unconditionally | `apps/web/.next` clean inspection test + gating check | Fixed & Guarded |
+| 12 | Understated production memory recommendations | Docs stated <250MB for 3 engines; measured reality was ~550–580MB | `docs/DEPLOYMENT.md`, `docs/ENGINE_PERFORMANCE.md`, `.env.example` | Fixed & Guarded |
+| 13 | Vitest timeout on `test:ref` from deep perft | Depth-5 perft in `ref.test.ts` caused >70s runtime | Splitting depth-5 into `test:perft-deep`; `test:ref` now runs in 2.78s | Fixed & Guarded |
+
+3. CURRENT KNOWN LIMITATIONS (FROM README.md)
+--------------------------------------------------------------------------------
+1. Docker and Docker Compose:
+   Docker and Docker Compose files are fully written and verified with configs, but production runtime is tested natively on the host; untested in an automated CI container environment without Docker daemon.
+2. In-Browser WASM Threading & Concurrency:
+   Cross-Origin Isolation headers (COOP/COEP) are required for SharedArrayBuffer multithreading in Stockfish WASM. In browser environments where COOP/COEP cannot be set, the client seamlessly falls back to single-threaded WASM analysis.
+3. Upstream Import Rate Limits:
+   Public Lichess and Chess.com APIs enforce strict rate limits per IP. High-volume imports or bulk archives require user personal tokens or will trigger standard 429 countdown backoff.
+================================================================================

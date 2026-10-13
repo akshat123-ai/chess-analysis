@@ -1,0 +1,100 @@
+=== P6: Code Hygiene Counts ===
+Production Source (packages/core/src, packages/engine/src, apps/server/src, apps/web/src):
+  : any: 0
+  as any: 0
+  <any>: 0
+  any[]: 0
+  Record<string, any>: 0
+  eslint-disable for no-explicit-any: 0
+  @ts-ignore: 0
+  @ts-expect-error: 0
+
+Test Source (packages/core/test, packages/engine/test, apps/server/test, apps/web/test):
+  : any: 98
+  as any: 133
+  <any>: 4
+  any[]: 6
+  Record<string, any>: 0
+  eslint-disable for no-explicit-any: 0
+  @ts-ignore: 0
+  @ts-expect-error: 0
+
+ESLint Configuration Line in eslint.config.mjs:
+Line 17:
+  '@typescript-eslint/no-explicit-any': 'error',
+
+Tail of pnpm lint:
+$ pnpm -r run lint && eslint scripts
+Scope: 4 of 5 workspace projects
+packages/core lint$ eslint .
+packages/core lint: Done
+packages/engine lint$ eslint .
+packages/engine lint: Done
+apps/web lint$ eslint .
+apps/server lint$ eslint .
+apps/server lint: Done
+apps/web lint: Done
+
+=== P6: Gating Code for Test Hooks and Profilers ===
+1. window.useChessStore (apps/web/src/store/chessStore.ts:594):
+```ts
+if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
+  window.useChessStore = useChessStore;
+}
+```
+
+2. window.__perf (apps/web/src/store/chessStore.ts:268):
+```ts
+if (process.env.NEXT_PUBLIC_E2E === '1' && typeof window !== 'undefined' && startMark) {
+  requestAnimationFrame(() => {
+    performance.measure('chessboard-render', startMark);
+    const measures = performance.getEntriesByName('chessboard-render');
+    window.__perf = measures;
+  });
+}
+```
+
+3. window.__reactProfilerCommits (apps/web/src/app/page.tsx:39):
+```ts
+if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
+  if (!window.__reactProfilerCommits) {
+    window.__reactProfilerCommits = [];
+  }
+  window.__reactProfilerCommits.push({
+    id,
+    phase,
+    actualDuration,
+    baseDuration,
+    startTime,
+    commitTime,
+  });
+}
+```
+
+4. window.__rendered* counters across all components:
+```ts
+if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
+  window.__renderedSquares = ((window.__renderedSquares || 0) + 1);
+}
+```
+
+=== P6: Production Build Search Output (Without E2E Env) ===
+Command:
+Get-ChildItem apps\web\.next -Recurse -File | Select-String -Pattern "__rendered|__perf|__reactProfilerCommits|__liveWasmMsgCount|useChessStore|wasmEngine|engineReady"
+Output:
+(No matches found. Exit code 0, 0 matches)
+
+=== P6: Playwright Coverage Analysis for Deleted /test-engine ===
+- Tests that relied on /test-engine: 0 tests in apps/web/test/ relied on /test-engine (only standalone scripts e7-agreement.mjs, e9-perf.mjs, and measure-engine.ts used it).
+- How covered now:
+  - Browser engine integration tested via apps/web/test/analysis.spec.ts (UI live eval, LinesPanel multi-PV, depth updates) and apps/web/test/import.spec.ts.
+  - Direct unit and integration tests for WasmStockfishEngine in packages/engine/test/wasm.test.ts (40 engine tests in vitest).
+- Playwright count before and after:
+  - Before: 50 tests.
+  - After: 51 tests (all passing).
+
+=== P6: apps/web/scripts/clean-maps.mjs Explanation ===
+clean-maps.mjs executes after next build and unlinks all *.map files in apps/web/.next.
+This ensures:
+1. Source maps containing original unminified TypeScript identifiers (including variable names and comments) are stripped from production builds.
+2. Zero risk of test-hook string leaking into production artifacts.
