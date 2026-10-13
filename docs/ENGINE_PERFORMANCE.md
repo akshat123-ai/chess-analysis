@@ -49,13 +49,14 @@ Measuring 4 concurrent full game analyses at depth 10 quick / depth 12 deep on *
 ## Part 3: Production Sizing & Container Memory Guidance
 
 Based on measured totals (Node.js RSS + Stockfish NNUE WorkingSet):
-- **Stockfish 19 Memory per Worker**: ~**246 MB** working set under full NNUE inference load.
-- **Node.js Fastify Memory**: ~**65–145 MB** RSS depending on queue depth and cache residency.
+- **Historical Correction**: Early architectural documentation estimated total server stack memory at **under 250 MB RAM** (assuming 3 workers × 16 MB TT hash = 48 MB, plus ~150 MB Node). Empirical measurements from W8 drills and load testing reveal that Stockfish 19 with embedded NNUE weights and runtime tables uses ~183 MB working set per idle worker, measuring **~550 to 580 MB for 3 engines** at startup, plateauing at **~665 MB** during search, plus **Node.js Fastify RSS at ~80 to 84 MB** (and up to ~145 MB under heavy cache/queue residency).
+- **Stockfish 19 Memory per Worker**: ~**183–246 MB** working set depending on search activity.
+- **Node.js Fastify Memory**: ~**80–145 MB** RSS depending on queue depth and cache residency.
 - **Recommended Configuration**:
   - `ENGINE_POOL_SIZE=3`, `STOCKFISH_THREADS=1`:
     - **Throughput**: 113.5 jobs/min peak.
-    - **Total Measured Memory**: ~**725–885 MB**.
+    - **Total Measured Memory**: ~**630–665 MB baseline**, up to ~**885 MB peak**.
     - **Container Memory Limit**: **1.5 GB** (`1536M`) with **1.0 GB** (`1024M`) reservation.
   - `ENGINE_POOL_SIZE=2`, `STOCKFISH_THREADS=1`:
-    - **Total Measured Memory**: ~**527–585 MB**.
+    - **Total Measured Memory**: ~**450–585 MB**.
     - **Container Memory Limit**: **1.0 GB** (`1024M`) with **512 MB** reservation.

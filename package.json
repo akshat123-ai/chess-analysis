@@ -8,6 +8,7 @@
     "typecheck": "pnpm --filter \"./packages/*\" run build && pnpm -r run typecheck",
     "test": "pnpm --workspace-concurrency=1 -r run test && node scripts/check-test-counts.mjs",
     "test:ref": "pnpm --filter @chess/core exec vitest run test/ref.test.ts test/perft.test.ts",
+    "test:perft-deep": "pnpm --filter @chess/core exec vitest run test/perft-deep.test.ts",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "engine:download": "node scripts/download-engine.mjs",
     "e7:agreement": "node scripts/e7-agreement.mjs",

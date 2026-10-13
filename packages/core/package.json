@@ -8,7 +8,8 @@
     "dev": "tsc --watch --preserveWatchOutput",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --fileParallelism=false --reporter=default --reporter=json --outputFile=../../.test-results/core.json"
+    "test": "vitest run --fileParallelism=false --exclude='**/perft-deep.test.ts' --reporter=default --reporter=json --outputFile=../../.test-results/core.json",
+    "test:perft-deep": "vitest run test/perft-deep.test.ts"
   },
   "devDependencies": {
     "chessops": "^0.15.1",

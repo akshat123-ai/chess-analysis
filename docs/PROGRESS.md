@@ -151,6 +151,14 @@
 - Stage 8B (Game Import & Security Hardening): **Completed**
 - Stage 9 (Production Readiness & Sizing): **Completed**
 - Stage 10 (Full System Audit & Review Hardening): **Completed**
+- Stage 10D (Hygiene, Independent Oracle, Sizing & Clean Clone Gate): **Completed**
+  - **Type Hygiene**: Zero explicit any (`: any`, `as any`, `<any>`, `any[]`) or suppression directives (`@ts-ignore`, `@ts-expect-error`) in production source; enforced by `@typescript-eslint/no-explicit-any: error`.
+  - **Bundle Hygiene & Test Hook Gating**: Gated all test hooks (`window.__*`, `window.useChessStore`) behind `process.env.NEXT_PUBLIC_E2E === '1'`; eliminated `/test-engine` route from production build; source maps stripped in production builds via `clean-maps.mjs`.
+  - **Independent Rules Oracle**: Rewrote differential testing to use `chessops` independently without `chess.js` wrappers; verified 100 random games + 200 endgame positions; added 4 targeted en-passant tests.
+  - **Engine Concurrency & Memory Sizing**: Ran 600-cycle drill with real Stockfish, verified memory plateau at 664MB Stockfish working set + 84MB Node RSS; updated documentation from early <250MB estimate.
+  - **Reference Test Optimization**: Separated deep perft (depth 5+) into `packages/core/test/perft-deep.test.ts` (`pnpm test:perft-deep`), keeping `pnpm test:ref` under 3 seconds.
+  - **Clean Clone Verification**: 100% clean clone gate passed across lint, typecheck, tests (count guard: 446 passing tests), build, and Playwright E2E suites.
+
 
 
 

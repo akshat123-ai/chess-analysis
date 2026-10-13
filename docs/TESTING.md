@@ -70,7 +70,7 @@ The repository enforces a strict test count regression guard in `scripts/check-t
 
 ```json
 {
-  "@chess/core": { "testFiles": 19, "tests": 155 },
+  "@chess/core": { "testFiles": 20, "tests": 160 },
   "@chess/engine": { "testFiles": 6, "tests": 40 },
   "@chess/server": { "testFiles": 13, "tests": 116 },
   "@chess/web-unit": { "testFiles": 15, "tests": 79 },
@@ -78,3 +78,17 @@ The repository enforces a strict test count regression guard in `scripts/check-t
 }
 ```
 If actual test counts fall below these numbers in any package, `pnpm test` fails immediately.
+
+---
+
+## 4. Performance & Reference Test Suites
+
+- **Fast Reference Test (`pnpm test:ref`)**: Runs `packages/core/test/ref.test.ts` (13 golden game fixtures) and `packages/core/test/perft.test.ts` (baseline Chess Programming Wiki positions at depths 1–4). Runs in **under 3 seconds** (well within the 15 s budget).
+- **Deep Perft Suite (`pnpm test:perft-deep`)**: Dedicated offline suite (`packages/core/test/perft-deep.test.ts`) executing high-branching and depth-5 perfts (e.g. Start depth 5: 4,865,609 nodes; Kiwipete depth 4: 4,085,603 nodes). Excluded from default fast CI test runs to prevent timeout regressions.
+- **W8 Concurrency & Real-Engine Memory Drill (`scripts/w8-concurrency-drill.mjs`)**:
+  - 600 sequential cycles at engine pool size 3 with random 0–500 ms cancellations (depths 12 and 18).
+  - Evaluates Stockfish working set plateau (~549 MB to 580 MB initial, plateauing at ~665 MB).
+  - 20 concurrent jobs (10 cancelled mid-flight) with zero result FEN misattribution.
+  - 50 SSE client connect/abort storms (registry returns cleanly to 0).
+  - Graceful IPC/SIGTERM shutdown with active jobs leaving 0 orphan processes.
+
