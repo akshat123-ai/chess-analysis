@@ -395,7 +395,7 @@ async function runS5() {
       gameMoves.push({
         ply: p + 1,
         color: fenBefore.includes(' w ') ? 'w' : 'b',
-        uci: `${m.from}${m.to}${m.promotion || ''}`,
+        uci: applyRes.uci,
         san: applyRes.san,
         fenBefore,
         fenAfter,

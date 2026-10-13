@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { classifyMove, summarizeGame, findCriticalPlies, MoveClassification } from '../src/classification';
+import { ChessPosition } from '../src/position.js';
 
 describe('Golden Tests from Stored Analysis Fixtures', () => {
   const analysisDir = path.resolve(__dirname, '../../../tests/reference/analysis');
@@ -377,5 +378,104 @@ describe('Golden Tests from Stored Analysis Fixtures', () => {
         expect(res.flags.evalDisagreement).toBe(true);
       }
     }
+  });
+
+  it('Great move fixture legitimately produces Great classification', () => {
+    const fixturePath = path.join(analysisDir, 'great-game.json');
+    expect(fs.existsSync(fixturePath)).toBe(true);
+
+    const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+    const move = fixture.moves[0];
+    const beforePos = fixture.positions[0];
+    const afterPos = fixture.positions[1];
+
+    const res = classifyMove(
+      {
+        fenBefore: move.fenBefore,
+        fenAfter: move.fenAfter,
+        before: beforePos,
+        after: afterPos,
+        playedUci: move.uci,
+        color: move.color,
+        legalMoveCount: move.legalMoveCount,
+      },
+      move.ply
+    );
+
+    expect(res.class).toBe('Great');
+    expect(res.flags.evalDisagreement).toBe(false);
+  });
+
+  it('Brilliant queen sacrifice fixture legitimately produces Brilliant classification', () => {
+    const fixturePath = path.join(analysisDir, 'brilliant-queen-sacrifice.json');
+    expect(fs.existsSync(fixturePath)).toBe(true);
+
+    const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+    const move = fixture.moves[0];
+    const beforePos = fixture.positions[0];
+    const afterPos = fixture.positions[1];
+
+    const res = classifyMove(
+      {
+        fenBefore: move.fenBefore,
+        fenAfter: move.fenAfter,
+        before: beforePos,
+        after: afterPos,
+        playedUci: move.uci,
+        color: move.color,
+        legalMoveCount: move.legalMoveCount,
+      },
+      move.ply
+    );
+
+    expect(res.class).toBe('Brilliant');
+    expect(res.flags.evalDisagreement).toBe(false);
+  });
+
+  it('Check position with exactly one legal reply produces Forced through full pipeline', () => {
+    // White King on a1 in check from Black Rook on a8.
+    // White pawn on b2 blocks diagonal; Bishop on c1 blocks file c.
+    // Square a2 attacked by Ra8; square b1 is the ONLY legal escape.
+    const fen = 'r6k/8/8/8/8/8/1P6/K1B5 w - - 0 1';
+    const corePos = ChessPosition.fromFen(fen);
+
+    // 1. Core check and legal move enumeration
+    expect(corePos.isCheck()).toBe(true);
+    const moves = corePos.legalMoves();
+    expect(moves).toEqual(['Kb1']);
+    expect(moves.length).toBe(1);
+
+    // 2. Terminal state verification
+    const term = corePos.getTerminalState();
+    expect(term.terminal).toBe('none');
+
+    // 3. Move application
+    const applyRes = corePos.applyMove(moves[0]);
+    expect(applyRes.san).toBe('Kb1');
+    expect(applyRes.uci).toBe('a1b1');
+
+    // 4. Classification pipeline with legalMoveCount = 1
+    const res = classifyMove(
+      {
+        fenBefore: fen,
+        fenAfter: applyRes.position.fen(),
+        playedUci: applyRes.uci,
+        color: 'w',
+        legalMoveCount: moves.length,
+        before: {
+          depth: 12,
+          lines: [{ multipv: 1, depth: 12, score: { kind: 'cp', value: -400 }, pv: ['a1b1'] }],
+        },
+        after: {
+          depth: 12,
+          lines: [{ multipv: 1, depth: 12, score: { kind: 'cp', value: -400 }, pv: [] }],
+        },
+      },
+      1
+    );
+
+    expect(res.class).toBe('Forced');
+    expect(res.flags.forced).toBe(true);
+    expect(res.flags.onlyMove).toBe(true);
   });
 });

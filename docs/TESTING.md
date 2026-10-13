@@ -15,8 +15,8 @@ pnpm test
 ### Components Verified in CI:
 1. **`@chess/core` Rules & Classification**:
    - **Unit Tests**: Full FIDE chess rules, terminal state detection (checkmate, stalemate, insufficient material, 50-move, 75-move, threefold repetition).
-   - **Differential Oracle Test (`test/differential-chessops.test.ts`)**: 100 seeded random playouts up to 120 plies verified against `chessops` (GPL-3.0-or-later, devDependency only). Asserts 100% agreement on legal UCI moves, SAN generation with check/mate suffixes, normalized FENs, and terminal state verdicts in under 20s.
-   - **Fuzz Testing (`test/fuzz-pgn-fen.test.ts`)**: 300 mutated PGNs and 300 mutated FENs verifying parser resilience, roundtrip fidelity, and typed error handling with zero unhandled exceptions.
+   - **Differential Oracle Test (`test/differential-chessops.test.ts`)**: 100 seeded random playouts up to 120 plies and 200 seeded endgame positions verified against `chessops` (GPL-3.0-or-later, devDependency only of `@chess/core`, not shipped in runtime releases; flagged for owner project-license decision). Asserts 100% agreement on legal UCI moves, SAN generation with check/mate suffixes, normalized FENs, and terminal state verdicts in under 60s.
+   - **Fuzz Testing (`test/fuzz-pgn-fen.test.ts`)**: 300 mutated PGNs and 300 mutated FENs verifying parser resilience, roundtrip fidelity, and typed error handling with zero unhandled exceptions. Note: The 300-input Vitest versions are deterministic fast CI subsets of the full 2,000-input scripts (`scripts/s3-fuzz-pgn-fen.mjs`) that run through `pnpm audit:drills`.
    - **Fast Classification Drills (`test/classification-drills.test.ts`)**:
      - 100% color symmetry over all 9 golden analysis fixtures (D14, D18, D20).
      - Core invariant validation (monotonicity, accuracy between 0–100, non-negative win percentage loss, forced-mate guard against mover, Great never with eval disagreement, terminal plies never requiring deeper analysis).

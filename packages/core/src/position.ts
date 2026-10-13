@@ -28,8 +28,28 @@ export class ChessPosition {
     return this.#chess.moves();
   }
 
-  legalMovesVerbose(): { from: string; to: string }[] {
-    return this.#chess.moves({ verbose: true }).map(m => ({ from: m.from, to: m.to }));
+  legalMovesVerbose(): { from: string; to: string; promotion?: string; san: string }[] {
+    return this.#chess.moves({ verbose: true }).map(m => ({
+      from: m.from,
+      to: m.to,
+      promotion: m.promotion,
+      san: m.san
+    }));
+  }
+
+  legalMovesUci(): string[] {
+    return this.#chess.moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).sort();
+  }
+
+  normalizedFen(): string {
+    const parts = this.fenStr.split(' ');
+    if (parts[3] === '-') return this.fenStr;
+    const hasLegalEp = this.#chess.moves({ verbose: true }).some(m => m.flags.includes('e'));
+    if (!hasLegalEp) {
+      parts[3] = '-';
+      return parts.join(' ');
+    }
+    return this.fenStr;
   }
 
   board(): Board {

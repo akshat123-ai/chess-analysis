@@ -29,3 +29,12 @@ Decision on final project license is pending owner review regarding GPLv3 (Stock
   - `apps/web/public/stockfish.wasm`: `57AC2D72312ABA346760E3F173F687A8C211208E97A87268436F7F0E10BB5387`
 - **Fresh Clone Guarantee**:
   Committed directly in `apps/web/public/` with verified checksums. A fresh clone gets a fully functional WASM engine out-of-the-box without requiring post-clone network downloads.
+
+### Chessops (`@chess/core` Dev Dependency Oracle)
+- **NPM Package**: `chessops` (v0.15.1)
+- **Author**: Niklas Fiekas
+- **License**: GNU General Public License v3.0 or later (GPL-3.0-or-later).
+- **Distribution Scope**: Strict development-only dependency (`devDependencies`) of `@chess/core`. Used exclusively in offline differential rule test suites (`scripts/s2-differential-chessops.mjs` and `packages/core/test/differential-chessops.test.ts`) as an independent oracle.
+- **Shipping**: NOT bundled, compiled, or shipped in runtime production builds, server artifacts, or client web bundles.
+- **Project License Decision Flag**: Flagged for owner review alongside Stockfish GPLv3 engine integration for the final repository license decision.
+
