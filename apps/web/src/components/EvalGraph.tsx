@@ -298,7 +298,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     let currentSegment: { x: number; y: number }[] = [];
 
     const flushSegment = () => {
-      if (currentSegment.length > 0) {
+      if (currentSegment.length > 1) {
         const first = currentSegment[0];
         let d = `M ${first.x} ${first.y}`;
         for (let i = 1; i < currentSegment.length; i++) {
@@ -314,6 +314,8 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
           d.substring(d.indexOf(' L')) +
           ` L ${last.x} ${midY} Z`;
 
+        currentSegment = [];
+      } else if (currentSegment.length === 1) {
         currentSegment = [];
       }
     };

@@ -1,0 +1,80 @@
+# Testing Strategy & Engine Drills
+
+This document describes the testing hierarchy, test targets, differential testing oracles, fuzz testing, and offline engine audit drills for the Chess Engine analysis system.
+
+---
+
+## 1. Fast CI Test Suite (Engine-Free & Mocked)
+
+The standard test command executed during CI runs completely without spawning real engine processes, guaranteeing fast execution, determinism, and zero environment flakiness:
+
+```bash
+pnpm test
+```
+
+### Components Verified in CI:
+1. **`@chess/core` Rules & Classification**:
+   - **Unit Tests**: Full FIDE chess rules, terminal state detection (checkmate, stalemate, insufficient material, 50-move, 75-move, threefold repetition).
+   - **Differential Oracle Test (`test/differential-chessops.test.ts`)**: 100 seeded random playouts up to 120 plies verified against `chessops` (GPL-3.0-or-later, devDependency only). Asserts 100% agreement on legal UCI moves, SAN generation with check/mate suffixes, normalized FENs, and terminal state verdicts in under 20s.
+   - **Fuzz Testing (`test/fuzz-pgn-fen.test.ts`)**: 300 mutated PGNs and 300 mutated FENs verifying parser resilience, roundtrip fidelity, and typed error handling with zero unhandled exceptions.
+   - **Fast Classification Drills (`test/classification-drills.test.ts`)**:
+     - 100% color symmetry over all 9 golden analysis fixtures (D14, D18, D20).
+     - Core invariant validation (monotonicity, accuracy between 0–100, non-negative win percentage loss, forced-mate guard against mover, Great never with eval disagreement, terminal plies never requiring deeper analysis).
+     - Live configuration sensitivity over classification threshold overrides.
+2. **`@chess/engine` Pool & Orchestration**:
+   - Mocked UCI process communication, job queuing, round-robin pool allocation, and cancellation semantics.
+3. **`@chess/server` API & Fastify Routes**:
+   - HTTP route fuzz testing (`test/fuzz-pgn.test.ts`) ensuring 500 fuzzed payloads return stable status codes without hanging or crashing.
+   - Health endpoints, SSE streaming robustness, client disconnection handling, metrics, and memory leak regression assertions.
+4. **`@chess/web` Unit & E2E Suites**:
+   - Component rendering, store state machines, and Playwright workflows.
+
+---
+
+## 2. Real-Engine Audit Drills (`pnpm audit:drills`)
+
+Long-running verification suites that interact directly with the real Stockfish engine binary (`engines/stockfish/stockfish.exe`) and WASM worker are separated into audit drills:
+
+```bash
+pnpm audit:drills
+```
+
+This command executes two comprehensive verification drills sequentially:
+
+### Drill S4: Engine Drills (`scripts/s4-engine-drills.mjs`)
+- **(a) Color Symmetry (Depth 12)**:
+  - 100 seeded random positions analyzed against their color-mirrored equivalents.
+  - Verifies exact opposite mate scores (`M-N` vs `MN`) and CP score symmetry within NNUE move-ordering tolerances.
+- **(b) Native vs WASM Agreement (Depth 12)**:
+  - Analyzes 30 positions on both native Stockfish (full NNUE network) and browser WASM worker (Lite NNUE network).
+  - Asserts sign agreement (>= 96%) and reports best-move concordance, investigating divergences caused by network weight differences near zero.
+- **(c) Engine Process Resilience & Failure Drills**:
+  - Drill 1: Process killed mid-search (`kill('SIGKILL')`).
+  - Drill 2: Process killed during `isready` handshake.
+  - Drill 3: Garbage stdout injection into UCI client.
+  - Drill 4: Engine search timeout handling.
+  - Drill 5: 10 rapid cancel/start cycles followed by an immediate tactical checkmate search. Verifies clean recovery and zero stale `bestmove` emissions.
+  - **Process Count Guarantee**: Queries `(Get-Process -Name stockfish).Count` after each drill and confirms 0 leaked orphan processes.
+
+### Drill S5: Classification Invariants & Playouts (`scripts/s5-classification-drills.mjs`)
+- **(a) Golden Fixture Symmetry**: Verifies 100% color-symmetry across all 9 golden fixtures (261 plies).
+- **(b) Invariant Checks over 30 Real Games**: Plays out 30 seeded random games with real Stockfish at depth 10 (multipv 2, 511 total plies) asserting zero invariant violations.
+- **(c) Configuration Parameter Sensitivity**: Asserts that overriding each classification threshold modifies at least one classification across reference fixtures.
+- **(d) Playout Class Distribution**: Reports distribution across all 11 move categories (Book, Best, Great, Excellent, Good, Inaccuracy, Mistake, Blunder, Forced, Brilliant, Missed Win) and flags anomalies.
+
+---
+
+## 3. Test Baseline Guard
+
+The repository enforces a strict test count regression guard in `scripts/check-test-counts.mjs` against `test-baseline.json`. Every test added raises the baseline permanently:
+
+```json
+{
+  "@chess/core": { "testFiles": 19, "tests": 155 },
+  "@chess/engine": { "testFiles": 6, "tests": 40 },
+  "@chess/server": { "testFiles": 13, "tests": 116 },
+  "@chess/web-unit": { "testFiles": 15, "tests": 79 },
+  "@chess/web-e2e": { "testFiles": 6, "tests": 51 }
+}
+```
+If actual test counts fall below these numbers in any package, `pnpm test` fails immediately.

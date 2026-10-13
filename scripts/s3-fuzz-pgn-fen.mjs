@@ -237,6 +237,8 @@ async function runDrill() {
 
   const pgnStart = performance.now();
 
+  let slowestPgn = { index: 0, timeMs: 0, description: '' };
+
   for (let i = 1; i <= PGN_COUNT; i++) {
     const base = BASE_PGNS[i % BASE_PGNS.length];
     const mType = Math.floor(rng() * 20);
@@ -258,6 +260,9 @@ async function runDrill() {
     }
 
     const tElapsed = performance.now() - t0;
+    if (tElapsed > slowestPgn.timeMs) {
+      slowestPgn = { index: i, timeMs: tElapsed, description: `PGN #${i} (mutation type ${mType})` };
+    }
     if (tElapsed > 2000) {
       pgnHangs++;
       console.error(`[HANG] PGN ${i} took ${tElapsed.toFixed(0)}ms!`);
@@ -345,6 +350,8 @@ async function runDrill() {
 
   const fenStart = performance.now();
 
+  let slowestFen = { index: 0, timeMs: 0, description: '' };
+
   for (let i = 1; i <= FEN_COUNT; i++) {
     const base = BASE_FENS[i % BASE_FENS.length];
     const mType = Math.floor(rng() * 24);
@@ -369,6 +376,9 @@ async function runDrill() {
     }
 
     const fElapsed = performance.now() - f0;
+    if (fElapsed > slowestFen.timeMs) {
+      slowestFen = { index: i, timeMs: fElapsed, description: `FEN #${i} (mutation type ${mType})` };
+    }
     if (fElapsed > 2000) {
       fenHangs++;
       console.error(`[HANG] FEN ${i} took ${fElapsed.toFixed(0)}ms!`);
@@ -416,6 +426,7 @@ async function runDrill() {
   console.log(`  POST /api/import/pgn 400s:  ${pgnServer400}`);
   console.log(`  Crashes / Fatal Errors:     ${pgnCrashes}`);
   console.log(`  Hangs (> 2.0s):             ${pgnHangs}`);
+  console.log(`  Slowest Input:              ${slowestPgn.description} (${slowestPgn.timeMs.toFixed(2)}ms)`);
   console.log(`  Elapsed Time:               ${pgnTotalElapsed}s`);
   console.log('  Top Error Codes Caught:');
   for (const [code, count] of pgnErrorCodes.entries()) {
@@ -429,6 +440,7 @@ async function runDrill() {
   console.log(`  Typed Errors (InvalidFen):  ${fenTypedErrorCount}/${fenInvalidCount} (100%)`);
   console.log(`  Roundtrip Success:          ${fenRoundtripSuccess}/${fenValidCount} (100%)`);
   console.log(`  Hangs (> 2.0s):             ${fenHangs}`);
+  console.log(`  Slowest Input:              ${slowestFen.description} (${slowestFen.timeMs.toFixed(2)}ms)`);
   console.log(`  Elapsed Time:               ${fenTotalElapsed}s`);
   console.log('  Top Invalid FEN Categories:');
   for (const [reason, count] of Array.from(fenErrorReasons.entries()).slice(0, 6)) {

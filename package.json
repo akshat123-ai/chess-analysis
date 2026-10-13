@@ -12,7 +12,8 @@
     "engine:download": "node scripts/download-engine.mjs",
     "e7:agreement": "node scripts/e7-agreement.mjs",
     "e8:pool": "node scripts/e8-pool.mjs",
-    "e9:perf": "node scripts/e9-perf.mjs"
+    "e9:perf": "node scripts/e9-perf.mjs",
+    "audit:drills": "node scripts/s4-engine-drills.mjs && node scripts/s5-classification-drills.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
