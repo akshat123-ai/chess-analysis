@@ -176,16 +176,14 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
 
       const reqId = randomUUID();
       const body = JSON.stringify({ error, message, statusCode });
+      const helmetLines = Object.entries(HELMET_SECURITY_HEADERS).map(([k, v]) => `${k}: ${v}`);
       const headers = [
         `HTTP/1.1 ${statusCode} ${statusMessage}`,
         `Content-Type: application/json; charset=utf-8`,
         `Content-Length: ${Buffer.byteLength(body)}`,
         `Connection: close`,
         `x-request-id: ${reqId}`,
-        `x-content-type-options: nosniff`,
-        `x-frame-options: SAMEORIGIN`,
-        `strict-transport-security: max-age=31536000; includeSubDomains`,
-        `referrer-policy: no-referrer`,
+        ...helmetLines,
       ].join('\r\n');
 
       try {
@@ -406,6 +404,14 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
     return reply.status(statusCode).send({
       error: errorCode,
       message: isProd && statusCode === 500 ? 'Internal Server Error' : error.message,
+    });
+  });
+
+  fastify.setNotFoundHandler((request, reply) => {
+    ensureSecurityHeaders(reply, request.id);
+    return reply.status(404).send({
+      error: 'NOT_FOUND',
+      message: `Route ${request.method}:${request.url} not found`,
     });
   });
 

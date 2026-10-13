@@ -150,6 +150,7 @@ All server error responses carry a consistent JSON structure with `error`, human
 | `INVALID_REQUEST` | 400 | Request validation failure (malformed JSON, invalid parameters, out-of-range bounds). |
 | `INVALID_FEN` | 400 | Unparseable or illegal chess FEN string (e.g. invalid board matrix, missing king). |
 | `INVALID_PGN` | 400 | Malformed PGN syntax or unparseable chess moves. |
+| `NOT_FOUND` | 404 | Route or resource endpoint does not exist. |
 | `JOB_NOT_FOUND` | 404 | Requested analysis job ID does not exist in active or completed job store. |
 | `PAYLOAD_TOO_LARGE` | 413 | Request body exceeds configured `MAX_BODY_LIMIT` (default 5 MB). |
 | `REQUEST_TIMEOUT` | 408 | Request exceeded `REQUEST_TIMEOUT_MS` without sending complete body. |

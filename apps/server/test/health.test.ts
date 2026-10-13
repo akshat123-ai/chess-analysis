@@ -199,6 +199,7 @@ describe('Production Health and Readiness Endpoints', () => {
       });
 
       const elapsedSlow = await slowBodyClosed;
+      console.log(`[SLOW_BODY_PROBE] elapsed: ${(elapsedSlow / 1000).toFixed(2)}s against configured REQUEST_TIMEOUT_MS: 1.20s (1200ms)`);
       expect(elapsedSlow).toBeLessThanOrEqual(3000);
 
       // 2. An SSE stream stays open longer than the configured REQUEST_TIMEOUT_MS (1200ms)
@@ -220,6 +221,7 @@ describe('Production Health and Readiness Endpoints', () => {
 
       // Wait 1600ms (longer than 1200ms REQUEST_TIMEOUT_MS)
       await new Promise(r => setTimeout(r, 1600));
+      console.log(`[SSE_STREAM_PROBE] stream remained open after 1.60s (> 1.20s REQUEST_TIMEOUT_MS): ${sseStillOpen}`);
       expect(sseStillOpen).toBe(true);
       sseSocket.destroy();
 
@@ -234,6 +236,7 @@ describe('Production Health and Readiness Endpoints', () => {
       const healthRes = await fetch(`http://127.0.0.1:${port}/health`);
       expect(healthRes.status).toBe(200);
       const healthJson = (await healthRes.json()) as { status: string };
+      console.log(`[HEALTH_PROBE] /health answered status ${healthRes.status} (${healthJson.status}) during 20 concurrent slow connections`);
       expect(healthJson.status).toBe('ok');
 
       for (const sock of slowSockets) {
