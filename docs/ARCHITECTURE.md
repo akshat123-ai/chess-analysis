@@ -30,6 +30,36 @@ The `@chess/core` package uses a typed error hierarchy deriving from `ChessError
 - `IllegalMoveError` ('ILLEGAL_MOVE'): Thrown when a move is attempted that violates chess rules in a given position.
 - `UnsupportedVariantError` ('UNSUPPORTED_VARIANT'): Thrown when parsing PGN with variants other than standard (e.g. `[Variant "Chess960"]`).
 
+### Server Error Codes Table
+All machine-readable error codes emitted by `@chess/server` HTTP and SSE endpoints:
+
+| Error Code | HTTP Status | Description |
+|---|---|---|
+| `ENGINE_UNAVAILABLE` | 503 | Engine pool is down, terminated, or unable to spawn Stockfish process. |
+| `FORBIDDEN` | 403 | Client forbidden from accessing endpoint (e.g. `/metrics` from non-loopback without token/trust proxy). |
+| `HEADER_FIELDS_TOO_LARGE` | 431 | HTTP request header fields exceed size limit. |
+| `IMPORT_TIMEOUT` | 504 | Upstream game import (Chess.com / Lichess) timed out. |
+| `INTERNAL_ERROR` | 500 | Unhandled server exception or internal processing error. |
+| `INVALID_FEN` | 400 | Malformed or structurally invalid FEN string. |
+| `INVALID_GAME_ID` | 400 | Invalid game ID format in import request. |
+| `INVALID_PGN` | 400 | Malformed PGN syntax or illegal move in PGN string. |
+| `INVALID_REQUEST` | 400 | Validation failure on request body, query parameters, or options. |
+| `INVALID_USERNAME` | 400 | Malformed username format in import request. |
+| `JOB_NOT_FOUND` | 404 | Analysis job ID does not exist in job store. |
+| `JOB_NOT_FOUND_OR_COMPLETED` | 404 | Analysis job not found or already completed when opening SSE stream. |
+| `NOT_FOUND` | 404 | Requested HTTP route does not exist. |
+| `PAYLOAD_TOO_LARGE` | 413 | Request payload exceeded maximum allowed body size limit. |
+| `RATE_LIMIT` | 429 | Request rate limit exceeded for client IP window. |
+| `REQUEST_TIMEOUT` | 408 | Request body read timed out against configured `REQUEST_TIMEOUT_MS`. |
+| `SERVER_BUSY` | 503 | Server job queue or analysis capacity is full. |
+| `SHUTDOWN` | 503 | Server is currently draining active jobs and shutting down. |
+| `SOURCE_UNAVAILABLE` | 400 | Requested import source platform is not supported. |
+| `TOO_MANY_PLIES` | 400 | Game exceeds maximum allowable ply count for analysis. |
+| `UNAUTHORIZED` | 401 | Missing or invalid authentication credentials (e.g. METRICS_TOKEN mismatch). |
+| `UNSUPPORTED_VARIANT` | 400 | Chess variant not supported (e.g. Chess960, King of the Hill). |
+| `UPSTREAM_BAD_RESPONSE` | 502 | Upstream service returned an invalid or unparseable response. |
+| `UPSTREAM_UNAVAILABLE` | 502 | Upstream platform (Chess.com or Lichess) unreachable or returned 5xx. |
+
 ## Terminal States vs Claimable Draws
 `@chess/core` strictly distinguishes between true terminal states and claimable draws:
 - **True Terminals**: Checkmate, stalemate, insufficient material, fivefold repetition (count >= 5), and the seventy-five-move rule (halfmove clock >= 150) are true terminal states (`terminal !== 'none'`). The game is immediately over under FIDE rules. These positions bypass engine evaluation in both `@chess/core` (`getPositionsToAnalyze`, `terminalEvalWhitePerspective`) and the server/orchestrator pipelines, returning standard terminal evaluations (checkmate: mate 0, others: 0 cp).

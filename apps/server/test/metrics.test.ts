@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildApp } from '../src/app';
 import { metricsRegistry } from '../src/metrics';
+import { EnginePool } from '@chess/engine';
 
 describe('Prometheus Metrics Exporter', () => {
   beforeEach(() => {
@@ -333,6 +334,88 @@ describe('Prometheus Metrics Exporter', () => {
       expect(deepCalls).toBe(savedDeep);
     } finally {
       await app.close();
+    }
+  });
+
+  it('through the real EnginePool with a stub engine factory showing chess_engine_invocations_total increments once per go command per pass and not on cache hits', async () => {
+    let goCommandsQuick = 0;
+    let goCommandsDeep = 0;
+
+    class StubWorkerEngine {
+      public currentJobId: string | null = null;
+      constructor(private opts: any) {}
+      isAlive() { return true; }
+      async init() {}
+      async stop() {}
+      async dispose() {}
+      async analyze(fen: string, limits: any, options?: any) {
+        // Trigger onGoCommand once per go command executed
+        this.opts.onGoCommand?.();
+        if (options?.pass === 'deep') {
+          goCommandsDeep++;
+        } else {
+          goCommandsQuick++;
+        }
+        return {
+          evaluation: { kind: 'cp', value: 25, depth: limits.depth || 10, pv: ['e2e4'] },
+          depth: limits.depth || 10,
+          multipv: 1,
+        };
+      }
+    }
+
+    const realPool = new EnginePool(1, {
+      engineFactory: (opts) => new StubWorkerEngine(opts) as any,
+    });
+    await realPool.init();
+
+    const app = await buildApp(realPool);
+    try {
+      // 1. Initial job run (2 plies: e4, e5) -> triggers quick and deep passes
+      const post1 = await app.inject({
+        method: 'POST',
+        url: '/api/analyze-game',
+        payload: { pgn: '1. e4 e5', quickDepth: 10, deepDepth: 18 },
+      });
+      expect(post1.statusCode).toBe(200);
+
+      // Wait for analysis job to finish
+      await new Promise(r => setTimeout(r, 400));
+
+      const m1 = await app.inject({ method: 'GET', url: '/metrics' });
+      expect(m1.statusCode).toBe(200);
+
+      // Assert metrics reflect real EnginePool invocations per pass
+      expect(m1.body).toContain(`chess_engine_invocations_total{pass="quick"} ${goCommandsQuick}`);
+      expect(m1.body).toContain(`chess_engine_invocations_total{pass="deep"} ${goCommandsDeep}`);
+      expect(goCommandsQuick).toBeGreaterThan(0);
+      expect(goCommandsDeep).toBeGreaterThan(0);
+
+      const capturedQuick = goCommandsQuick;
+      const capturedDeep = goCommandsDeep;
+
+      // 2. Cached rerun (exact same game)
+      const post2 = await app.inject({
+        method: 'POST',
+        url: '/api/analyze-game',
+        payload: { pgn: '1. e4 e5', quickDepth: 10, deepDepth: 18 },
+      });
+      expect(post2.statusCode).toBe(200);
+
+      await new Promise(r => setTimeout(r, 400));
+
+      const m2 = await app.inject({ method: 'GET', url: '/metrics' });
+      expect(m2.statusCode).toBe(200);
+
+      // Cache hits must increase, engine invocations must stay exactly flat
+      expect(m2.body).toContain(`chess_engine_invocations_total{pass="quick"} ${capturedQuick}`);
+      expect(m2.body).toContain(`chess_engine_invocations_total{pass="deep"} ${capturedDeep}`);
+      expect(goCommandsQuick).toBe(capturedQuick);
+      expect(goCommandsDeep).toBe(capturedDeep);
+      expect(m2.body).toMatch(/chess_cache_hits_total [1-9]\d*/);
+    } finally {
+      await app.close();
+      await realPool.dispose();
     }
   });
 });

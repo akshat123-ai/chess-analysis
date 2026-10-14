@@ -91,7 +91,19 @@ describe('Graceful Shutdown Subprocess Test', () => {
       expect(jobRes.statusCode).toBe(200);
       expect(jobRes.jobId).toBeDefined();
 
-      // Give engine a moment to start analyzing
+      // 2b. Open an active SSE connection to the job
+      let sseReceivedShutdownError = false;
+      const sseReq = http.get(`http://127.0.0.1:${port}/api/jobs/${jobRes.jobId}/events`, (res) => {
+        res.on('data', (chunk) => {
+          const text = chunk.toString();
+          if (text.includes('"error":"SHUTDOWN"') || text.includes('SHUTDOWN')) {
+            sseReceivedShutdownError = true;
+          }
+        });
+      });
+      sseReq.on('error', () => {});
+
+      // Give engine and SSE a moment to establish
       await new Promise((r) => setTimeout(r, 200));
 
       // 3. Send graceful shutdown
@@ -111,8 +123,9 @@ describe('Graceful Shutdown Subprocess Test', () => {
 
       const { code } = await exitPromise;
 
-      // 4. Assert exit code 0
+      // 4. Assert exit code 0 and SSE shutdown notification
       expect(code).toBe(0);
+      expect(sseReceivedShutdownError).toBe(true);
 
       // 5. Assert log lines contain shutdown event
       expect(output).toContain('"event":"shutdown_initiated"');

@@ -1,15 +1,15 @@
 {
   "@chess/core": {
     "testFiles": 20,
-    "tests": 160
+    "tests": 161
   },
   "@chess/engine": {
     "testFiles": 6,
     "tests": 40
   },
   "@chess/server": {
-    "testFiles": 13,
-    "tests": 116
+    "testFiles": 14,
+    "tests": 118
   },
   "@chess/web-unit": {
     "testFiles": 15,

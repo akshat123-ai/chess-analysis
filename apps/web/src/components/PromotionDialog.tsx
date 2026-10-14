@@ -18,8 +18,10 @@ export const PromotionDialog: React.FC<PromotionDialogProps> = ({ color, onSelec
   const pieces = ['q', 'r', 'b', 'n'];
   const firstButtonRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    openerRef.current = document.activeElement as HTMLElement;
     firstButtonRef.current?.focus();
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -27,6 +29,7 @@ export const PromotionDialog: React.FC<PromotionDialogProps> = ({ color, onSelec
         e.preventDefault();
         e.stopPropagation();
         onCancel();
+        openerRef.current?.focus();
       }
     };
 

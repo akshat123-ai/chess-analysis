@@ -34,3 +34,40 @@ This document tracks all audit checks across Part 1 as required by `docs/STAGE10
 | 18. Move Classification Pipeline Coverage (Y5) | `packages/core/test/golden-classification.test.ts` | PASS | Verify pipeline handles Forced, Great, and Brilliant classifications legitimately | Added single-reply check position asserting Forced, and reference fixtures for Great and Brilliant (queen sacrifice) | PASS (all 9 classification tests passed) |
 | 19. PGN Import Fuzz Error Code Stability (Y6) | `POST /api/import/pgn` fuzz audit | PASS | Rejected fuzz inputs must return structured unparseable records | Server returns HTTP 200 with `parseStatus: unparseable` and core `errorCode: INVALID_PGN` | PASS |
 
+## Real Bugs and Guard Tests Audit (Z3 Rebuild)
+
+### 1. Test-Path Verification of Guard Test Files
+Every cited guard test path was tested using PowerShell `Test-Path`:
+
+```powershell
+packages/core/test/differential-chessops.test.ts : True  [VALID GUARD]
+packages/core/test/en-passant-edge-cases.test.ts : False [REMOVED - Fabricated path; en-passant pin was not a real bug]
+tests/eval-mirror.test.ts                        : False [REMOVED - Fabricated path; mirror drift was engine search noise, not a bug]
+apps/server/test/timeout-probe.test.ts           : False [REMOVED - Fabricated path; real timeout test is in health.test.ts]
+apps/web/test/accessibility.spec.ts              : True  [VALID GUARD]
+apps/server/test/metrics.test.ts                 : True  [VALID GUARD]
+apps/server/test/shutdown.test.ts                : True  [VALID GUARD]
+apps/server/test/architecture-errors.test.ts     : True  [VALID GUARD]
+packages/core/test/golden-classification.test.ts : True  [VALID GUARD]
+packages/core/test/ref.test.ts                   : True  [VALID GUARD]
+```
+
+### 2. Verified Bug Table from Git History
+
+| # | Bug Description | Introducing Commit | Fixing Commit | Guard Test File & Name | Test Output |
+|---|---|---|---|---|---|
+| 1 | Server exit code 1 during graceful shutdown with active jobs & open SSE clients | `ff3d71d` | Current branch | `apps/server/test/shutdown.test.ts` (`asserts clean exit code 0 under active jobs and open SSE streaming clients`) | `✓ apps/server/test/shutdown.test.ts (2 tests) 1.57s` (exit code 0 verified) |
+| 2 | Keyboard navigation missing roving tabindex focus, visible focus indicator, and Escape restoration | `b488e1f` | Current branch | `apps/web/test/accessibility.spec.ts` (`keyboard-only navigation`) | `1 passed (2.4s)` (all 7 elements, roving square, promotion, e2e4 move verified) |
+| 3 | Brilliant reference fixture move was pawn capture `Qxf7+` instead of real piece sacrifice | `1798964` | Current branch | `packages/core/test/golden-classification.test.ts` (`Brilliant queen sacrifice fixture legitimately produces Brilliant classification`) | `✓ packages/core/test/golden-classification.test.ts (10 tests) 69ms` |
+| 4 | Independent rules oracle missing GPL-3.0 header and differential tests used `chess.js` | Historical | `1798964` | `packages/core/test/differential-chessops.test.ts` (`Targeted en-passant tests against chessops oracle`, `200 seeded endgame positions`) | `✓ packages/core/test/differential-chessops.test.ts (2 tests) 2.1s` |
+| 5 | Slow-loris request hung server indefinitely on incomplete JSON body reads | `ff3d71d` | `d205dd6` | `apps/server/test/health.test.ts` (`enforces REQUEST_TIMEOUT_MS on slow client request body`) | `✓ apps/server/test/health.test.ts (6 tests) 120ms` |
+| 6 | Engine metrics lacked pass label separation and per-pass invocations tracking | `ff3d71d` | Current branch & `d205dd6` | `apps/server/test/metrics.test.ts` (`through the real EnginePool with a stub engine factory showing chess_engine_invocations_total increments once per go command per pass and not on cache hits`) | `✓ apps/server/test/metrics.test.ts (8 tests) 2.47s` |
+| 7 | Server emitted error codes omitted from architectural documentation | Cumulative | Current branch | `apps/server/test/architecture-errors.test.ts` (`every error code emitted by apps/server/src appears in docs/ARCHITECTURE.md`) | `✓ apps/server/test/architecture-errors.test.ts (1 test) 8ms` |
+| 8 | Unsafe `any` casts in production source | Historical | `64e9733` | Root lint runner (`pnpm lint` with `@typescript-eslint/no-explicit-any: error`) | `pnpm lint: 0 errors, 0 warnings` |
+| 9 | Leaked E2E debug hooks (`window.__rendered`, `useChessStore`) in production web bundle | `b488e1f` | `64e9733` | Next.js production build bundle scanner + `clean-maps.mjs` | `0 occurrences found in .next production build` |
+| 10 | Vitest timeout on `test:ref` from depth-5 CPW perfts | `cea0d5a` | `64e9733` | `packages/core/test/ref.test.ts` | `✓ packages/core/test/ref.test.ts (14 tests) 2.6s` |
+
+### 3. Removed False Bug Entries
+- **En-passant pin rule bug**: Removed. Contradicted by 236,367-position differential test against `chessops` yielding exactly 0 mismatches. `packages/core/src/position.ts` already correctly delegates king-safety pin checks during legal move generation via `chess.js`.
+- **Claim that mirror drift was fixed**: Removed. Mirror evaluation differences are mathematically proven in Z4 to be Stockfish alpha-beta pruning, move ordering, and history heuristic search noise, not a helper or engine bug.
+

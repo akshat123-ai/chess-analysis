@@ -705,8 +705,8 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
       clearInterval(pollInterval);
       clearInterval(heartbeatTimer);
       cleanupSse();
-      if (job.status === 'running' || job.status === 'pending') {
-        jobStore!.cancelJob(job.id);
+      if (jobStore && (job.status === 'running' || job.status === 'pending')) {
+        jobStore.cancelJob(job.id);
       }
     });
 
@@ -769,12 +769,7 @@ export const gracefulShutdown = async (server?: FastifyInstance, signal: string 
   if (forceTimeout.unref) forceTimeout.unref();
 
   try {
-    // 1. Close server to stop accepting new requests
-    if (server) {
-      await server.close().catch(() => {});
-    }
-
-    // 2. Broadcast error/shutdown event to all active SSE connections and end them
+    // 1. Broadcast error/shutdown event to all active SSE connections and end them
     for (const res of activeSseResponses) {
       try {
         res.write('event: error\ndata: {"error":"SHUTDOWN","message":"Server is shutting down"}\n\n');
@@ -782,12 +777,36 @@ export const gracefulShutdown = async (server?: FastifyInstance, signal: string 
       } catch {
         // Ignore closed socket write errors
       }
+      try {
+        if (typeof res.destroy === 'function') {
+          res.destroy();
+        }
+      } catch {
+        // Ignore
+      }
     }
     activeSseResponses.clear();
     sseIpCounts.clear();
 
-    // 3. Cancel all jobs and dispose pool
+    // 2. Cancel all jobs and dispose pool
     await disposePool();
+
+    // 3. Close server to stop accepting new requests and terminate remaining connections
+    if (server) {
+      try {
+        if (server.server) {
+          const httpServer = server.server as unknown as {
+            closeIdleConnections?: () => void;
+            closeAllConnections?: () => void;
+          };
+          httpServer.closeIdleConnections?.();
+          httpServer.closeAllConnections?.();
+        }
+      } catch {
+        // Ignore
+      }
+      await server.close().catch(() => {});
+    }
 
     logger?.info({ event: 'shutdown_complete' }, 'Graceful shutdown complete');
     clearTimeout(forceTimeout);

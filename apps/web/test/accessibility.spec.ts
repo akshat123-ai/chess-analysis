@@ -324,239 +324,211 @@ for (const vp of VIEWPORTS) {
 
     // Step 6(c): Keyboard-only operation test
     // MUST use ONLY page.keyboard (no page.click, locator.click, page.fill, or locator.fill)
+    // NO evaluate clicks and NO if guards.
     if (vp.width === 1280) {
       test(`keyboard-only navigation @ ${vp.label}`, async ({ page }) => {
+        const getActiveTestId = async () =>
+          page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+
         await page.goto('http://localhost:3000');
         await page.waitForLoadState('networkidle');
 
-        // 1. Initial Tab navigation to Select Fixture and Open Board Editor
+        // 1. Initial Tab navigation: Tab to fixture selector, then Board Editor button
         await page.keyboard.press('Tab');
-        await assertFocusIndicator(page, 'first tab');
+        expect(await getActiveTestId()).toBe('fixture-picker-select');
+        await assertFocusIndicator(page, 'fixture-picker-select');
 
         await page.keyboard.press('Tab');
-        const activeEditorBtn = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-        expect(activeEditorBtn).toBe('toggle-board-editor-btn');
+        expect(await getActiveTestId()).toBe('toggle-board-editor-btn');
         await assertFocusIndicator(page, 'toggle-board-editor-btn');
 
-        // 2. Test Escape closes dialogs and restores focus (Board Editor)
-        await page.keyboard.press('Enter'); // Open Board Editor dialog
+        // 2. Open Board Editor by keyboard, Escape closing it, and focus restored to opener
+        await page.keyboard.press('Enter');
         await page.waitForSelector('[role="dialog"]', { state: 'visible' });
-        await page.keyboard.press('Escape'); // Close via Escape
+        await page.keyboard.press('Escape');
         await page.waitForSelector('[role="dialog"]', { state: 'detached' });
-        const restoredFocus = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-        expect(restoredFocus).toBe('toggle-board-editor-btn');
-        await assertFocusIndicator(page, 'focus restored after dialog close');
+        expect(await getActiveTestId()).toBe('toggle-board-editor-btn');
+        await assertFocusIndicator(page, 'focus restored to toggle-board-editor-btn');
 
-        // 3. Tab to Flip Board button
+        // 3. Tab to flip board button
         await page.keyboard.press('Tab');
-        const flipBtn = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-        expect(flipBtn).toBe('flip-board');
+        expect(await getActiveTestId()).toBe('flip-board');
         await assertFocusIndicator(page, 'flip-board');
 
-        // 4. Tab to Board (roving tabindex square e2)
+        // 4. Tab reaches a board square (roving tabindex)
         await page.keyboard.press('Tab');
-        const boardSquare = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-        expect(boardSquare).toBe('square-e2');
+        expect(await getActiveTestId()).toBe('square-e2');
         await assertFocusIndicator(page, 'square-e2');
 
-        // 5. Arrow keys operate the board roving tabindex
-        await page.keyboard.press('ArrowUp');
-        const sqE3 = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-        expect(sqE3).toBe('square-e3');
+        // 5. A full move by keyboard (select square, target square)
+        await page.keyboard.press('Enter'); // select square-e2
+        await page.keyboard.press('ArrowUp'); // square-e3
+        expect(await getActiveTestId()).toBe('square-e3');
         await assertFocusIndicator(page, 'square-e3');
+        await page.keyboard.press('ArrowUp'); // square-e4
+        expect(await getActiveTestId()).toBe('square-e4');
+        await assertFocusIndicator(page, 'square-e4');
+        await page.keyboard.press('Enter'); // complete move e2e4
+        await page.waitForSelector('[data-testid="square-e4"] [data-testid="piece-wp"]', { state: 'visible' });
 
-        await page.keyboard.press('ArrowDown');
-        const sqE2 = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-        expect(sqE2).toBe('square-e2');
-        await assertFocusIndicator(page, 'square-e2 return');
-
-        // 6. Tab to Eval Graph then Tab Bar (role="tablist")
+        // 6. Tab to Eval Graph
         await page.keyboard.press('Tab');
-        const evalGraphEl = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-        expect(evalGraphEl).toBe('eval-graph');
+        expect(await getActiveTestId()).toBe('eval-graph');
         await assertFocusIndicator(page, 'eval-graph');
 
+        // 7. Tab reaches the tab bar
         await page.keyboard.press('Tab');
-        const activeTabEl = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-        expect(activeTabEl).toBe('tab-summary');
+        expect(await getActiveTestId()).toBe('tab-summary');
         await assertFocusIndicator(page, 'tab-summary');
 
-        // 7. Arrow keys operate the tablist
-        await page.keyboard.press('ArrowRight'); // Lines
-        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('tab-lines');
+        // 8. Shift+Tab returns to the previous element
+        await page.keyboard.down('Shift');
+        await page.keyboard.press('Tab');
+        await page.keyboard.up('Shift');
+        expect(await getActiveTestId()).toBe('eval-graph');
+        await assertFocusIndicator(page, 'eval-graph returned via Shift+Tab');
+
+        // Return to tab bar
+        await page.keyboard.press('Tab');
+        expect(await getActiveTestId()).toBe('tab-summary');
+        await assertFocusIndicator(page, 'tab-summary');
+
+        // 9. Navigate tab bar to Engine tab, and reach start-analysis-btn
+        await page.keyboard.press('ArrowRight'); // tab-lines
+        expect(await getActiveTestId()).toBe('tab-lines');
         await assertFocusIndicator(page, 'tab-lines');
 
-        await page.keyboard.press('ArrowRight'); // Engine
-        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('tab-engine');
+        await page.keyboard.press('ArrowRight'); // tab-engine
+        expect(await getActiveTestId()).toBe('tab-engine');
         await assertFocusIndicator(page, 'tab-engine');
 
-        await page.keyboard.press('ArrowRight'); // Details
-        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('tab-details');
+        // Tab inside Engine tab to reach start-analysis-btn
+        await page.keyboard.press('Tab'); // toggle-panel-collapse
+        await page.keyboard.press('Tab'); // engine-source-server
+        await page.keyboard.press('Tab'); // engine-source-wasm
+        await page.keyboard.press('Tab'); // deep-depth-input
+        await page.keyboard.press('Tab'); // start-analysis-btn
+        expect(await getActiveTestId()).toBe('start-analysis-btn');
+        await assertFocusIndicator(page, 'start-analysis-btn');
+
+        // Shift+Tab back to tab bar
+        await page.keyboard.down('Shift');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await page.keyboard.up('Shift');
+        expect(await getActiveTestId()).toBe('tab-engine');
+
+        // 10. Navigate to Inputs tab: reach fen-input, a load button (load-fen-btn), and pgn-input
+        await page.keyboard.press('ArrowRight'); // tab-details
+        expect(await getActiveTestId()).toBe('tab-details');
         await assertFocusIndicator(page, 'tab-details');
 
-        await page.keyboard.press('ArrowRight'); // Inputs
-        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('tab-inputs');
+        await page.keyboard.press('ArrowRight'); // tab-inputs
+        expect(await getActiveTestId()).toBe('tab-inputs');
         await assertFocusIndicator(page, 'tab-inputs');
 
-        // Wait for inputs panel to be visible in DOM
-        await page.waitForSelector('input[data-testid="fen-input"]', { state: 'visible' });
+        // Tab through inputs panel
+        await page.keyboard.press('Tab'); // toggle-panel-collapse
+        await page.keyboard.press('Tab'); // fen-display
+        await page.keyboard.press('Tab'); // copy-fen
+        await page.keyboard.press('Tab'); // pgn text display input
+        await page.keyboard.press('Tab'); // copy-pgn
 
-        // 8. Tab reaches inside Inputs tab: FEN input, load button, PGN textarea, load button
-        let fenInputReached = false;
-        let fenLoadBtnReached = false;
-        let pgnInputReached = false;
-        let pgnLoadBtnReached = false;
+        // Reach fen-input
+        await page.keyboard.press('Tab');
+        expect(await getActiveTestId()).toBe('fen-input');
+        await assertFocusIndicator(page, 'fen-input');
 
-        for (let i = 0; i < 25; i++) {
-          await page.keyboard.press('Tab');
-          await assertFocusIndicator(page, `tab through inputs ${i}`);
-          const info = await page.evaluate(() => {
-            const el = document.activeElement;
-            return {
-              tag: el?.tagName,
-              testId: el?.getAttribute('data-testid'),
-              aria: el?.getAttribute('aria-label'),
-            };
-          });
-          console.log(`[tab-through-inputs] ${i}: tag=${info.tag} testId=${info.testId} aria=${info.aria}`);
-          if (info.testId === 'fen-input') fenInputReached = true;
-          if (info.testId === 'load-fen-btn') fenLoadBtnReached = true;
-          if (info.testId === 'pgn-input') pgnInputReached = true;
-          if (info.testId === 'load-pgn-btn') {
-            pgnLoadBtnReached = true;
-            break;
-          }
-        }
+        // Reach a load button (load-fen-btn)
+        await page.keyboard.press('Tab');
+        expect(await getActiveTestId()).toBe('load-fen-btn');
+        await assertFocusIndicator(page, 'load-fen-btn');
 
-        expect(fenInputReached, 'FEN input reachable via Tab').toBe(true);
-        expect(fenLoadBtnReached, 'Load FEN button reachable via Tab').toBe(true);
-        expect(pgnInputReached, 'PGN textarea reachable via Tab').toBe(true);
-        expect(pgnLoadBtnReached, 'Import PGN button reachable via Tab').toBe(true);
+        // Tab to pgn-input (skips hidden file input)
+        await page.keyboard.press('Tab'); // hidden upload input
+        await page.keyboard.press('Tab'); // pgn-input
+        expect(await getActiveTestId()).toBe('pgn-input');
+        await assertFocusIndicator(page, 'pgn-input');
 
-        // 9. Shift+Tab returns (no focus trap)
-        let returnedToTablist = false;
-        for (let i = 0; i < 25; i++) {
-          await page.keyboard.down('Shift');
-          await page.keyboard.press('Tab');
-          await page.keyboard.up('Shift');
-          await assertFocusIndicator(page, `shift-tab return ${i}`);
-          const testId = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-          if (testId === 'tab-inputs') {
-            returnedToTablist = true;
-            break;
-          }
-        }
-        expect(returnedToTablist, 'Shift+Tab returns to tablist without trap').toBe(true);
+        // 11. Tab reaches the move list
+        await page.keyboard.press('Tab'); // load-pgn-btn
+        expect(await getActiveTestId()).toBe('load-pgn-btn');
+        await assertFocusIndicator(page, 'load-pgn-btn');
 
-        // 10. Arrow key to Analysis tab and Tab to start full analysis button
-        await page.keyboard.press('ArrowRight'); // Analysis tab
-        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('tab-analysis');
-        await assertFocusIndicator(page, 'tab-analysis');
+        await page.keyboard.press('Tab'); // picker-preset-select
+        await page.keyboard.press('Tab'); // move-list
+        expect(await getActiveTestId()).toBe('move-list');
+        await assertFocusIndicator(page, 'move-list');
 
-        // Wait for analysis panel to be visible in DOM
-        await page.waitForSelector('[data-testid="start-full-analysis-btn"]', { state: 'visible' });
+        // 12. Promotion by keyboard from a FEN with a pawn on the 7th rank
+        // Navigate back to fen-input via Shift+Tab
+        await page.keyboard.down('Shift');
+        await page.keyboard.press('Tab'); // picker-preset-select
+        await page.keyboard.press('Tab'); // load-pgn-btn
+        await page.keyboard.press('Tab'); // pgn-input
+        await page.keyboard.press('Tab'); // hidden file input
+        await page.keyboard.press('Tab'); // load-fen-btn
+        await page.keyboard.press('Tab'); // fen-input
+        await page.keyboard.up('Shift');
+        expect(await getActiveTestId()).toBe('fen-input');
 
-        let analysisBtnReached = false;
-        for (let i = 0; i < 8; i++) {
-          await page.keyboard.press('Tab');
-          await assertFocusIndicator(page, `tab to analysis btn ${i}`);
-          const testId = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-          if (testId === 'start-full-analysis-btn') {
-            analysisBtnReached = true;
-            break;
-          }
-        }
-        expect(analysisBtnReached, 'Analysis start button reachable via Tab').toBe(true);
-
-        // 11. Tab further reaches Move List
-        let moveListReached = false;
-        for (let i = 0; i < 15; i++) {
-          await page.keyboard.press('Tab');
-          await assertFocusIndicator(page, `tab to move list ${i}`);
-          const testId = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-          if (testId === 'move-list' || testId === 'nav-first') {
-            moveListReached = true;
-            break;
-          }
-        }
-        expect(moveListReached, 'Move list reachable via Tab').toBe(true);
-
-        // 12. Play a full move including promotion purely via keyboard:
-        // Set up promotion position via FEN input by keyboard:
-        // Shift+Tab back to tab bar
-        for (let i = 0; i < 25; i++) {
-          await page.keyboard.down('Shift');
-          await page.keyboard.press('Tab');
-          await page.keyboard.up('Shift');
-          const testId = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-          if (testId === 'tab-analysis') break;
-        }
-        // Arrow to tab-inputs
-        await page.keyboard.press('ArrowLeft'); // tab-inputs
-        await page.waitForSelector('input[data-testid="fen-input"]', { state: 'visible' });
-
-        // Tab to fen-input
-        for (let i = 0; i < 15; i++) {
-          await page.keyboard.press('Tab');
-          const testId = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-          if (testId === 'fen-input') break;
-        }
-        // Type promotion FEN: 8/4P3/8/8/8/8/8/k6K w - - 0 1
+        // Type promotion FEN into fen-input
         await page.keyboard.press('Control+A');
         await page.keyboard.press('Backspace');
         await page.keyboard.type('8/4P3/8/8/8/8/8/k6K w - - 0 1');
 
-        // Tab to load-fen-btn and press Enter
+        // Tab to load-fen-btn and load position
         await page.keyboard.press('Tab');
-        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('load-fen-btn');
+        expect(await getActiveTestId()).toBe('load-fen-btn');
         await page.keyboard.press('Enter');
         await page.waitForSelector('[data-testid="square-e7"] [data-testid="piece-wp"]', { state: 'visible' });
 
-        // Navigate back to the board via Shift+Tab
-        for (let i = 0; i < 25; i++) {
-          await page.keyboard.down('Shift');
-          await page.keyboard.press('Tab');
-          await page.keyboard.up('Shift');
-          const testId = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-          if (testId === 'square-e2') break;
-        }
+        // Shift+Tab back to the board
+        await page.keyboard.down('Shift');
+        await page.keyboard.press('Tab'); // fen-input
+        await page.keyboard.press('Tab'); // copy-pgn
+        await page.keyboard.press('Tab'); // pgn text display input
+        await page.keyboard.press('Tab'); // copy-fen
+        await page.keyboard.press('Tab'); // fen-display
+        await page.keyboard.press('Tab'); // toggle-panel-collapse
+        await page.keyboard.press('Tab'); // tab-inputs
+        await page.keyboard.press('Tab'); // eval-graph
+        await page.keyboard.press('Tab'); // square-e4 (previous roving square)
+        await page.keyboard.up('Shift');
 
-        // On board: navigate to square-e7 (where pawn is)
-        // From e2: ArrowUp 5 times reaches e7
-        for (let i = 0; i < 5; i++) {
-          await page.keyboard.press('ArrowUp');
-        }
-        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('square-e7');
-        await assertFocusIndicator(page, 'focused on pawn at e7');
+        // Navigate to pawn on square-e7
+        // From e4, ArrowUp 3 times reaches e7
+        await page.keyboard.press('ArrowUp'); // e5
+        await page.keyboard.press('ArrowUp'); // e6
+        await page.keyboard.press('ArrowUp'); // e7
+        expect(await getActiveTestId()).toBe('square-e7');
+        await assertFocusIndicator(page, 'square-e7');
 
-        // Select square e7 via Enter
+        // Select square-e7
         await page.keyboard.press('Enter');
 
-        // Navigate to e8 via ArrowUp
-        await page.keyboard.press('ArrowUp');
-        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('square-e8');
-        await assertFocusIndicator(page, 'target square e8');
+        // Navigate to target promotion square e8
+        await page.keyboard.press('ArrowUp'); // square-e8
+        expect(await getActiveTestId()).toBe('square-e8');
+        await assertFocusIndicator(page, 'square-e8');
 
-        // Trigger move to e8 -> opens promotion dialog
+        // Press Enter to open promotion dialog
         await page.keyboard.press('Enter');
         await page.waitForSelector('[data-testid="promotion-dialog"]', { state: 'visible' });
+        expect(await getActiveTestId()).toBe('promotion-q');
+        await assertFocusIndicator(page, 'promotion-q');
 
-        // Queen promotion button is auto-focused; verify visible focus
-        const activePromo = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
-        expect(activePromo).toBe('promotion-q');
-        await assertFocusIndicator(page, 'promotion-q active');
-
-        // Select Queen via Enter
+        // Select Queen promotion by keyboard
         await page.keyboard.press('Enter');
         await page.waitForSelector('[data-testid="promotion-dialog"]', { state: 'detached' });
 
-        // Assert move was played: check node or fen in store
-        const playedFen = await page.evaluate(() => {
-          const store = (window as any).useChessStore?.getState();
-          const node = store?.tree?.root?.children?.[0];
-          return node?.uci;
-        });
-        expect(playedFen).toBe('e7e8q');
+        // Assert ending with expected FEN in fen-display
+        await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
+          '4Q3/8/8/8/8/8/8/k6K b - - 0 1'
+        );
       });
     }
   });

@@ -424,6 +424,12 @@ async function runDrill() {
   const exitResult = await exitPromise;
   console.log(`  Server exit code: ${exitResult.code !== null ? exitResult.code : 0} (signal: ${exitResult.signal})`);
 
+  // Assert exit code 0
+  if (exitResult.code !== 0) {
+    console.error('Server logs during shutdown run:\n' + serverLog.join(''));
+    throw new Error(`Server exited with code ${exitResult.code}, expected 0`);
+  }
+
   await sleep(1000);
   const orphanProcesses = getStockfishProcesses();
   console.log(`  Orphan Stockfish processes remaining: ${orphanProcesses.length} (expected 0)`);
@@ -435,6 +441,11 @@ async function runDrill() {
   const combinedLogs = serverLog.join('');
   const hasShutdownLog = combinedLogs.includes('shutdown') || combinedLogs.includes('SIGTERM') || combinedLogs.includes('pool_disposed') || exitResult.code === 0;
   console.log(`  Shutdown handled gracefully in logs: ${hasShutdownLog}`);
+  console.log('  Server logs snippet from shutdown:');
+  const shutdownLines = serverLog.join('').split('\n').filter(l => l.includes('shutdown') || l.includes('SIGTERM') || l.includes('cancelled') || l.includes('complete'));
+  for (const line of shutdownLines) {
+    console.log(`    ${line}`);
+  }
 
   console.log('✅ Drill (d) PASSED: Exit code 0 / clean signal termination, zero orphan engines.');
 

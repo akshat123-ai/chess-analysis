@@ -144,8 +144,8 @@ CACHE_SIZE=1000
 1. **Core Allocation**: 3 Stockfish worker processes with 1 thread each reserve exactly 3 physical cores. This leaves 3 physical cores and 9 logical threads fully available for Fastify HTTP processing, V8 garbage collection, Nginx reverse proxy routing, and OS scheduling.
 2. **Throughput**: Achieves **105.4 full game analyses per minute** (over 1,300 jobs/min for cached openings).
 3. **Memory Footprint (Empirically Measured)**:
-   - **Historical Correction**: Earlier architectural documentation hypothesized total stack memory under 250 MB RAM (assuming 3 x 16 MB TT hash + 150 MB Node). Real empirical measurements in W8 concurrency drills and load tests demonstrate that Stockfish 19 embedded NNUE weights and runtime tables require ~183 MB working set per idle engine, starting at **~550 to 580 MB for 3 engines** (plateauing at ~665 MB under search) plus **Node.js RSS of ~80 to 84 MB** (reaching ~145 MB under peak 100-job bursts). Total stack memory is ~630–665 MB baseline and up to ~883 MB under peak load.
-   - Container memory limit: Configured to **1.5 GB** (`1536M`) with a **1.0 GB** (`1024M`) reservation in `docker-compose.yml`, leaving ample safety margin. For a 2-engine pool, a 1.0 GB limit with 512 MB reservation suffices.
+   - **Historical Correction**: Earlier architectural documentation hypothesized total stack memory under 250 MB RAM (assuming 3 x 16 MB TT hash + 150 MB Node). Real empirical measurements in W8 concurrency drills and load tests demonstrate that Stockfish 19 embedded NNUE weights and runtime tables require ~183 MB working set per idle engine, starting at **~550 to 580 MB for 3 engines** (plateauing at **~665 MB under search**) plus **Node.js RSS of ~80 to 84 MB** (reaching ~145 MB under peak 100-job bursts). Total stack memory is **~750 MB at search plateau** (Stockfish 665 MB plus Node 84 MB) and up to **~883 MB under the 100-job load**.
+   - Container memory limit: Configured to **1.5 GB** (`1536M`) with a **1.0 GB** (`1024M`) reservation in `docker-compose.yml` for pool size 3, leaving ample safety margin. For a 2-engine pool, a 1.0 GB limit with 512 MB reservation suffices.
 
 ---
 

@@ -109,9 +109,21 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) for full threat modeling and mitigati
 - **Log Redaction**: Pino structured logger automatically redacts authorization tokens, cookies, and secrets.
 - **Safe Error Responses**: Internal stack traces stripped in production mode.
 
+## Known Limitations
+- **No Chess960 or other variants**: Only standard chess (classical FEN/PGN) is supported. Non-standard variants (Chess960, Crazyhouse, Antichess, etc.) are detected and rejected.
+- **No opening-book labels**: Moves in opening theory are evaluated by engine search heuristics without named opening-book ECO labels.
+- **Brilliant is a heuristic**: Brilliant move classification is an algorithmic heuristic combining material sacrifice checks, minimal win-rate loss, and high winning prospects.
+- **Classification follows Lichess (not Chess.com)**: Move quality classification methodology is derived from Lichess's open win-percent loss model rather than proprietary Chess.com algorithms.
+- **Jobs and cache are in memory and lost on restart**: Analysis job queue and LRU position cache are resident in process memory; restarts clear active jobs and cache entries.
+- **Project license pending**: Open-source license selection is currently pending.
+- **Docker and compose files written but never built or run**: Dockerfiles and `docker-compose.yml` configurations have been authored according to specifications but have never been built or executed in a production container runtime.
+- **Browser WASM uses the lite network (evals differ from native)**: The in-browser WebAssembly Stockfish engine uses the lightweight embedded NNUE network (`nn-lite`), which may produce slightly different centipawn evaluations compared to the full 60MB+ native Stockfish NNUE network.
+- **Real-signal graceful shutdown untested on Windows**: Production signal handling (`SIGTERM`/`SIGINT`) relies on POSIX signal semantics; Windows environments terminate processes abruptly, leaving real OS signal propagation untested on Windows.
+
 ## Repo Layout
 - `apps/web`: Next.js frontend
 - `apps/server`: Fastify backend
 - `packages/core`: Shared chess and engine types/logic
 - `packages/engine`: Engine wrappers
+
 

@@ -55,8 +55,8 @@ Based on measured totals (Node.js RSS + Stockfish NNUE WorkingSet):
 - **Recommended Configuration**:
   - `ENGINE_POOL_SIZE=3`, `STOCKFISH_THREADS=1`:
     - **Throughput**: 113.5 jobs/min peak.
-    - **Total Measured Memory**: ~**630–665 MB baseline**, up to ~**885 MB peak**.
-    - **Container Memory Limit**: **1.5 GB** (`1536M`) with **1.0 GB** (`1024M`) reservation.
+    - **Total Measured Memory**: ~**750 MB at search plateau** (Stockfish 665 MB + Node 84 MB), up to ~**883 MB under 100-job load**.
+    - **Container Memory Limit**: **1.5 GB** (`1536M`) with **1.0 GB** (`1024M`) reservation for pool 3.
   - `ENGINE_POOL_SIZE=2`, `STOCKFISH_THREADS=1`:
     - **Total Measured Memory**: ~**450–585 MB**.
     - **Container Memory Limit**: **1.0 GB** (`1024M`) with **512 MB** reservation.

@@ -592,5 +592,5 @@ export const useChessStore = create<ChessState>((set, get) => ({
 }));
 
 if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
-  window.useChessStore = useChessStore;
+  (window as unknown as Record<string, unknown>).useChessStore = useChessStore;
 }

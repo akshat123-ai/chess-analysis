@@ -1,71 +1,154 @@
 {
   "name": "Brilliant Queen Sacrifice Reference Game",
-  "engine": "Stockfish 19",
-  "depth": 14,
+  "engine": "Stockfish 19 by the Stockfish developers (see AUTHORS file)",
+  "depth": 18,
   "multipv": 2,
-  "date": "2026-10-13T13:45:00.000Z",
-  "pgn": "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 Be7 5. e3 c6 6. Bd3 Nbd7 7. O-O O-O 8. e4 dxe4 9. Nxe4 Nxe4 10. Bxe4 Nf6 11. Bc2 b6 12. Qd3 Bb7 13. Bg5 g6 14. Rad1 Qc7 15. Qe3 Rad8 16. Ne5 c5 17. Qf4 Nh5 18. Qh4 Bxg5 19. Qxg5 Rxd4 20. Rxd4 cxd4 21. Ng4 f6 22. Qh4 e5 23. f3 f5 24. Nh6+ Kg7 25. Nxf5+ gxf5 26. Qxh5 Qf7 27. Qg5+ Qg6 28. Qe7+ Rf7 29. Qxe5+ Qf6 30. Re1 Qxe5 31. Rxe5 1-0",
+  "date": "2026-10-14T16:14:50.536Z",
+  "pgn": "1. Nf3 Nf6 2. c4 g6 3. Nc3 Bg7 4. d4 O-O 5. Bf4 d5 6. Qb3 dxc4 7. Qxc4 c6 8. e4 Nbd7 9. Rd1 Nb6 10. Qc5 Bg4 11. Bg5 Na4 12. Qa3 Nxc3 13. bxc3 Nxe4 14. Bxe7 Qb6 15. Bc4 Nxc3 16. Bc5 Rfe8+ 17. Kf1 Be6 0-1",
   "moves": [
     {
-      "ply": 1,
-      "san": "Qxf7+",
-      "uci": "f3f7",
-      "color": "w",
-      "fenBefore": "r1bqk2r/pp2bppp/2n1p3/3p4/2PP4/2N2Q2/PP3PPP/R1B1KB1R w KQkq - 0 10",
-      "fenAfter": "r1bqk2r/pp2bQpp/2n1p3/3p4/2PP4/2N5/PP3PPP/R1B1KB1R b KQkq - 0 10",
-      "legalMoveCount": 35
+      "ply": 34,
+      "san": "Be6",
+      "uci": "g4e6",
+      "color": "b",
+      "fenBefore": "r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17",
+      "fenAfter": "r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R w - - 4 18",
+      "legalMoveCount": 51
     }
   ],
   "positions": [
     {
-      "ply": 0,
-      "fen": "r1bqk2r/pp2bppp/2n1p3/3p4/2PP4/2N2Q2/PP3PPP/R1B1KB1R w KQkq - 0 10",
-      "depth": 14,
+      "ply": 33,
+      "fen": "r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17",
+      "depth": 18,
       "lines": [
         {
           "multipv": 1,
-          "depth": 14,
+          "depth": 18,
           "score": {
             "kind": "cp",
-            "value": 180
+            "value": -314
           },
           "pv": [
-            "f3f7",
-            "e8f7",
-            "c4d5",
-            "e6d5"
+            "g4e6",
+            "a3c3",
+            "b6c5",
+            "d4c5",
+            "g7c3",
+            "c4e6",
+            "e8e6",
+            "g2g3",
+            "b7b5",
+            "d1d7",
+            "a7a5",
+            "f1g2",
+            "e6e2",
+            "h1d1",
+            "c3b4",
+            "f3g5",
+            "a8f8",
+            "g2f3",
+            "e2a2",
+            "d7c7",
+            "a2c2"
           ]
         },
         {
           "multipv": 2,
-          "depth": 14,
+          "depth": 18,
           "score": {
             "kind": "cp",
-            "value": 60
+            "value": 75
           },
           "pv": [
-            "c1e3",
-            "e8g8"
+            "c3b5",
+            "c4f7",
+            "g8h8",
+            "c5b6",
+            "b5a3",
+            "b6c5",
+            "e8f8",
+            "c5f8",
+            "a8f8",
+            "d1d3",
+            "a3b5",
+            "f7b3",
+            "a7a5",
+            "h2h4",
+            "g4f5",
+            "d3d2",
+            "g7h6",
+            "d2e2"
           ]
         }
       ]
     },
     {
-      "ply": 1,
-      "fen": "r1bqk2r/pp2bQpp/2n1p3/3p4/2PP4/2N5/PP3PPP/R1B1KB1R b KQkq - 0 10",
-      "depth": 14,
+      "ply": 34,
+      "fen": "r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R w - - 4 18",
+      "depth": 18,
       "lines": [
         {
           "multipv": 1,
-          "depth": 14,
+          "depth": 18,
           "score": {
             "kind": "cp",
-            "value": 200
+            "value": -296
           },
           "pv": [
-            "e8f7",
-            "c4d5",
-            "e6d5"
+            "a3c3",
+            "b6c5",
+            "d4c5",
+            "g7c3",
+            "c4e6",
+            "e8e6",
+            "g2g3",
+            "b7b5",
+            "f1g2",
+            "a7a5",
+            "d1d7",
+            "e6e2",
+            "h1d1",
+            "c3b4",
+            "d1c1",
+            "e2a2",
+            "f3e5",
+            "b4a3",
+            "c1c3",
+            "a3b2",
+            "c3c2",
+            "b2e5",
+            "c2a2",
+            "a5a4",
+            "f2f4"
+          ]
+        },
+        {
+          "multipv": 2,
+          "depth": 18,
+          "score": {
+            "kind": "cp",
+            "value": -527
+          },
+          "pv": [
+            "c4e2",
+            "c3b5",
+            "c5b6",
+            "b5a3",
+            "b6c5",
+            "a3c4",
+            "h2h4",
+            "h7h5",
+            "d1a1",
+            "b7b6",
+            "a1c1",
+            "b6b5",
+            "c1c2",
+            "a7a5",
+            "f3g5",
+            "e6d5",
+            "h1h3",
+            "a5a4"
           ]
         }
       ]

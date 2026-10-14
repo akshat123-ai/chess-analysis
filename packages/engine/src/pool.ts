@@ -6,6 +6,7 @@ export interface EnginePoolOptions extends NativeEngineOptions {
   onEngineSpawn?: () => void;
   onEngineCrash?: (err: unknown) => void;
   onEngineRestart?: () => void;
+  engineFactory?: (options: NativeEngineOptions) => NativeStockfishEngine;
 }
 
 export class EnginePool implements ChessEngine {
@@ -45,7 +46,7 @@ export class EnginePool implements ChessEngine {
   }
 
   private async spawnEngine(): Promise<void> {
-    const engine = new NativeStockfishEngine({
+    const engineOpts: NativeEngineOptions = {
       stockfishPath: this.options.stockfishPath,
       threads: this.options.threads,
       hash: this.options.hash,
@@ -53,7 +54,10 @@ export class EnginePool implements ChessEngine {
       onGoCommand: () => {
         this._totalInvocations++;
       },
-    });
+    };
+    const engine = this.options.engineFactory
+      ? this.options.engineFactory(engineOpts)
+      : new NativeStockfishEngine(engineOpts);
     await engine.init();
     this.engines.push(engine);
     this.availableEngines.push(engine);

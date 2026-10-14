@@ -432,6 +432,33 @@ describe('Golden Tests from Stored Analysis Fixtures', () => {
     expect(res.flags.evalDisagreement).toBe(false);
   });
 
+  it('Negative fixture: unsound sacrifice that loses does not produce Brilliant', () => {
+    const fixturePath = path.join(analysisDir, 'negative-sacrifice.json');
+    expect(fs.existsSync(fixturePath)).toBe(true);
+
+    const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+    const move = fixture.moves[0];
+    const beforePos = fixture.positions[0];
+    const afterPos = fixture.positions[1];
+
+    const res = classifyMove(
+      {
+        fenBefore: move.fenBefore,
+        fenAfter: move.fenAfter,
+        before: beforePos,
+        after: afterPos,
+        playedUci: move.uci,
+        color: move.color,
+        legalMoveCount: move.legalMoveCount,
+      },
+      move.ply
+    );
+
+    expect(res.class).not.toBe('Brilliant');
+    expect(res.class).toBe('Missed Win');
+    expect(res.winPctLoss).toBeGreaterThan(20);
+  });
+
   it('Check position with exactly one legal reply produces Forced through full pipeline', () => {
     // White King on a1 in check from Black Rook on a8.
     // White pawn on b2 blocks diagonal; Bishop on c1 blocks file c.
