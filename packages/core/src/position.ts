@@ -1,7 +1,7 @@
 import { Chess, Square as ChessSquare } from 'chess.js';
 import { IllegalMoveError } from './errors';
 import { validateFen } from './fen';
-import { Board, Piece } from './types/index';
+import { Board, Piece, LegalTarget } from './types/index';
 
 export type TerminalState = 'checkmate' | 'stalemate' | 'insufficient' | 'fivefold-repetition' | 'seventy-five-move' | 'none';
 export type ClaimableDraw = 'threefold' | 'fifty-move' | null;
@@ -127,6 +127,10 @@ export class ChessPosition {
     return `${parts[0]} ${parts[1]} ${parts[2]} ${valid ? parts[3] : '-'}`;
   }
 
+  legalTargets(fromSquare: string): LegalTarget[] {
+    return legalTargets(this.fenStr, fromSquare);
+  }
+
   getTerminalState(positionCounts?: Map<string, number>): { terminal: TerminalState; claimableDraw: ClaimableDraw } {
     let terminal: TerminalState = 'none';
     let claimableDraw: ClaimableDraw = null;
@@ -160,3 +164,44 @@ export class ChessPosition {
     return { terminal, claimableDraw };
   }
 }
+
+export function legalTargets(fen: string, fromSquare: string): LegalTarget[] {
+  validateFen(fen);
+  const chess = new Chess(fen);
+  const moves = chess.moves({ verbose: true });
+  const targetsMap = new Map<string, LegalTarget>();
+
+  for (const m of moves) {
+    if (m.from === fromSquare) {
+      const isCapture = m.captured !== undefined || m.flags.includes('c') || m.flags.includes('e');
+      const isEnPassant = m.flags.includes('e');
+      let castling: 'k' | 'q' | 'K' | 'Q' | undefined;
+      if (m.flags.includes('k')) {
+        castling = chess.turn() === 'w' ? 'K' : 'k';
+      } else if (m.flags.includes('q')) {
+        castling = chess.turn() === 'w' ? 'Q' : 'q';
+      }
+      const isPromotion = Boolean(m.promotion);
+
+      const existing = targetsMap.get(m.to);
+      if (existing) {
+        if (isCapture) existing.isCapture = true;
+        if (isEnPassant) existing.isEnPassant = true;
+        if (castling) existing.castling = castling;
+        if (isPromotion) existing.promotion = true;
+      } else {
+        const target: LegalTarget = {
+          to: m.to,
+          isCapture,
+          isEnPassant,
+        };
+        if (castling) target.castling = castling;
+        if (isPromotion) target.promotion = true;
+        targetsMap.set(m.to, target);
+      }
+    }
+  }
+
+  return Array.from(targetsMap.values());
+}
+

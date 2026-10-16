@@ -118,7 +118,7 @@ export const EvalBar = React.memo<EvalBarProps>(({
       aria-valuenow={winPercent}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="relative flex flex-col items-center justify-between w-8 sm:w-10 h-full min-h-[320px] max-h-[640px] bg-slate-900 border border-slate-700 rounded-md overflow-hidden select-none shadow-md"
+      className="relative flex flex-col items-center justify-between w-6 sm:w-8 md:w-9 h-full min-h-0 max-h-[640px] bg-slate-900 border border-slate-700 rounded-md overflow-hidden select-none shadow-md shrink-0"
     >
       {/* Background tracks: White and Black bars */}
       <div className={`absolute inset-0 flex ${isFlipped ? 'flex-col' : 'flex-col-reverse'}`}>

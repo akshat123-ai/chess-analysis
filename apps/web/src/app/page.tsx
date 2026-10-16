@@ -95,30 +95,32 @@ export default function Page() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-2 sm:p-4 md:p-8 flex flex-col items-center overflow-x-hidden w-full max-w-full">
-      <header className="mb-4 sm:mb-6 text-center max-w-4xl w-full flex flex-col gap-3">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 drop-shadow-sm">
-          Chess Analysis
-        </h1>
-        <p className="text-slate-500 font-medium text-xs sm:text-sm">
-          Interactive board, engine evaluation, and mistake navigation.
-        </p>
+    <div className="app-container min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col items-center">
+      <header className="app-header text-center flex flex-col gap-1.5 sm:gap-2">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <div className="text-left">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 drop-shadow-sm leading-tight">
+              Chess Analysis
+            </h1>
+            <p className="text-slate-500 font-medium text-[11px] sm:text-xs hidden sm:block">
+              Interactive board, engine evaluation, and mistake navigation.
+            </p>
+          </div>
 
-        {/* Game Picker */}
-        <div className="bg-white p-3 sm:p-4 rounded-xl shadow border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full min-w-0">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 w-full sm:w-auto min-w-0">
-            <label className="font-semibold text-slate-700 text-xs sm:text-sm whitespace-nowrap">
-              Select Fixture:
+          {/* Game Picker & Editor Toggle */}
+          <div className="flex items-center gap-2 bg-white px-2.5 py-1 rounded-lg shadow-sm border border-slate-200">
+            <label className="font-semibold text-slate-700 text-xs whitespace-nowrap hidden md:inline">
+              Fixture:
             </label>
             <select
               aria-label="Select Fixture"
               data-testid="fixture-picker-select"
               value={selectedGame}
               onChange={handleSelect}
-              className="p-1.5 sm:p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm w-full sm:w-auto max-w-full min-w-0 truncate"
+              className="p-1 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs max-w-[180px] sm:max-w-[220px] truncate"
             >
               <option value="" disabled>
-                -- Load from Reference Fixtures --
+                -- Load Fixture --
               </option>
               {fixtureList.map((f: ReferenceFixture, i: number) => (
                 <option key={i} value={f.name}>
@@ -126,21 +128,21 @@ export default function Page() {
                 </option>
               ))}
             </select>
+            <button
+              data-testid="toggle-board-editor-btn"
+              onClick={() => setShowEditor(!showEditor)}
+              className="bg-indigo-600 text-white px-2.5 py-1 rounded font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs transition whitespace-nowrap"
+            >
+              {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
+            </button>
           </div>
-          <button
-            data-testid="toggle-board-editor-btn"
-            onClick={() => setShowEditor(!showEditor)}
-            className="bg-indigo-600 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm transition whitespace-nowrap"
-          >
-            {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
-          </button>
         </div>
       </header>
 
       {error && (
         <div
           data-testid="error-banner"
-          className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded max-w-4xl w-full mb-4 shadow-sm flex items-center justify-between"
+          className="bg-red-100 border-l-4 border-red-500 text-red-700 p-3 rounded max-w-4xl w-full mb-2 shadow-sm flex items-center justify-between text-xs sm:text-sm shrink-0"
           role="alert"
         >
           <div>
@@ -149,16 +151,16 @@ export default function Page() {
           </div>
           <button
             onClick={clearError}
-            className="text-sm underline px-2 py-1 hover:text-red-900 transition focus:ring-2 focus:ring-red-500 outline-none rounded"
+            className="text-xs underline px-2 py-1 hover:text-red-900 transition focus:ring-2 focus:ring-red-500 outline-none rounded"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      <main className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-        {/* Left Column: Board, Eval Bar, Eval Graph & Tabs */}
-        <section className="lg:col-span-2 flex flex-col items-center gap-4 sm:gap-6 w-full max-w-full min-w-0">
+      <main className="app-main">
+        {/* Left Column: Board Area */}
+        <section className="board-section">
           <MultiGamePicker />
 
           {showEditor ? (
@@ -166,11 +168,11 @@ export default function Page() {
           ) : (
             <>
               {/* Board and Eval Bar Row */}
-              <div className="flex gap-2 sm:gap-3 items-stretch justify-center w-full max-w-2xl min-w-0">
+              <div className="chess-board-row">
                 <Profiler id="EvalBar" onRender={onProfilerRender}>
                   <EvalBar />
                 </Profiler>
-                <div className="flex-1 min-w-0 max-w-2xl">
+                <div className="flex-1 min-w-0 flex justify-center">
                   <Profiler id="ChessBoard" onRender={onProfilerRender}>
                     <ChessBoard />
                   </Profiler>
@@ -185,11 +187,14 @@ export default function Page() {
               </div>
             </>
           )}
+        </section>
 
+        {/* Right Column: Side Panels (Tabs + Move List) */}
+        <section className="side-panels-section">
           {/* Collapsible Tabs for Panels */}
-          <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-md overflow-hidden">
+          <div className="side-panel-tabs bg-white border border-slate-200 rounded-xl shadow-md overflow-hidden">
             {/* Tab navigation headers */}
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-100/80 px-2 py-1.5 flex-wrap gap-1">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-100/80 px-2 py-1 flex-wrap gap-1 shrink-0">
               <div role="tablist" aria-label="Analysis panels tabs" className="flex flex-wrap gap-1">
                 <button
                   role="tab"
@@ -202,7 +207,7 @@ export default function Page() {
                     setIsCollapsed(false);
                   }}
                   onKeyDown={e => handleTabKeyDown(e, 'summary')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'summary' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-200'
@@ -221,7 +226,7 @@ export default function Page() {
                     setIsCollapsed(false);
                   }}
                   onKeyDown={e => handleTabKeyDown(e, 'lines')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'lines' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-200'
@@ -240,7 +245,7 @@ export default function Page() {
                     setIsCollapsed(false);
                   }}
                   onKeyDown={e => handleTabKeyDown(e, 'engine')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'engine' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-200'
@@ -259,7 +264,7 @@ export default function Page() {
                     setIsCollapsed(false);
                   }}
                   onKeyDown={e => handleTabKeyDown(e, 'details')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'details' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-200'
@@ -278,7 +283,7 @@ export default function Page() {
                     setIsCollapsed(false);
                   }}
                   onKeyDown={e => handleTabKeyDown(e, 'inputs')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'inputs' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-200'
@@ -297,7 +302,7 @@ export default function Page() {
                     setIsCollapsed(false);
                   }}
                   onKeyDown={e => handleTabKeyDown(e, 'analysis')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'analysis' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-200'
@@ -316,7 +321,7 @@ export default function Page() {
                     setIsCollapsed(false);
                   }}
                   onKeyDown={e => handleTabKeyDown(e, 'import')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
                     activeTab === 'import' && !isCollapsed
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-slate-200'
@@ -333,12 +338,12 @@ export default function Page() {
                 onClick={() => setIsCollapsed(!isCollapsed)}
                 className="p-1 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition outline-none focus:ring-2 focus:ring-blue-500"
               >
-                {isCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
+                {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
               </button>
             </div>
 
             {/* Tab content body - all panels stay mounted */}
-            <div className={`p-3 bg-slate-900 text-white ${isCollapsed ? 'hidden' : 'block'}`} style={{ display: isCollapsed ? 'none' : 'block' }}>
+            <div className={`side-panel-tab-body p-3 bg-slate-900 text-white ${isCollapsed ? 'hidden' : 'block'}`} style={{ display: isCollapsed ? 'none' : 'block' }}>
               <div className={activeTab === 'summary' ? 'block' : 'hidden'} style={{ display: activeTab === 'summary' ? 'block' : 'none' }}>
                 <Profiler id="SummaryPanel" onRender={onProfilerRender}>
                   <SummaryPanel />
@@ -379,18 +384,18 @@ export default function Page() {
               </div>
             </div>
           </div>
-        </section>
 
-        {/* Right Column: Move List */}
-        <aside className="h-[600px] lg:h-auto lg:min-h-0 flex flex-col w-full max-w-full">
-          <Profiler id="MoveList" onRender={onProfilerRender}>
-            <MoveList />
-          </Profiler>
-        </aside>
+          {/* Side Panel: Move List */}
+          <aside className="side-panel-movelist w-full max-w-full">
+            <Profiler id="MoveList" onRender={onProfilerRender}>
+              <MoveList />
+            </Profiler>
+          </aside>
+        </section>
       </main>
 
       <footer
-        className="w-full max-w-6xl mt-12 pt-4 border-t border-slate-200 text-center text-sm text-slate-500 pb-8"
+        className="app-footer w-full max-w-6xl mt-1 pt-1 border-t border-slate-200 text-center text-[10px] sm:text-xs text-slate-500 pb-1 shrink-0"
         data-testid="attribution-footer"
       >
         Chess piece images ("Cburnett" set) created by Colin M. Burnett, used under the{' '}

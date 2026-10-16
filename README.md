@@ -36,7 +36,16 @@ docker compose up -d
 - [Security Policy](docs/SECURITY.md): Threat modeling, input hardening, audit status, container security.
 
 ## Features
-- **Interactive Chessboard**: Fully responsive, high-performance chessboard with click-to-move, drag-and-drop, board flipping (`f`), legal move highlights, check indicators, promotion dialogs, and SVG pieces.
+- **Interactive Chessboard**: Fully responsive, high-performance chessboard with click-to-move, drag-and-drop with illegal move snapback, board flipping (`f`), Lichess/Chess.com style legal move dots (empty squares) and capture rings, check highlights, promotion dialogs, and SVG pieces.
+- **Responsive Layout & Viewport Fitting**: Centralized layout system defined in `apps/web/src/styles/layout.css`:
+  - **Desktop / Laptop (`>= 1100px`)**: Side-by-side grid layout where board, player strip, and eval bar fit within viewport height (`calc(100dvh - 245px)`) without vertical page scrolling on laptop displays (1366x768, 1536x864, 1920x1080). Side panels (tabs, move list, analysis) scroll internally.
+  - **Tablet (`768px - 1099px`)**: Centered layout where side panels stack underneath the board with internal scrolling.
+  - **Mobile (`< 768px`)**: Single-column vertical layout with board width scaled between 40% and 80% of viewport width (or up to container margins).
+- **Game Feel & Accessible Controls**:
+  - Selection states announced dynamically via an accessible `aria-live="polite"` region.
+  - Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`) moves, Flip board (`f`), New Game, Resign, soft claimable draw notifications, and game-over banners.
+  - Full keyboard accessibility (Arrow keys navigate square cursor, Enter/Space selects/moves, Escape deselects).
+  - Touch support (`hasTouch`) for tap-to-select, tap-to-move, and mobile drag interactions with minimum 44px hit targets.
 - **Game Notation Move List**: Purely memoized (not virtualized) move list rendering with custom prop equality; only the 2 affected move spans re-render on navigation, preserving full DOM stability and native scrolling.
 - **Full Game Analysis UI**:
   - **Evaluation Bar**: Real-time White-perspective eval bar with winning percentage height fill, numeric display (`+1.4`, `-0.8`), and checkmate formatting (`M1`, `M2`, `1-0`, `0-1`).

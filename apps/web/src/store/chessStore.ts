@@ -36,6 +36,7 @@ export interface ChessState {
   error: string | null;
   pgn: string | null;
   flipped: boolean;
+  resigned: 'w' | 'b' | null;
 
   // Ephemeral Preview State (Step 4)
   previewPath: string[] | null;
@@ -96,6 +97,12 @@ export interface ChessState {
   // Live WASM Actions
   startLiveWasm: () => Promise<void>;
   stopLiveWasm: () => Promise<void>;
+
+  // Game Feel Actions
+  undoMove: () => void;
+  redoMove: () => void;
+  newGame: () => void;
+  resign: () => void;
 }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -113,6 +120,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
   error: null,
   pgn: null,
   flipped: false,
+  resigned: null,
 
   previewPath: null,
   previewFen: null,
@@ -191,6 +199,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
         positionCounts: positionCountsForPath(trees[0], []),
         error: null,
         pgn,
+        resigned: null,
         previewPath: null,
         previewFen: null,
         classification: [],
@@ -213,6 +222,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
         currentPath: [],
         positionCounts: positionCountsForPath(state.trees[index], []),
         error: null,
+        resigned: null,
         previewPath: null,
         previewFen: null,
         classification: [],
@@ -235,6 +245,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
         currentPath: [],
         positionCounts: positionCountsForPath(trees[0], []),
         error: null,
+        resigned: null,
         previewPath: null,
         previewFen: null,
         classification: [],
@@ -586,6 +597,34 @@ export const useChessStore = create<ChessState>((set, get) => ({
     set(s => ({
       liveWasm: s.liveWasm ? { ...s.liveWasm, isRunning: false } : null,
     }));
+  },
+
+  undoMove: () => {
+    const state = get();
+    if (state.currentPath.length > 0) {
+      state.goToPath(state.currentPath.slice(0, -1));
+    }
+  },
+
+  redoMove: () => {
+    const state = get();
+    const node = getNodeAtPath(state.tree, state.currentPath);
+    if (node.children && node.children.length > 0) {
+      state.goToPath([...state.currentPath, 0]);
+    }
+  },
+
+  newGame: () => {
+    get().loadFen(START_FEN);
+    set({ resigned: null });
+  },
+
+  resign: () => {
+    const state = get();
+    const node = getNodeAtPath(state.tree, state.currentPath);
+    const fen = state.previewFen || node.fenAfter || node.fenBefore || START_FEN;
+    const pos = ChessPosition.fromFen(fen);
+    set({ resigned: pos.turn() });
   },
 
   clearError: () => set({ error: null }),

@@ -158,6 +158,11 @@
   - **Engine Concurrency & Memory Sizing**: Ran 600-cycle drill with real Stockfish, verified memory plateau at 664MB Stockfish working set + 84MB Node RSS; updated documentation from early <250MB estimate.
   - **Reference Test Optimization**: Separated deep perft (depth 5+) into `packages/core/test/perft-deep.test.ts` (`pnpm test:perft-deep`), keeping `pnpm test:ref` under 3 seconds.
   - **Clean Clone Verification**: 100% clean clone gate passed across lint, typecheck, tests (count guard: 446 passing tests), build, and Playwright E2E suites.
+- Stage 11: UX Fix (Responsive Layout & Legal-Move Indicators) - **Completed**:
+  - **Part 0 (Diagnostics)**: Evaluated before-fix states across 7 viewports (1920x1080 down to 390x844). Identified unconstrained vertical board explosion (1350x1526 on 1366x768 laptop) and 0px transparent indicators due to uncompiled Tailwind classes.
+  - **Part 1 (Responsive Layout)**: Engineered fluid CSS layout (`apps/web/src/styles/layout.css`) with CSS `min()`, `clamp()`, `100dvh`, and breakpoints (<768px, 768-1099px, >=1100px). Desktop and laptop viewports (1366x768, 1536x864, 1920x1080) completely eliminate vertical page scrolling (`scrollHeight <= innerHeight + 1`).
+  - **Part 2 (Move Interaction)**: Implemented `legalTargets(fen, fromSquare)` in `@chess/core`. Built Lichess/Chess.com style dots for empty targets and rings for capture/en-passant targets with high contrast WCAG colors. Added drag snapback, touch support, roving keyboard cursor, accessible `aria-live` announcer, and game feel controls (Undo, Redo, New Game, Resign).
+  - **Quality Gates**: 75 Playwright E2E tests passing, 169 `@chess/core` tests passing, baseline updated to 75 E2E / 169 core, zero accessibility violations across 1280px & 360px viewports.
 
 
 

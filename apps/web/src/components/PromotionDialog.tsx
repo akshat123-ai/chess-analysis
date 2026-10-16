@@ -61,15 +61,17 @@ export const PromotionDialog: React.FC<PromotionDialogProps> = ({ color, onSelec
       data-testid="promotion-dialog"
       aria-label="Choose promotion piece"
       aria-modal="true"
-      className="absolute inset-0 z-50"
+      className="absolute inset-0"
+      style={{ zIndex: 1000 }}
       onClick={onCancel}
     >
-      <div className="absolute inset-0 bg-black/40" />
+      <div className="absolute inset-0 bg-black/40" style={{ zIndex: 1000 }} />
       <div
         ref={containerRef}
         onKeyDown={handleContainerKeyDown}
-        className="absolute flex flex-col bg-slate-200 rounded-xl shadow-2xl p-1 z-10 overflow-hidden border border-slate-300"
+        className="absolute flex flex-col bg-slate-200 rounded-xl shadow-2xl p-1 overflow-hidden border border-slate-300"
         style={{
+          zIndex: 1001,
           left: `${(fileIndex / 8) * 100}%`,
           top: color === 'w' ? '0' : 'auto',
           bottom: color === 'b' ? '0' : 'auto',

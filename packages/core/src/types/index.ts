@@ -67,3 +67,11 @@ export interface ChessEngine {
 
 export type Evaluation = EngineEval;
 
+export interface LegalTarget {
+  to: string;
+  isCapture: boolean;
+  isEnPassant: boolean;
+  castling?: 'k' | 'q' | 'K' | 'Q';
+  promotion?: boolean;
+}
+

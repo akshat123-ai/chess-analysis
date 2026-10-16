@@ -19,7 +19,8 @@
 
 ## Core Rules
 - **Single Source of Truth**: The `GameTree` built in `packages/core` is the single source of truth for game state.
-- **UI Constraints**: The UI must never compute legality itself.
+- **UI Constraints**: The UI must never compute legality itself. All legal move computations, target indicators, castling destinations, and en passant captures are derived purely from `@chess/core` via `legalTargets(fen, fromSquare)`.
+- **Responsive Layout System**: Pure CSS layout (`apps/web/src/styles/layout.css`) utilizing `aspect-ratio: 1`, CSS `min()`, `clamp()`, and `dvh` units. Zero JavaScript measurement for board sizing. The board, player strip, and eval bar fit within standard laptop screen heights (1366x768 and up) without triggering vertical page scrolling, while side panels scroll internally.
 - **White-Perspective Evaluation**: All evals are White-perspective. Conversion from the engine's side-to-move perspective happens exactly once, at the engine adapter boundary.
 - **Engine Abstraction**: The engine sits behind a `ChessEngine` interface.
 
