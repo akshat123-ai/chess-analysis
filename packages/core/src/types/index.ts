@@ -50,6 +50,7 @@ export interface AnalysisVariation {
 
 export interface AnalysisResult {
   evaluation: EngineEval;
+  bestMove?: string;
   engineId?: string;
   engineVersion?: string;
   fen?: string;

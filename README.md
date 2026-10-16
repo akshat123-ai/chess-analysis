@@ -57,11 +57,19 @@ docker compose up -d
   - **Engine Controls**: Target depth selector (10–30), live status indicators, Start/Cancel full analysis buttons, and in-browser WASM live engine analysis toggle.
   - **Position Details**: Live FEN display with copy-to-clipboard, active color indicator, castling rights, en passant target, halfmove clock, and material balance difference.
 - **PGN & FEN Support**: Fast parsing of games with variations, comments, NAGs, and clocks. Built-in Game Picker with famous historical games (Opera Game, Evergreen Game, Kasparov vs Topalov, Byrne vs Fischer).
+- **Play Against Stockfish Engine**:
+  - **Color & Strength Selection**: Choose playing color (White, Black, or Random), engine Elo strength (1320 to 3190 via Stockfish 19 `UCI_LimitStrength` and `UCI_Elo`), and engine move thinking time (0.2s to 3.0s).
+  - **Live Gameplay**: Seamless interactive board interaction with legal move indicators, engine thinking banner (`data-testid="engine-thinking"`), user input lock during engine computation, and automatic engine reply.
+  - **Game Controls**: "Undo Move Pair" (`data-testid="undo-pair-btn"`) reverting both user move and engine response, Resign, and automatic game over banners for checkmate, stalemate, and draw conditions.
+  - **Seamless Analysis Handoff**: "Analyze this game" (`data-testid="analyze-game-btn"`) immediately hands off the played game notation to the full multi-pass analysis pipeline.
+  - **Server Endpoint (`POST /api/play/move`)**: Dedicated Fastify route with Zod schema validation, queue cap, rate limit, instant non-engine terminal resolution, and client abort cancellation.
 - **Zero Chess Logic in Web**: All move legality, SAN formatting, FEN serialization, material counting, and arrow coordinates originate purely from `@chess/core`.
 
 ## Keyboard Shortcuts
 | Key / Shortcut | Action |
 | --- | --- |
+| `Ctrl+Z` | Undo move (or move pair in Play mode) |
+| `Ctrl+Y` | Redo move |
 | `ArrowLeft` | Go to previous ply |
 | `ArrowRight` | Go to next ply |
 | `ArrowUp` | Cycle to previous variation branch |

@@ -211,7 +211,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
   }, []);
 
   return (
-    <div className="bg-slate-800 p-4 rounded-lg shadow-xl border border-slate-700">
+    <div data-testid="analysis-panel" className="bg-slate-800 p-4 rounded-lg shadow-xl border border-slate-700">
       <h2 className="text-xl font-bold text-white mb-4">Analysis</h2>
 
       {error && (

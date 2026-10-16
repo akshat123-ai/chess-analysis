@@ -140,6 +140,15 @@ The game importer pipeline ingests matches from external chess platforms (Liches
 - **Strict SSRF Immunity**: The frontend never supplies URLs for the server to fetch. Base URLs come strictly from server-side environment variables.
 - **Platform Eval Neutrality**: Any upstream platform evaluations (`[%eval ...]`, accuracy percentages) are disregarded; the application's engine analysis is the single source of truth.
 
+## Play Mode Architecture (`POST /api/play/move`)
+The "Play vs Stockfish" capability is powered by a dedicated Fastify route served by the background `EnginePool`:
+- **Strict Zod Schema**: Validates `fen` (via `@chess/core` `ChessPosition.fromFen`), `strength` (Elo integer between 1320 and 3190, matching Stockfish 19 UCI capability), and `movetime` (float between 0.2 and 3.0 seconds, mapped internally to 200–3000 ms). Arbitrary UCI options from clients are strictly rejected.
+- **Terminal Bypass**: If the input FEN is already a terminal state (checkmate, stalemate, insufficient material), the route immediately returns `{ move: null, isTerminal: true, result, reason }` without invoking the engine.
+- **Engine Pool Integration**: Acquires a Stockfish engine instance from `EnginePool`. Translates `strength` into `UCI_LimitStrength true` and `UCI_Elo <val>`, and executes `go movetime <ms>`. When engines return to the pool for general analysis, `UCI_LimitStrength false` is restored to prevent strength contamination.
+- **Client Cancellation**: Hooks `reply.raw.on('close')` to immediately abort the engine command if the client disconnects or aborts before the move computation finishes.
+- **Documented Error Codes**: Invalid input returns `INVALID_REQUEST` or `INVALID_FEN`; capacity overloads return `SERVER_BUSY`; crashes or unavailable pool return `ENGINE_UNAVAILABLE`.
+- **Zero Chess Rules in Frontend**: The returned move is applied by the web app through `@chess/core` `makeMove`, preserving the unidirectional data flow.
+
 ---
 
 ## Production Readiness & Observability Architecture

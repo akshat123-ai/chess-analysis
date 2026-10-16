@@ -16,6 +16,7 @@ import { MultiGamePicker } from '../components/MultiGamePicker';
 const BoardEditor = dynamic(() => import('../components/BoardEditor').then(m => m.BoardEditor), { ssr: false });
 const AnalysisPanel = dynamic(() => import('../components/AnalysisPanel').then(m => m.AnalysisPanel), { ssr: false });
 const ImportTab = dynamic(() => import('../components/ImportTab').then(m => m.ImportTab), { ssr: false });
+const PlayPanel = dynamic(() => import('../components/PlayPanel').then(m => m.PlayPanel), { ssr: false });
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
 import { ChevronDown, ChevronUp } from 'lucide-react';
@@ -51,8 +52,8 @@ const onProfilerRender: ProfilerOnRenderCallback = (
   }
 };
 
-type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import';
-const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import'];
+type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play';
+const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play'];
 
 export default function Page() {
   const loadFen = useChessStore(s => s.loadFen);
@@ -329,6 +330,25 @@ export default function Page() {
                 >
                   Import
                 </button>
+                <button
+                  role="tab"
+                  data-testid="tab-play"
+                  aria-selected={activeTab === 'play'}
+                  tabIndex={activeTab === 'play' ? 0 : -1}
+                  aria-label="Play vs Stockfish tab"
+                  onClick={() => {
+                    setActiveTab('play');
+                    setIsCollapsed(false);
+                  }}
+                  onKeyDown={e => handleTabKeyDown(e, 'play')}
+                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
+                    activeTab === 'play' && !isCollapsed
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  Play
+                </button>
               </div>
 
               {/* Collapse / Expand Toggle Button */}
@@ -379,6 +399,16 @@ export default function Page() {
                   <ImportTab
                     onSwitchToInputs={() => setActiveTab('inputs')}
                     onGameLoaded={() => setActiveTab('summary')}
+                  />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'play' ? 'block' : 'hidden'} style={{ display: activeTab === 'play' ? 'block' : 'none' }}>
+                <Profiler id="PlayPanel" onRender={onProfilerRender}>
+                  <PlayPanel
+                    onAnalyzeGame={() => {
+                      setActiveTab('analysis');
+                      setIsCollapsed(false);
+                    }}
                   />
                 </Profiler>
               </div>

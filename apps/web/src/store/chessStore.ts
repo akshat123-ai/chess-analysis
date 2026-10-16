@@ -19,6 +19,15 @@ import {
 import type { WasmStockfishEngine } from '@chess/engine/wasm';
 import { getApiBaseUrl } from '../utils/apiUrl';
 
+export interface PlayModeState {
+  active: boolean;
+  userColor: 'w' | 'b';
+  strength: number;
+  movetime: number;
+  isThinking: boolean;
+  gameResult: string | null;
+}
+
 export interface LiveWasmState {
   isRunning: boolean;
   depth: number;
@@ -37,6 +46,9 @@ export interface ChessState {
   pgn: string | null;
   flipped: boolean;
   resigned: 'w' | 'b' | null;
+
+  // Play Mode State (Part 3)
+  playMode: PlayModeState;
 
   // Ephemeral Preview State (Step 4)
   previewPath: string[] | null;
@@ -98,6 +110,12 @@ export interface ChessState {
   startLiveWasm: () => Promise<void>;
   stopLiveWasm: () => Promise<void>;
 
+  // Play Mode Actions (Part 3)
+  startPlayGame: (options: { userColor: 'w' | 'b' | 'random'; strength: number; movetime: number }) => Promise<void>;
+  stopPlayGame: () => void;
+  undoPlayMovePair: () => void;
+  requestEnginePlayMove: () => Promise<void>;
+
   // Game Feel Actions
   undoMove: () => void;
   redoMove: () => void;
@@ -121,6 +139,15 @@ export const useChessStore = create<ChessState>((set, get) => ({
   pgn: null,
   flipped: false,
   resigned: null,
+
+  playMode: {
+    active: false,
+    userColor: 'w',
+    strength: 1500,
+    movetime: 0.5,
+    isThinking: false,
+    gameResult: null,
+  },
 
   previewPath: null,
   previewFen: null,
@@ -327,6 +354,28 @@ export const useChessStore = create<ChessState>((set, get) => ({
         previewPath: null,
         previewFen: null,
       });
+
+      if (get().playMode.active) {
+        const nextNode = getNodeAtPath(newTree, newPath);
+        const nextFen = nextNode.fenAfter || nextNode.fenBefore || START_FEN;
+        const nextPos = ChessPosition.fromFen(nextFen);
+        const term = nextPos.getTerminalState();
+        if (term.terminal !== 'none' || nextPos.isDraw()) {
+          let res = '1/2-1/2';
+          if (nextPos.isCheckmate()) res = nextPos.turn() === 'w' ? '0-1' : '1-0';
+          set({
+            playMode: {
+              ...get().playMode,
+              isThinking: false,
+              gameResult: `${res} (${term.terminal !== 'none' ? term.terminal : 'draw'})`,
+            },
+          });
+        } else if (nextPos.turn() !== get().playMode.userColor) {
+          setTimeout(() => {
+            get().requestEnginePlayMove();
+          }, 30);
+        }
+      }
     } catch (e: unknown) {
       const err = e as Error;
       set({ error: err?.message || 'Invalid move' });
@@ -625,6 +674,132 @@ export const useChessStore = create<ChessState>((set, get) => ({
     const fen = state.previewFen || node.fenAfter || node.fenBefore || START_FEN;
     const pos = ChessPosition.fromFen(fen);
     set({ resigned: pos.turn() });
+  },
+
+  startPlayGame: async (options: { userColor: 'w' | 'b' | 'random'; strength: number; movetime: number }) => {
+    const effectiveColor = options.userColor === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : options.userColor;
+    get().newGame();
+    set({
+      flipped: effectiveColor === 'b',
+      playMode: {
+        active: true,
+        userColor: effectiveColor,
+        strength: options.strength,
+        movetime: options.movetime,
+        isThinking: false,
+        gameResult: null,
+      },
+    });
+
+    if (effectiveColor === 'b') {
+      setTimeout(() => {
+        get().requestEnginePlayMove();
+      }, 50);
+    }
+  },
+
+  stopPlayGame: () => {
+    set({
+      playMode: {
+        active: false,
+        userColor: 'w',
+        strength: 1500,
+        movetime: 0.5,
+        isThinking: false,
+        gameResult: null,
+      },
+    });
+  },
+
+  undoPlayMovePair: () => {
+    const state = get();
+    if (state.currentPath.length >= 2) {
+      state.undoMove();
+      state.undoMove();
+    } else if (state.currentPath.length === 1) {
+      state.undoMove();
+    }
+    set({
+      playMode: {
+        ...get().playMode,
+        gameResult: null,
+        isThinking: false,
+      },
+    });
+  },
+
+  requestEnginePlayMove: async () => {
+    const state = get();
+    if (!state.playMode.active || state.playMode.isThinking) return;
+
+    const node = getNodeAtPath(state.tree, state.currentPath);
+    const fen = node.fenAfter || node.fenBefore || START_FEN;
+    const pos = ChessPosition.fromFen(fen);
+    const term = pos.getTerminalState();
+    if (term.terminal !== 'none' || pos.isDraw()) {
+      let res = '1/2-1/2';
+      if (pos.isCheckmate()) res = pos.turn() === 'w' ? '0-1' : '1-0';
+      set({
+        playMode: {
+          ...get().playMode,
+          isThinking: false,
+          gameResult: `${res} (${term.terminal !== 'none' ? term.terminal : 'draw'})`,
+        },
+      });
+      return;
+    }
+
+    if (pos.turn() === state.playMode.userColor) return;
+
+    set({ playMode: { ...get().playMode, isThinking: true } });
+
+    try {
+      const response = await fetch(`${getApiBaseUrl()}/api/play/move`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fen: pos.fen(),
+          strength: state.playMode.strength,
+          movetime: state.playMode.movetime,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Engine play request failed with status ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.move) {
+        get().makeMove(data.san || data.move);
+      }
+
+      const nextNode = getNodeAtPath(get().tree, get().currentPath);
+      const nextFen = nextNode.fenAfter || nextNode.fenBefore || START_FEN;
+      const nextPos = ChessPosition.fromFen(nextFen);
+      let gameResult = get().playMode.gameResult;
+      const term = nextPos.getTerminalState();
+      if (data.isTerminal || term.terminal !== 'none' || nextPos.isDraw()) {
+        let res = data.result || '1/2-1/2';
+        if (nextPos.isCheckmate()) res = nextPos.turn() === 'w' ? '0-1' : '1-0';
+        gameResult = `${res}${data.reason ? ` (${data.reason})` : (term.terminal !== 'none' ? ` (${term.terminal})` : '')}`;
+      }
+
+      set({
+        playMode: {
+          ...get().playMode,
+          isThinking: false,
+          gameResult,
+        },
+      });
+    } catch (err: unknown) {
+      set({
+        playMode: {
+          ...get().playMode,
+          isThinking: false,
+        },
+        error: (err as Error).message,
+      });
+    }
   },
 
   clearError: () => set({ error: null }),

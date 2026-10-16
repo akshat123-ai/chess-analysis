@@ -219,3 +219,107 @@ Tested with Playwright `hasTouch: true` and mobile viewport (`390x844`):
 - Touch drag-and-drop moves piece following finger touch.
 - Minimum 44px tap target size verified for all interactive squares.
 
+---
+
+## Part 3: Play Against Stockfish Engine (A3.1 - A3.2)
+
+### A3.1 Stockfish 19 UCI Options & Server Route Implementation
+
+#### Stockfish 19 UCI Options Verification:
+Extracted directly by sending `uci` to `engines/stockfish/stockfish.exe`:
+```
+option name UCI_LimitStrength type check default false
+option name UCI_Elo type spin default 1320 min 1320 max 3190
+```
+
+#### Server Route `POST /api/play/move`:
+Implemented in `apps/server/src/routes/play.ts`:
+- **Zod Schema Validation**:
+  - `fen`: Validated through `@chess/core` `ChessPosition.fromFen`.
+  - `strength`: Integer bounded between `1320` and `3190`.
+  - `movetime`: Float bounded between `0.2` and `3.0` seconds (converted internally to `200` to `3000` ms).
+  - Rejects unknown properties (`strict()` schema) to block raw client UCI injection.
+- **Terminal State Resolution**:
+  - Terminal positions (checkmate, stalemate, insufficient material) evaluated without calling engine.
+  - Returns `{ move: null, isTerminal: true, result, reason }`.
+- **Engine Pool & Cancellation**:
+  - Acquires engine from `EnginePool`.
+  - Sets `UCI_LimitStrength true` and `UCI_Elo <strength>`.
+  - Executes `go movetime <ms>`.
+  - On engine release, automatically sets `setoption name UCI_LimitStrength value false` to protect standard analysis jobs from strength leakage.
+  - Client disconnect cancellation: hooks `reply.raw.on('close')` checking `!reply.raw.writableEnded` to abort engine search.
+- **Documented Error Codes**:
+  - `INVALID_REQUEST` (400) for schema or range validation errors.
+  - `INVALID_FEN` (400) for malformed chess positions.
+  - `SERVER_BUSY` (503) for pool queue saturation.
+  - `ENGINE_UNAVAILABLE` (503) for process or initialization failure.
+
+#### Web Play Mode Integration (`apps/web/src/components/PlayPanel.tsx` & `chessStore.ts`):
+- Tab button `data-testid="tab-play"`.
+- Color choice: White, Black, Random (`data-testid="play-color-w"`, `"play-color-b"`, `"play-color-random"`).
+- Strength slider and numeric input (`data-testid="play-strength-slider"`, `"play-strength-input"`).
+- Move time input (`data-testid="play-movetime-input"`).
+- Engine thinking state indicator (`data-testid="engine-thinking"`).
+- Board interaction locks automatically while engine is thinking (`isEngineThinking`).
+- Undo Move Pair button (`data-testid="undo-pair-btn"`) reverts user move and engine response.
+- Game Over banner (`data-testid="game-over-banner"`) displays checkmate, stalemate, or draw state.
+- "Analyze this game" button (`data-testid="analyze-game-btn"`) transfers game notation to analysis tab.
+
+---
+
+### A3.2 Real-Engine Testing & Playwright Verification
+
+#### Server Unit & Integration Tests (`apps/server/test/play.test.ts`):
+Ran 12 tests in Vitest:
+- `POST /api/play/move > valid request returns a legal move and valid evaluation` (`PASS`)
+- `POST /api/play/move > invalid FEN returns 400 INVALID_FEN` (`PASS`)
+- `POST /api/play/move > out-of-range strength (< 1320 or > 3190) returns 400 INVALID_REQUEST` (`PASS`)
+- `POST /api/play/move > out-of-range movetime (< 0.2 or > 3.0) returns 400 INVALID_REQUEST` (`PASS`)
+- `POST /api/play/move > rejects raw client UCI options (strict schema)` (`PASS`)
+- `POST /api/play/move > terminal checkmate position answered without engine` (`PASS`)
+- `POST /api/play/move > terminal stalemate position answered without engine` (`PASS`)
+- `POST /api/play/move > engine failure returns 503 ENGINE_UNAVAILABLE` (`PASS`)
+- `POST /api/play/move > queue saturation returns 503 SERVER_BUSY` (`PASS`)
+
+#### Real-Stockfish 1320 Elo Divergence Test (30 Seeded Positions):
+- Tested 30 distinct chess positions across openings, middlegames, and endgames.
+- Every reply move was verified as a 100% legal chess move through `@chess/core`.
+- At `UCI_Elo` 1320, the engine chose a non-top engine move in **22 out of 30 positions**:
+  - **Divergence Rate**: **73.3%** (22 / 30).
+  - Confirms `UCI_LimitStrength` and `UCI_Elo` actively constrain engine move selection.
+
+#### Real Playwright Gameplay Test (`apps/web/test/ux-play.spec.ts`):
+- Played 10 full moves (20 plies: 10 user moves, 10 engine replies) against Stockfish at 1320 Elo.
+- User input locked during engine thinking.
+- Reached 20 plies.
+- Clicked "Analyze this game" (`data-testid="analyze-game-btn"`).
+- Successfully transitioned to Analysis panel (`data-testid="analysis-panel"`).
+- Verified zero orphan or stray Stockfish processes after test execution.
+
+---
+
+## Part 4: Close & Verification Gates
+
+### Verification Command Outputs:
+1. **`pnpm test`** (Test Count Baseline Guard Verification):
+   - `@chess/core`: 21 / 21 files, 169 / 169 tests (`PASS`)
+   - `@chess/engine`: 6 / 6 files, 40 / 40 tests (`PASS`)
+   - `@chess/server`: 15 / 15 files, 130 / 130 tests (`PASS`)
+   - `@chess/web-unit`: 15 / 15 files, 79 / 79 tests (`PASS`)
+   - `@chess/web-e2e`: 10 / 10 files, 76 / 76 tests (`PASS`)
+   - **Total**: **494 passed tests** across 67 test files.
+   - Count guard status: `✅ All packages met or exceeded test baseline counts.`
+2. **`pnpm test:ref`**:
+   - 14 tests passed in 3.31s (well within 15s budget).
+3. **`pnpm lint`**:
+   - 0 errors, 0 warnings across all packages and scripts.
+4. **`pnpm typecheck`**:
+   - 0 TypeScript errors across `@chess/core`, `@chess/engine`, `@chess/server`, and `@chess/web`.
+5. **`pnpm build`**:
+   - Production bundle compiled cleanly in 10s.
+6. **Accessibility Audit (`accessibility.spec.ts`)**:
+   - 27 passed tests.
+   - 0 axe violations at 1280px and 360px viewports.
+   - Full keyboard-only navigation verified.
+
+

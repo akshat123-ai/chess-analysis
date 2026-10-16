@@ -129,6 +129,10 @@ export class NativeStockfishEngine implements ChessEngine {
           pv: inf.pv || [],
         }));
 
+      if (pv.length === 0 && bestMove && bestMove !== '(none)') {
+        pv = [bestMove];
+      }
+
       const result: AnalysisResult = {
         evaluation: {
           kind,
@@ -137,6 +141,7 @@ export class NativeStockfishEngine implements ChessEngine {
           pv,
           multipv: 1
         },
+        bestMove: bestMove && bestMove !== '(none)' ? bestMove : pv[0],
         variations,
         depth,
         multipv: variations.length || 1,
@@ -177,11 +182,21 @@ export class NativeStockfishEngine implements ChessEngine {
       
       if (options) {
         for (const [key, value] of Object.entries(options)) {
-          if (key !== 'jobId' && key !== 'retries') {
+          if (key !== 'jobId' && key !== 'retries' && key !== 'pass' && key !== 'UCI_LimitStrength' && key !== 'UCI_Elo') {
             this.client!.sendCommand(`setoption name ${key} value ${value}`);
           }
         }
       }
+
+      if (options?.UCI_LimitStrength === 'true' || options?.UCI_LimitStrength === '1') {
+        this.client!.sendCommand('setoption name UCI_LimitStrength value true');
+        if (options.UCI_Elo) {
+          this.client!.sendCommand(`setoption name UCI_Elo value ${options.UCI_Elo}`);
+        }
+      } else {
+        this.client!.sendCommand('setoption name UCI_LimitStrength value false');
+      }
+
       // Clear hash (isready is a good way to wait, but sendCommand just writes)
       // Actually, standard way is ucinewgame
       this.client!.sendCommand('ucinewgame');

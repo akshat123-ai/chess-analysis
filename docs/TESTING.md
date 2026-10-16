@@ -26,10 +26,12 @@ pnpm test
 3. **`@chess/server` API & Fastify Routes**:
    - HTTP route fuzz testing (`test/fuzz-pgn.test.ts`) ensuring 500 fuzzed payloads return stable status codes without hanging or crashing.
    - Health endpoints, SSE streaming robustness, client disconnection handling, metrics, and memory leak regression assertions.
+   - **Play API Endpoint (`test/play.test.ts`)**: 12 tests verifying valid move generation, terminal FEN handling (checkmate/stalemate answered without engine), invalid FEN/options rejection, strict parameter caps, server busy rejection, and real-Stockfish 1320 Elo divergence test across 30 seeded positions proving 73.3% divergence (22/30) from top engine moves.
 4. **`@chess/web` Unit & E2E Suites**:
    - Component rendering, store state machines, and Playwright workflows.
    - **Responsive Layout Verification (`test/ux-responsive.spec.ts`)**: 9 Playwright tests across 7 viewports (1920x1080 down to 390x844), scaling factors (1.0, 1.25, 1.5), and live continuous resize sequences. Asserts no horizontal scroll (`scrollWidth <= innerWidth`), zero vertical page scroll on desktop/laptop >= 1100x700 (`scrollHeight <= innerHeight + 1`), board squareness (aspect-ratio 1 within 1px), and panel bounding box non-overlap.
    - **Legal-Move Interactions & Game Feel (`test/ux-interactions.spec.ts`)**: 13 Playwright tests verifying exact dot and capture ring counts, castling destinations, pinned pieces, en passant markers, 4-choice promotion dialog, drag snapback, touch interactions (`hasTouch`), and 20 seeded positions matching `@chess/core` `legalTargets()`.
+   - **Play Mode E2E Verification (`test/ux-play.spec.ts`)**: Playwright test that plays 10 full moves (20 plies: 10 user moves, 10 engine responses) against Stockfish at 1320 Elo, verifies board lock during engine thinking, clicks "Analyze this game" to transition into full analysis, and asserts zero leaked engine processes.
    - **Legal Targets Core Unit Tests (`packages/core/test/legal-targets.test.ts`)**: 8 tests covering start position, pinned pieces, check evasions, castling, en passant, promotion, zero moves, and union equality against `legalMoves()` across 5 perft reference FENs.
 
 ---
@@ -73,11 +75,11 @@ The repository enforces a strict test count regression guard in `scripts/check-t
 
 ```json
 {
-  "@chess/core": { "testFiles": 20, "tests": 160 },
+  "@chess/core": { "testFiles": 21, "tests": 169 },
   "@chess/engine": { "testFiles": 6, "tests": 40 },
-  "@chess/server": { "testFiles": 13, "tests": 116 },
+  "@chess/server": { "testFiles": 15, "tests": 130 },
   "@chess/web-unit": { "testFiles": 15, "tests": 79 },
-  "@chess/web-e2e": { "testFiles": 6, "tests": 51 }
+  "@chess/web-e2e": { "testFiles": 10, "tests": 76 }
 }
 ```
 If actual test counts fall below these numbers in any package, `pnpm test` fails immediately.
