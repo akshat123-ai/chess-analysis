@@ -8,6 +8,7 @@ export const playMoveSchema = z.object({
   fen: z.string().min(1),
   strength: z.number().int().min(1320).max(3190),
   movetime: z.number().min(0.2).max(3000),
+  depth: z.number().int().min(1).max(30).optional(),
 }).strict();
 
 export const playRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
@@ -24,7 +25,7 @@ export const playRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
       return reply.status(400).send({ error: 'INVALID_REQUEST', details: parsed.error.issues });
     }
 
-    const { fen, strength, movetime } = parsed.data;
+    const { fen, strength, movetime, depth } = parsed.data;
     const movetimeMs = Math.round(movetime <= 10 ? movetime * 1000 : movetime);
     if (movetimeMs < 200 || movetimeMs > 3000) {
       return reply.status(400).send({
@@ -77,14 +78,23 @@ export const playRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) =
       }
     });
 
+    const isMaxStrength = strength >= 3190;
+    const limits: { movetime: number; depth?: number } = { movetime: movetimeMs };
+    if (depth !== undefined) {
+      limits.depth = depth;
+    }
+    const engineOptions: Record<string, string> = isMaxStrength
+      ? { UCI_LimitStrength: 'false' }
+      : {
+          UCI_LimitStrength: 'true',
+          UCI_Elo: strength.toString(),
+        };
+
     try {
       const result = await pool.analyze(
         fen,
-        { movetime: movetimeMs },
-        {
-          UCI_LimitStrength: 'true',
-          UCI_Elo: strength.toString(),
-        },
+        limits,
+        engineOptions,
         ac.signal
       );
 

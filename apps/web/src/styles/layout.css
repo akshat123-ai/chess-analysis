@@ -17,8 +17,8 @@
   --board-avail-h: min(62dvh, calc(100dvh - 210px));
 }
 
-/* Compact Two-Column Layout (900px to 1099px, height >= 700px, landscape) */
-@media (min-width: 900px) and (max-width: 1099px) and (min-height: 700px) and (orientation: landscape) {
+/* Compact Two-Column Layout (900px to 1099px, height >= 600px, landscape) */
+@media (min-width: 900px) and (max-width: 1099px) and (min-height: 600px) and (orientation: landscape) {
   :root {
     --panel-col-w: clamp(280px, 31vw, 340px);
     --board-avail-w: calc(100vw - var(--panel-col-w) - 48px);
@@ -26,19 +26,20 @@
   }
 }
 
-/* Wide Two-Column Layout (>= 1100px, height >= 700px, landscape) */
-@media (min-width: 1100px) and (min-height: 700px) and (orientation: landscape) {
+/* Wide Two-Column Layout (>= 1100px, height >= 600px, landscape) */
+@media (min-width: 1100px) and (min-height: 600px) and (orientation: landscape) {
   :root {
     --panel-col-w: clamp(360px, 32vw, 480px);
     --board-avail-w: calc(100vw - var(--panel-col-w) - 56px);
-    --board-avail-h: calc(100dvh - 125px);
+    --board-avail-h: calc(100dvh - 140px);
   }
 }
 
 html, body {
   height: 100dvh;
   max-height: 100dvh;
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
   margin: 0 !important;
   padding: 0 !important;
   box-sizing: border-box;
@@ -48,13 +49,37 @@ html, body {
 .app-container {
   height: 100dvh;
   max-height: 100dvh;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: hidden;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
   max-width: 100vw;
   padding: clamp(0.2rem, 0.7vh, 0.4rem) clamp(0.4rem, 1vw, 0.75rem);
+}
+
+/* When available height is constrained (<= 540px, e.g. 1.5x/2x zoom or short displays), let document scroll vertically */
+@media (max-height: 540px) {
+  html, body {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
+
+  .app-container {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+
+  .side-panel-movelist {
+    height: auto !important;
+    min-height: 140px !important;
+    flex: 0 0 auto !important;
+  }
 }
 
 .app-header {
@@ -96,7 +121,7 @@ html, body {
 }
 
 /* Two-column layout on desktop and mid-size screens */
-@media (min-width: 900px) and (min-height: 700px) and (orientation: landscape) {
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
   .app-main {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) var(--panel-col-w, 360px);
@@ -158,8 +183,8 @@ html, body {
   }
 }
 
-/* Stacked layout on screens < 900px width OR portrait OR height < 700px */
-@media (max-width: 899px), (orientation: portrait), (max-height: 699px) {
+/* Stacked layout on screens < 900px width OR portrait OR height < 600px */
+@media (max-width: 899px), (orientation: portrait), (max-height: 599px) {
   .app-main {
     display: flex;
     flex-direction: column;
@@ -168,6 +193,7 @@ html, body {
     max-width: 650px;
     margin: 0 auto;
     gap: 0.2rem;
+    overflow-y: visible;
   }
 
   .board-section {
@@ -221,8 +247,8 @@ html, body {
   }
 
   .side-panel-movelist {
-    flex: 0 0 clamp(70px, 11vh, 100px);
-    height: clamp(70px, 11vh, 100px);
+    flex: 0 0 clamp(60px, 9vh, 85px);
+    height: clamp(60px, 9vh, 85px);
     min-height: 0;
     width: 100%;
     display: flex;
@@ -253,12 +279,12 @@ html, body {
   min-width: 0;
 }
 
-/* SINGLE definition of board size using CSS min(), up to 90dvh on large monitors, with 900px cap */
+/* SINGLE definition of board size using CSS min(), up to 90dvh on large monitors, with 900px cap and min 320px */
 .chess-board-aspect {
   position: relative;
   aspect-ratio: 1 / 1;
-  width: min(var(--board-avail-w), var(--board-avail-h), 90dvh, 900px);
-  height: min(var(--board-avail-w), var(--board-avail-h), 90dvh, 900px);
+  width: min(var(--board-avail-w), max(320px, min(var(--board-avail-h), 90dvh, 900px)));
+  height: min(var(--board-avail-w), max(320px, min(var(--board-avail-h), 90dvh, 900px)));
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-template-rows: repeat(8, minmax(0, 1fr));

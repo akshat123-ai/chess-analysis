@@ -190,6 +190,30 @@
     - `ux-play.spec.ts`: Verified mock server returning illegal move string `e7e8q` is rejected by `@chess/core` with visible error banner and board FEN unchanged.
   - **B7 (Fresh-Clone Gate & Quality Checks)**:
     - Full suite clean: lint, typecheck, test count guards, fast ref test (<3s), production build, Playwright (100/100 passed), 0 orphan Stockfish processes.
+- Stage 13: UX Fix 3 (Minimum Board Size, Stronger Play Tests, & Zoom Audit) - **Completed**:
+  - **C1 (Minimum Usable Board)**:
+    - Updated single CSS board sizing formula in `.chess-board-aspect`: `min(var(--board-avail-w), max(320px, min(var(--board-avail-h), 90dvh, 900px)))`.
+    - When available height is constrained (<= 540px, e.g. at 1.5x/2x zoom), `@media (max-height: 540px)` enables document vertical scroll (`overflow-y: auto !important`) while strictly keeping horizontal scroll at zero (`overflow-x: hidden !important`).
+    - Adjusted two-column breakpoint to `min-height: 600px`, enabling 1093x614 (1366x768 @ 1.25x) to use two columns with 494px board, and expanding movelist in compact viewports.
+    - Verified zoom table across 12 configurations on 1920x1080 and 1366x768: board >= 320 px in every row, 0 horizontal scroll blowout, tab bar reachable, and move list reachable.
+  - **C2 (Browser Zoom Layout Reflow Evaluation)**:
+    - Programmatically tested CDP `Emulation.setPageScaleFactor`, `--force-device-scale-factor`, and `document.body.style.zoom`. Confirmed synthetic automation APIs do not trigger CSS `@media` reflow without native browser UI zoom.
+    - Added complete manual zoom checklist to `docs/TESTING.md` with explicit Ctrl+ and Ctrl- steps and expected board sizes.
+  - **C3 (Play API Engine Strength & Process Pool Verification)**:
+    - Added divergence rate assertion over 30 seeded positions at 1320 Elo: 70.0% divergence (21/30), verified within required 20%–95% range.
+    - Added 3190 Elo agreement assertion: 100.0% (30/30) best-move concordance against fresh depth-12 analysis (exceeds >= 80% requirement). Fixed Stockfish strength limiter by disabling `UCI_LimitStrength` for max strength (`>= 3190`) and passing explicit `depth: 12`.
+    - Process count guard in `play.test.ts`: Asserts exact count of active Stockfish processes equals pool size (2) during operation and returns to 0 after `disposePool()`.
+  - **C4 (Visual Regression Per-Platform Baselines)**:
+    - Configured `{testDir}/__screenshots__/{platform}/{arg}{ext}` in `apps/web/playwright.config.ts`.
+    - Migrated and regenerated 9 Windows baseline screenshots under `apps/web/test/__screenshots__/win32/` via `--update-snapshots`.
+    - Marked visual screenshot tests local-only in CI (`test.skip(!!process.env.CI)`).
+    - Documented snapshot maintenance and regeneration in `docs/TESTING.md`.
+  - **C5 (Play E2E Server Port Resilience)**:
+    - Updated `apps/web/test/ux-play.spec.ts` to dynamically inspect `process.env.NEXT_PUBLIC_API_URL` for backend port allocation (defaulting to 3001) and throw an explicit diagnostic error if the target port is bound by `EADDRINUSE`.
+  - **C6 (Fresh-Clone Quality Gate)**:
+    - Clean clone verification passed: `pnpm install`, `pnpm engine:download`, `pnpm lint` (0 errors), `pnpm typecheck` (0 errors), `pnpm test` (519 tests passed, test count guard satisfied), `pnpm test:ref` (2.57s < 3s budget), `pnpm build` (all 4 packages compiled), and Playwright E2E (100/100 passed).
+    - Engine process check: `Get-Process *stockfish*` verified 0 orphan processes.
+
 
 
 

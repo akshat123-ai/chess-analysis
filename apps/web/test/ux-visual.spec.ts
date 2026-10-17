@@ -9,6 +9,8 @@ async function loadFenViaUI(page: Page, fen: string) {
 }
 
 test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
+  test.skip(!!process.env.CI, 'Visual regression screenshots are local-only until Linux CI baselines are generated');
+
   // 1. Start position at 1366x768
   test('B4.1: Start position at 1366x768', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });

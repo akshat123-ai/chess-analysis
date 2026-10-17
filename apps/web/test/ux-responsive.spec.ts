@@ -107,6 +107,10 @@ test.describe('Part 1: Responsive Layout & Mid-Size Screens (B1 - B3)', () => {
       const metrics = await page.evaluate(() => {
         const board = document.querySelector('[data-testid="chess-board"]');
         const boardRect = board?.getBoundingClientRect();
+        const h = document.querySelector('.app-header');
+        const hDiv = h?.firstElementChild as HTMLElement;
+        const leftDiv = hDiv?.children[0] as HTMLElement;
+        const rightDiv = hDiv?.children[1] as HTMLElement;
         return {
           innerWidth: window.innerWidth,
           innerHeight: window.innerHeight,
@@ -114,8 +118,17 @@ test.describe('Part 1: Responsive Layout & Mid-Size Screens (B1 - B3)', () => {
           scrollHeight: document.documentElement.scrollHeight,
           boardWidth: boardRect ? boardRect.width : 0,
           boardHeight: boardRect ? boardRect.height : 0,
+          debug: {
+            hHeight: h?.getBoundingClientRect().height,
+            hDivHeight: hDiv?.getBoundingClientRect().height,
+            leftHeight: leftDiv?.getBoundingClientRect().height,
+            rightHeight: rightDiv?.getBoundingClientRect().height,
+            leftContent: leftDiv?.innerText,
+            rightContent: rightDiv?.innerText,
+          },
         };
       });
+      console.log(`HEADER BREAKDOWN:`, metrics.debug);
 
       // No page scroll
       expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
@@ -166,6 +179,14 @@ test.describe('Part 1: Responsive Layout & Mid-Size Screens (B1 - B3)', () => {
         const metrics = await page.evaluate(() => {
           const board = document.querySelector('[data-testid="chess-board"]');
           const boardRect = board?.getBoundingClientRect();
+          const tabList = document.querySelector('[role="tablist"]');
+          const tabRect = tabList?.getBoundingClientRect();
+          const moveList = document.querySelector('[data-testid="move-list"]');
+          const moveListRect = moveList?.getBoundingClientRect();
+
+          const tabBarPresent = !!tabRect && tabRect.height > 0;
+          const moveListPresent = !!moveListRect && moveListRect.height > 0;
+
           return {
             innerWidth: window.innerWidth,
             innerHeight: window.innerHeight,
@@ -173,21 +194,45 @@ test.describe('Part 1: Responsive Layout & Mid-Size Screens (B1 - B3)', () => {
             scrollHeight: document.documentElement.scrollHeight,
             boardWidth: boardRect ? boardRect.width : 0,
             boardHeight: boardRect ? boardRect.height : 0,
+            tabBarPresent,
+            tabBarReachable: tabBarPresent && tabRect.top <= document.documentElement.scrollHeight,
+            moveListPresent,
+            moveListReachable: moveListPresent && moveListRect.top <= document.documentElement.scrollHeight,
           };
         });
 
-        const pageScroll = Math.max(0, metrics.scrollHeight - metrics.innerHeight);
-        const overflow = metrics.scrollWidth > metrics.innerWidth ? 'YES' : 'None';
-        console.log(`[B3 TABLE] | ${base.name} | ${zoom}x | ${cssW}x${cssH} | ${Math.round(metrics.boardWidth)}x${Math.round(metrics.boardHeight)} | ${pageScroll} px | ${overflow} |`);
+        const vScroll = Math.max(0, metrics.scrollHeight - metrics.innerHeight);
+        const hScroll = Math.max(0, metrics.scrollWidth - metrics.innerWidth);
+        let scrollDirection = 'None';
+        if (vScroll > 1 && hScroll > 1) {
+          scrollDirection = `Both (v:${vScroll}px, h:${hScroll}px)`;
+        } else if (vScroll > 1) {
+          scrollDirection = `Vertical (${vScroll}px)`;
+        } else if (hScroll > 1) {
+          scrollDirection = `Horizontal (${hScroll}px)`;
+        }
 
-        // Assert zero horizontal blowout
+        console.log(
+          `[B3 TABLE] | ${base.name} | ${zoom}x | ${cssW}x${cssH} | ${Math.round(metrics.boardWidth)}x${Math.round(metrics.boardHeight)} | ${scrollDirection} | ${metrics.tabBarReachable ? 'Reachable' : 'Hidden'} | ${metrics.moveListReachable ? 'Reachable' : 'Hidden'} |`
+        );
+
+        // 1. Assert zero horizontal blowout (horizontal scroll is strictly zero)
         expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
 
-        // Assert zero vertical page scroll
-        expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight + 1);
+        // 2. Minimum board side of 320 px (where viewport is wider than 320 px)
+        if (cssW > 320) {
+          expect(metrics.boardWidth).toBeGreaterThanOrEqual(320);
+          expect(metrics.boardHeight).toBeGreaterThanOrEqual(320);
+        }
 
-        // Board is square
+        // 3. Board is square within 1.5 px
         expect(Math.abs(metrics.boardWidth - metrics.boardHeight)).toBeLessThanOrEqual(1.5);
+
+        // 4. Tab bar is reachable
+        expect(metrics.tabBarReachable).toBe(true);
+
+        // 5. Move list is reachable
+        expect(metrics.moveListReachable).toBe(true);
 
         await context.close();
       }

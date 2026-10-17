@@ -316,25 +316,49 @@ describe('POST /api/play/move - Real Stockfish Strength Divergence (A3.2)', () =
     console.log(`\n=== 1320 Elo vs Full Strength Divergence Rate ===`);
     console.log(`Divergences: ${divergences} / ${seeded30Positions.length} (${divergenceRate.toFixed(1)}%)`);
 
-    // At 1320 Elo, the engine MUST diverge from top moves over 30 positions (not always picking top move)
-    expect(divergences).toBeGreaterThan(0);
-  }, 120000);
+    // At 1320 Elo, the divergence rate must be between 20% and 95%
+    expect(divergenceRate).toBeGreaterThanOrEqual(20);
+    expect(divergenceRate).toBeLessThanOrEqual(95);
 
-  it('no stray stockfish processes afterwards', () => {
-    // On Windows, verify process count
-    if (process.platform === 'win32') {
-      try {
-        const out = execSync('powershell -Command "(Get-Process -Name stockfish -ErrorAction SilentlyContinue).Count"', {
-          encoding: 'utf8',
-        }).trim();
-        const count = parseInt(out || '0', 10);
-        // The pool has 2 engines initialized. It should NEVER exceed pool size!
-        expect(count).toBeLessThanOrEqual(2);
-      } catch {
-        // If no stockfish running, that's fine
+    // Also assert that at 3190 Elo the move equals the top move of fresh analysis (depth 12) in >= 80% of positions
+    let matches3190WithAnalysis = 0;
+    for (const fen of seeded30Positions) {
+      const resFull = await app.inject({
+        method: 'POST',
+        url: '/api/play/move',
+        payload: {
+          fen,
+          strength: 3190,
+          movetime: 200,
+          depth: 12,
+        },
+      });
+      expect(resFull.statusCode).toBe(200);
+      const moveFull = JSON.parse(resFull.body).move;
+
+      const resAnalysis = await app.inject({
+        method: 'POST',
+        url: '/api/analyze-position',
+        payload: {
+          fen,
+          depth: 12,
+        },
+      });
+      expect(resAnalysis.statusCode).toBe(200);
+      const bestMoveAnalysis = JSON.parse(resAnalysis.body).bestMove;
+
+      if (moveFull === bestMoveAnalysis) {
+        matches3190WithAnalysis++;
       }
     }
-  });
+
+    const matchRate3190 = (matches3190WithAnalysis / seeded30Positions.length) * 100;
+    console.log(`\n=== 3190 Elo vs Depth-12 Fresh Analysis Top Move Match Rate ===`);
+    console.log(`Matches: ${matches3190WithAnalysis} / ${seeded30Positions.length} (${matchRate3190.toFixed(1)}%)`);
+
+    // At 3190 Elo, move equals top move of fresh analysis in at least 80% of positions
+    expect(matchRate3190).toBeGreaterThanOrEqual(80);
+  }, 180000);
 
   it('B6: analysis jobs started right after a play game use full strength (depth-12 eval equals fresh run)', async () => {
     const fixedFen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
@@ -382,4 +406,42 @@ describe('POST /api/play/move - Real Stockfish Strength Divergence (A3.2)', () =
     expect(afterPlayData.evaluation.value).toBe(freshData.evaluation.value);
     expect(afterPlayData.evaluation.kind).toBe(freshData.evaluation.kind);
   }, 60000);
+
+  it('exact stockfish process count: equals pool size while pool is up and 0 after disposePool()', async () => {
+    const pool = getPool();
+    expect(pool).toBeTruthy();
+    const poolSize = (pool as any).size ?? 2;
+
+    const getProcessCount = (): number => {
+      try {
+        if (process.platform === 'win32') {
+          const out = execSync('powershell -Command "(Get-Process -Name stockfish -ErrorAction SilentlyContinue).Count"', {
+            encoding: 'utf8',
+          }).trim();
+          return parseInt(out || '0', 10);
+        } else {
+          const out = execSync('pgrep -c stockfish || true', { encoding: 'utf8' }).trim();
+          return parseInt(out || '0', 10);
+        }
+      } catch {
+        return 0;
+      }
+    };
+
+    // 1. Exact count equal to pool size while pool is up
+    const countWhileUp = getProcessCount();
+    expect(countWhileUp).toBe(poolSize);
+
+    // 2. Exact count 0 after disposePool()
+    await disposePool();
+
+    let countAfterDispose = getProcessCount();
+    let attempts = 0;
+    while (countAfterDispose > 0 && attempts < 20) {
+      await new Promise(r => setTimeout(r, 50));
+      countAfterDispose = getProcessCount();
+      attempts++;
+    }
+    expect(countAfterDispose).toBe(0);
+  });
 });

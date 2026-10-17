@@ -6,12 +6,27 @@ let backendServer: any = null;
 
 test.describe('Part 3: Play Mode Against Stockfish (A3.1 & A3.2)', () => {
   test.beforeAll(async () => {
+    let targetPort = 3001;
+    if (process.env.NEXT_PUBLIC_API_URL) {
+      try {
+        const parsed = new URL(process.env.NEXT_PUBLIC_API_URL);
+        if (parsed.port) {
+          targetPort = parseInt(parsed.port, 10);
+        }
+      } catch {
+        // Fall back to default 3001
+      }
+    }
+
     try {
       backendServer = await buildApp();
-      await backendServer.listen({ port: 3001, host: '0.0.0.0' });
+      await backendServer.listen({ port: targetPort, host: '0.0.0.0' });
     } catch (e: any) {
       if (e.code === 'EADDRINUSE') {
-        // Server already running on 3001
+        throw new Error(
+          `Port ${targetPort} is already in use. Ensure port ${targetPort} is free before running Play E2E tests, or configure a dynamic free port via NEXT_PUBLIC_API_URL.`,
+          { cause: e }
+        );
       } else {
         throw e;
       }

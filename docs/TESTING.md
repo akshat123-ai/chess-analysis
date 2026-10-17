@@ -77,9 +77,9 @@ The repository enforces a strict test count regression guard in `scripts/check-t
 {
   "@chess/core": { "testFiles": 21, "tests": 169 },
   "@chess/engine": { "testFiles": 6, "tests": 40 },
-  "@chess/server": { "testFiles": 15, "tests": 130 },
+  "@chess/server": { "testFiles": 15, "tests": 131 },
   "@chess/web-unit": { "testFiles": 15, "tests": 79 },
-  "@chess/web-e2e": { "testFiles": 10, "tests": 76 }
+  "@chess/web-e2e": { "testFiles": 12, "tests": 100 }
 }
 ```
 If actual test counts fall below these numbers in any package, `pnpm test` fails immediately.
@@ -96,4 +96,59 @@ If actual test counts fall below these numbers in any package, `pnpm test` fails
   - 20 concurrent jobs (10 cancelled mid-flight) with zero result FEN misattribution.
   - 50 SSE client connect/abort storms (registry returns cleanly to 0).
   - Graceful IPC/SIGTERM shutdown with active jobs leaving 0 orphan processes.
+
+---
+
+## 5. Browser Zoom Layout Verification & Manual Checklist
+
+### Automated Emulation vs Real Browser Zoom
+In automated Playwright suites (`apps/web/test/ux-responsive.spec.ts`), browser zoom is verified using scaled viewport CSS pixel dimensions (`width: baseWidth / zoom`, `height: baseHeight / zoom`) with matching `deviceScaleFactor`.
+
+Programmatic Chromium DevTools Protocol methods were systematically audited:
+1. `Emulation.setPageScaleFactor`: Modifies visual pinch-zoom viewport only; does not reflow layout or trigger CSS `@media` breakpoints.
+2. `--force-device-scale-factor`: Alters physical device pixel ratio (DPR), but when Playwright sets fixed CSS viewport dimensions, `window.innerWidth` and CSS layout remain unchanged.
+3. `document.body.style.zoom`: Modifies visual scaling of the DOM tree, but does not alter `window.innerWidth`/`window.innerHeight` and does not trigger CSS media query breakpoints (e.g. `@media (max-width: 899px)`).
+
+Because synthetic automation APIs cannot fully replicate native browser rendering engine reflow driven by the browser's own UI zoom (which dynamically scales CSS viewport dimensions while reflowing media queries), real browser zoom must be validated manually using the checklist below.
+
+### Manual Zoom Checklist
+
+Open the web app in Google Chrome, Microsoft Edge, or Mozilla Firefox:
+
+1. **Standard 1920x1080 Viewport**:
+   - **Base (100%)**: Confirm two-column layout, board capped at 900x900 px, zero page vertical/horizontal scroll.
+   - **125% Zoom (`Ctrl +`)**: Effective viewport 1536x864. Confirm two-column layout, board ~724 px, zero page scroll.
+   - **150% Zoom (`Ctrl +`)**: Effective viewport 1280x720. Confirm two-column layout, board >= 560 px (580x580 px), zero page scroll.
+   - **200% Zoom (`Ctrl +`)**: Effective viewport 960x540. Confirm stacked layout, board maintains minimum 320 px (330x330 px), document scrolls vertically, horizontal scroll is zero, tab bar is sticky/reachable, and first move-list rows are reachable.
+   - **Zoom Out (`Ctrl -`)**: Return to 100%, 75%, 50%. Confirm board stays capped at 900x900 px without overflowing.
+
+2. **Laptop 1366x768 Viewport**:
+   - **Base (100%)**: Confirm two-column layout, board ~628 px, zero page scroll.
+   - **125% Zoom (`Ctrl +`)**: Effective viewport 1093x614. Confirm two-column layout, board ~494 px, tab bar and move list reachable.
+   - **150% Zoom (`Ctrl +`)**: Effective viewport 911x512. Confirm board stays at minimum 320 px, document scrolls vertically, horizontal scroll is zero, tab bar and move list reachable.
+   - **200% Zoom (`Ctrl +`)**: Effective viewport 683x384. Confirm board stays at minimum 320 px (never shrinks to 174 px), document scrolls vertically, 0 horizontal scroll, tab bar and first move-list rows reachable.
+
+---
+
+## 6. Visual Regression & Screenshot Baseline Management
+
+Visual regression snapshot tests are implemented in `apps/web/test/ux-visual.spec.ts` using Playwright's `toHaveScreenshot()`.
+
+### Platform-Specific Baselines
+To eliminate false-positive diffs caused by font rendering and anti-aliasing variations across operating systems, snapshot baselines are recorded per platform:
+- Snapshot path template configured in `apps/web/playwright.config.ts`:
+  ```ts
+  snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{arg}{ext}',
+  ```
+- Windows baselines are stored in `apps/web/test/__screenshots__/win32/`.
+- Linux baselines are stored in `apps/web/test/__screenshots__/linux/`.
+
+### Regenerating Baselines
+When board styles or visual themes are intentionally modified:
+```bash
+pnpm --filter @chess/web exec playwright test test/ux-visual.spec.ts --update-snapshots
+```
+
+### CI Execution
+In CI environments, visual screenshot tests are marked as local-only (`test.skip(!!process.env.CI)`) until a complete set of Linux baseline screenshots is generated in CI. This guarantees that CI remains deterministic and unblocked while local developer workflows enforce full visual regression coverage.
 
