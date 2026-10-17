@@ -96,20 +96,20 @@ export default function Page() {
   };
 
   return (
-    <div className="app-container min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col items-center">
-      <header className="app-header text-center flex flex-col gap-1.5 sm:gap-2">
+    <div className="app-container bg-slate-50 text-slate-900 font-sans flex flex-col items-center">
+      <header className="app-header text-center flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2 px-1">
-          <div className="text-left">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 drop-shadow-sm leading-tight">
+          <div className="text-left shrink min-w-0">
+            <h1 className="text-base sm:text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 drop-shadow-sm leading-tight truncate">
               Chess Analysis
             </h1>
-            <p className="text-slate-500 font-medium text-[11px] sm:text-xs hidden sm:block">
+            <p className="app-header-desc text-slate-500 font-medium text-[10px] sm:text-[11px] hidden md:block">
               Interactive board, engine evaluation, and mistake navigation.
             </p>
           </div>
 
           {/* Game Picker & Editor Toggle */}
-          <div className="flex items-center gap-2 bg-white px-2.5 py-1 rounded-lg shadow-sm border border-slate-200">
+          <div className="app-header-controls flex items-center gap-1 sm:gap-2 bg-white px-1.5 py-0.5 rounded-lg shadow-sm border border-slate-200 shrink-0">
             <label className="font-semibold text-slate-700 text-xs whitespace-nowrap hidden md:inline">
               Fixture:
             </label>
@@ -118,7 +118,7 @@ export default function Page() {
               data-testid="fixture-picker-select"
               value={selectedGame}
               onChange={handleSelect}
-              className="p-1 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs max-w-[180px] sm:max-w-[220px] truncate"
+              className="p-0.5 sm:p-1 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs max-w-[140px] sm:max-w-[200px] truncate"
             >
               <option value="" disabled>
                 -- Load Fixture --
@@ -132,7 +132,7 @@ export default function Page() {
             <button
               data-testid="toggle-board-editor-btn"
               onClick={() => setShowEditor(!showEditor)}
-              className="bg-indigo-600 text-white px-2.5 py-1 rounded font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs transition whitespace-nowrap"
+              className="bg-indigo-600 text-white px-2 py-0.5 rounded font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs transition whitespace-nowrap"
             >
               {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
             </button>
@@ -143,7 +143,7 @@ export default function Page() {
       {error && (
         <div
           data-testid="error-banner"
-          className="bg-red-100 border-l-4 border-red-500 text-red-700 p-3 rounded max-w-4xl w-full mb-2 shadow-sm flex items-center justify-between text-xs sm:text-sm shrink-0"
+          className="bg-red-100 border-l-4 border-red-500 text-red-700 p-2 rounded max-w-4xl w-full mb-1 shadow-sm flex items-center justify-between text-xs sm:text-sm shrink-0"
           role="alert"
         >
           <div>
@@ -181,7 +181,7 @@ export default function Page() {
               </div>
 
               {/* Eval Graph */}
-              <div className="w-full max-w-2xl min-w-0">
+              <div className="eval-graph-wrapper w-full max-w-2xl min-w-0">
                 <Profiler id="EvalGraph" onRender={onProfilerRender}>
                   <EvalGraph />
                 </Profiler>
@@ -191,12 +191,12 @@ export default function Page() {
         </section>
 
         {/* Right Column: Side Panels (Tabs + Move List) */}
-        <section className="side-panels-section">
+        <section className="side-panels-section" aria-hidden={showEditor ? 'true' : undefined}>
           {/* Collapsible Tabs for Panels */}
           <div className="side-panel-tabs bg-white border border-slate-200 rounded-xl shadow-md overflow-hidden">
             {/* Tab navigation headers */}
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-100/80 px-2 py-1 flex-wrap gap-1 shrink-0">
-              <div role="tablist" aria-label="Analysis panels tabs" className="flex flex-wrap gap-1">
+            <div className="side-panel-tab-bar flex items-center justify-between border-b border-slate-200 bg-slate-100/80 px-2 py-1 flex-nowrap gap-1 shrink-0 overflow-x-auto">
+              <div role="tablist" aria-label="Analysis panels tabs" className="flex flex-nowrap gap-1 overflow-x-auto">
                 <button
                   role="tab"
                   data-testid="tab-summary"

@@ -204,6 +204,7 @@ const STATES = [
         const store = (window as any).useChessStore?.getState();
         if (store) store.loadFen('8/4P3/8/8/8/8/8/k6K w - - 0 1');
       });
+      await page.locator('[data-testid="square-e7"] [data-testid="piece-wp"]').waitFor({ state: 'visible' });
       // Move pawn e7 -> e8
       await page.locator('[data-testid="square-e7"]').click();
       await page.locator('[data-testid="square-e8"]').click();

@@ -74,7 +74,7 @@ test.describe('Part 3: Play Mode Against Stockfish (A3.1 & A3.2)', () => {
             // If promotion dialog popped up, pick Queen
             const promoDialog = page.locator('[data-testid="promotion-dialog"]');
             if (await promoDialog.isVisible()) {
-              await page.locator('[data-testid="promo-piece-q"]').click();
+              await page.locator('[data-testid="promotion-q"], [data-testid="promo-piece-q"]').first().click();
             }
             moveMade = true;
             break;
@@ -119,5 +119,46 @@ test.describe('Part 3: Play Mode Against Stockfish (A3.1 & A3.2)', () => {
         // No processes running
       }
     }
+  });
+
+  test('rejects illegal move string from server with visible error banner', async ({ page }) => {
+    // Intercept /api/play/move and return an illegal move
+    await page.route('**/api/play/move', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          move: 'e7e8q',
+          san: 'e8=Q',
+          fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+          isTerminal: false,
+        }),
+      });
+    });
+
+    await page.goto('http://localhost:3000');
+    await page.waitForLoadState('networkidle');
+
+    // 1. Open the Play tab
+    const playTab = page.locator('[data-testid="tab-play"]');
+    await playTab.click();
+
+    // 2. Start game as White
+    const startBtn = page.locator('[data-testid="start-play-btn"]');
+    await startBtn.click();
+
+    // 3. Play 1.e4 as White
+    await page.click('[data-testid="square-e2"]');
+    await page.click('[data-testid="square-e4"]');
+
+    // 4. Server responds with illegal move 'e2e5'
+    // Error banner should become visible
+    const errorBanner = page.locator('[data-testid="error-banner"]');
+    await expect(errorBanner).toBeVisible({ timeout: 5000 });
+    const errorText = await errorBanner.innerText();
+    expect(errorText.toLowerCase()).toMatch(/illegal|invalid/);
+
+    // 5. White move remains on board (ply 1), but illegal Black move is rejected
+    await expect(page.locator('[data-testid^="move-0"]')).toHaveCount(1);
   });
 });

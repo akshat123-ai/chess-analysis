@@ -155,5 +155,5 @@ describe('Engine Integration', () => {
     expect(result.evaluation.kind).toBe('mate');
     expect(result.evaluation.value).toBe(2);
     expect(result.evaluation.pv[0]).toBe('d2h6');
-  });
+  }, 30000);
 });

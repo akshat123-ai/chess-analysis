@@ -335,4 +335,51 @@ describe('POST /api/play/move - Real Stockfish Strength Divergence (A3.2)', () =
       }
     }
   });
+
+  it('B6: analysis jobs started right after a play game use full strength (depth-12 eval equals fresh run)', async () => {
+    const fixedFen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+
+    // 1. Fresh run depth-12 evaluation
+    const freshRes = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-position',
+      payload: {
+        fen: fixedFen,
+        depth: 12,
+      },
+    });
+    expect(freshRes.statusCode).toBe(200);
+    const freshData = JSON.parse(freshRes.body);
+    expect(freshData.evaluation.depth).toBe(12);
+
+    // 2. Perform a limited-strength play move (UCI_LimitStrength true, UCI_Elo 1320)
+    const playRes = await app.inject({
+      method: 'POST',
+      url: '/api/play/move',
+      payload: {
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        strength: 1320,
+        movetime: 200,
+      },
+    });
+    expect(playRes.statusCode).toBe(200);
+
+    // 3. Immediately analyze the fixed position at depth-12
+    const afterPlayRes = await app.inject({
+      method: 'POST',
+      url: '/api/analyze-position',
+      payload: {
+        fen: fixedFen,
+        depth: 12,
+      },
+    });
+    expect(afterPlayRes.statusCode).toBe(200);
+    const afterPlayData = JSON.parse(afterPlayRes.body);
+
+    // Depth-12 evaluation equals the eval of a fresh run
+    expect(afterPlayData.evaluation.depth).toBe(12);
+    expect(afterPlayData.bestMove).toBe(freshData.bestMove);
+    expect(afterPlayData.evaluation.value).toBe(freshData.evaluation.value);
+    expect(afterPlayData.evaluation.kind).toBe(freshData.evaluation.kind);
+  }, 60000);
 });

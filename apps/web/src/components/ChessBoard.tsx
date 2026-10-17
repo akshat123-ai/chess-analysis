@@ -66,6 +66,11 @@ const Square = memo(
         onPointerUp={(e) => onPointerUp(e, square)}
         onPointerEnter={() => onPointerEnter(square)}
         onKeyDown={(e) => onKeyDown(e, square)}
+        onClick={() => {
+          if (isLegalTarget) {
+            onTargetClick(square);
+          }
+        }}
         className={`chess-square ${isLight ? 'chess-square-light' : 'chess-square-dark'} ${
           isSelected ? 'chess-square-selected' : ''
         } ${isLastMove ? (isLight ? 'chess-square-last-move-light' : 'chess-square-last-move-dark') : ''} ${
@@ -82,6 +87,12 @@ const Square = memo(
               className="chess-target-ring"
               onPointerDown={(e) => {
                 e.stopPropagation();
+              }}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
                 onTargetClick(square);
               }}
             />
@@ -93,6 +104,12 @@ const Square = memo(
               aria-hidden="true"
               className="chess-target-dot"
               onPointerDown={(e) => {
+                e.stopPropagation();
+              }}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+              }}
+              onClick={(e) => {
                 e.stopPropagation();
                 onTargetClick(square);
               }}
@@ -211,6 +228,14 @@ export const ChessBoard: React.FC = () => {
   const wasSelectedBeforeDown = useRef<boolean>(false);
   const [focusedSquare, setFocusedSquare] = useState<string>('e2');
   const [promotionPending, setPromotionPending] = useState<{ from: string; to: string } | null>(null);
+  const promotionPendingRef = useRef(promotionPending);
+  promotionPendingRef.current = promotionPending;
+
+  useEffect(() => {
+    setSelectedSquareSync(null);
+    setDragSquareSync(null);
+    setPromotionPending(null);
+  }, [currentFen]);
 
   const isEngineThinking = useChessStore((state) => state.playMode.active && state.playMode.isThinking);
 
@@ -310,7 +335,7 @@ export const ChessBoard: React.FC = () => {
   );
 
   const handleSquareDown = useCallback((e: React.PointerEvent, square: string) => {
-    if (isEngineThinking) return;
+    if (isEngineThinking || promotionPendingRef.current) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const pos = positionRef.current;
     const piece = pos.pieceAt(square);
@@ -354,7 +379,7 @@ export const ChessBoard: React.FC = () => {
 
   const handleSquareUp = useCallback(
     (e: React.PointerEvent, square: string) => {
-      if (isEngineThinking) return;
+      if (isEngineThinking || promotionPendingRef.current) return;
       const currentDrag = dragSquareRef.current;
       const currentSelected = selectedSquareRef.current;
       const releaseSquare = currentDrag && hoveredSquareRef.current ? hoveredSquareRef.current : square;
@@ -698,6 +723,7 @@ export const ChessBoard: React.FC = () => {
 
         {dragSquare && dragPos && (
           <div
+            data-testid="dragged-piece"
             className="chess-dragged-piece"
             style={{
               left: dragPos.x,

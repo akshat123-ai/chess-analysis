@@ -38,9 +38,10 @@ docker compose up -d
 ## Features
 - **Interactive Chessboard**: Fully responsive, high-performance chessboard with click-to-move, drag-and-drop with illegal move snapback, board flipping (`f`), Lichess/Chess.com style legal move dots (empty squares) and capture rings, check highlights, promotion dialogs, and SVG pieces.
 - **Responsive Layout & Viewport Fitting**: Centralized layout system defined in `apps/web/src/styles/layout.css`:
-  - **Desktop / Laptop (`>= 1100px`)**: Side-by-side grid layout where board, player strip, and eval bar fit within viewport height (`calc(100dvh - 245px)`) without vertical page scrolling on laptop displays (1366x768, 1536x864, 1920x1080). Side panels (tabs, move list, analysis) scroll internally.
-  - **Tablet (`768px - 1099px`)**: Centered layout where side panels stack underneath the board with internal scrolling.
-  - **Mobile (`< 768px`)**: Single-column vertical layout with board width scaled between 40% and 80% of viewport width (or up to container margins).
+  - **Unified Board Sizing Formula**: The board aspect container uses a single CSS definition: `min(var(--board-avail-w), var(--board-avail-h), 90dvh, 900px)` (replacing any fixed 560px caps). The board dynamically maximizes available width and height up to 90% dvh or 900px maximum.
+  - **Desktop (`>= 1100px`)**: Side-by-side two-column grid layout where board, player strip, and eval bar fit within viewport height without vertical page scrolling.
+  - **Mid-size Screens (`900px - 1099px`, height `>= 700px`)**: Compact two-column layout (`board-col` plus narrower `panel-col` with tabs and move list) sized so the board, eval bar, player strips, and tab bar all fit inside the viewport without page scroll (`overflow: hidden`), with panels scrolling internally.
+  - **Stacked Layout (`< 900px` or portrait orientations `aspect-ratio < 1`)**: Single-column vertical stack with board first (at most `100vw - 2rem`, at most `62dvh`), followed by a sticky tab bar, and the active panel scrolling internally within the remaining height (`100dvh` container with `min-height: 0`). Move navigation buttons remain accessible within a compact container.
 - **Game Feel & Accessible Controls**:
   - Selection states announced dynamically via an accessible `aria-live="polite"` region.
   - Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`) moves, Flip board (`f`), New Game, Resign, soft claimable draw notifications, and game-over banners.

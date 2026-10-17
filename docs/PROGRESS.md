@@ -169,6 +169,27 @@
     - Integrated interactive `PlayPanel` with color choice, strength slider, movetime input, engine thinking state, undo move pair, and seamless handoff to analysis ("Analyze this game").
     - Added Playwright test playing 10 full moves (20 plies) against Stockfish at 1320 Elo with 0 leaked engine processes.
   - **Quality Gates**: 494 total passing tests (Core: 169, Engine: 40, Server: 130, Web Unit: 79, Web E2E: 76); zero axe accessibility violations across 1280px & 360px viewports; 100% typecheck and lint clean.
+- Stage 12: UX Fix 2 (Mid-size & Stacked Layout, Board Sizing, Zoom, Visual Regression, & Details Audit) - **Completed**:
+  - **B1 (Mid-size & Stacked Layout)**:
+    - At widths 900px–1099px with heights >= 700px, implemented a compact two-column layout (`board-col` plus narrower `panel-col` with tabs and move list) sized so the board, eval bar, player strips, and tab bar all fit inside the viewport without page scroll (`scrollHeight <= clientHeight + 1`), with panels scrolling internally.
+    - Below 900px or in portrait orientations (`aspect-ratio < 1`), implemented a stacked layout with board first (<= 100vw - 2rem, <= 62dvh), sticky tab bar, and active panel scrolling internally within the remaining height (`100dvh`, `min-height: 0`).
+    - Tested across all 9 required viewports (1100x700, 1024x768, 900x700, 820x1180, 768x1024, 600x900, 390x844, 360x640, 320x568) with 0 page scroll, square boards, and visible tab bars and panel rows.
+  - **B2 (Board Sizing Single Formula)**:
+    - Replaced fixed 560px cap with a single CSS sizing rule in `.chess-board-aspect`: `min(var(--board-avail-w), var(--board-avail-h), 90dvh, 900px)`.
+    - Measured board sizes across 1920x1080 (900px), 2560x1440 (900px), 1536x864 (739px), 1366x768 (643px), 1280x720 (595px). All <= 90dvh and <= 900px.
+  - **B3 (Browser Zoom Emulation)**:
+    - Emulated zoom factors 0.5, 0.75, 1, 1.25, 1.5, 2 using `round(base / zoom)` and `deviceScaleFactor` on 1920x1080 and 1366x768. Verified 0 page scroll and 0 horizontal overflow across all configurations.
+  - **B4 (Visual Regression Suite & Baseline Screenshots)**:
+    - Created `apps/web/test/ux-visual.spec.ts` covering 9 visual states: start position at 1366x768, 1024x768, 390x844; selected e2 pawn with dots; selected e4 pawn after 1.e4 d5 with one dot and a ring; king in check with red glow; castling destinations; promotion dialog; last-move highlight.
+    - Committed baseline PNG images under `apps/web/test/__screenshots__/`.
+    - Demonstrated deliberate mutation failure (changing dot color to `#ff00ff` caused 686 pixels diff), reverted, and verified passing.
+  - **B5 (Visual Details Audit)**:
+    - Added `apps/web/test/ux-details.spec.ts` covering: (a) last-move highlight on both from/to squares, (b) check glow (`radial-gradient` + `box-shadow`), (c) inner-board coordinates adapting to flip (`f`), (d) 150ms piece animation disabled under `prefers-reduced-motion: reduce`, (e) dragged piece follows pointer transform during move, (f) `aria-live` announcement, (g) contrast ratio: Dot vs Light 7.43:1 (>= 3:1), Dot vs Dark 3.74:1 (>= 3:1). All 7 passed.
+  - **B6 (Play Mode Review & Engine Strength)**:
+    - `play.test.ts`: Verified depth-12 eval on fixed position right after a 1320 Elo limited-strength play move equals depth-12 eval of a fresh run (+0.37 vs +0.37).
+    - `ux-play.spec.ts`: Verified mock server returning illegal move string `e7e8q` is rejected by `@chess/core` with visible error banner and board FEN unchanged.
+  - **B7 (Fresh-Clone Gate & Quality Checks)**:
+    - Full suite clean: lint, typecheck, test count guards, fast ref test (<3s), production build, Playwright (100/100 passed), 0 orphan Stockfish processes.
 
 
 

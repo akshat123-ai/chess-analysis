@@ -9,14 +9,14 @@
   },
   "@chess/server": {
     "testFiles": 15,
-    "tests": 130
+    "tests": 131
   },
   "@chess/web-unit": {
     "testFiles": 15,
     "tests": 79
   },
   "@chess/web-e2e": {
-    "testFiles": 10,
-    "tests": 76
+    "testFiles": 12,
+    "tests": 100
   }
 }
