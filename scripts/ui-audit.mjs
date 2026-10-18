@@ -1,0 +1,580 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import http from 'node:http';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..');
+
+const VIEWPORTS = [
+  { width: 1920, height: 876, name: '1920x876' },
+  { width: 1536, height: 650, name: '1536x650' },
+  { width: 1366, height: 590, name: '1366x590' },
+  { width: 1280, height: 600, name: '1280x600' },
+  { width: 1100, height: 650, name: '1100x650' },
+  { width: 1024, height: 700, name: '1024x700' },
+  { width: 820, height: 1100, name: '820x1100' },
+  { width: 390, height: 700, name: '390x700' },
+  { width: 360, height: 600, name: '360x600' },
+];
+
+const THEMES = ['dark', 'light'];
+
+const STATES = [
+  'initial',
+  'piece_selected',
+  'analysed',
+  'import',
+  'play',
+  'board_editor',
+  'promotion',
+  'error',
+];
+
+const iterArg = process.argv[2] || '1';
+const iterDir = path.join(rootDir, 'docs', 'ui', `iter-${iterArg}`);
+
+if (!fs.existsSync(iterDir)) {
+  fs.mkdirSync(iterDir, { recursive: true });
+}
+
+function checkServer(port = 3000) {
+  return new Promise((resolve) => {
+    const req = http.get(`http://localhost:${port}`, (res) => {
+      resolve(res.statusCode === 200 || res.statusCode === 304);
+    });
+    req.on('error', () => resolve(false));
+    req.setTimeout(1000, () => {
+      req.destroy();
+      resolve(false);
+    });
+  });
+}
+
+async function startServerIfNeeded() {
+  const isUp = await checkServer(3000);
+  if (isUp) return null;
+
+  console.log('Starting Next.js production server for audit on port 3000...');
+  
+  // Ensure standalone has static and public files if standalone server is used
+  const standaloneStatic = path.join(rootDir, 'apps', 'web', '.next', 'standalone', 'apps', 'web', '.next', 'static');
+  const sourceStatic = path.join(rootDir, 'apps', 'web', '.next', 'static');
+  if (fs.existsSync(sourceStatic) && !fs.existsSync(standaloneStatic)) {
+    fs.cpSync(sourceStatic, standaloneStatic, { recursive: true });
+  }
+  const standalonePublic = path.join(rootDir, 'apps', 'web', '.next', 'standalone', 'apps', 'web', 'public');
+  const sourcePublic = path.join(rootDir, 'apps', 'web', 'public');
+  if (fs.existsSync(sourcePublic) && !fs.existsSync(standalonePublic)) {
+    fs.cpSync(sourcePublic, standalonePublic, { recursive: true });
+  }
+
+  const serverPath = path.join(rootDir, 'apps', 'web', '.next', 'standalone', 'apps', 'web', 'server.js');
+  let proc;
+  if (fs.existsSync(serverPath)) {
+    proc = spawn('node', [serverPath], {
+      cwd: path.join(rootDir, 'apps', 'web', '.next', 'standalone', 'apps', 'web'),
+      env: { ...process.env, PORT: '3000', NEXT_PUBLIC_E2E: '1' },
+      stdio: 'ignore',
+    });
+  } else {
+    proc = spawn('npx', ['next', 'start', '-p', '3000'], {
+      cwd: path.join(rootDir, 'apps', 'web'),
+      env: { ...process.env, NEXT_PUBLIC_E2E: '1', PORT: '3000' },
+      stdio: 'ignore',
+      shell: true,
+    });
+  }
+
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    if (await checkServer(3000)) {
+      console.log('Server is ready on port 3000.');
+      return proc;
+    }
+  }
+  throw new Error('Failed to start Next.js production server on port 3000 within 20s');
+}
+
+async function runAudit() {
+  const serverProc = await startServerIfNeeded();
+  const browser = await chromium.launch({
+    headless: true,
+    args: ['--disable-gpu-vsync', '--no-sandbox'],
+  });
+
+  const auditReport = {
+    iteration: parseInt(iterArg, 10),
+    timestamp: new Date().toISOString(),
+    summary: {
+      totalScreenshots: 0,
+      totalChecks: 0,
+      blocking: 0,
+      major: 0,
+      minor: 0,
+    },
+    results: [],
+    lessonsChecks: [],
+  };
+
+  const consoleMessages = [];
+  const failedRequests = [];
+
+  try {
+    for (const vp of VIEWPORTS) {
+      console.log(`Auditing viewport: ${vp.name}...`);
+      const context = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        deviceScaleFactor: 1,
+      });
+
+      const page = await context.newPage();
+
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') {
+          consoleMessages.push({ viewport: vp.name, type: 'error', text: msg.text() });
+        }
+      });
+
+      page.on('requestfailed', (req) => {
+        failedRequests.push({ viewport: vp.name, url: req.url(), error: req.failure()?.errorText });
+      });
+
+      await page.goto('http://localhost:3000', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('[data-testid="chess-board"]', { timeout: 15000 }).catch(() => {});
+
+      for (const theme of THEMES) {
+        await page.evaluate((th) => {
+          document.documentElement.setAttribute('data-theme', th);
+          if (window.useChessStore) {
+            window.useChessStore.getState().setTheme(th);
+          }
+        }, theme);
+
+        for (const state of STATES) {
+          // Teardown any modals / reset before state transition
+          try {
+            await page.evaluate(() => {
+              if (window.useChessStore) {
+                window.useChessStore.getState().clearError();
+              }
+            });
+
+            // If board editor is currently open, close it
+            await page.evaluate(() => {
+              const editorToggle = document.querySelector('[data-testid="toggle-board-editor-btn"]');
+              if (editorToggle && editorToggle.textContent && editorToggle.textContent.includes('Close')) {
+                editorToggle.click();
+              }
+            }).catch(() => {});
+
+            // Close any promotion dialog if active
+            await page.keyboard.press('Escape').catch(() => {});
+          } catch {
+            // Ignore teardown errors
+          }
+
+          // Transition to state
+          try {
+            if (state === 'initial') {
+              await page.evaluate(() => {
+                if (window.useChessStore) {
+                  window.useChessStore.getState().reset();
+                }
+                const summaryTab = document.querySelector('[data-testid="tab-summary"]');
+                if (summaryTab) summaryTab.click();
+              });
+            } else if (state === 'piece_selected') {
+              await page.evaluate(() => {
+                if (window.useChessStore) {
+                  window.useChessStore.getState().reset();
+                }
+              });
+              const e2Sq = page.locator('[data-sq="e2"]');
+              if (await e2Sq.isVisible()) await e2Sq.click({ force: true, timeout: 1500 });
+            } else if (state === 'analysed') {
+              await page.evaluate(() => {
+                if (window.useChessStore) {
+                  const operaPgn = '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+                  window.useChessStore.getState().loadPgn(operaPgn);
+                }
+                const summaryTab = document.querySelector('[data-testid="tab-summary"]');
+                if (summaryTab) summaryTab.click();
+              });
+            } else if (state === 'import') {
+              await page.evaluate(() => {
+                const importTab = document.querySelector('[data-testid="tab-import"]');
+                if (importTab) importTab.click();
+              });
+            } else if (state === 'play') {
+              await page.evaluate(() => {
+                const playTab = document.querySelector('[data-testid="tab-play"]');
+                if (playTab) playTab.click();
+              });
+            } else if (state === 'board_editor') {
+              await page.evaluate(() => {
+                const editorToggle = document.querySelector('[data-testid="toggle-board-editor-btn"]');
+                if (editorToggle && editorToggle.textContent && editorToggle.textContent.includes('Open')) {
+                  editorToggle.click();
+                }
+              });
+              await page.waitForSelector('[role="dialog"][aria-label="Board Editor"]', { timeout: 2000 }).catch(() => {});
+            } else if (state === 'promotion') {
+              await page.evaluate(() => {
+                if (window.useChessStore) {
+                  window.useChessStore.getState().loadFen('8/4P3/8/8/8/8/8/4K2k w - - 0 1');
+                }
+              });
+              await page.waitForTimeout(100);
+              const e7Sq = page.locator('[data-sq="e7"]');
+              const e8Sq = page.locator('[data-sq="e8"]');
+              if (await e7Sq.isVisible()) await e7Sq.click({ force: true, timeout: 1500 });
+              if (await e8Sq.isVisible()) await e8Sq.click({ force: true, timeout: 1500 });
+              await page.waitForSelector('[data-testid="promotion-dialog"]', { timeout: 2000 }).catch(() => {});
+            } else if (state === 'error') {
+              await page.evaluate(() => {
+                if (window.useChessStore) {
+                  window.useChessStore.setState({ error: 'Illegal move: piece cannot move through occupied square' });
+                }
+              });
+              await page.waitForSelector('[data-testid="global-error-banner"], [data-testid="error-banner"]', { timeout: 2000 }).catch(() => {});
+            }
+          } catch (e) {
+            console.warn(`Warning transitioning to state ${state} at ${vp.name}: ${e.message}`);
+          }
+
+          // Small pause for layout/animations
+          await page.waitForTimeout(60);
+
+          // Save screenshot
+          const screenshotName = `${state}-${vp.name}-${theme}.png`;
+          const screenshotPath = path.join(iterDir, screenshotName);
+          await page.screenshot({ path: screenshotPath, fullPage: false });
+          auditReport.summary.totalScreenshots++;
+
+          // Execute In-Browser Objective Audit Checks
+          const auditData = await page.evaluate((cfg) => {
+            const { vp, theme, state } = cfg;
+            const findings = [];
+
+            // 1. Styling active check
+            const bodyStyle = window.getComputedStyle(document.body);
+            const fontFamily = bodyStyle.fontFamily.toLowerCase();
+            const isSerif = (fontFamily.includes('times') || fontFamily.includes('serif')) && !fontFamily.includes('sans-serif');
+            if (isSerif) {
+              findings.push({ severity: 'blocking', check: 'styling_active', message: 'Body font uses browser default serif' });
+            }
+
+            const surface0 = bodyStyle.getPropertyValue('--surface-0').trim();
+            if (!surface0) {
+              findings.push({ severity: 'blocking', check: 'styling_active', message: 'Theme token --surface-0 is unresolved' });
+            }
+
+            // Check default buttons
+            const buttons = Array.from(document.querySelectorAll('button'));
+            for (const btn of buttons) {
+              const bStyle = window.getComputedStyle(btn);
+              if (bStyle.appearance === 'auto' && bStyle.backgroundColor === 'rgb(239, 239, 239)') {
+                findings.push({ severity: 'blocking', check: 'styling_active', message: `Button "${btn.textContent?.trim()}" has browser default styling` });
+                break;
+              }
+            }
+
+            // 2. Clipping check
+            const winW = window.innerWidth;
+            const winH = window.innerHeight;
+            const isDesktopStrict = winW >= 1100 && winH >= 560;
+
+            const interactiveEls = Array.from(document.querySelectorAll('button:not([disabled]), input, select, a, [data-sq]'));
+            let clippedCount = 0;
+            for (const el of interactiveEls) {
+              const rect = el.getBoundingClientRect();
+              if (rect.width === 0 || rect.height === 0) continue;
+              
+              // check if inside a scroll container
+              let parent = el.parentElement;
+              let inScroll = false;
+              while (parent && parent !== document.body) {
+                const pStyle = window.getComputedStyle(parent);
+                if (pStyle.overflowY === 'auto' || pStyle.overflowY === 'scroll' || pStyle.overflowX === 'auto' || pStyle.overflowX === 'scroll') {
+                  inScroll = true;
+                  break;
+                }
+                parent = parent.parentElement;
+              }
+
+              if (!inScroll) {
+                if (rect.left < -2 || rect.top < -2 || rect.right > winW + 2 || rect.bottom > winH + 2) {
+                  clippedCount++;
+                  if (isDesktopStrict) {
+                    findings.push({
+                      severity: 'blocking',
+                      check: 'clipping',
+                      message: `Element [${el.tagName} ${el.className || ''}] clipped outside viewport (${Math.round(rect.left)}, ${Math.round(rect.top)}, ${Math.round(rect.right)}, ${Math.round(rect.bottom)}) at ${winW}x${winH}`
+                    });
+                    break;
+                  }
+                }
+              }
+            }
+
+            // 3. Overlap check
+            const board = document.querySelector('[data-testid="chess-board"]');
+            const panel = document.querySelector('[data-testid="panel-column"], .side-panels-section, [data-testid="analysis-panel"]');
+            const footer = document.querySelector('footer');
+
+            let boardToPanelGap = null;
+            if (board && panel && winW >= 1100) {
+              const bRect = board.getBoundingClientRect();
+              const pRect = panel.getBoundingClientRect();
+              boardToPanelGap = Math.round(pRect.left - bRect.right);
+              if (bRect.right > pRect.left) {
+                findings.push({ severity: 'blocking', check: 'overlap', message: `Board and Panel overlap horizontally by ${bRect.right - pRect.left}px` });
+              }
+              if (winW >= 1920 && boardToPanelGap > 64) {
+                findings.push({ severity: 'blocking', check: 'whitespace', message: `Board-to-panel gap at 1920px is ${boardToPanelGap}px (> 64px limit)` });
+              }
+            }
+
+            if (board && footer) {
+              const bRect = board.getBoundingClientRect();
+              const fRect = footer.getBoundingClientRect();
+              if (fRect.top < bRect.bottom && fRect.bottom > bRect.top) {
+                findings.push({ severity: 'blocking', check: 'overlap', message: 'Footer overlaps chess board' });
+              }
+            }
+
+            // 4. Scroll checks
+            const docEl = document.documentElement;
+            const hasHorizScroll = docEl.scrollWidth > winW + 1;
+            const hasVertScroll = docEl.scrollHeight > winH + 1;
+
+            if (hasHorizScroll) {
+              findings.push({ severity: 'blocking', check: 'horizontal_scroll', message: `Horizontal scroll detected: scrollWidth (${docEl.scrollWidth}) > clientWidth (${winW})` });
+            }
+
+            if (isDesktopStrict && hasVertScroll) {
+              findings.push({ severity: 'blocking', check: 'vertical_scroll', message: `Forbidden vertical page scroll at ${winW}x${winH}: scrollHeight (${docEl.scrollHeight}) > clientHeight (${winH})` });
+            }
+
+            // 5. Contrast checks helper
+            // 5. Contrast checks helper with true alpha compositing
+            function parseColor(c) {
+              if (!c) return null;
+              const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+              if (!m) return null;
+              return { r: parseInt(m[1]), g: parseInt(m[2]), b: parseInt(m[3]), a: m[4] !== undefined ? parseFloat(m[4]) : 1 };
+            }
+
+            function blend(fg, bg) {
+              const alpha = fg.a;
+              return {
+                r: Math.round(fg.r * alpha + bg.r * (1 - alpha)),
+                g: Math.round(fg.g * alpha + bg.g * (1 - alpha)),
+                b: Math.round(fg.b * alpha + bg.b * (1 - alpha)),
+                a: 1,
+              };
+            }
+
+            function lum(rgb) {
+              const a = [rgb.r, rgb.g, rgb.b].map((v) => {
+                v /= 255;
+                return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+              });
+              return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+            }
+
+            function contrast(c1, c2) {
+              const l1 = lum(c1);
+              const l2 = lum(c2);
+              return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+            }
+
+            const textNodes = Array.from(document.querySelectorAll('p, span, h1, h2, h3, button, label')).slice(0, 50);
+            let lowContrastCount = 0;
+            const themeBaseBg = theme === 'dark' ? { r: 22, g: 21, b: 18, a: 1 } : { r: 241, g: 242, b: 244, a: 1 };
+            for (const node of textNodes) {
+              if (!node.textContent?.trim()) continue;
+              const nStyle = window.getComputedStyle(node);
+              const fg = parseColor(nStyle.color);
+              if (!fg || fg.a === 0) continue;
+
+              // Build ancestor background stack
+              const bgLayers = [];
+              let curr = node;
+              while (curr && curr !== document.documentElement) {
+                const cBg = parseColor(window.getComputedStyle(curr).backgroundColor);
+                if (cBg && cBg.a > 0) {
+                  bgLayers.unshift(cBg);
+                }
+                curr = curr.parentElement;
+              }
+
+              let effectiveBg = themeBaseBg;
+              for (const layer of bgLayers) {
+                effectiveBg = blend(layer, effectiveBg);
+              }
+
+              const effectiveFg = fg.a < 1 ? blend(fg, effectiveBg) : fg;
+              const cr = contrast(effectiveFg, effectiveBg);
+              const fontSize = parseFloat(nStyle.fontSize);
+              const minCr = fontSize >= 18 || (fontSize >= 14 && parseInt(nStyle.fontWeight) >= 600) ? 3.0 : 4.5;
+              if (cr < minCr - 0.2) {
+                lowContrastCount++;
+              }
+            }
+            if (lowContrastCount > 5) {
+              findings.push({ severity: 'major', check: 'contrast', message: `${lowContrastCount} text elements have contrast below WCAG AA thresholds` });
+            }
+
+            // Lesson 1.1: Board 8x8 Grid Display Topology
+            const boardEl = document.querySelector('[data-testid="chess-board"]');
+            if (boardEl) {
+              const bStyle = window.getComputedStyle(boardEl);
+              const isGrid = bStyle.display === 'grid';
+              const cols = bStyle.gridTemplateColumns.trim().split(/\s+/).length;
+              if (!isGrid || cols !== 8) {
+                findings.push({
+                  severity: 'blocking',
+                  check: 'board_topology',
+                  message: `Chess board must compute to display: grid with 8 columns (found ${bStyle.display}, ${cols} cols) at ${winW}x${winH}`,
+                });
+              }
+            }
+
+            // Lesson 1.2: Dialog Bounds and Clipping
+            const dialog = document.querySelector('[role="dialog"]');
+            if (dialog) {
+              const dRect = dialog.getBoundingClientRect();
+              const dStyle = window.getComputedStyle(dialog);
+              const hasScroll = dStyle.overflowY === 'auto' || dStyle.overflowY === 'scroll';
+              if (dRect.bottom > winH && !hasScroll && isDesktopStrict) {
+                findings.push({
+                  severity: 'blocking',
+                  check: 'dialog_clipping',
+                  message: `Dialog overflows bottom of window (${Math.round(dRect.bottom)} > ${winH}) without internal scrolling`,
+                });
+              }
+            }
+
+            // 6. Font sizes & touch targets
+            if (winW <= 820) {
+              const touchTargets = Array.from(document.querySelectorAll('button:not([disabled]), [role="tab"], .btn-primary, .btn-secondary'));
+              let smallTouchCount = 0;
+              for (const btn of touchTargets) {
+                const r = btn.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0 && (r.width < 32 || r.height < 32)) {
+                  smallTouchCount++;
+                }
+              }
+              if (smallTouchCount > 2) {
+                findings.push({ severity: 'minor', check: 'touch_target', message: `${smallTouchCount} interactive elements have tap target < 32px on mobile` });
+              }
+            }
+
+            // 7. Whitespace balance
+            let marginDiff = 0;
+            const mainContent = document.querySelector('main, .app-main, [data-testid="main-content"]');
+            if (mainContent && winW >= 1100) {
+              const mRect = mainContent.getBoundingClientRect();
+              const leftM = mRect.left;
+              const rightM = winW - mRect.right;
+              marginDiff = Math.abs(leftM - rightM);
+              if (marginDiff > 40) {
+                findings.push({ severity: 'minor', check: 'whitespace', message: `Main content group is asymmetrical: left margin ${Math.round(leftM)}px vs right margin ${Math.round(rightM)}px (diff: ${Math.round(marginDiff)}px)` });
+              }
+            }
+
+            // 8. Fonts check
+            const fontsLoaded = document.fonts ? document.fonts.status === 'loaded' : true;
+            if (!fontsLoaded) {
+              findings.push({ severity: 'major', check: 'fonts', message: 'Document fonts status is not loaded' });
+            }
+
+            // 9. Lesson 0.3: Duplicate data-testid
+            const allowedMultiples = new Set(['chess-square', 'target-dot', 'target-ring', 'board-class-badge', 'nav-move-row']);
+            const allTestIds = Array.from(document.querySelectorAll('[data-testid]')).map(el => el.getAttribute('data-testid'));
+            const idCounts = {};
+            for (const id of allTestIds) {
+              idCounts[id] = (idCounts[id] || 0) + 1;
+              if (idCounts[id] === 2 && !allowedMultiples.has(id) && !id.startsWith('piece-')) {
+                findings.push({ severity: 'blocking', check: 'duplicate_testid', message: `Duplicate data-testid found: "${id}"` });
+              }
+            }
+
+            return {
+              boardToPanelGap,
+              marginDiff,
+              hasHorizScroll,
+              hasVertScroll,
+              fontsLoaded,
+              findings,
+            };
+          }, { vp, theme, state });
+
+          // Record results
+          for (const f of auditData.findings) {
+            if (f.severity === 'blocking') auditReport.summary.blocking++;
+            else if (f.severity === 'major') auditReport.summary.major++;
+            else if (f.severity === 'minor') auditReport.summary.minor++;
+          }
+
+          auditReport.summary.totalChecks++;
+          auditReport.results.push({
+            viewport: vp.name,
+            theme,
+            state,
+            screenshot: screenshotName,
+            boardToPanelGap: auditData.boardToPanelGap,
+            marginDiff: auditData.marginDiff,
+            horizontalScroll: auditData.hasHorizScroll,
+            verticalScroll: auditData.hasVertScroll,
+            findings: auditData.findings,
+          });
+        }
+      }
+
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    if (serverProc) {
+      serverProc.kill();
+    }
+  }
+
+  // Check console errors
+  if (consoleMessages.length > 0) {
+    auditReport.summary.blocking += consoleMessages.length;
+    for (const cm of consoleMessages) {
+      auditReport.results.push({
+        viewport: cm.viewport,
+        theme: 'any',
+        state: 'console',
+        findings: [{ severity: 'blocking', check: 'console_error', message: cm.text }],
+      });
+    }
+  }
+
+  // Write audit.json
+  const auditPath = path.join(iterDir, 'audit.json');
+  fs.writeFileSync(auditPath, JSON.stringify(auditReport, null, 2), 'utf8');
+  console.log(`\nAudit completed for iteration ${iterArg}! Written to: ${auditPath}`);
+  console.log(`Summary: Total Screenshots: ${auditReport.summary.totalScreenshots}, Blocking: ${auditReport.summary.blocking}, Major: ${auditReport.summary.major}, Minor: ${auditReport.summary.minor}\n`);
+
+  if (auditReport.summary.blocking > 0) {
+    console.error(`❌ Audit failed with ${auditReport.summary.blocking} blocking finding(s).`);
+    process.exit(1);
+  } else {
+    console.log('✅ Audit passed with 0 blocking findings.');
+    process.exit(0);
+  }
+}
+
+runAudit().catch((err) => {
+  console.error('Fatal audit error:', err);
+  process.exit(1);
+});

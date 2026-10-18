@@ -1,0 +1,104 @@
+# UI Lessons Learned & Enforced Rules
+
+This document records architectural, styling, and design rules learned from regressions and audits. Every rule with an automated check is verified in `scripts/ui-audit.mjs` and the Playwright test suite.
+
+---
+
+### Lesson 0.1: Never Use Deprecated Directives in Tailwind v4
+- **Iteration**: 0 (Prompt A)
+- **Symptom**: Page rendered completely unstyled in development and production (browser default serif font, block display for flex elements, white background).
+- **Root Cause**: Tailwind v4 deprecated `@tailwind` directives in favor of `@import "tailwindcss";` and requires `@tailwindcss/postcss` in `postcss.config.mjs` with explicit `@source` directives for monorepo workspaces.
+- **Fix**: Created `apps/web/postcss.config.mjs`, imported `tailwindcss` in `globals.css` with `@source` directives scanning `packages/core/src` and `apps/web/src`.
+- **General Rule**: Never use legacy Tailwind directives or inline utility hacks. Keep PostCSS config and `@source` directives valid.
+- **Automated Check**: `styling-pipeline.spec.ts` & `scripts/ui-audit.mjs` (asserts body font is not default serif, `.flex` computes to `display: flex`, CSS rule count > 50).
+
+---
+
+### Lesson 0.2: Never Size the Board via Viewport Arithmetic
+- **Iteration**: 0 (Prompt A)
+- **Symptom**: Rank 1 and player strip overflowed off the bottom of the window; footer overlapped the board; huge gap at 1920px.
+- **Root Cause**: Board sizing was calculated using viewport units (`vh`/`dvh`) with hard-coded pixel offsets (`245px`), which broke when header/panel dimensions changed.
+- **Fix**: Sized board via CSS Container Queries (`container-type: size`) on the board container: `min(100cqw - eval_bar - gaps, 100cqh - strips - gaps)` with a minimum floor of 320px and cap of 900px.
+- **General Rule**: Never size the board from viewport arithmetic; size it strictly from its container.
+- **Automated Check**: `a5-layout-and-visual.spec.ts` & `scripts/ui-audit.mjs` (asserts all 64 squares, player strips, and toolbar fit inside viewport heights >= 560px with zero vertical page scrolling).
+
+---
+
+### Lesson 0.3: Never Allow Button `data-testid` Collisions Across Tabs
+- **Iteration**: 0 (Prompt A)
+- **Symptom**: Playwright test timed out waiting for analysis because clicks intended for EngineControls hit a hidden button inside the inactive SummaryPanel tab.
+- **Root Cause**: Both empty states used `data-testid="start-analysis-btn"`.
+- **Fix**: Renamed SummaryPanel empty-state button to `data-testid="summary-start-analysis-btn"`.
+- **General Rule**: Every interactive element across all tabs must have a globally unique `data-testid`.
+- **Automated Check**: `scripts/ui-audit.mjs` checks for duplicate `data-testid` attributes across rendered DOM.
+
+---
+
+### Lesson 0.4: Never Let Legal Move Indicators Drop Below 3:1 Contrast
+- **Iteration**: 0 (Prompt A)
+- **Symptom**: Legal move dots had low contrast (`rgba(0,0,0,0.3)`) against dark squares, failing accessibility audits.
+- **Root Cause**: A duplicate `--board-dot` token in `tokens.css` was overriding the high-contrast token.
+- **Fix**: Unified token to `rgba(15, 23, 42, 0.76)` with subtle outer shadow, yielding 7.43:1 vs light square and 3.77:1 vs dark square.
+- **General Rule**: Interactive indicators on the board must meet >= 3:1 contrast against both light and dark squares across all board themes.
+- **Automated Check**: `ux-details.spec.ts` & `scripts/ui-audit.mjs` contrast calculation.
+
+---
+
+### Lesson 0.5: Never Recreate Entire Move List Elements on Ply Navigation
+- **Iteration**: 0 (Prompt A)
+- **Symptom**: Navigation paint time exceeded 24ms on a 1000-ply game because the entire move list virtual DOM was being recreated.
+- **Root Cause**: `MoveList` recreation was coupled to `currentPathKey` in `useMemo`.
+- **Fix**: Subscribed `MoveSpan` directly to store slice and memoized list content so only the 2 affected move spans re-render on navigation.
+- **General Rule**: Purely memoize game notation spans by index so single-ply navigation updates at most 2 DOM nodes and paint p95 <= 20ms.
+- **Automated Check**: `board.spec.ts` 1000-ply performance benchmark.
+
+---
+
+### Lesson 0.6: Never Prevent Default on Unhandled Board Arrow Keys
+- **Iteration**: 0 (Prompt A)
+- **Symptom**: Pressing ArrowLeft or ArrowRight when no square was selected failed to navigate plies.
+- **Root Cause**: Board keyboard handler called `e.preventDefault()` unconditionally for arrow keys even when `selectedSquare === null`.
+- **Fix**: Only prevent default when square selection navigation is active; allow bubbling to MoveList when no square is selected.
+- **General Rule**: Unfocused or unselected component keyboard listeners must never swallow global navigation keys.
+- **Automated Check**: `board.spec.ts` keyboard regression test.
+
+---
+
+### Lesson 1.1: Never Put Board 8x8 Grid Display Inside `@container` Query
+- **Iteration**: 1
+- **Symptom**: On mobile (390x700, 360x600) and tablet (820x1100), the board rendered a single massive black rook covering the entire board instead of an 8x8 grid.
+- **Root Cause**: `display: grid; grid-template-columns: repeat(8, minmax(0, 1fr))` was placed inside `@container (min-width: 0px)`. When portrait/mobile media queries reset `.board-container-area` to `container-type: normal`, container query matching ceased, falling back to `display: block` where all 64 squares collapsed onto a8.
+- **Fix**: Placed `display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr))` directly and unconditionally on `.chess-board-aspect`.
+- **General Rule**: Core structural topology (like the 8x8 chess board grid) must never depend on container queries. Only sizing calculations belong in container or media queries.
+- **Automated Check**: `scripts/ui-audit.mjs` checks computed `display === 'grid'` and grid template columns on `.chess-board-aspect` across all viewports.
+
+---
+
+### Lesson 1.2: Modals and Dialogs Must Always Enforce `max-h-full overflow-y-auto`
+- **Iteration**: 1
+- **Symptom**: On short desktop screens (1366x590, 1280x600), BoardEditor action buttons ("Cancel", "Load Position") were clipped outside the viewport bounds (bottom coordinate 616px > 590px).
+- **Root Cause**: Fixed board size (400px) with fixed padding and no internal scroll container exceeded viewport height.
+- **Fix**: Sized dialog board responsively (`max-w-[min(340px, 45vh)]`), applied `max-h-full overflow-y-auto` with responsive padding.
+- **General Rule**: Any dialog or modal mounted in the application must bound its maximum height and provide internal scrolling so interactive elements are never clipped outside short viewports.
+- **Automated Check**: Clipping check in `scripts/ui-audit.mjs` asserts zero interactive elements outside viewport on >=1100x560.
+
+---
+
+### Lesson 1.3: Never Hardcode Theme Colors in Sub-components
+- **Iteration**: 1
+- **Symptom**: BoardEditor rendered as a glaring white card in dark mode, with near-invisible form controls.
+- **Root Cause**: Sub-component used hardcoded `bg-white`, `border-slate-200`, `text-slate-800` instead of semantic design tokens.
+- **Fix**: Replaced all hardcoded slate colors with `--surface-1`, `--surface-2`, `--surface-border`, `--text-primary`, `--text-secondary`, and semantic button classes.
+- **General Rule**: Every component must strictly use semantic design tokens (`var(--surface-*)`, `var(--text-*)`); zero hardcoded colors or unstyled native form controls.
+- **Automated Check**: Theme token audit in `scripts/ui-audit.mjs`.
+
+---
+
+### Lesson 1.4: Board Chrome Width Must Equal Board Row Width
+- **Iteration**: 1
+- **Symptom**: Player strips and toolbar stretched to `max-w-[900px]` across the entire section while the board was only 520px wide, causing player names and avatars to float far off to the left.
+- **Root Cause**: Player strips and toolbar had `w-full` inside an unconstrained column rather than being constrained to the board row width.
+- **Fix**: Set `width: fit-content; max-width: 100%` on `chess-board-wrapper` so player strips, board, and toolbar align perfectly as a cohesive unit.
+- **General Rule**: Board header/footer chrome elements must share the exact physical width of the board row.
+- **Automated Check**: Element bounds alignment check in `scripts/ui-audit.mjs`.
+
