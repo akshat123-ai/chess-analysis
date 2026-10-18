@@ -431,10 +431,12 @@
 
 .chess-square-selected {
   background-color: var(--board-selected);
+  box-shadow: inset 0 0 0 2px rgba(245, 158, 11, 0.75);
 }
 
 .chess-square-last-move {
   background-color: var(--board-last-move);
+  box-shadow: inset 0 0 0 1.5px rgba(245, 158, 11, 0.35);
 }
 
 .chess-square-hover {

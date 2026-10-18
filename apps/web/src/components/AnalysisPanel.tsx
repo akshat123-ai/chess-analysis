@@ -52,7 +52,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
 
   const effectiveClassification =
     classification.length > 0 ? classification : storeClassification || [];
-  const effectiveSummary = summary || storeSummary || null;
+  const effectiveSummary = summary;
 
   const eventSourceRef = useRef<EventSource | null>(null);
 
@@ -211,14 +211,14 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
   }, []);
 
   return (
-    <div data-testid="analysis-panel" className="bg-slate-800 p-4 rounded-lg shadow-xl border border-slate-700">
-      <h2 className="text-xl font-bold text-white mb-4">Analysis</h2>
+    <div data-testid="analysis-panel" className="bg-[var(--surface-1)] p-4 rounded-lg shadow-md border border-[var(--surface-border)] text-[var(--text-primary)]">
+      <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-4">Analysis</h2>
 
       {error && (
-        <div className="bg-red-900 text-red-100 p-3 rounded mb-4 text-sm">
+        <div className="bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 p-3 rounded mb-4 text-xs">
           {error}
           {error.includes('SERVER_BUSY') && (
-            <div className="mt-2 text-amber-100 font-medium">
+            <div className="mt-2 text-amber-600 dark:text-amber-300 font-medium">
               Fallback notice: Server is currently busy. Please try again later.
             </div>
           )}
@@ -231,7 +231,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
           aria-label="Start Full Analysis"
           onClick={startAnalysis}
           disabled={analyzing || !tree}
-          className="bg-green-700 text-white px-4 py-2 rounded font-semibold hover:bg-green-800 disabled:opacity-50 transition cursor-pointer"
+          className="btn-primary text-xs px-4 py-2 font-semibold cursor-pointer"
         >
           {analyzing ? 'Analyzing...' : 'Start Full Analysis'}
         </button>
@@ -360,10 +360,10 @@ const MoveClassificationsTable: React.FC<{
 
   return (
     <div className="mt-4">
-      <h3 className="text-sm font-semibold text-slate-300 mb-2">Move Classifications</h3>
-      <div className="max-h-60 overflow-y-auto border border-slate-700 rounded">
-        <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-slate-900 text-slate-400 sticky top-0">
+      <h3 className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-2">Move Classifications</h3>
+      <div className="max-h-60 overflow-y-auto border border-[var(--surface-border)] rounded">
+        <table className="w-full text-left text-xs text-[var(--text-primary)]">
+          <thead className="bg-[var(--surface-2)] text-[var(--text-secondary)] sticky top-0 border-b border-[var(--surface-border)]">
             <tr>
               <th className="p-2">Ply</th>
               <th className="p-2">Move</th>
@@ -372,7 +372,7 @@ const MoveClassificationsTable: React.FC<{
               <th className="p-2">Accuracy</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className="divide-y divide-[var(--surface-border)] bg-[var(--surface-1)]">
             {classification.map(c => {
               const symbol = CLASS_SYMBOLS[c.class] || '';
               const isCurrent = c.ply === currentPly;
@@ -380,12 +380,12 @@ const MoveClassificationsTable: React.FC<{
                 <tr
                   key={c.ply}
                   onClick={() => goToPath(Array(c.ply).fill(0))}
-                  className={`cursor-pointer hover:bg-slate-700/50 transition ${
-                    isCurrent ? 'bg-slate-700/80 font-bold' : ''
+                  className={`cursor-pointer hover:bg-[var(--surface-2)] transition ${
+                    isCurrent ? 'bg-[var(--surface-2)] font-bold' : ''
                   }`}
                   data-testid={`analysis-row-${c.ply}`}
                 >
-                  <td className="p-2 text-slate-400">{c.ply}</td>
+                  <td className="p-2 text-[var(--text-muted)]">{c.ply}</td>
                   <td className="p-2 font-mono">{c.playedUci}</td>
                   <td className="p-2 font-medium" data-testid={`class-label-${c.ply}`}>
                     {c.class} {symbol}

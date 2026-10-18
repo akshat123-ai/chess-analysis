@@ -102,3 +102,22 @@ This document records architectural, styling, and design rules learned from regr
 - **General Rule**: Board header/footer chrome elements must share the exact physical width of the board row.
 - **Automated Check**: Element bounds alignment check in `scripts/ui-audit.mjs`.
 
+---
+
+### Lesson 3.1: Systematic Theme Tokens Across All Tab Panels
+- **Iteration**: 3
+- **Symptom**: Tab panels (`SummaryPanel`, `PositionDetailsPanel`, `LinesPanel`, `PlayPanel`, `ImportTab`) contained mixed hardcoded `bg-slate-900` or `bg-white` classes, causing harsh contrast inversions when toggling between dark and light themes.
+- **Root Cause**: Early component prototypes were coded with static Tailwind slate classes before semantic CSS design tokens were established.
+- **Fix**: Refactored all tab panels and controls to use `--surface-1`, `--surface-2`, `--surface-3`, `--surface-border`, `--text-primary`, `--text-secondary`, and `--text-muted`.
+- **General Rule**: All UI components must derive background, text, border, and control styles exclusively from semantic theme variables.
+- **Automated Check**: ui-audit contrast and token consistency checks across dark and light themes.
+
+---
+
+### Lesson 3.2: Disambiguate Component TestIDs to Prevent DOM Strict Mode Collisions
+- **Iteration**: 3
+- **Symptom**: In the `analysed` state, multiple components mounted in tab bodies (`SummaryPanel` and `AnalysisPanel`) rendered identical `data-testid` attributes (`white-accuracy`, `black-accuracy`, etc.), leading to duplicate testid warnings.
+- **Root Cause**: Both panels listened to global `summary` state and rendered duplicate summary statistics even when one panel was visually hidden.
+- **Fix**: Scoped summary rendering in `AnalysisPanel` to when explicitly provided via props, leaving `SummaryPanel` as the sole top-level summary view in the main application.
+- **General Rule**: When keeping multiple tabs mounted in the DOM for performance, each data-testid must either be uniquely scoped to its active view or only rendered by a single component.
+- **Automated Check**: Duplicate `data-testid` check in `scripts/ui-audit.mjs`.

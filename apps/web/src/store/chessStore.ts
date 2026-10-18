@@ -130,6 +130,7 @@ export interface ChessState {
   undoMove: () => void;
   redoMove: () => void;
   newGame: () => void;
+  reset: () => void;
   resign: () => void;
 }
 
@@ -877,6 +878,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
+  reset: () => get().newGame(),
 }));
 
 if (typeof window !== 'undefined') {

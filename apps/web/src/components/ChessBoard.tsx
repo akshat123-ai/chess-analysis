@@ -69,6 +69,7 @@ const Square = memo(
 
     return (
       <div
+        data-sq={square}
         data-testid={`square-${square}`}
         role="button"
         tabIndex={tabIndex}
@@ -597,7 +598,7 @@ export const ChessBoard: React.FC = () => {
               ))}
             </div>
             {topDiff > 0 && (
-              <span className="text-[10px] font-bold text-[var(--text-secondary)] font-mono ml-1">
+              <span className="text-[10px] font-bold text-[var(--text-secondary)] font-mono ml-1 px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--surface-border)]">
                 +{topDiff}
               </span>
             )}
@@ -613,7 +614,7 @@ export const ChessBoard: React.FC = () => {
             <button
               data-testid="flip-board"
               onClick={toggleFlipped}
-              className="p-1.5 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition flex items-center gap-1 text-xs font-semibold outline-none focus:ring-2 focus:ring-[var(--accent)]"
+              className="p-1.5 rounded hover:bg-[var(--surface-hover)] active:scale-95 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all flex items-center gap-1 text-xs font-semibold outline-none focus:ring-2 focus:ring-[var(--accent)] cursor-pointer"
               title="Flip Board (F)"
               aria-label="Flip Board"
             >
@@ -627,7 +628,7 @@ export const ChessBoard: React.FC = () => {
               disabled={!canUndo}
               title="Undo Move (Ctrl+Z)"
               aria-label="Undo move"
-              className="p-1.5 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1 text-xs font-semibold outline-none"
+              className="p-1.5 rounded hover:bg-[var(--surface-hover)] active:scale-95 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 text-xs font-semibold outline-none cursor-pointer"
             >
               <Undo2 size={15} aria-hidden="true" />
               <span className="hidden sm:inline">Undo</span>
@@ -639,7 +640,7 @@ export const ChessBoard: React.FC = () => {
               disabled={!canRedo}
               title="Redo Move (Ctrl+Y)"
               aria-label="Redo move"
-              className="p-1.5 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1 text-xs font-semibold outline-none"
+              className="p-1.5 rounded hover:bg-[var(--surface-hover)] active:scale-95 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 text-xs font-semibold outline-none cursor-pointer"
             >
               <Redo2 size={15} aria-hidden="true" />
               <span className="hidden sm:inline">Redo</span>
@@ -650,7 +651,7 @@ export const ChessBoard: React.FC = () => {
               onClick={newGame}
               title="New Game from start position"
               aria-label="New Game"
-              className="p-1.5 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition flex items-center gap-1 text-xs font-semibold outline-none"
+              className="p-1.5 rounded hover:bg-[var(--surface-hover)] active:scale-95 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all flex items-center gap-1 text-xs font-semibold outline-none cursor-pointer"
             >
               <PlusCircle size={15} aria-hidden="true" />
               <span className="hidden sm:inline">New Game</span>
@@ -662,7 +663,7 @@ export const ChessBoard: React.FC = () => {
               disabled={terminal !== 'none' || !!resigned}
               title="Resign game"
               aria-label="Resign"
-              className="p-1.5 rounded hover:bg-red-500/10 text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1 text-xs font-semibold outline-none"
+              className="p-1.5 rounded hover:bg-red-500/10 active:scale-95 text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 text-xs font-semibold outline-none cursor-pointer"
             >
               <Flag size={15} aria-hidden="true" />
               <span className="hidden sm:inline">Resign</span>
@@ -843,7 +844,7 @@ export const ChessBoard: React.FC = () => {
               ))}
             </div>
             {bottomDiff > 0 && (
-              <span className="text-[10px] font-bold text-[var(--text-secondary)] font-mono ml-1">
+              <span className="text-[10px] font-bold text-[var(--text-secondary)] font-mono ml-1 px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--surface-border)]">
                 +{bottomDiff}
               </span>
             )}

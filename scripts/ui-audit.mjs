@@ -159,7 +159,10 @@ async function runAudit() {
           try {
             await page.evaluate(() => {
               if (window.useChessStore) {
-                window.useChessStore.getState().clearError();
+                const store = window.useChessStore.getState();
+                store.clearError();
+                if (typeof store.newGame === 'function') store.newGame();
+                else if (typeof store.reset === 'function') store.reset();
               }
             });
 
@@ -182,7 +185,9 @@ async function runAudit() {
             if (state === 'initial') {
               await page.evaluate(() => {
                 if (window.useChessStore) {
-                  window.useChessStore.getState().reset();
+                  const store = window.useChessStore.getState();
+                  if (typeof store.newGame === 'function') store.newGame();
+                  else if (typeof store.reset === 'function') store.reset();
                 }
                 const summaryTab = document.querySelector('[data-testid="tab-summary"]');
                 if (summaryTab) summaryTab.click();
@@ -190,16 +195,37 @@ async function runAudit() {
             } else if (state === 'piece_selected') {
               await page.evaluate(() => {
                 if (window.useChessStore) {
-                  window.useChessStore.getState().reset();
+                  const store = window.useChessStore.getState();
+                  if (typeof store.newGame === 'function') store.newGame();
+                  else if (typeof store.reset === 'function') store.reset();
                 }
               });
               const e2Sq = page.locator('[data-sq="e2"]');
-              if (await e2Sq.isVisible()) await e2Sq.click({ force: true, timeout: 1500 });
+              if (await e2Sq.isVisible()) {
+                await e2Sq.dispatchEvent('pointerdown');
+                await e2Sq.dispatchEvent('pointerup');
+              }
             } else if (state === 'analysed') {
               await page.evaluate(() => {
                 if (window.useChessStore) {
                   const operaPgn = '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
-                  window.useChessStore.getState().loadPgn(operaPgn);
+                  const store = window.useChessStore.getState();
+                  store.loadPgn(operaPgn);
+                  // Mid-game state (ply 19: Morphy's 10.Nxb5 piece sacrifice)
+                  if (typeof store.goToPath === 'function') {
+                    store.goToPath(Array(19).fill(0));
+                  }
+                  window.useChessStore.setState({
+                    summary: {
+                      white: { accuracy: 94.2, acpl: 18.5, counts: { Brilliant: 1, Best: 10, Excellent: 4, Good: 1, Inaccuracy: 1, Mistake: 0, Blunder: 0 } },
+                      black: { accuracy: 68.4, acpl: 64.2, counts: { Best: 5, Excellent: 3, Good: 2, Inaccuracy: 3, Mistake: 2, Blunder: 1 } },
+                      criticalMoments: [
+                        { ply: 18, color: 'b', playedUci: 'b7b5', class: 'Mistake', winPctLoss: 15.2 },
+                        { ply: 19, color: 'w', playedUci: 'c3b5', class: 'Brilliant', winPctLoss: 0.0 },
+                        { ply: 30, color: 'b', playedUci: 'd8d7', class: 'Blunder', winPctLoss: 24.2 },
+                      ],
+                    },
+                  });
                 }
                 const summaryTab = document.querySelector('[data-testid="tab-summary"]');
                 if (summaryTab) summaryTab.click();
@@ -231,8 +257,14 @@ async function runAudit() {
               await page.waitForTimeout(100);
               const e7Sq = page.locator('[data-sq="e7"]');
               const e8Sq = page.locator('[data-sq="e8"]');
-              if (await e7Sq.isVisible()) await e7Sq.click({ force: true, timeout: 1500 });
-              if (await e8Sq.isVisible()) await e8Sq.click({ force: true, timeout: 1500 });
+              if (await e7Sq.isVisible()) {
+                await e7Sq.dispatchEvent('pointerdown');
+                await e7Sq.dispatchEvent('pointerup');
+              }
+              if (await e8Sq.isVisible()) {
+                await e8Sq.dispatchEvent('pointerdown');
+                await e8Sq.dispatchEvent('pointerup');
+              }
               await page.waitForSelector('[data-testid="promotion-dialog"]', { timeout: 2000 }).catch(() => {});
             } else if (state === 'error') {
               await page.evaluate(() => {

@@ -98,9 +98,9 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       role="dialog"
       aria-label="Board Editor"
       aria-modal="true"
-      className="w-full max-w-[800px] max-h-[92vh] overflow-y-auto flex flex-col gap-3 items-center bg-[var(--surface-1)] text-[var(--text-primary)] p-4 sm:p-5 rounded-xl shadow-2xl border border-[var(--surface-border)]"
+      className="w-full max-w-[800px] max-h-[92vh] overflow-y-auto flex flex-col gap-2.5 items-center bg-[var(--surface-1)] text-[var(--text-primary)] py-3 px-4 sm:px-5 rounded-xl shadow-2xl border border-[var(--surface-border)]"
     >
-      <div className="w-full flex items-center justify-between border-b border-[var(--surface-border)] pb-2.5">
+      <div className="w-full flex items-center justify-between border-b border-[var(--surface-border)] pb-2">
         <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">Board Editor</h2>
         <span className="text-xs text-[var(--text-muted)]">Set custom FEN / layout</span>
       </div>

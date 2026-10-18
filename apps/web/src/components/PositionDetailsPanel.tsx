@@ -69,64 +69,64 @@ export const PositionDetailsPanel = React.memo<PositionDetailsPanelProps>(({
       data-testid="position-details-panel"
       role="region"
       aria-label="Position details panel"
-      className="bg-slate-900 border border-slate-700 rounded-lg p-4 text-slate-200 shadow-xl flex flex-col gap-4"
+      className="bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-4 text-[var(--text-primary)] shadow-md flex flex-col gap-4"
     >
-      <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-2">
+      <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] border-b border-[var(--surface-border)] pb-2">
         Position Details & Metadata
       </h2>
 
       {/* Grid of Chess Details */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-300 font-medium">Side to Move</span>
-          <span data-testid="pos-details-turn" className="font-bold text-white text-sm">
+        <div className="bg-[var(--surface-2)] p-2 rounded border border-[var(--surface-border)] flex flex-col">
+          <span className="text-[var(--text-secondary)] font-medium">Side to Move</span>
+          <span data-testid="pos-details-turn" className="font-bold text-[var(--text-primary)] text-sm">
             {details.sideToMove}
           </span>
         </div>
 
-        <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-300 font-medium">Move Number</span>
-          <span data-testid="pos-details-move-num" className="font-bold text-white text-sm">
+        <div className="bg-[var(--surface-2)] p-2 rounded border border-[var(--surface-border)] flex flex-col">
+          <span className="text-[var(--text-secondary)] font-medium">Move Number</span>
+          <span data-testid="pos-details-move-num" className="font-bold text-[var(--text-primary)] text-sm">
             {details.moveNumber}
           </span>
         </div>
 
-        <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-300 font-medium">Halfmove Clock</span>
-          <span data-testid="pos-details-halfmove" className="font-bold text-white text-sm font-mono">
+        <div className="bg-[var(--surface-2)] p-2 rounded border border-[var(--surface-border)] flex flex-col">
+          <span className="text-[var(--text-secondary)] font-medium">Halfmove Clock</span>
+          <span data-testid="pos-details-halfmove" className="font-bold text-[var(--text-primary)] text-sm font-mono">
             {details.halfmoveClock}
           </span>
         </div>
 
-        <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-300 font-medium">Castling Rights</span>
-          <span data-testid="pos-details-castling" className="font-bold text-white text-sm font-mono">
+        <div className="bg-[var(--surface-2)] p-2 rounded border border-[var(--surface-border)] flex flex-col">
+          <span className="text-[var(--text-secondary)] font-medium">Castling Rights</span>
+          <span data-testid="pos-details-castling" className="font-bold text-[var(--text-primary)] text-sm font-mono">
             {details.castlingRights}
           </span>
         </div>
 
-        <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-300 font-medium">En Passant Square</span>
-          <span data-testid="pos-details-ep" className="font-bold text-white text-sm font-mono">
+        <div className="bg-[var(--surface-2)] p-2 rounded border border-[var(--surface-border)] flex flex-col">
+          <span className="text-[var(--text-secondary)] font-medium">En Passant Square</span>
+          <span data-testid="pos-details-ep" className="font-bold text-[var(--text-primary)] text-sm font-mono">
             {details.enPassantSquare}
           </span>
         </div>
 
-        <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-300 font-medium">Claimable Draw</span>
+        <div className="bg-[var(--surface-2)] p-2 rounded border border-[var(--surface-border)] flex flex-col">
+          <span className="text-[var(--text-secondary)] font-medium">Claimable Draw</span>
           <span
             data-testid="pos-details-claimable-draw"
-            className={`font-bold text-sm ${details.claimableDraw ? 'text-amber-400' : 'text-slate-300'}`}
+            className={`font-bold text-sm ${details.claimableDraw ? 'text-amber-500 dark:text-amber-400' : 'text-[var(--text-primary)]'}`}
           >
             {details.claimableDraw || 'None'}
           </span>
         </div>
 
-        <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col col-span-2">
-          <span className="text-slate-300 font-medium">Game Result</span>
+        <div className="bg-[var(--surface-2)] p-2 rounded border border-[var(--surface-border)] flex flex-col col-span-2">
+          <span className="text-[var(--text-secondary)] font-medium">Game Result</span>
           <span
             data-testid="pos-details-result"
-            className={`font-bold text-sm ${details.gameResult ? 'text-blue-300' : 'text-slate-300'}`}
+            className={`font-bold text-sm ${details.gameResult ? 'text-blue-500 dark:text-blue-300' : 'text-[var(--text-primary)]'}`}
           >
             {details.gameResult || 'In progress'}
           </span>
@@ -134,22 +134,22 @@ export const PositionDetailsPanel = React.memo<PositionDetailsPanelProps>(({
       </div>
 
       {/* Material Balance */}
-      <div className="bg-slate-950/40 p-3 rounded border border-slate-800 text-xs flex justify-between items-center">
-        <span className="font-semibold text-slate-400">Material Balance:</span>
+      <div className="bg-[var(--surface-2)] p-3 rounded border border-[var(--surface-border)] text-xs flex justify-between items-center">
+        <span className="font-semibold text-[var(--text-secondary)]">Material Balance:</span>
         <div data-testid="pos-details-material" className="flex items-center gap-3 font-mono">
-          <span className="text-slate-300">
-            W: <strong className="text-white">{details.materialBalance.white}</strong>
+          <span className="text-[var(--text-secondary)]">
+            W: <strong className="text-[var(--text-primary)]">{details.materialBalance.white}</strong>
           </span>
-          <span className="text-slate-300">
-            B: <strong className="text-white">{details.materialBalance.black}</strong>
+          <span className="text-[var(--text-secondary)]">
+            B: <strong className="text-[var(--text-primary)]">{details.materialBalance.black}</strong>
           </span>
           <span
             className={`font-bold px-2 py-0.5 rounded text-[11px] ${
               details.materialBalance.diff > 0
-                ? 'bg-blue-900/60 text-blue-200'
+                ? 'bg-blue-600/20 text-blue-500 dark:text-blue-300'
                 : details.materialBalance.diff < 0
-                ? 'bg-purple-900/60 text-purple-200'
-                : 'bg-slate-800 text-slate-300'
+                ? 'bg-purple-600/20 text-purple-500 dark:text-purple-300'
+                : 'bg-[var(--surface-3)] text-[var(--text-secondary)]'
             }`}
           >
             {materialDiffText}
@@ -160,7 +160,7 @@ export const PositionDetailsPanel = React.memo<PositionDetailsPanelProps>(({
       {/* FEN Panel */}
       <div className="flex flex-col gap-1 text-xs">
         <div className="flex justify-between items-center">
-          <span className="font-bold text-slate-400">Current FEN</span>
+          <span className="font-bold text-[var(--text-secondary)]">Current FEN</span>
           <button
             data-testid="copy-fen-btn"
             aria-label="Copy current FEN to clipboard"
@@ -169,14 +169,14 @@ export const PositionDetailsPanel = React.memo<PositionDetailsPanelProps>(({
                 navigator.clipboard.writeText(currentFen);
               }
             }}
-            className="text-[11px] text-blue-400 hover:text-blue-300 font-medium"
+            className="text-[11px] text-[var(--primary)] hover:underline font-medium"
           >
             Copy FEN
           </button>
         </div>
         <div
           data-testid="pos-details-fen"
-          className="bg-slate-950 p-2 rounded border border-slate-800 font-mono text-[11px] text-slate-300 break-all select-all"
+          className="bg-[var(--surface-2)] p-2 rounded border border-[var(--surface-border)] font-mono text-[11px] text-[var(--text-primary)] break-all select-all"
         >
           {currentFen}
         </div>
@@ -185,10 +185,10 @@ export const PositionDetailsPanel = React.memo<PositionDetailsPanelProps>(({
       {/* PGN Panel */}
       {pgn && (
         <div className="flex flex-col gap-1 text-xs">
-          <span className="font-bold text-slate-400">PGN</span>
+          <span className="font-bold text-[var(--text-secondary)]">PGN</span>
           <div
             data-testid="pos-details-pgn"
-            className="bg-slate-950 p-2 rounded border border-slate-800 font-mono text-[11px] text-slate-400 max-h-24 overflow-y-auto break-words select-all"
+            className="bg-[var(--surface-2)] p-2 rounded border border-[var(--surface-border)] font-mono text-[11px] text-[var(--text-secondary)] max-h-24 overflow-y-auto break-words select-all"
           >
             {pgn}
           </div>

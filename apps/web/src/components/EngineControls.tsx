@@ -96,10 +96,10 @@ export const EngineControls = React.memo<EngineControlsProps>(({
       data-testid="engine-controls"
       role="region"
       aria-label="Engine Analysis Controls"
-      className="bg-slate-900 border border-slate-700 rounded-lg p-4 text-slate-200 shadow-xl flex flex-col gap-4"
+      className="bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-4 text-[var(--text-primary)] shadow-md flex flex-col gap-4"
     >
-      <div className="flex justify-between items-center border-b border-slate-800 pb-2">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">
+      <div className="flex justify-between items-center border-b border-[var(--surface-border)] pb-2">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
           Engine Controls & Live Analysis
         </h2>
 
@@ -108,7 +108,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
           data-testid="engine-source-toggle"
           role="radiogroup"
           aria-label="Engine analysis source"
-          className="flex bg-slate-950 p-0.5 rounded border border-slate-800 text-xs"
+          className="flex bg-[var(--surface-2)] p-0.5 rounded border border-[var(--surface-border)] text-xs"
         >
           <button
             data-testid="engine-source-server"
@@ -118,8 +118,8 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             onClick={() => storeSetEngineSource('server')}
             className={`px-2.5 py-1 rounded font-medium transition ${
               storeEngineSource === 'server'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[var(--primary)] text-white shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             Server Native
@@ -132,8 +132,8 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             onClick={() => storeSetEngineSource('wasm')}
             className={`px-2.5 py-1 rounded font-medium transition ${
               storeEngineSource === 'wasm'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             Browser WASM
@@ -145,9 +145,9 @@ export const EngineControls = React.memo<EngineControlsProps>(({
       {isServerBusyOrUnreachable && (
         <div
           data-testid="server-fallback-notice"
-          className="bg-amber-950/80 border border-amber-600 rounded p-3 text-xs text-amber-200 flex flex-col gap-2"
+          className="bg-amber-500/10 border border-amber-500/30 rounded p-3 text-xs text-amber-700 dark:text-amber-300 flex flex-col gap-2"
         >
-          <div className="font-semibold flex items-center gap-1.5 text-amber-300">
+          <div className="font-semibold flex items-center gap-1.5 text-amber-600 dark:text-amber-300">
             <span>⚠️</span> Server is currently busy or unreachable.
           </div>
           <div>
@@ -159,7 +159,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
               aria-label="Start live browser analysis as fallback"
               onClick={handleStartWasm}
               disabled={isLiveWasmRunning}
-              className="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-3 py-1 rounded transition text-xs disabled:opacity-50"
+              className="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1 rounded transition text-xs disabled:opacity-50"
             >
               Start Browser WASM Analysis
             </button>
@@ -168,9 +168,9 @@ export const EngineControls = React.memo<EngineControlsProps>(({
       )}
 
       {/* Main Analysis Controls: Depth, Start, Cancel */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/50 p-3 rounded border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-2)] p-3 rounded border border-[var(--surface-border)]">
         <div className="flex items-center gap-2">
-          <label htmlFor="deep-depth-input" className="text-xs text-slate-400 font-medium">
+          <label htmlFor="deep-depth-input" className="text-xs text-[var(--text-secondary)] font-medium">
             Deep Pass Depth:
           </label>
           <input
@@ -183,9 +183,9 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             value={storeDeepPassDepth}
             onChange={e => storeSetDeepPassDepth(Number(e.target.value))}
             disabled={isAnalyzing}
-            className="w-16 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white font-mono outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
+            className="w-16 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded px-2 py-1 text-xs text-[var(--text-primary)] font-mono outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
           />
-          <span className="text-[10px] text-slate-400 font-mono">(allowed: 10 - 30)</span>
+          <span className="text-[10px] text-[var(--text-muted)] font-mono">(allowed: 10 - 30)</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -194,7 +194,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
               data-testid="start-analysis-btn"
               aria-label="Start full game analysis"
               onClick={handleStart}
-              className="bg-green-700 hover:bg-green-800 text-white text-xs px-4 py-1.5 rounded font-bold transition shadow-sm cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-1.5 rounded font-bold transition shadow-xs cursor-pointer"
             >
               Start Analysis
             </button>
@@ -203,7 +203,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
               data-testid="cancel-analysis-btn"
               aria-label="Cancel running analysis"
               onClick={handleCancel}
-              className="bg-red-600 hover:bg-red-500 text-white text-xs px-4 py-1.5 rounded font-bold transition shadow-sm"
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs px-4 py-1.5 rounded font-bold transition shadow-xs"
             >
               Cancel
             </button>
@@ -212,21 +212,21 @@ export const EngineControls = React.memo<EngineControlsProps>(({
       </div>
 
       {/* Status Line */}
-      <div className="flex items-center justify-between bg-slate-950/30 px-3 py-2 rounded border border-slate-800/80 text-xs">
-        <span className="text-slate-400 font-medium">Analysis Status:</span>
+      <div className="flex items-center justify-between bg-[var(--surface-2)] px-3 py-2 rounded border border-[var(--surface-border)] text-xs">
+        <span className="text-[var(--text-secondary)] font-medium">Analysis Status:</span>
         <span
           data-testid="engine-status-line"
           aria-label={`Status: ${statusLineText}`}
-          className="font-mono font-bold text-blue-400"
+          className="font-mono font-bold text-[var(--primary)]"
         >
           {statusLineText}
         </span>
       </div>
 
       {/* Live WASM Browser Analysis Section */}
-      <div className="border-t border-slate-800 pt-3 flex flex-col gap-2">
+      <div className="border-t border-[var(--surface-border)] pt-3 flex flex-col gap-2">
         <div className="flex justify-between items-center">
-          <span className="text-xs font-semibold text-slate-300">
+          <span className="text-xs font-semibold text-[var(--text-primary)]">
             Live Browser Analysis (Current Position)
           </span>
           {!isLiveWasmRunning ? (
@@ -244,7 +244,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
               data-testid="stop-live-wasm-btn"
               aria-label="Stop live browser analysis"
               onClick={handleStopWasm}
-              className="bg-slate-700 hover:bg-slate-600 text-red-300 text-xs px-3 py-1 rounded font-semibold transition"
+              className="btn-secondary text-rose-500 dark:text-rose-400 text-xs px-3 py-1"
             >
               Stop Live WASM
             </button>
@@ -254,25 +254,25 @@ export const EngineControls = React.memo<EngineControlsProps>(({
         {storeLiveWasm && (
           <div
             data-testid="live-wasm-results"
-            className="bg-slate-950/60 p-2.5 rounded border border-indigo-900/60 text-xs flex flex-col gap-1.5 font-mono"
+            className="bg-[var(--surface-2)] p-2.5 rounded border border-indigo-500/30 text-xs flex flex-col gap-1.5 font-mono"
           >
             <div className="flex justify-between items-center">
-              <span className="text-indigo-300 font-bold">
+              <span className="text-indigo-600 dark:text-indigo-300 font-bold">
                 {isLiveWasmRunning ? 'WASM Stockfish Active' : 'WASM Stockfish Stopped'}
               </span>
-              <span data-testid="live-wasm-depth" className="text-slate-400">
+              <span data-testid="live-wasm-depth" className="text-[var(--text-muted)]">
                 Depth {storeLiveWasm.depth}
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-slate-400">Eval:</span>
-              <span data-testid="live-wasm-eval" className="text-blue-400 font-bold">
+              <span className="text-[var(--text-secondary)]">Eval:</span>
+              <span data-testid="live-wasm-eval" className="text-[var(--primary)] font-bold">
                 {formatEvalLabel(storeLiveWasm.eval)}
               </span>
             </div>
             {storeLiveWasm.pvSan && storeLiveWasm.pvSan.length > 0 && (
-              <div className="text-[11px] text-slate-300 truncate">
-                <span className="text-slate-400 mr-1.5">PV:</span>
+              <div className="text-[11px] text-[var(--text-primary)] truncate">
+                <span className="text-[var(--text-muted)] mr-1.5">PV:</span>
                 <span data-testid="live-wasm-pv">{storeLiveWasm.pvSan.join(' ')}</span>
               </div>
             )}

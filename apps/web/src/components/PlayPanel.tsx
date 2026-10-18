@@ -35,14 +35,14 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
   return (
     <div
       data-testid="play-panel"
-      className="flex flex-col gap-3 p-3 bg-white rounded-lg border border-slate-200 shadow-sm text-xs text-slate-800"
+      className="flex flex-col gap-3 p-3 bg-[var(--surface-1)] rounded-lg border border-[var(--surface-border)] shadow-sm text-xs text-[var(--text-primary)]"
     >
-      <div className="flex items-center justify-between border-b pb-2">
-        <h2 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+      <div className="flex items-center justify-between border-b border-[var(--surface-border)] pb-2">
+        <h2 className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-1.5">
           <span className="text-base">♟</span> Play vs Stockfish
         </h2>
         {playMode.active && (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800">
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
             Active Game ({playMode.userColor === 'w' ? 'White' : 'Black'})
           </span>
         )}
@@ -52,9 +52,9 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
       {playMode.isThinking && (
         <div
           data-testid="engine-thinking"
-          className="flex items-center gap-2 p-2 bg-blue-50 border border-blue-200 rounded text-blue-700 font-medium animate-pulse"
+          className="flex items-center gap-2 p-2 bg-blue-500/10 border border-blue-500/30 rounded text-blue-600 dark:text-blue-400 font-medium animate-pulse"
         >
-          <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-ping" />
+          <div className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-ping" />
           <span>Stockfish is thinking...</span>
         </div>
       )}
@@ -63,7 +63,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
       {playMode.gameResult && (
         <div
           data-testid="play-game-result"
-          className="p-2.5 bg-amber-50 border border-amber-300 rounded font-bold text-amber-900 text-center text-xs"
+          className="p-2.5 bg-amber-500/15 border border-amber-500/30 rounded font-bold text-amber-700 dark:text-amber-300 text-center text-xs"
         >
           Game Over: {playMode.gameResult}
         </div>
@@ -72,7 +72,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
       {/* Config Form */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
-          <label htmlFor="play-color-select" className="font-semibold text-slate-700">
+          <label htmlFor="play-color-select" className="font-semibold text-[var(--text-secondary)]">
             Play As:
           </label>
           <select
@@ -82,7 +82,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             value={colorChoice}
             disabled={playMode.active && !playMode.gameResult}
             onChange={(e) => setColorChoice(e.target.value as 'w' | 'b' | 'random')}
-            className="p-1 border border-slate-300 rounded text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+            className="p-1 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs focus:ring-2 focus:ring-blue-500 outline-none"
           >
             <option value="w">White</option>
             <option value="b">Black</option>
@@ -92,10 +92,10 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
 
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between">
-            <label htmlFor="play-strength-input" className="font-semibold text-slate-700">
+            <label htmlFor="play-strength-input" className="font-semibold text-[var(--text-secondary)]">
               Strength (Elo):
             </label>
-            <span className="font-mono font-bold text-blue-600">{strength}</span>
+            <span className="font-mono font-bold text-[var(--primary)]">{strength}</span>
           </div>
           <input
             id="play-strength-input"
@@ -110,7 +110,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             onChange={(e) => setStrength(parseInt(e.target.value, 10))}
             className="w-full accent-blue-600 cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-slate-600 font-medium">
+          <div className="flex justify-between text-[10px] text-[var(--text-muted)] font-medium">
             <span>1320 (Beginner)</span>
             <span>2200 (Master)</span>
             <span>3190 (Max)</span>
@@ -118,7 +118,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
         </div>
 
         <div className="flex items-center justify-between">
-          <label htmlFor="play-movetime-input" className="font-semibold text-slate-700">
+          <label htmlFor="play-movetime-input" className="font-semibold text-[var(--text-secondary)]">
             Time per move (s):
           </label>
           <input
@@ -132,20 +132,20 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             value={movetime}
             disabled={playMode.active && !playMode.gameResult}
             onChange={(e) => setMovetime(parseFloat(e.target.value) || 0.5)}
-            className="p-1 w-20 border border-slate-300 rounded text-xs text-right font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+            className="p-1 w-20 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs text-right font-mono focus:ring-2 focus:ring-blue-500 outline-none"
           />
         </div>
       </div>
 
       {/* Action Buttons */}
-      <div className="flex flex-col gap-2 pt-1 border-t">
+      <div className="flex flex-col gap-2 pt-1 border-t border-[var(--surface-border)]">
         {!playMode.active || playMode.gameResult ? (
           <button
             type="button"
             data-testid="start-play-btn"
             aria-label="Start new game against Stockfish"
             onClick={handleStart}
-            className="w-full py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded shadow transition focus:ring-2 focus:ring-blue-500 outline-none text-xs"
+            className="btn-primary w-full py-1.5 px-3 text-xs"
           >
             {playMode.gameResult ? 'Start New Game' : 'Start Game'}
           </button>
@@ -157,7 +157,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
               aria-label="Undo move pair"
               onClick={undoPlayMovePair}
               disabled={playMode.isThinking}
-              className="flex-1 py-1 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded border border-slate-300 transition text-xs disabled:opacity-50"
+              className="btn-secondary flex-1 py-1 px-2 text-xs disabled:opacity-50"
             >
               Undo Move Pair
             </button>
@@ -167,7 +167,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
               aria-label="Resign game against Stockfish"
               onClick={handleResign}
               disabled={playMode.isThinking}
-              className="py-1 px-3 bg-red-50 hover:bg-red-100 text-red-700 font-semibold rounded border border-red-200 transition text-xs disabled:opacity-50"
+              className="py-1 px-3 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-semibold rounded border border-rose-500/30 transition text-xs disabled:opacity-50"
             >
               Resign
             </button>
@@ -176,7 +176,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
               data-testid="stop-play-btn"
               aria-label="Leave play mode"
               onClick={stopPlayGame}
-              className="py-1 px-2 bg-slate-50 hover:bg-slate-100 text-slate-600 font-medium rounded border border-slate-200 transition text-xs"
+              className="btn-secondary py-1 px-2 text-xs"
             >
               Exit
             </button>

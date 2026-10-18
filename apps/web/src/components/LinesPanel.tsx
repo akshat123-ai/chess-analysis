@@ -113,14 +113,14 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
       data-testid="lines-panel"
       role="region"
       aria-label="Engine Candidate Lines"
-      className="bg-slate-900 border border-slate-700 rounded-lg p-3 text-slate-200 shadow-md"
+      className="bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-3 text-[var(--text-primary)] shadow-md"
     >
       <div className="flex justify-between items-center mb-2">
-        <h3 className="text-xs uppercase tracking-wider font-bold text-slate-400">
+        <h3 className="text-xs uppercase tracking-wider font-bold text-[var(--text-secondary)]">
           Engine Candidate Moves (MultiPV)
         </h3>
         {candidateLines.length > 0 && (
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[11px] text-[var(--text-muted)]">
             {candidateLines.length} line{candidateLines.length > 1 ? 's' : ''}
           </span>
         )}
@@ -130,9 +130,9 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
       {isPreviewing && (
         <div
           data-testid="preview-banner"
-          className="mb-3 bg-blue-950/80 border border-blue-600 rounded p-2 flex items-center justify-between text-xs"
+          className="mb-3 bg-blue-500/10 border border-blue-500/40 rounded p-2 flex items-center justify-between text-xs"
         >
-          <span className="text-blue-200 font-medium">
+          <span className="text-blue-600 dark:text-blue-300 font-medium">
             Previewing line ({storePreviewPath?.length} move{storePreviewPath!.length > 1 ? 's' : ''})
           </span>
           <div className="flex gap-2">
@@ -140,7 +140,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
               data-testid="back-to-game-btn"
               aria-label="Back to game"
               onClick={storeClearPreview}
-              className="bg-slate-700 hover:bg-slate-600 text-white px-2.5 py-1 rounded font-semibold transition"
+              className="btn-secondary text-xs px-2.5 py-1"
             >
               Back to game
             </button>
@@ -148,7 +148,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
               data-testid="add-as-variation-btn"
               aria-label="Add as variation"
               onClick={storeAddPreviewAsVariation}
-              className="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded font-semibold transition"
+              className="btn-primary text-xs px-2.5 py-1"
             >
               Add as variation
             </button>
@@ -158,7 +158,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
 
       {candidateLines.length === 0 ? (
         <div className="flex flex-col items-start gap-2 py-2">
-          <div className="text-xs text-slate-300 italic">
+          <div className="text-xs text-[var(--text-secondary)] italic">
             No engine candidate moves available for this position.
           </div>
           <button
@@ -181,22 +181,22 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
               <div
                 key={`line-${line.multipv}`}
                 data-testid={`candidate-line-${line.multipv}`}
-                className="bg-slate-800/80 border border-slate-750 rounded p-2 text-xs flex flex-col gap-1.5"
+                className="bg-[var(--surface-2)] border border-[var(--surface-border)] rounded p-2 text-xs flex flex-col gap-1.5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="bg-slate-700 text-slate-300 font-mono px-1.5 py-0.5 rounded text-[10px]">
+                    <span className="bg-[var(--surface-3)] text-[var(--text-secondary)] font-mono px-1.5 py-0.5 rounded text-[10px]">
                       #{line.multipv}
                     </span>
                     <span
                       data-testid={`line-eval-${line.multipv}`}
-                      className="font-bold font-mono text-blue-400"
+                      className="font-bold font-mono text-[var(--primary)]"
                     >
                       {evalStr}
                     </span>
                     <span
                       data-testid={`line-depth-${line.multipv}`}
-                      className="text-slate-400 text-[11px]"
+                      className="text-[var(--text-muted)] text-[11px]"
                     >
                       d{line.depth}
                     </span>
@@ -211,7 +211,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
                       data-testid={`pv-move-${line.multipv}-${mIdx}`}
                       aria-label={`Preview move ${san}`}
                       onClick={() => storeSetPreview(line.pv.slice(0, mIdx + 1))}
-                      className="px-1.5 py-0.5 rounded bg-slate-700/60 hover:bg-blue-600 hover:text-white text-slate-200 transition-colors"
+                      className="px-1.5 py-0.5 rounded bg-[var(--surface-1)] hover:bg-[var(--primary)] hover:text-white text-[var(--text-primary)] border border-[var(--surface-border)] transition-colors"
                     >
                       {san}
                     </button>
