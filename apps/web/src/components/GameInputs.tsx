@@ -207,7 +207,7 @@ export const GameInputs: React.FC = React.memo(() => {
           <span>Load PGN (Paste or Drag & Drop)</span>
           <label className="cursor-pointer text-blue-600 hover:text-blue-800 text-sm flex items-center gap-1 font-normal">
             <FileText size={16} /> Browse File
-            <input type="file" accept=".pgn,.txt" aria-label="Upload PGN file" className="hidden" ref={fileInputRef} onChange={handleFileUpload} />
+            <input type="file" accept=".pgn,.txt" aria-label="Upload PGN file" className="sr-only" ref={fileInputRef} onChange={handleFileUpload} />
           </label>
         </label>
         <textarea 

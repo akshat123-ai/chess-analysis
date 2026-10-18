@@ -35,13 +35,39 @@ docker compose up -d
 - [Architecture](docs/ARCHITECTURE.md): System components, data flow, error hierarchy, terminal state model.
 - [Security Policy](docs/SECURITY.md): Threat modeling, input hardening, audit status, container security.
 
+## Design System & Tokens
+All styling primitives are centralized in [`apps/web/src/styles/tokens.css`](file:///d:/app/chess%20engine/apps/web/src/styles/tokens.css) with strict WCAG AA compliance (4.5:1 for body text, 3:1 for large text and UI elements):
+- **Surfaces**: Hierarchical card elevations `surface-0` (page canvas: dark `#161512` / light `#f1f2f4`) through `surface-3` (active selections/popovers), matching board panel and page background tones.
+- **Typography**: Self-hosted variable font Inter (`@fontsource-variable/inter`) loaded locally with `font-display: swap` (zero runtime external network requests). Uses a 1.25 modular ratio scale (`--font-xs` 12px to `--font-xl` 31.25px) and tabular numerals (`tabular-nums`) for clocks, evaluations, move numbers, and plies.
+- **Spacing Scale**: 4px base scale (`--space-0` through `--space-12`), ensuring consistent 8px component rhythm without orphaned text or magic pixel offsets.
+- **Radii & Shadows**: Curated subtle corner radii (`--radius-sm: 4px` to `--radius-xl: 16px`) and multi-layer drop shadows (`--shadow-sm` through `--shadow-xl`).
+- **Board Indicators & Contrast**:
+  - Legal move dots: `rgba(15, 23, 42, 0.76)` (7.43:1 vs light square, 3.77:1 vs dark square).
+  - Capture rings: `rgba(15, 23, 42, 0.78)` with subtle contrast stroke.
+  - Selected square, check glow, last-move highlights, and hover indicators styled with semantic tokens.
+- **Icons**: Accessible `lucide-react` icons throughout tabs, header buttons, and toolbar controls with explicit `aria-label`s.
+
+## Responsive Breakpoints & Sizing
+Defined in [`apps/web/src/styles/breakpoints.css`](file:///d:/app/chess%20engine/apps/web/src/styles/breakpoints.css) as the single source of truth for viewport layout:
+- **Wide Desktop (`>= 1100px`)**: Two-column layout with the panel column constrained between 360px and 520px (default 420px). The board column and panel column are centered together as a unified group, keeping the gap between board and panel under 64px (measures 32px–35px) at 1920px viewports.
+- **Compact Two-Column / Tablet (`700px` to `1099px`)**: Side-by-side compact layout where board and panels share horizontal space without page scrolling down to 560px window height.
+- **Stacked / Mobile (`< 700px` or portrait orientations `aspect-ratio < 1`)**: Single-column vertical layout with board first, sticky bottom tab navigation, and internal panel scrolling within `100dvh`.
+- **Container-Query Board Sizing**: The board container uses CSS Container Queries (`container-type: size`). Board dimensions are computed strictly from available container dimensions: `min(100cqw - eval_bar - gaps, 100cqh - strips - gaps)` bounded by a minimum floor of 320px and an upper cap of 900px/960px, eliminating magic constants and viewport arithmetic. All 64 squares, player strips, and toolbar fit inside viewport heights >= 560px with zero vertical page scroll.
+
+## Board Themes & Piece Sets
+- **Board Themes**: Switchable via header dropdown:
+  - **Green** (Default): Light `#ebecd0`, Dark `#779556`.
+  - **Brown / Walnut**: Light `#f0d9b5`, Dark `#b58863`.
+  - **Blue / Ocean**: Light `#dee3e6`, Dark `#8ca2ad`.
+  Coordinates render inside board squares in contrasting tones.
+- **Piece Sets**: Switchable via header dropdown:
+  - **Cburnett** (Default): Genuine Wikimedia Commons vector piece art by Colin M. Burnett (CC BY-SA 3.0 / GFDL). Verified against official Wikimedia Commons release.
+  - **Merida**: Authentic high-detail vector piece art by Armando Hernandez Marroquin (GPL-2.0-or-later).
+  Full licensing and provenance recorded in [`docs/LICENSING.md`](file:///d:/app/chess%20engine/docs/LICENSING.md) and the in-app About dialog.
+
 ## Features
 - **Interactive Chessboard**: Fully responsive, high-performance chessboard with click-to-move, drag-and-drop with illegal move snapback, board flipping (`f`), Lichess/Chess.com style legal move dots (empty squares) and capture rings, check highlights, promotion dialogs, and SVG pieces.
-- **Responsive Layout & Viewport Fitting**: Centralized layout system defined in `apps/web/src/styles/layout.css`:
-  - **Unified Board Sizing Formula**: The board aspect container uses a single CSS definition: `min(var(--board-avail-w), var(--board-avail-h), 90dvh, 900px)` (replacing any fixed 560px caps). The board dynamically maximizes available width and height up to 90% dvh or 900px maximum.
-  - **Desktop (`>= 1100px`)**: Side-by-side two-column grid layout where board, player strip, and eval bar fit within viewport height without vertical page scrolling.
-  - **Mid-size Screens (`900px - 1099px`, height `>= 700px`)**: Compact two-column layout (`board-col` plus narrower `panel-col` with tabs and move list) sized so the board, eval bar, player strips, and tab bar all fit inside the viewport without page scroll (`overflow: hidden`), with panels scrolling internally.
-  - **Stacked Layout (`< 900px` or portrait orientations `aspect-ratio < 1`)**: Single-column vertical stack with board first (at most `100vw - 2rem`, at most `62dvh`), followed by a sticky tab bar, and the active panel scrolling internally within the remaining height (`100dvh` container with `min-height: 0`). Move navigation buttons remain accessible within a compact container.
+- **App Shell**: Slim 48px header with original SVG wordmark, theme toggle (Dark/Light with `prefers-color-scheme` support and `localStorage` persistence), piece set selector, board theme selector, and fixture game menu. Moving fixture controls and header titles into the top bar frees ~200px of board height.
 - **Game Feel & Accessible Controls**:
   - Selection states announced dynamically via an accessible `aria-live="polite"` region.
   - Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`) moves, Flip board (`f`), New Game, Resign, soft claimable draw notifications, and game-over banners.

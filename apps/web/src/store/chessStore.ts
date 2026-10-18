@@ -116,6 +116,16 @@ export interface ChessState {
   undoPlayMovePair: () => void;
   requestEnginePlayMove: () => Promise<void>;
 
+  // Theme & Appearance Preferences (A1, A4)
+  theme: 'dark' | 'light';
+  setTheme: (theme: 'dark' | 'light') => void;
+  toggleTheme: () => void;
+  boardTheme: 'green' | 'brown' | 'blue';
+  setBoardTheme: (theme: 'green' | 'brown' | 'blue') => void;
+  pieceSet: 'cburnett' | 'merida';
+  setPieceSet: (pieceSet: 'cburnett' | 'merida') => void;
+  initPreferences: () => void;
+
   // Game Feel Actions
   undoMove: () => void;
   redoMove: () => void;
@@ -800,6 +810,70 @@ export const useChessStore = create<ChessState>((set, get) => ({
         error: (err as Error).message,
       });
     }
+  },
+
+  theme: 'dark',
+  boardTheme: 'green',
+  pieceSet: 'cburnett',
+
+  initPreferences: () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const savedTheme = localStorage.getItem('chess-theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        get().setTheme(savedTheme);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        get().setTheme('light');
+      }
+      const savedBoard = localStorage.getItem('chess-board-theme');
+      if (savedBoard === 'green' || savedBoard === 'brown' || savedBoard === 'blue') {
+        get().setBoardTheme(savedBoard);
+      }
+      const savedPiece = localStorage.getItem('chess-piece-set');
+      if (savedPiece === 'cburnett' || savedPiece === 'merida') {
+        get().setPieceSet(savedPiece);
+      }
+    } catch (e) {
+      void e;
+    }
+  },
+
+  setTheme: (theme: 'dark' | 'light') => {
+    try {
+      localStorage.setItem('chess-theme', theme);
+    } catch (e) {
+      void e;
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+    set({ theme });
+  },
+
+  toggleTheme: () => {
+    const next = get().theme === 'dark' ? 'light' : 'dark';
+    get().setTheme(next);
+  },
+
+  setBoardTheme: (boardTheme: 'green' | 'brown' | 'blue') => {
+    try {
+      localStorage.setItem('chess-board-theme', boardTheme);
+    } catch (e) {
+      void e;
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-board-theme', boardTheme);
+    }
+    set({ boardTheme });
+  },
+
+  setPieceSet: (pieceSet: 'cburnett' | 'merida') => {
+    try {
+      localStorage.setItem('chess-piece-set', pieceSet);
+    } catch (e) {
+      void e;
+    }
+    set({ pieceSet });
   },
 
   clearError: () => set({ error: null }),

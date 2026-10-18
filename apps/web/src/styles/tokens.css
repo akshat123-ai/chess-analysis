@@ -1,0 +1,218 @@
+/* Design Tokens System
+   WCAG AA Compliant
+   Spacing base: 4px
+   Font ratio: 1.25
+*/
+
+:root {
+  /* Spacing Scale (4px base) */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Typography (1.25 ratio scale) */
+  --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+
+  --font-xs: 0.75rem;     /* 12px */
+  --font-sm: 0.875rem;    /* 14px */
+  --font-base: 1rem;      /* 16px */
+  --font-md: 1.25rem;     /* 20px */
+  --font-lg: 1.5625rem;   /* 25px */
+  --font-xl: 1.953rem;    /* 31.25px */
+
+  --lh-none: 1;
+  --lh-tight: 1.25;
+  --lh-normal: 1.5;
+  --lh-relaxed: 1.625;
+
+  /* Border Radii */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Animation Durations */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 350ms;
+  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Z-Index Hierarchy */
+  --z-base: 0;
+  --z-square: 1;
+  --z-highlight: 5;
+  --z-arrow: 10;
+  --z-indicator: 15;
+  --z-piece: 20;
+  --z-badge: 25;
+  --z-header: 30;
+  --z-dropdown: 40;
+  --z-modal: 50;
+  --z-dragged-piece: 100;
+  --z-toast: 150;
+
+  /* Board Themes (Default: Green) */
+  --board-light: #ebecd0;
+  --board-dark: #779556;
+  --board-coord-light: #779556;
+  --board-coord-dark: #ebecd0;
+  --board-selected: rgba(247, 247, 105, 0.55);
+  --board-last-move: rgba(247, 247, 105, 0.4);
+  --board-hover: rgba(255, 255, 255, 0.18);
+  --board-check: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.85) 0%, rgba(220, 38, 38, 0.5) 45%, rgba(185, 28, 28, 0) 80%);
+  --board-dot: rgba(15, 23, 42, 0.76);
+  --board-ring: rgba(15, 23, 42, 0.78);
+
+  /* Default Theme: Dark */
+  --surface-0: #161512;
+  --surface-1: #21201d;
+  --surface-2: #2b2924;
+  --surface-3: #38352f;
+  --surface-hover: #45423b;
+  --surface-border: #3b3831;
+
+  --text-primary: #f3f3f2;
+  --text-secondary: #d4d0c7;
+  --text-muted: #b5b0a6;
+  --text-disabled: #6b6860;
+
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-active: #1d4ed8;
+  --accent-subtle: rgba(59, 130, 246, 0.15);
+  --accent-text: #ffffff;
+  --accent-fg: #ffffff;
+
+  --danger: #ef4444;
+  --danger-hover: #dc2626;
+  --danger-subtle: rgba(239, 68, 68, 0.15);
+  --danger-text: #ffffff;
+
+  --warning: #f59e0b;
+  --warning-hover: #d97706;
+  --warning-subtle: rgba(245, 158, 11, 0.15);
+
+  --success: #10b981;
+  --success-hover: #059669;
+  --success-subtle: rgba(16, 185, 129, 0.15);
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.35), 0 2px 4px -2px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.45), 0 4px 6px -4px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.55), 0 8px 10px -6px rgba(0, 0, 0, 0.55);
+
+  --focus-ring: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--accent);
+}
+
+/* Light Theme */
+[data-theme="light"] {
+  --surface-0: #f1f2f4;
+  --surface-1: #ffffff;
+  --surface-2: #f8f9fa;
+  --surface-3: #e5e7eb;
+  --surface-hover: #dbe0e6;
+  --surface-border: #d1d5db;
+
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #4b5563;
+  --text-disabled: #6b7280;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-active: #1e40af;
+  --accent-subtle: rgba(37, 99, 235, 0.1);
+  --accent-text: #ffffff;
+  --accent-fg: #ffffff;
+
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-subtle: rgba(220, 38, 38, 0.1);
+
+  --warning: #d97706;
+  --warning-hover: #b45309;
+  --warning-subtle: rgba(217, 119, 6, 0.1);
+
+  --success: #059669;
+  --success-hover: #047857;
+  --success-subtle: rgba(5, 150, 105, 0.1);
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.15), 0 4px 6px -4px rgba(0, 0, 0, 0.15);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px var(--accent);
+
+  --board-dot: rgba(15, 23, 42, 0.76);
+  --board-ring: rgba(15, 23, 42, 0.78);
+}
+
+/* System preference if no explicit data-theme is set */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --surface-0: #f1f2f4;
+    --surface-1: #ffffff;
+    --surface-2: #f8f9fa;
+    --surface-3: #e5e7eb;
+    --surface-hover: #dbe0e6;
+    --surface-border: #d1d5db;
+
+    --text-primary: #111827;
+    --text-secondary: #374151;
+    --text-muted: #4b5563;
+    --text-disabled: #6b7280;
+
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-active: #1e40af;
+    --accent-subtle: rgba(37, 99, 235, 0.1);
+    --accent-text: #ffffff;
+    --accent-fg: #ffffff;
+
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.15), 0 4px 6px -4px rgba(0, 0, 0, 0.15);
+    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+
+    --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px var(--accent);
+  }
+}
+
+/* Board Themes */
+[data-board-theme="brown"] {
+  --board-light: #f0d9b5;
+  --board-dark: #b58863;
+  --board-coord-light: #b58863;
+  --board-coord-dark: #f0d9b5;
+  --board-selected: rgba(205, 210, 106, 0.6);
+  --board-last-move: rgba(205, 210, 106, 0.45);
+}
+
+[data-board-theme="blue"] {
+  --board-light: #dee3e6;
+  --board-dark: #8ca2ad;
+  --board-coord-light: #8ca2ad;
+  --board-coord-dark: #dee3e6;
+  --board-selected: rgba(130, 185, 225, 0.6);
+  --board-last-move: rgba(130, 185, 225, 0.4);
+}
+
+[data-board-theme="green"] {
+  --board-light: #ebecd0;
+  --board-dark: #779556;
+  --board-coord-light: #779556;
+  --board-coord-dark: #ebecd0;
+  --board-selected: rgba(247, 247, 105, 0.55);
+  --board-last-move: rgba(247, 247, 105, 0.4);
+}

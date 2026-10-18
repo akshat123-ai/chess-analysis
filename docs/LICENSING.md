@@ -38,3 +38,18 @@ Decision on final project license is pending owner review regarding GPLv3 (Stock
 - **Shipping**: NOT bundled, compiled, or shipped in runtime production builds, server artifacts, or client web bundles.
 - **Project License Decision Flag**: Flagged for owner review alongside Stockfish GPLv3 engine integration for the final repository license decision.
 
+### Inter Variable Font (`@fontsource-variable/inter`)
+- **Source**: [Rasmus Andersson / Inter](https://github.com/rsms/inter)
+- **Author**: Rasmus Andersson
+- **Distribution**: Self-hosted locally via npm package `@fontsource-variable/inter`. Zero external web requests made at runtime.
+- **License**: SIL Open Font License 1.1 (OFL-1.1).
+- **Features Used**: Variable weight axes (100-900), tabular numerals (`font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1;`) for clocks, evaluations, plies, and move lists.
+
+### Chess Pieces (Merida Set)
+- **Source**: [Lichess open-source assets repository](https://github.com/lichess-org/lila/tree/master/public/piece/merida)
+- **Author**: Armando Hernandez Marroquin
+- **License**: GNU General Public License v2.0 or later (GPL-2.0-or-later) / Free Font License.
+- **Scope**: Used as an alternative high-detail vector piece set within the web application piece selector.
+- **Attribution**: "Chess piece images ("Merida" set) created by Armando Hernandez Marroquin, used under the GPLv2+ license."
+
+

@@ -218,7 +218,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
         <div className="bg-red-900 text-red-100 p-3 rounded mb-4 text-sm">
           {error}
           {error.includes('SERVER_BUSY') && (
-            <div className="mt-2 text-yellow-200">
+            <div className="mt-2 text-amber-100 font-medium">
               Fallback notice: Server is currently busy. Please try again later.
             </div>
           )}
@@ -231,7 +231,7 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
           aria-label="Start Full Analysis"
           onClick={startAnalysis}
           disabled={analyzing || !tree}
-          className="bg-green-600 text-white px-4 py-2 rounded font-semibold hover:bg-green-700 disabled:opacity-50 transition"
+          className="bg-green-700 text-white px-4 py-2 rounded font-semibold hover:bg-green-800 disabled:opacity-50 transition cursor-pointer"
         >
           {analyzing ? 'Analyzing...' : 'Start Full Analysis'}
         </button>

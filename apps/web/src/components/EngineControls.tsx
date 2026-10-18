@@ -185,7 +185,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             disabled={isAnalyzing}
             className="w-16 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white font-mono outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
           />
-          <span className="text-[10px] text-slate-500 font-mono">(allowed: 10 - 30)</span>
+          <span className="text-[10px] text-slate-400 font-mono">(allowed: 10 - 30)</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -194,7 +194,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
               data-testid="start-analysis-btn"
               aria-label="Start full game analysis"
               onClick={handleStart}
-              className="bg-green-600 hover:bg-green-500 text-white text-xs px-4 py-1.5 rounded font-bold transition shadow-sm"
+              className="bg-green-700 hover:bg-green-800 text-white text-xs px-4 py-1.5 rounded font-bold transition shadow-sm cursor-pointer"
             >
               Start Analysis
             </button>
@@ -272,7 +272,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             </div>
             {storeLiveWasm.pvSan && storeLiveWasm.pvSan.length > 0 && (
               <div className="text-[11px] text-slate-300 truncate">
-                <span className="text-slate-500 mr-1.5">PV:</span>
+                <span className="text-slate-400 mr-1.5">PV:</span>
                 <span data-testid="live-wasm-pv">{storeLiveWasm.pvSan.join(' ')}</span>
               </div>
             )}

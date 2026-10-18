@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter';
 import './globals.css';
 import type { Metadata } from 'next';
 
@@ -8,11 +9,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <title>Chess Analysis Engine</title>
-      </head>
-      <body>{children}</body>
+    <html lang="en" data-theme="dark" data-board-theme="green" suppressHydrationWarning>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

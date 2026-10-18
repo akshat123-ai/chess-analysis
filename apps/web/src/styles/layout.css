@@ -1,153 +1,155 @@
-/* Responsive Layout and Chessboard System
-   Breakpoints:
-   - Stacked / Mobile / Portrait: < 900px width OR portrait OR height < 700px
-   - Compact Two-Column: 900px - 1099px width AND height >= 700px (landscape)
-   - Wide Two-Column: >= 1100px width AND height >= 700px (landscape)
+/* Responsive Layout & Container-Query Board System
+   - Zero !important hacks
+   - Container-query board sizing: container-type: size
+   - Multi-breakpoint responsive grid
 */
 
-:root {
-  --z-square-bg: 1;
-  --z-highlight: 5;
-  --z-indicator: 15;
-  --z-piece: 20;
-  --z-dragged-piece: 100;
-
-  /* Default sizing variables for stacked / portrait / mobile layout */
-  --board-avail-w: calc(100vw - 20px);
-  --board-avail-h: min(62dvh, calc(100dvh - 210px));
-}
-
-/* Compact Two-Column Layout (900px to 1099px, height >= 600px, landscape) */
-@media (min-width: 900px) and (max-width: 1099px) and (min-height: 600px) and (orientation: landscape) {
-  :root {
-    --panel-col-w: clamp(280px, 31vw, 340px);
-    --board-avail-w: calc(100vw - var(--panel-col-w) - 48px);
-    --board-avail-h: calc(100dvh - 120px);
-  }
-}
-
-/* Wide Two-Column Layout (>= 1100px, height >= 600px, landscape) */
-@media (min-width: 1100px) and (min-height: 600px) and (orientation: landscape) {
-  :root {
-    --panel-col-w: clamp(360px, 32vw, 480px);
-    --board-avail-w: calc(100vw - var(--panel-col-w) - 56px);
-    --board-avail-h: calc(100dvh - 140px);
-  }
-}
-
-html, body {
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow-x: hidden !important;
-  overflow-y: hidden !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  box-sizing: border-box;
-}
-
-/* App container */
+/* App Root Shell */
 .app-container {
   height: 100dvh;
   max-height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: hidden;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  background-color: var(--surface-0);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   box-sizing: border-box;
-  width: 100%;
-  max-width: 100vw;
-  padding: clamp(0.2rem, 0.7vh, 0.4rem) clamp(0.4rem, 1vw, 0.75rem);
 }
 
-/* When available height is constrained (<= 540px, e.g. 1.5x/2x zoom or short displays), let document scroll vertically */
-@media (max-height: 540px) {
-  html, body {
-    height: auto !important;
-    min-height: 100dvh !important;
-    max-height: none !important;
-    overflow-y: auto !important;
-  }
-
-  .app-container {
-    height: auto !important;
-    min-height: 100dvh !important;
-    max-height: none !important;
-    overflow-y: visible !important;
-  }
-
-  .side-panel-movelist {
-    height: auto !important;
-    min-height: 140px !important;
-    flex: 0 0 auto !important;
-  }
-}
-
+/* Slim Top App Bar */
 .app-header {
-  flex-shrink: 0;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
   width: 100%;
-  max-width: 1400px;
-  margin: 0 auto clamp(0.15rem, 0.4vh, 0.35rem) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-4);
+  background-color: var(--surface-1);
+  border-bottom: 1px solid var(--surface-border);
+  box-shadow: var(--shadow-sm);
+  z-index: var(--z-header);
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
-@media (max-width: 600px) {
-  .app-header {
-    margin: 0 auto 2px auto !important;
-  }
-  .app-header h1 {
-    font-size: 0.875rem !important;
-    line-height: 1.1 !important;
-  }
-  .app-header-desc {
-    display: none !important;
-  }
-  .app-header-controls {
-    padding: 1px 4px !important;
-    gap: 4px !important;
-  }
-  .app-header-controls select,
-  .app-header-controls button {
-    font-size: 10px !important;
-    padding: 1px 3px !important;
-    max-width: 105px !important;
-  }
-}
-
+/* App Main Content Area */
 .app-main {
   flex: 1 1 0%;
   min-height: 0;
   width: 100%;
   box-sizing: border-box;
   overflow: hidden;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4);
 }
 
-/* Two-column layout on desktop and mid-size screens */
-@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+/* ==========================================================================
+   DESKTOP / WIDE TWO-COLUMN (>= 1100px)
+   ========================================================================== */
+@media (min-width: 1100px) and (min-height: 560px) {
   .app-main {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) var(--panel-col-w, 360px);
-    gap: clamp(0.5rem, 1.2vw, 1rem);
-    align-items: stretch;
-    max-width: 1500px;
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 28vw, 480px);
+    gap: 32px;
+    max-width: 1560px;
     margin: 0 auto;
+    align-items: stretch;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: var(--space-2) var(--space-4);
   }
 
   .board-section {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
+    align-items: flex-end;
+    justify-content: center;
     height: 100%;
     min-height: 0;
+    min-width: 0;
     overflow: hidden;
-    gap: 0.25rem;
   }
 
-  .eval-graph-wrapper {
-    display: block;
+  .chess-board-wrapper {
+    align-items: flex-end;
+  }
+
+  .chess-board-row {
+    justify-content: flex-end;
     width: 100%;
-    max-width: 600px;
-    height: clamp(48px, 8vh, 72px);
-    flex-shrink: 0;
+  }
+
+  .player-strip,
+  .board-toolbar {
+    align-self: flex-end;
+  }
+
+  .side-panels-section {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    gap: var(--space-2);
+    overflow: hidden;
+  }
+
+  .side-panel-tabs {
+    flex: 1 1 55%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--surface-1);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+  }
+
+  .side-panel-tab-body {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    background-color: var(--surface-1);
+  }
+
+  .side-panel-movelist {
+    flex: 1 1 45%;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--surface-1);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* ==========================================================================
+   COMPACT TWO-COLUMN (700px - 1099px, height >= 560px, landscape)
+   ========================================================================== */
+@media (min-width: 700px) and (max-width: 1099px) and (min-height: 560px) {
+  .app-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 35vw, 380px);
+    gap: var(--space-3);
+    max-width: 1080px;
+    margin: 0 auto;
+    align-items: stretch;
+  }
+
+  .board-section {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
     overflow: hidden;
   }
 
@@ -156,35 +158,142 @@ html, body {
     flex-direction: column;
     height: 100%;
     min-height: 0;
+    gap: var(--space-2);
     overflow: hidden;
-    gap: 0.35rem;
   }
 
   .side-panel-tabs {
-    flex: 1 1 54%;
+    flex: 1 1 55%;
     min-height: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    background-color: var(--surface-1);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
   }
 
   .side-panel-tab-body {
     flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
+    background-color: var(--surface-1);
   }
 
   .side-panel-movelist {
-    flex: 0 1 46%;
+    flex: 1 1 45%;
     min-height: 120px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    background-color: var(--surface-1);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
   }
 }
 
-/* Stacked layout on screens < 900px width OR portrait OR height < 600px */
-@media (max-width: 899px), (orientation: portrait), (max-height: 599px) {
+
+/* ==========================================================================
+   CONTAINER-QUERY BOARD SIZING (Base Desktop System)
+   ========================================================================== */
+.board-container-area {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.chess-board-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+}
+
+.chess-board-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+  justify-content: center;
+  width: auto;
+}
+
+.eval-graph-wrapper {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  height: clamp(36px, 6vh, 48px);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+@media (max-height: 650px) {
+  .eval-graph-wrapper {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  .board-container-area {
+    align-items: flex-end;
+  }
+  .chess-board-wrapper {
+    align-items: flex-end;
+  }
+  .chess-board-row {
+    justify-content: flex-end;
+    width: 100%;
+  }
+  .player-strip,
+  .board-toolbar {
+    align-self: flex-end;
+  }
+}
+
+/* Container Query Board Dimension:
+   board side = min(100cqw - eval_bar - gaps, 100cqh - strips - toolbar - gaps)
+   floor: 320px (on screens >= 360px), cap: 900px
+*/
+@container (min-width: 0px) {
+  .chess-board-aspect {
+    --eval-bar-total-w: 40px;
+    --board-chrome-h: 88px;
+    --calc-side: min(calc(100cqw - var(--eval-bar-total-w)), calc(100cqh - var(--board-chrome-h)));
+    width: clamp(320px, var(--calc-side), 900px);
+    height: clamp(320px, var(--calc-side), 900px);
+    aspect-ratio: 1 / 1;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    user-select: none;
+    touch-action: none;
+    box-sizing: border-box;
+    box-shadow: var(--shadow-xl);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+}
+
+@media (min-height: 651px) and (max-height: 740px) {
+  @container (min-width: 0px) {
+    .chess-board-aspect {
+      --board-chrome-h: 73px;
+    }
+  }
+}
+
+/* ==========================================================================
+   STACKED / MOBILE / PORTRAIT (< 700px width OR height < 560px)
+   ========================================================================== */
+@media (max-width: 699px), (max-height: 559px), (orientation: portrait) {
   .app-main {
     display: flex;
     flex-direction: column;
@@ -192,25 +301,41 @@ html, body {
     width: 100%;
     max-width: 650px;
     margin: 0 auto;
-    gap: 0.2rem;
-    overflow-y: visible;
+    gap: var(--space-2);
+    overflow: hidden;
   }
 
   .board-section {
     flex-shrink: 0;
     width: 100%;
+    height: auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.15rem;
+    justify-content: flex-start;
+  }
+
+  .board-section > div {
+    height: auto;
+    min-height: 0;
+    justify-content: flex-start;
+  }
+
+  .board-container-area {
+    container-type: normal;
+    height: auto;
+    min-height: 0;
+    justify-content: flex-start;
+  }
+
+  .chess-board-aspect {
+    width: clamp(320px, min(calc(100vw - 32px), 480px), calc(62dvh - 2px));
+    height: clamp(320px, min(calc(100vw - 32px), 480px), calc(62dvh - 2px));
   }
 
   .eval-graph-wrapper {
-    display: block !important;
-    width: 100%;
-    max-width: 600px;
-    height: clamp(34px, 5vh, 46px);
-    flex-shrink: 0;
+    height: clamp(30px, 4vh, 40px);
     overflow: hidden;
   }
 
@@ -220,6 +345,7 @@ html, body {
     width: 100%;
     display: flex;
     flex-direction: column;
+    gap: var(--space-2);
     overflow: hidden;
   }
 
@@ -229,13 +355,17 @@ html, body {
     width: 100%;
     display: flex;
     flex-direction: column;
+    background-color: var(--surface-1);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
     overflow: hidden;
   }
 
   .side-panel-tab-bar {
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: var(--z-header);
+    background-color: var(--surface-2);
     flex-shrink: 0;
   }
 
@@ -253,214 +383,369 @@ html, body {
     width: 100%;
     display: flex;
     flex-direction: column;
+    background-color: var(--surface-1);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
     overflow: hidden;
   }
 
   .app-footer {
-    display: none !important;
+    display: none;
   }
 }
 
-/* Responsive Chessboard Container */
-.chess-board-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
+/* Mobile container sizing fallback (< 360px) */
+@media (max-width: 359px) {
+  .chess-board-aspect {
+    width: min(calc(100vw - 16px), calc(48dvh - 40px), 250px);
+    height: min(calc(100vw - 16px), calc(48dvh - 40px), 250px);
+  }
+  .eval-graph-wrapper {
+    height: 26px;
+  }
 }
 
-.chess-board-row {
-  display: flex;
-  gap: clamp(4px, 1vw, 8px);
-  align-items: stretch;
-  justify-content: center;
-  width: 100%;
-  min-width: 0;
-}
-
-/* SINGLE definition of board size using CSS min(), up to 90dvh on large monitors, with 900px cap and min 320px */
-.chess-board-aspect {
-  position: relative;
-  aspect-ratio: 1 / 1;
-  width: min(var(--board-avail-w), max(320px, min(var(--board-avail-h), 90dvh, 900px)));
-  height: min(var(--board-avail-w), max(320px, min(var(--board-avail-h), 90dvh, 900px)));
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  grid-template-rows: repeat(8, minmax(0, 1fr));
-  user-select: none;
-  touch-action: none;
-  box-sizing: border-box;
-}
-
-/* Eval bar styling to match board height */
-.eval-bar-container {
-  width: clamp(18px, 2vw, 24px);
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-/* Square and indicators styling */
+/* Square Styling */
 .chess-square {
   position: relative;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   outline: none;
-  aspect-ratio: 1 / 1;
-  user-select: none;
+  cursor: pointer;
   box-sizing: border-box;
-  z-index: var(--z-square-bg);
 }
 
 .chess-square-light {
-  background-color: #ebecd0;
+  background-color: var(--board-light);
 }
 
 .chess-square-dark {
-  background-color: #739552;
+  background-color: var(--board-dark);
 }
 
 .chess-square-selected {
-  background-color: #f5f682 !important;
+  background-color: var(--board-selected);
 }
 
-.chess-square-last-move-light {
-  background-color: #f5f682 !important;
+.chess-square-last-move {
+  background-color: var(--board-last-move);
 }
 
-.chess-square-last-move-dark {
-  background-color: #b9ca43 !important;
+.chess-square-hover {
+  background-color: var(--board-hover);
 }
 
 .chess-king-check {
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.85) 0%, rgba(220, 38, 38, 0.45) 45%, rgba(185, 28, 28, 0) 80%) !important;
-  box-shadow: inset 0 0 12px 4px rgba(239, 68, 68, 0.75);
+  background: var(--board-check);
+  box-shadow: inset 0 0 16px 4px rgba(239, 68, 68, 0.75);
 }
 
-.chess-square-hovered {
-  box-shadow: inset 0 0 0 3px rgba(59, 130, 246, 0.7);
-}
-
-/* Legal Move Indicators: Designed for >= 3:1 WCAG contrast against both light (#ebecd0) and dark (#739552) squares */
-.chess-target-dot {
+/* Square Coordinates inside squares */
+.chess-coord-file {
   position: absolute;
-  width: 28%;
-  height: 28%;
-  border-radius: 50%;
-  background-color: rgba(15, 23, 42, 0.76);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
-  pointer-events: auto;
-  cursor: pointer;
-  z-index: var(--z-indicator);
+  right: 2px;
+  bottom: 1px;
+  font-size: clamp(9px, 1.2cqw, 12px);
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
   user-select: none;
-  box-sizing: border-box;
-  transition: transform 0.1s ease, background-color 0.1s ease;
 }
 
-.chess-target-dot:hover {
-  transform: scale(1.2);
-  background-color: rgba(15, 23, 42, 0.92);
-}
-
-.chess-target-ring {
+.chess-coord-rank {
   position: absolute;
-  width: 86%;
-  height: 86%;
-  border-radius: 50%;
-  border: clamp(4px, 0.8vw, 6px) solid rgba(15, 23, 42, 0.78);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.3);
-  background-color: transparent;
-  pointer-events: auto;
-  cursor: pointer;
-  z-index: var(--z-indicator);
+  left: 2px;
+  top: 1px;
+  font-size: clamp(9px, 1.2cqw, 12px);
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
   user-select: none;
-  box-sizing: border-box;
-  transition: transform 0.1s ease, border-color 0.1s ease;
 }
 
-.chess-target-ring:hover {
-  transform: scale(1.04);
-  border-color: rgba(15, 23, 42, 0.95);
+.chess-square-light .chess-coord-file,
+.chess-square-light .chess-coord-rank {
+  color: var(--board-coord-light);
 }
 
-/* Piece styling */
+.chess-square-dark .chess-coord-file,
+.chess-square-dark .chess-coord-rank {
+  color: var(--board-coord-dark);
+}
+
+/* Piece Rendering (scaled to 92% with subtle drop shadow) */
 .chess-piece {
-  position: relative;
-  width: 90%;
-  height: 90%;
-  z-index: var(--z-piece);
+  width: 92%;
+  height: 92%;
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
   user-select: none;
   pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .chess-piece-animated {
-    transition: transform 150ms ease-out;
+    transition: transform var(--duration-fast) var(--ease-default);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chess-piece-animated {
-    transition: none !important;
-  }
-}
-
-/* Dragged piece following pointer */
+/* Dragged Piece: Slightly larger with shadow */
 .chess-dragged-piece {
   position: fixed;
-  pointer-events: none;
   z-index: var(--z-dragged-piece);
-  width: clamp(40px, 8vw, 70px);
-  aspect-ratio: 1 / 1;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.12);
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.5));
+  will-change: left, top;
+}
+
+/* Target Dot & Capture Ring */
+.chess-target-dot {
+  position: absolute;
+  width: 28%;
+  height: 28%;
+  background-color: var(--board-dot);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius-full);
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: var(--z-indicator);
+  transition: transform var(--duration-fast) var(--ease-default);
+}
+
+.chess-target-dot:hover {
+  transform: scale(1.2);
+}
+
+.chess-target-ring {
+  position: absolute;
+  width: 84%;
+  height: 84%;
+  border: 4px solid var(--board-ring);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius-full);
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: var(--z-indicator);
+  box-sizing: border-box;
+  transition: transform var(--duration-fast) var(--ease-default);
+}
+
+.chess-target-ring:hover {
+  transform: scale(1.05);
+}
+
+/* Slim Vertical Eval Bar */
+.eval-bar-root {
+  width: 24px;
+  min-width: 24px;
+  max-width: 24px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background-color: #1a1a1a;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--surface-border);
+}
+
+.eval-bar-white-fill {
+  width: 100%;
+  background-color: #ffffff;
+  transition: height var(--duration-normal) var(--ease-default);
+}
+
+.eval-bar-badge {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  padding: 1px 2px;
+  border-radius: var(--radius-xs);
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+/* Compact Eval Graph */
+.eval-graph-wrapper {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: clamp(38px, 6vh, 52px);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* Player Strips */
+.player-strip {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  min-height: 32px;
+  box-sizing: border-box;
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+}
+
+/* Board Toolbar */
+.board-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  min-height: 32px;
+  box-sizing: border-box;
+  background-color: var(--surface-1);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Button Component Variants: Primary, Secondary, Ghost, Danger */
+.btn-primary,
+button[data-variant="primary"] {
+  background-color: var(--accent);
+  color: var(--accent-fg, #ffffff);
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.4));
+  gap: var(--space-2);
+  transition: background-color var(--duration-fast), transform var(--duration-fast);
+}
+.btn-primary:hover,
+button[data-variant="primary"]:hover {
+  background-color: var(--accent-hover);
+}
+.btn-primary:active,
+button[data-variant="primary"]:active {
+  background-color: var(--accent-active);
+  transform: scale(0.98);
+}
+.btn-primary:disabled,
+button[data-variant="primary"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-/* Board coordinates */
-.chess-coord {
-  position: absolute;
-  font-weight: 700;
-  font-size: clamp(9px, 1.1vw, 12px);
-  line-height: 1;
-  pointer-events: none;
-  user-select: none;
-  z-index: 6;
+.btn-secondary,
+button[data-variant="secondary"] {
+  background-color: var(--surface-2);
+  color: var(--text-primary);
+  border: 1px solid var(--surface-border);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  transition: background-color var(--duration-fast);
+}
+.btn-secondary:hover,
+button[data-variant="secondary"]:hover {
+  background-color: var(--surface-hover);
 }
 
-.chess-coord-rank {
-  top: 3px;
-  left: 3px;
+.btn-ghost,
+button[data-variant="ghost"] {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  transition: all var(--duration-fast);
+}
+.btn-ghost:hover,
+button[data-variant="ghost"]:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
 }
 
-.chess-coord-file {
-  bottom: 2px;
-  right: 3px;
+.btn-danger,
+button[data-variant="danger"] {
+  background-color: var(--danger);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  transition: background-color var(--duration-fast);
+}
+.btn-danger:hover,
+button[data-variant="danger"]:hover {
+  background-color: var(--danger-hover);
 }
 
-.chess-coord-light {
-  color: #739552;
+/* When available height is constrained (<= 540px, e.g. 1.5x/2x zoom or short displays), let document scroll vertically without !important */
+@media (max-height: 540px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100dvh;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  body .app-container {
+    height: auto;
+    min-height: 100dvh;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  body .app-main {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: visible;
+  }
+
+  body .side-panels-section {
+    overflow: visible;
+    height: auto;
+  }
+
+  body .side-panel-tabs {
+    overflow: visible;
+    height: auto;
+  }
+
+  body .side-panel-movelist {
+    height: auto;
+    min-height: 140px;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
 }
 
-.chess-coord-dark {
-  color: #ebecd0;
-}
-
-/* Screen reader announcer */
-.chess-sr-announcer {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}

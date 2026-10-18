@@ -197,15 +197,15 @@ export const MoveArrowsLegend: React.FC<{
             data-testid="toggle-best-arrow"
             aria-label={showBest ? 'Hide best move arrow' : 'Show best move arrow'}
             onClick={onToggleBest}
-            className={`px-2 py-0.5 rounded font-medium border transition-colors ${
+            className={`px-2 py-0.5 rounded font-semibold border transition-colors ${
               showBest
-                ? 'bg-green-600/30 border-green-500 text-green-300'
-                : 'bg-slate-800 border-slate-600 text-slate-400'
+                ? 'bg-emerald-100 dark:bg-emerald-950/80 border-emerald-600 text-emerald-800 dark:text-emerald-300'
+                : 'bg-[var(--surface-2)] border-[var(--surface-border)] text-[var(--text-secondary)]'
             }`}
           >
             {showBest ? '✓ Best' : 'Best'}
           </button>
-          <span data-testid="best-arrow-label" className="font-semibold text-green-400">
+          <span data-testid="best-arrow-label" className="font-bold text-emerald-800 dark:text-emerald-400">
             Best: {bestSan}
           </span>
         </div>
@@ -217,15 +217,15 @@ export const MoveArrowsLegend: React.FC<{
             data-testid="toggle-played-arrow"
             aria-label={showPlayed ? 'Hide played move arrow' : 'Show played move arrow'}
             onClick={onTogglePlayed}
-            className={`px-2 py-0.5 rounded font-medium border transition-colors ${
+            className={`px-2 py-0.5 rounded font-semibold border transition-colors ${
               showPlayed
-                ? 'bg-amber-600/30 border-amber-500 text-amber-300'
-                : 'bg-slate-800 border-slate-600 text-slate-400'
+                ? 'bg-amber-100 dark:bg-amber-950/80 border-amber-600 text-amber-900 dark:text-amber-300'
+                : 'bg-[var(--surface-2)] border-[var(--surface-border)] text-[var(--text-secondary)]'
             }`}
           >
             {showPlayed ? '✓ Played' : 'Played'}
           </button>
-          <span data-testid="played-arrow-label" className="font-semibold text-amber-400">
+          <span data-testid="played-arrow-label" className="font-bold text-amber-900 dark:text-amber-400">
             Played: {playedSan}
           </span>
         </div>

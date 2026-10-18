@@ -111,53 +111,55 @@ export const EvalBar = React.memo<EvalBarProps>(({
   const whiteHeightPct = `${winPercent}%`;
 
   return (
-    <div
-      data-testid="eval-bar"
-      role="meter"
-      aria-label={label}
-      aria-valuenow={winPercent}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className="relative flex flex-col items-center justify-between w-6 sm:w-8 md:w-9 h-full min-h-0 max-h-[640px] bg-slate-900 border border-slate-700 rounded-md overflow-hidden select-none shadow-md shrink-0"
-    >
-      {/* Background tracks: White and Black bars */}
-      <div className={`absolute inset-0 flex ${isFlipped ? 'flex-col' : 'flex-col-reverse'}`}>
-        <div
-          data-testid="eval-bar-white-fill"
-          className="bg-slate-100 transition-all duration-300 ease-out"
-          style={{ height: whiteHeightPct }}
-        />
-        <div
-          data-testid="eval-bar-black-fill"
-          className="bg-slate-800 flex-1 transition-all duration-300 ease-out"
-        />
-      </div>
+    <div data-testid="eval-bar-root" className="h-full flex flex-col justify-center items-center py-1">
+      <div
+        data-testid="eval-bar"
+        role="meter"
+        aria-label={label}
+        aria-valuenow={winPercent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="relative flex flex-col items-center justify-between w-5 sm:w-6 md:w-7 h-full min-h-0 bg-[#1c1a17] border border-[var(--surface-border)] rounded-md overflow-hidden select-none shadow-md shrink-0"
+      >
+        {/* Background tracks: White and Black bars */}
+        <div className={`absolute inset-0 flex ${isFlipped ? 'flex-col' : 'flex-col-reverse'}`}>
+          <div
+            data-testid="eval-bar-white-fill"
+            className="bg-[#f0f0f0] transition-all duration-300 ease-out"
+            style={{ height: whiteHeightPct }}
+          />
+          <div
+            data-testid="eval-bar-black-fill"
+            className="bg-[#24221f] flex-1 transition-all duration-300 ease-out"
+          />
+        </div>
 
-      {/* Top text label / depth indicator */}
-      <div className="relative z-10 w-full pt-1.5 px-0.5 flex flex-col items-center pointer-events-none">
-        <span
-          data-testid="eval-bar-label"
-          aria-label={label}
-          className="text-[11px] sm:text-xs font-black tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] text-white"
-        >
-          {label}
-        </span>
-        {depthText && (
+        {/* Top text label / depth indicator */}
+        <div className="relative z-10 w-full pt-1 px-0.5 flex flex-col items-center pointer-events-none">
           <span
-            data-testid="eval-bar-depth"
-            aria-label={`Depth ${depth || 'unknown'}`}
-            className="text-[9px] font-semibold text-slate-300 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]"
+            data-testid="eval-bar-label"
+            aria-label={label}
+            className="text-[10px] sm:text-[11px] font-black font-mono tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] text-white"
           >
-            {depthText}
+            {label}
           </span>
-        )}
-      </div>
+          {depthText && (
+            <span
+              data-testid="eval-bar-depth"
+              aria-label={`Depth ${depth || 'unknown'}`}
+              className="text-[8px] sm:text-[9px] font-semibold text-slate-300 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]"
+            >
+              {depthText}
+            </span>
+          )}
+        </div>
 
-      {/* Bottom marker */}
-      <div className="relative z-10 pb-1 pointer-events-none">
-        <span className="text-[9px] font-bold text-slate-400 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-          {isFlipped ? '▲ B' : '▼ W'}
-        </span>
+        {/* Bottom marker */}
+        <div className="relative z-10 pb-0.5 pointer-events-none" aria-hidden="true">
+          <span className={`text-[8px] sm:text-[9px] font-bold drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)] ${isFlipped ? 'text-white' : 'text-slate-800'}`}>
+            {isFlipped ? '▲ B' : '▼ W'}
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -1,0 +1,186 @@
+{
+  "cburnett": [
+    {
+      "piece": "wK",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg",
+      "oldBytes": 700,
+      "oldSha256": "56f55c784843b1ac272b8745d740aa2a3e6c585513ef889978916f88e5d0b70b",
+      "newBytes": 700,
+      "newSha256": "56f55c784843b1ac272b8745d740aa2a3e6c585513ef889978916f88e5d0b70b",
+      "newSha1": "2c7569b837971207e40f7148e2b2086aaf8e4bbd",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "wQ",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg",
+      "oldBytes": 1087,
+      "oldSha256": "b72b864e2a5b6c8f8afb7f260130c10e649ff063f4ef58190c00a35c56364327",
+      "newBytes": 1087,
+      "newSha256": "b72b864e2a5b6c8f8afb7f260130c10e649ff063f4ef58190c00a35c56364327",
+      "newSha1": "e638eb28ec25007b9f8fac8476bdf6ae1fc5a0ee",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "wR",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg",
+      "oldBytes": 1198,
+      "oldSha256": "4d42ab45afd862c704eb9b35317102d453a7a6b9b71d40f18958c8eadc829e4b",
+      "newBytes": 1198,
+      "newSha256": "4d42ab45afd862c704eb9b35317102d453a7a6b9b71d40f18958c8eadc829e4b",
+      "newSha1": "126b7779885b87e87acc713474587732711bc8d3",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "wB",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg",
+      "oldBytes": 1282,
+      "oldSha256": "1d7beace24d455c923ee80d27125963eaf0287b956c5576dbf790c97ac0b97eb",
+      "newBytes": 1282,
+      "newSha256": "1d7beace24d455c923ee80d27125963eaf0287b956c5576dbf790c97ac0b97eb",
+      "newSha1": "35dd477dc22636bfcc559a01f75b00369205ffda",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "wN",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg",
+      "oldBytes": 527,
+      "oldSha256": "e7b23346b530f1f97da24fc74129a6ffcd5dbc50338f841cd1a6d8e5a502086b",
+      "newBytes": 1325,
+      "newSha256": "5486791207156f7ae8b8678187648df45085d726334c2862e73b077dea00641e",
+      "newSha1": "3a2253429c0e39863b3f5ecf447209dccecdc337",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "wP",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg",
+      "oldBytes": 404,
+      "oldSha256": "d5f572cc1fce827e116b96492c8c1fa262a54df1a9fef0d5e638dead763846df",
+      "newBytes": 766,
+      "newSha256": "cc7de30708dcec8f4d593a89d10893d5f9c063682039a1c441e86c44cf2096db",
+      "newSha1": "09d59e2770fcee23722ac53b26e875f76d2c1eb1",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "bK",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg",
+      "oldBytes": 621,
+      "oldSha256": "3a2997336c8ccacf5c7e82d5388ce407735dda68498f03014cba1bcdb979138a",
+      "newBytes": 1456,
+      "newSha256": "025eea92e0ef8eb1fd06b1c58d0d112948f08bf66cea6b5d003659569949b41c",
+      "newSha1": "b1165ef85a3df6f1af2549ab0af78ab21b540e8a",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "bQ",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg",
+      "oldBytes": 627,
+      "oldSha256": "fb3d0cb3be8f1759f30d08744fbfac8e4b287c77b3796cf9e7fdf302e63b2a2c",
+      "newBytes": 1422,
+      "newSha256": "70191a3fbc729ef629661e2419a66ab8024c49277aab8ccae3a5ef61372ab802",
+      "newSha1": "ed72e75b7bdbf880a3c9bee053c8786cfab8bdb9",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "bR",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg",
+      "oldBytes": 616,
+      "oldSha256": "5a0cd259f954918b181a7c6bcf893c7f53c7125c7169b9a8dfe672f03e0179a0",
+      "newBytes": 1818,
+      "newSha256": "6abf617a9e26902e0734d85897c9ca55e29d7be2928142aa21032c38967e34ba",
+      "newSha1": "bd0e866f1e6da8e3d6f9c0b356b60fc58391aff6",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "bB",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg",
+      "oldBytes": 722,
+      "oldSha256": "b4fa343510c3f5a7f4da736d2393b20970b1ae2f9e09ac3cfc2c5ef835da9daf",
+      "newBytes": 1282,
+      "newSha256": "ba67da76ce919addc60ecb8b46801def073dd54149b2c038a2d07a16d904d5e4",
+      "newSha1": "da6dd1b5ef629bacebbd2ce26c7d81ba8a205587",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "bN",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg",
+      "oldBytes": 527,
+      "oldSha256": "495d2e04d58949124ae3616019525085b253c878334f6101903d23d999f3f222",
+      "newBytes": 1620,
+      "newSha256": "735cc58315b123a56632d4877a6b976c827481fa97bf9a5c8f459ec969bc2549",
+      "newSha1": "3c79cbbda76bcf1d4e4062cef6dd3b58a250a562",
+      "verifiedMatch": true
+    },
+    {
+      "piece": "bP",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg",
+      "oldBytes": 404,
+      "oldSha256": "159be2d827346e6f27dbb5cf45523738f71365d319af509baf4511a8a4e2bf01",
+      "newBytes": 766,
+      "newSha256": "4413bf7c18a341f9723d97e6f92c985e30b6167b037e80842cea59b7541bb074",
+      "newSha1": "0a6d2f3dc6327a02ca591bc489d701fbff228138",
+      "verifiedMatch": true
+    }
+  ],
+  "merida": [
+    {
+      "piece": "wK",
+      "bytes": 3459,
+      "sha256": "3d029fd614be242e2281c3e308ffb10167880496b31d7b3eb4bd94b4423e8ac6"
+    },
+    {
+      "piece": "wQ",
+      "bytes": 4120,
+      "sha256": "af2097f7174a0a02ed33c62cede5ed85b96c2a01e4802ce1dd38215330858a3a"
+    },
+    {
+      "piece": "wR",
+      "bytes": 977,
+      "sha256": "e278fefe31910848aed6fa378ccc2d366db843aeb3fdeba5ec0635fea0e0616b"
+    },
+    {
+      "piece": "wB",
+      "bytes": 4500,
+      "sha256": "6de6976b55afe25791ddb0cc70cace85dc410253f43a4b7b87db1bd8ad0e01d4"
+    },
+    {
+      "piece": "wN",
+      "bytes": 3945,
+      "sha256": "081d2ca7d7a168fc84b292326923a9086a3178db028b564c70f8eab8a96eaa01"
+    },
+    {
+      "piece": "wP",
+      "bytes": 2026,
+      "sha256": "2d49d36334cd2836836ce7c25d63353222d10352b80d541bce77645e93707645"
+    },
+    {
+      "piece": "bK",
+      "bytes": 4539,
+      "sha256": "6838fd128b1f2fc4f483e5a16cccf59848b0923c95ac75e3894f41eb1b3b2797"
+    },
+    {
+      "piece": "bQ",
+      "bytes": 2554,
+      "sha256": "5c5bf0da5453c6fef7bb3df00d94f28b86a22a38bd63988949d391f58d7f2516"
+    },
+    {
+      "piece": "bR",
+      "bytes": 990,
+      "sha256": "e76c948d92145b5e43f6e84c35481465cbb2271047ef568ac5dbb1ce1527cebe"
+    },
+    {
+      "piece": "bB",
+      "bytes": 3070,
+      "sha256": "5fd6779102126554c70f5ed99232008386a4dbb4913e10f88e6e2f4185750c4e"
+    },
+    {
+      "piece": "bN",
+      "bytes": 2991,
+      "sha256": "16068e0d7f8bf3de6aa92d4577867f60b19a3e3507006cfdf619c515b8e8cc1e"
+    },
+    {
+      "piece": "bP",
+      "bytes": 933,
+      "sha256": "09fe0648e683e4f2b24e39164644ae54db7ef5f61122dcb0c7ee927975b7a7c2"
+    }
+  ]
+}

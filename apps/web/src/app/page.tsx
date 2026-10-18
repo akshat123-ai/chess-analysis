@@ -1,9 +1,8 @@
 'use client';
-import React, { useState, Profiler, ProfilerOnRenderCallback } from 'react';
+import React, { useState, Profiler, ProfilerOnRenderCallback, useEffect } from 'react';
 import { ChessBoard } from '../components/ChessBoard';
 import { EvalBar } from '../components/EvalBar';
 import { EvalGraph } from '../components/EvalGraph';
-import { MoveArrowsLegend } from '../components/MoveArrows';
 import { LinesPanel } from '../components/LinesPanel';
 import { SummaryPanel } from '../components/SummaryPanel';
 import { EngineControls } from '../components/EngineControls';
@@ -11,15 +10,30 @@ import { PositionDetailsPanel } from '../components/PositionDetailsPanel';
 import { GameInputs } from '../components/GameInputs';
 import { MoveList } from '../components/MoveList';
 import dynamic from 'next/dynamic';
-
 import { MultiGamePicker } from '../components/MultiGamePicker';
-const BoardEditor = dynamic(() => import('../components/BoardEditor').then(m => m.BoardEditor), { ssr: false });
-const AnalysisPanel = dynamic(() => import('../components/AnalysisPanel').then(m => m.AnalysisPanel), { ssr: false });
-const ImportTab = dynamic(() => import('../components/ImportTab').then(m => m.ImportTab), { ssr: false });
-const PlayPanel = dynamic(() => import('../components/PlayPanel').then(m => m.PlayPanel), { ssr: false });
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  Sun,
+  Moon,
+  Info,
+  Palette,
+  ChevronDown,
+  ChevronUp,
+  BarChart2,
+  GitBranch,
+  Cpu,
+  FileCode,
+  Zap,
+  Upload,
+  Swords,
+  X,
+} from 'lucide-react';
+
+const BoardEditor = dynamic(() => import('../components/BoardEditor').then((m) => m.BoardEditor), { ssr: false });
+const AnalysisPanel = dynamic(() => import('../components/AnalysisPanel').then((m) => m.AnalysisPanel), { ssr: false });
+const ImportTab = dynamic(() => import('../components/ImportTab').then((m) => m.ImportTab), { ssr: false });
+const PlayPanel = dynamic(() => import('../components/PlayPanel').then((m) => m.PlayPanel), { ssr: false });
 
 interface ReferenceFixture {
   name: string;
@@ -55,15 +69,58 @@ const onProfilerRender: ProfilerOnRenderCallback = (
 type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play';
 const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play'];
 
+const TAB_ICONS: Record<ActiveTab, React.ReactNode> = {
+  summary: <BarChart2 size={13} aria-hidden="true" />,
+  lines: <GitBranch size={13} aria-hidden="true" />,
+  engine: <Cpu size={13} aria-hidden="true" />,
+  details: <Info size={13} aria-hidden="true" />,
+  inputs: <FileCode size={13} aria-hidden="true" />,
+  analysis: <Zap size={13} aria-hidden="true" />,
+  import: <Upload size={13} aria-hidden="true" />,
+  play: <Swords size={13} aria-hidden="true" />,
+};
+
+const TAB_LABELS: Record<ActiveTab, string> = {
+  summary: 'Summary',
+  lines: 'Lines',
+  engine: 'Engine',
+  details: 'Details',
+  inputs: 'Inputs',
+  analysis: 'Full Analysis',
+  import: 'Import',
+  play: 'Play',
+};
+
 export default function Page() {
-  const loadFen = useChessStore(s => s.loadFen);
-  const loadPgn = useChessStore(s => s.loadPgn);
-  const error = useChessStore(s => s.error);
-  const clearError = useChessStore(s => s.clearError);
+  const loadFen = useChessStore((s) => s.loadFen);
+  const loadPgn = useChessStore((s) => s.loadPgn);
+  const error = useChessStore((s) => s.error);
+  const clearError = useChessStore((s) => s.clearError);
+  const theme = useChessStore((s) => s.theme);
+  const toggleTheme = useChessStore((s) => s.toggleTheme);
+  const boardTheme = useChessStore((s) => s.boardTheme);
+  const setBoardTheme = useChessStore((s) => s.setBoardTheme);
+  const pieceSet = useChessStore((s) => s.pieceSet);
+  const setPieceSet = useChessStore((s) => s.setPieceSet);
+
   const [selectedGame, setSelectedGame] = useState('');
   const [showEditor, setShowEditor] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('summary');
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // Initialize preferences on client mount to prevent SSR hydration mismatch
+  useEffect(() => {
+    useChessStore.getState().initPreferences();
+  }, []);
+
+  // Sync theme attributes to root element
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.setAttribute('data-board-theme', boardTheme);
+    }
+  }, [theme, boardTheme]);
 
   const handleTabKeyDown = (e: React.KeyboardEvent, currentTab: ActiveTab) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -96,29 +153,49 @@ export default function Page() {
   };
 
   return (
-    <div className="app-container bg-slate-50 text-slate-900 font-sans flex flex-col items-center">
-      <header className="app-header text-center flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-2 px-1">
-          <div className="text-left shrink min-w-0">
-            <h1 className="text-base sm:text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 drop-shadow-sm leading-tight truncate">
+    <div className="app-container flex flex-col h-[100dvh] max-h-[100dvh] overflow-hidden bg-[var(--surface-0)] text-[var(--text-primary)]">
+      {/* Slim Top App Bar */}
+      <header className="app-header h-12 min-h-12 max-h-12 px-3 sm:px-4 bg-[var(--surface-1)] border-b border-[var(--surface-border)] shadow-sm flex items-center justify-between shrink-0 z-30">
+        {/* Left: Original Wordmark & Icon */}
+        <div className="flex items-center gap-2 min-w-0">
+          <svg
+            className="w-7 h-7 text-[var(--accent)] shrink-0"
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M7 26h18M9 22h14M10 18h12M11 14h10" />
+            <path d="M16 4v4M12 8h8M14 4h4" />
+            <circle cx="16" cy="11" r="2" fill="currentColor" />
+          </svg>
+          <div className="flex items-baseline gap-1.5 min-w-0">
+            <h1 className="font-extrabold text-sm sm:text-base tracking-tight text-[var(--text-primary)] font-sans truncate m-0">
               Chess Analysis
             </h1>
-            <p className="app-header-desc text-slate-500 font-medium text-[10px] sm:text-[11px] hidden md:block">
-              Interactive board, engine evaluation, and mistake navigation.
-            </p>
+            <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] tracking-wider hidden md:inline">
+              Engine
+            </span>
           </div>
+        </div>
 
-          {/* Game Picker & Editor Toggle */}
-          <div className="app-header-controls flex items-center gap-1 sm:gap-2 bg-white px-1.5 py-0.5 rounded-lg shadow-sm border border-slate-200 shrink-0">
-            <label className="font-semibold text-slate-700 text-xs whitespace-nowrap hidden md:inline">
-              Fixture:
+        {/* Center / Right: Controls in DOM order for accessibility */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Fixture Selector: First focusable element in header */}
+          <div className="flex items-center gap-1">
+            <label htmlFor="fixture-picker-select" className="sr-only">
+              Select Fixture
             </label>
             <select
+              id="fixture-picker-select"
               aria-label="Select Fixture"
               data-testid="fixture-picker-select"
               value={selectedGame}
               onChange={handleSelect}
-              className="p-0.5 sm:p-1 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs max-w-[140px] sm:max-w-[200px] truncate"
+              className="py-1 px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs max-w-[130px] sm:max-w-[170px] truncate cursor-pointer hover:bg-[var(--surface-hover)] transition"
             >
               <option value="" disabled>
                 -- Load Fixture --
@@ -129,226 +206,161 @@ export default function Page() {
                 </option>
               ))}
             </select>
-            <button
-              data-testid="toggle-board-editor-btn"
-              onClick={() => setShowEditor(!showEditor)}
-              className="bg-indigo-600 text-white px-2 py-0.5 rounded font-semibold hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 outline-none text-xs transition whitespace-nowrap"
-            >
-              {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
-            </button>
           </div>
+
+          {/* Board Editor Toggle Button: Second focusable element in header */}
+          <button
+            data-testid="toggle-board-editor-btn"
+            onClick={() => setShowEditor(!showEditor)}
+            className="bg-[var(--accent)] text-white px-2.5 py-1 rounded-md font-semibold text-xs transition whitespace-nowrap hover:bg-[var(--accent-hover)] shadow-xs"
+          >
+            {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
+          </button>
+
+          {/* Piece Set Selector */}
+          <div className="hidden lg:flex items-center gap-1">
+            <label htmlFor="piece-set-select" className="sr-only">
+              Piece Set
+            </label>
+            <select
+              id="piece-set-select"
+              aria-label="Select Piece Set"
+              data-testid="piece-set-select"
+              tabIndex={-1}
+              value={pieceSet}
+              onChange={(e) => setPieceSet(e.target.value as 'cburnett' | 'merida')}
+              className="py-1 px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs cursor-pointer hover:bg-[var(--surface-hover)] transition"
+              title="Piece Set"
+            >
+              <option value="cburnett">Pieces: Cburnett</option>
+              <option value="merida">Pieces: Merida</option>
+            </select>
+          </div>
+
+          {/* Board Theme Selector */}
+          <div className="hidden lg:flex items-center gap-1">
+            <label htmlFor="board-theme-select" className="sr-only">
+              Board Theme
+            </label>
+            <select
+              id="board-theme-select"
+              aria-label="Select Board Theme"
+              data-testid="board-theme-select"
+              tabIndex={-1}
+              value={boardTheme}
+              onChange={(e) => setBoardTheme(e.target.value as 'green' | 'brown' | 'blue')}
+              className="py-1 px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs cursor-pointer hover:bg-[var(--surface-hover)] transition"
+              title="Board Color"
+            >
+              <option value="green">Board: Green</option>
+              <option value="brown">Board: Walnut</option>
+              <option value="blue">Board: Ocean</option>
+            </select>
+          </div>
+
+          {/* Dark / Light Theme Toggle Button */}
+          <button
+            data-testid="theme-toggle-btn"
+            tabIndex={-1}
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            className="p-1.5 rounded-md border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition"
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          >
+            {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+          </button>
+
+          {/* About & Licenses Dialog Button */}
+          <button
+            data-testid="about-dialog-btn"
+            tabIndex={-1}
+            onClick={() => setShowAbout(true)}
+            aria-label="About and Licenses"
+            className="p-1.5 rounded-md border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition"
+            title="About and Licenses"
+          >
+            <Info size={15} aria-hidden="true" />
+          </button>
         </div>
       </header>
 
+      {/* Error Toast / Banner */}
       {error && (
         <div
           data-testid="error-banner"
-          className="bg-red-100 border-l-4 border-red-500 text-red-700 p-2 rounded max-w-4xl w-full mb-1 shadow-sm flex items-center justify-between text-xs sm:text-sm shrink-0"
+          className="bg-red-100 dark:bg-[#2d1215] border border-red-300 dark:border-red-900/60 text-red-800 dark:text-red-200 px-4 py-2 mx-4 mt-2 rounded-lg shadow-md flex items-center justify-between text-xs shrink-0 z-20"
           role="alert"
         >
-          <div>
-            <p className="font-bold">Error</p>
-            <p>{error}</p>
+          <div className="flex items-center gap-2">
+            <span className="font-bold">Error:</span>
+            <span>{error}</span>
           </div>
           <button
             onClick={clearError}
-            className="text-xs underline px-2 py-1 hover:text-red-900 transition focus:ring-2 focus:ring-red-500 outline-none rounded"
+            className="text-xs font-semibold text-red-700 dark:text-red-300 hover:text-red-900 dark:hover:text-white underline ml-3 transition cursor-pointer"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      <main className="app-main">
+      {/* App Main Content Area */}
+      <main className="app-main flex-1 min-h-0 w-full overflow-hidden">
         {/* Left Column: Board Area */}
-        <section className="board-section">
+        <section className="board-section flex flex-col lg:items-end items-center justify-center h-full min-h-0">
           <MultiGamePicker />
 
           {showEditor ? (
             <BoardEditor onClose={() => setShowEditor(false)} />
           ) : (
-            <>
-              {/* Board and Eval Bar Row */}
-              <div className="chess-board-row">
-                <Profiler id="EvalBar" onRender={onProfilerRender}>
-                  <EvalBar />
-                </Profiler>
-                <div className="flex-1 min-w-0 flex justify-center">
-                  <Profiler id="ChessBoard" onRender={onProfilerRender}>
-                    <ChessBoard />
-                  </Profiler>
-                </div>
-              </div>
-
-              {/* Eval Graph */}
-              <div className="eval-graph-wrapper w-full max-w-2xl min-w-0">
-                <Profiler id="EvalGraph" onRender={onProfilerRender}>
-                  <EvalGraph />
-                </Profiler>
-              </div>
-            </>
+            <div className="flex flex-col lg:items-end items-center justify-center h-full w-full min-h-0">
+              <Profiler id="ChessBoard" onRender={onProfilerRender}>
+                <ChessBoard />
+              </Profiler>
+            </div>
           )}
         </section>
 
-        {/* Right Column: Side Panels (Tabs + Move List) */}
-        <section className="side-panels-section" aria-hidden={showEditor ? 'true' : undefined}>
-          {/* Collapsible Tabs for Panels */}
-          <div className="side-panel-tabs bg-white border border-slate-200 rounded-xl shadow-md overflow-hidden">
-            {/* Tab navigation headers */}
-            <div className="side-panel-tab-bar flex items-center justify-between border-b border-slate-200 bg-slate-100/80 px-2 py-1 flex-nowrap gap-1 shrink-0 overflow-x-auto">
+        {/* Right Column: Side Panels (Eval Graph + Tabs + Move List) */}
+        <section className="side-panels-section flex flex-col h-full min-h-0 overflow-hidden" aria-hidden={showEditor ? 'true' : undefined}>
+          {/* Eval Graph (tabIndex=0 for keyboard test) */}
+          <div className="eval-graph-wrapper w-full shrink-0">
+            <Profiler id="EvalGraph" onRender={onProfilerRender}>
+              <EvalGraph />
+            </Profiler>
+          </div>
+
+          {/* Card: Collapsible Tabs & Analysis Panels */}
+          <div className="side-panel-tabs flex flex-col bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl shadow-md overflow-hidden">
+            {/* Tab Navigation Header (Segmented Control) */}
+            <div className="side-panel-tab-bar flex items-center justify-between border-b border-[var(--surface-border)] bg-[var(--surface-2)] px-2 py-1 flex-nowrap gap-1 shrink-0 overflow-x-auto">
               <div role="tablist" aria-label="Analysis panels tabs" className="flex flex-nowrap gap-1 overflow-x-auto">
-                <button
-                  role="tab"
-                  data-testid="tab-summary"
-                  aria-selected={activeTab === 'summary'}
-                  tabIndex={activeTab === 'summary' ? 0 : -1}
-                  aria-label="Summary panel tab"
-                  onClick={() => {
-                    setActiveTab('summary');
-                    setIsCollapsed(false);
-                  }}
-                  onKeyDown={e => handleTabKeyDown(e, 'summary')}
-                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
-                    activeTab === 'summary' && !isCollapsed
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Summary
-                </button>
-                <button
-                  role="tab"
-                  data-testid="tab-lines"
-                  aria-selected={activeTab === 'lines'}
-                  tabIndex={activeTab === 'lines' ? 0 : -1}
-                  aria-label="Candidate lines panel tab"
-                  onClick={() => {
-                    setActiveTab('lines');
-                    setIsCollapsed(false);
-                  }}
-                  onKeyDown={e => handleTabKeyDown(e, 'lines')}
-                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
-                    activeTab === 'lines' && !isCollapsed
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Lines
-                </button>
-                <button
-                  role="tab"
-                  data-testid="tab-engine"
-                  aria-selected={activeTab === 'engine'}
-                  tabIndex={activeTab === 'engine' ? 0 : -1}
-                  aria-label="Engine controls tab"
-                  onClick={() => {
-                    setActiveTab('engine');
-                    setIsCollapsed(false);
-                  }}
-                  onKeyDown={e => handleTabKeyDown(e, 'engine')}
-                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
-                    activeTab === 'engine' && !isCollapsed
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Engine
-                </button>
-                <button
-                  role="tab"
-                  data-testid="tab-details"
-                  aria-selected={activeTab === 'details'}
-                  tabIndex={activeTab === 'details' ? 0 : -1}
-                  aria-label="Position details tab"
-                  onClick={() => {
-                    setActiveTab('details');
-                    setIsCollapsed(false);
-                  }}
-                  onKeyDown={e => handleTabKeyDown(e, 'details')}
-                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
-                    activeTab === 'details' && !isCollapsed
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Details
-                </button>
-                <button
-                  role="tab"
-                  data-testid="tab-inputs"
-                  aria-selected={activeTab === 'inputs'}
-                  tabIndex={activeTab === 'inputs' ? 0 : -1}
-                  aria-label="Game inputs tab"
-                  onClick={() => {
-                    setActiveTab('inputs');
-                    setIsCollapsed(false);
-                  }}
-                  onKeyDown={e => handleTabKeyDown(e, 'inputs')}
-                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
-                    activeTab === 'inputs' && !isCollapsed
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Inputs
-                </button>
-                <button
-                  role="tab"
-                  data-testid="tab-analysis"
-                  aria-selected={activeTab === 'analysis'}
-                  tabIndex={activeTab === 'analysis' ? 0 : -1}
-                  aria-label="Analysis panel tab"
-                  onClick={() => {
-                    setActiveTab('analysis');
-                    setIsCollapsed(false);
-                  }}
-                  onKeyDown={e => handleTabKeyDown(e, 'analysis')}
-                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
-                    activeTab === 'analysis' && !isCollapsed
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Full Analysis
-                </button>
-                <button
-                  role="tab"
-                  data-testid="tab-import"
-                  aria-selected={activeTab === 'import'}
-                  tabIndex={activeTab === 'import' ? 0 : -1}
-                  aria-label="Import games tab"
-                  onClick={() => {
-                    setActiveTab('import');
-                    setIsCollapsed(false);
-                  }}
-                  onKeyDown={e => handleTabKeyDown(e, 'import')}
-                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
-                    activeTab === 'import' && !isCollapsed
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Import
-                </button>
-                <button
-                  role="tab"
-                  data-testid="tab-play"
-                  aria-selected={activeTab === 'play'}
-                  tabIndex={activeTab === 'play' ? 0 : -1}
-                  aria-label="Play vs Stockfish tab"
-                  onClick={() => {
-                    setActiveTab('play');
-                    setIsCollapsed(false);
-                  }}
-                  onKeyDown={e => handleTabKeyDown(e, 'play')}
-                  className={`px-2 py-0.5 text-xs font-semibold rounded transition outline-none focus:ring-2 focus:ring-blue-500 ${
-                    activeTab === 'play' && !isCollapsed
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Play
-                </button>
+                {TABS.map((t) => {
+                  const isCurrent = activeTab === t && !isCollapsed;
+                  return (
+                    <button
+                      key={t}
+                      role="tab"
+                      data-testid={`tab-${t}`}
+                      aria-selected={activeTab === t}
+                      tabIndex={activeTab === t ? 0 : -1}
+                      aria-label={`${TAB_LABELS[t]} panel tab`}
+                      onClick={() => {
+                        setActiveTab(t);
+                        setIsCollapsed(false);
+                      }}
+                      onKeyDown={(e) => handleTabKeyDown(e, t)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-all outline-none ${
+                        isCurrent
+                          ? 'bg-[var(--accent)] text-white shadow-xs'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
+                      }`}
+                    >
+                      {TAB_ICONS[t]}
+                      <span>{TAB_LABELS[t]}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Collapse / Expand Toggle Button */}
@@ -356,14 +368,17 @@ export default function Page() {
                 data-testid="toggle-panel-collapse"
                 aria-label={isCollapsed ? 'Expand panel' : 'Collapse panel'}
                 onClick={() => setIsCollapsed(!isCollapsed)}
-                className="p-1 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition outline-none focus:ring-2 focus:ring-blue-500"
+                className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition outline-none"
               >
-                {isCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                {isCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
               </button>
             </div>
 
-            {/* Tab content body - all panels stay mounted */}
-            <div className={`side-panel-tab-body p-3 bg-slate-900 text-white ${isCollapsed ? 'hidden' : 'block'}`} style={{ display: isCollapsed ? 'none' : 'block' }}>
+            {/* Tab Content Body */}
+            <div
+              className={`side-panel-tab-body p-3 bg-[var(--surface-1)] text-[var(--text-primary)] ${isCollapsed ? 'hidden' : 'block'}`}
+              style={{ display: isCollapsed ? 'none' : 'block' }}
+            >
               <div className={activeTab === 'summary' ? 'block' : 'hidden'} style={{ display: activeTab === 'summary' ? 'block' : 'none' }}>
                 <Profiler id="SummaryPanel" onRender={onProfilerRender}>
                   <SummaryPanel />
@@ -415,7 +430,7 @@ export default function Page() {
             </div>
           </div>
 
-          {/* Side Panel: Move List */}
+          {/* Card: Move List */}
           <aside className="side-panel-movelist w-full max-w-full">
             <Profiler id="MoveList" onRender={onProfilerRender}>
               <MoveList />
@@ -424,20 +439,86 @@ export default function Page() {
         </section>
       </main>
 
+      {/* About & Licenses Modal Dialog */}
+      {showAbout && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="About Chess Analysis Engine"
+          data-testid="about-dialog"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onClick={() => setShowAbout(false)}
+        >
+          <div
+            className="bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-2xl shadow-2xl max-w-lg w-full p-6 text-[var(--text-primary)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--surface-border)]">
+              <h2 className="text-base font-bold flex items-center gap-2">
+                <Info size={18} className="text-[var(--accent)]" /> About & Licenses
+              </h2>
+              <button
+                onClick={() => setShowAbout(false)}
+                className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition"
+                aria-label="Close dialog"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed max-h-[60vh] overflow-y-auto pr-1">
+              <div>
+                <h3 className="font-semibold text-[var(--text-primary)] text-sm mb-1">Chess Piece Sets</h3>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>
+                    <strong className="text-[var(--text-primary)]">Cburnett Set:</strong> Designed by Colin M.L. Burnett. Dual-licensed under Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0) and GNU Free Documentation License (GFDL).
+                  </li>
+                  <li>
+                    <strong className="text-[var(--text-primary)]">Merida Set:</strong> Vector pieces designed by Armando Hernandez Marroquin. Licensed under GNU General Public License v2.0+ (GPLv2+).
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="font-semibold text-[var(--text-primary)] text-sm mb-1">Engine & Fonts</h3>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>
+                    <strong className="text-[var(--text-primary)]">Stockfish 19 Lite WASM:</strong> Official Stockfish engine WebAssembly build, GNU General Public License v3.0 (GPLv3).
+                  </li>
+                  <li>
+                    <strong className="text-[var(--text-primary)]">Inter Variable Font:</strong> Designed by Rasmus Andersson, self-hosted via @fontsource-variable/inter under the SIL Open Font License 1.1 (OFL-1.1).
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-5 pt-3 border-t border-[var(--surface-border)] flex justify-end">
+              <button
+                onClick={() => setShowAbout(false)}
+                className="px-4 py-1.5 rounded-lg bg-[var(--accent)] text-white font-medium text-xs hover:bg-[var(--accent-hover)] transition"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Attribution Footer: Kept in DOM, sleek and non-overlapping */}
       <footer
-        className="app-footer w-full max-w-6xl mt-1 pt-1 border-t border-slate-200 text-center text-[10px] sm:text-xs text-slate-500 pb-1 shrink-0"
+        className="app-footer w-full py-1 text-center text-[10px] text-[var(--text-muted)] shrink-0"
         data-testid="attribution-footer"
       >
-        Chess piece images ("Cburnett" set) created by Colin M. Burnett, used under the{' '}
+        <span>Chess piece images ("Cburnett" set) created by Colin M. Burnett, used under the </span>
         <a
           href="https://creativecommons.org/licenses/by-sa/3.0/"
           target="_blank"
           rel="noreferrer"
-          className="text-blue-500 hover:underline mx-1 focus:ring-2 focus:ring-blue-500 outline-none rounded"
+          className="text-[var(--accent)] hover:underline mx-1"
         >
           CC BY-SA 3.0
-        </a>{' '}
-        license.
+        </a>
+        <span>license.</span>
       </footer>
     </div>
   );

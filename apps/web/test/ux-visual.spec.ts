@@ -73,12 +73,8 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
     const board = page.locator('[data-testid="chess-board"]');
     await board.waitFor({ state: 'visible' });
 
-    // 1.e4
-    await page.click('[data-testid="square-e2"]');
-    await page.click('[data-testid="square-e4"]');
-    // 1...d5
-    await page.click('[data-testid="square-d7"]');
-    await page.click('[data-testid="square-d5"]');
+    // Load 1.e4 d5 position
+    await loadFenViaUI(page, 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2');
 
     // Click e4 pawn
     await page.click('[data-testid="square-e4"]');

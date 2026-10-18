@@ -143,13 +143,13 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               ))}
               <button 
                 onClick={() => setSelectedPiece('trash')}
-                className={`aspect-square flex items-center justify-center text-red-500 rounded ${selectedPiece === 'trash' ? 'bg-red-200 ring-2 ring-red-500' : 'hover:bg-red-100'}`}
+                className={`aspect-square flex items-center justify-center text-red-700 rounded ${selectedPiece === 'trash' ? 'bg-red-200 ring-2 ring-red-500' : 'hover:bg-red-100'}`}
                 title="Remove piece"
               >
                 ✖
               </button>
             </div>
-            <button onClick={clearBoard} className="text-sm text-blue-600 hover:underline text-left mt-1">Clear Board</button>
+            <button onClick={clearBoard} className="text-sm text-blue-700 font-medium hover:underline text-left mt-1">Clear Board</button>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -178,8 +178,8 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       </div>
 
       <div className="w-full flex gap-4 justify-end mt-4 pt-4 border-t border-slate-200">
-        <button onClick={() => { onClose(); prevFocusRef.current?.focus(); }} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded font-medium">Cancel</button>
-        <button onClick={handleLoad} className="px-6 py-2 bg-indigo-600 text-white rounded font-bold hover:bg-indigo-700">Load Position</button>
+        <button onClick={() => { onClose(); prevFocusRef.current?.focus(); }} className="px-4 py-2 text-slate-700 hover:bg-slate-100 rounded font-medium">Cancel</button>
+        <button onClick={handleLoad} className="px-6 py-2 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 transition">Load Position</button>
       </div>
     </div>
   );

@@ -78,42 +78,42 @@ export const PositionDetailsPanel = React.memo<PositionDetailsPanelProps>(({
       {/* Grid of Chess Details */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-500 font-medium">Side to Move</span>
+          <span className="text-slate-300 font-medium">Side to Move</span>
           <span data-testid="pos-details-turn" className="font-bold text-white text-sm">
             {details.sideToMove}
           </span>
         </div>
 
         <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-500 font-medium">Move Number</span>
+          <span className="text-slate-300 font-medium">Move Number</span>
           <span data-testid="pos-details-move-num" className="font-bold text-white text-sm">
             {details.moveNumber}
           </span>
         </div>
 
         <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-500 font-medium">Halfmove Clock</span>
+          <span className="text-slate-300 font-medium">Halfmove Clock</span>
           <span data-testid="pos-details-halfmove" className="font-bold text-white text-sm font-mono">
             {details.halfmoveClock}
           </span>
         </div>
 
         <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-500 font-medium">Castling Rights</span>
+          <span className="text-slate-300 font-medium">Castling Rights</span>
           <span data-testid="pos-details-castling" className="font-bold text-white text-sm font-mono">
             {details.castlingRights}
           </span>
         </div>
 
         <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-500 font-medium">En Passant Square</span>
+          <span className="text-slate-300 font-medium">En Passant Square</span>
           <span data-testid="pos-details-ep" className="font-bold text-white text-sm font-mono">
             {details.enPassantSquare}
           </span>
         </div>
 
         <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col">
-          <span className="text-slate-500 font-medium">Claimable Draw</span>
+          <span className="text-slate-300 font-medium">Claimable Draw</span>
           <span
             data-testid="pos-details-claimable-draw"
             className={`font-bold text-sm ${details.claimableDraw ? 'text-amber-400' : 'text-slate-300'}`}
@@ -123,7 +123,7 @@ export const PositionDetailsPanel = React.memo<PositionDetailsPanelProps>(({
         </div>
 
         <div className="bg-slate-950/60 p-2 rounded border border-slate-800 flex flex-col col-span-2">
-          <span className="text-slate-500 font-medium">Game Result</span>
+          <span className="text-slate-300 font-medium">Game Result</span>
           <span
             data-testid="pos-details-result"
             className={`font-bold text-sm ${details.gameResult ? 'text-blue-300' : 'text-slate-300'}`}

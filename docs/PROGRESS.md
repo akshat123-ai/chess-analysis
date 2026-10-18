@@ -213,6 +213,33 @@
   - **C6 (Fresh-Clone Quality Gate)**:
     - Clean clone verification passed: `pnpm install`, `pnpm engine:download`, `pnpm lint` (0 errors), `pnpm typecheck` (0 errors), `pnpm test` (519 tests passed, test count guard satisfied), `pnpm test:ref` (2.57s < 3s budget), `pnpm build` (all 4 packages compiled), and Playwright E2E (100/100 passed).
     - Engine process check: `Get-Process *stockfish*` verified 0 orphan processes.
+- Stage 14: UI Redesign (Design System, Responsive Shell, Board and Piece Themes) - **Completed**:
+  - **A0 (Styling Pipeline Diagnosis & Repair)**:
+    - Diagnosed broken Tailwind v4 PostCSS build pipeline under both `pnpm dev` and `pnpm build + start`.
+    - Identified root causes: Tailwind v4 deprecation of `@tailwind` directives in favor of `@import "tailwindcss";`, missing `@tailwindcss/postcss` plugin in Next.js PostCSS config, and lack of monorepo `@source` directives.
+    - Repaired `apps/web/postcss.config.mjs`, `apps/web/src/app/globals.css`, and removed compensating inline hacks (`!important` overrides, hand-written utilities, 245px magic offsets).
+    - Created guard test `apps/web/test/styling-pipeline.spec.ts` verifying body font is not browser serif, `.flex` computes to `display: flex`, primary button has non-default background, >50 CSS rules loaded, and CSS returns HTTP 200. Proved failure when PostCSS plugin removed, then restored.
+  - **A1 (Design Tokens & Semantic Theme)**:
+    - Authored centralized token system in `apps/web/src/styles/tokens.css` with 4px spacing scale (`--space-0` through `--space-12`), 1.25 typography ratio, surface elevations 0 to 3, and full WCAG AA contrast (4.5:1 body, 3:1 large text and UI).
+    - Integrated self-hosted Inter variable font via `@fontsource-variable/inter` with tabular numerals (`tabular-nums`) and `font-display: swap` (0 external runtime requests). Recorded license in `docs/LICENSING.md`.
+    - Incorporated accessible `lucide-react` icons across tabs, toolbar, and controls.
+    - Implemented Dark (default) and Light themes respecting `prefers-color-scheme` with visible toggle and error-handled `localStorage` persistence.
+  - **A2 (App Shell & Responsive Layout)**:
+    - Created slim 48px header with original SVG wordmark, theme toggle, board theme selector, piece set selector, and fixture menu (recovering ~200px of board height).
+    - Implemented CSS Container Queries (`container-type: size`) for board sizing: `min(100cqw - eval_bar - gaps, 100cqh - strips - gaps)` bounded by 320px floor and 900px/960px cap, fitting all heights >= 560px with zero vertical page scroll.
+    - Unified two-column centered layout at >= 1100px with panel width 360-520px and board-to-panel gap <= 64px at 1920px (measured 32px–35px). Compact layout at 700-1099px, stacked layout below 700px.
+    - Centralized responsive breakpoints in `apps/web/src/styles/breakpoints.css`.
+  - **A3 (Component Polish & Aesthetics)**:
+    - Redesigned tabs (segmented control with icons and keyboard arrow navigation), card surfaces, styled buttons (primary, secondary, ghost, danger), inputs/selects, player strips with material counters, slim eval bar, two-column move list with alternating tint and spaced classification legend, eval graph, empty states, toasts/error banners, skeleton loaders, and about/settings modals.
+  - **A4 (Board & Pieces)**:
+    - Provenance verification: verified and installed genuine Cburnett SVGs from Wikimedia Commons (CC BY-SA 3.0 / GFDL).
+    - Added Merida vector piece set (GPL-2.0-or-later) and piece set selector.
+    - Added 3 board color themes (Green, Walnut/Brown, Ocean/Blue) with coordinates inside squares in contrasting tones. Restyled legal move indicators meeting >= 3:1 contrast against both light and dark squares.
+  - **A5 (Tests & Quality Gate)**:
+    - Regenerated baseline screenshot suite under `apps/web/test/__screenshots__/win32/` at 1920x876, 1366x600, 1024x700, 820x1100, 390x700 in dark and light themes, plus selected-piece and Opera Game analysed states. Demonstrated deliberate mutation failure and reverted.
+    - Verified real-window layout assertions across 9 viewports (1920x876, 1536x650, 1366x590, 1280x600, 1100x650, 1024x700, 820x1100, 390x700, 360x600): zero horizontal scroll, zero vertical page scroll for widths >= 1100px and heights >= 560px, board and panels never overlap, board-to-panel gap <= 64px at 1920px.
+    - All 122 Playwright tests passing, 79 web unit tests passing, total test count guard satisfied.
+
 
 
 

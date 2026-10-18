@@ -122,9 +122,23 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
     return (
       <div
         data-testid="summary-panel"
-        className="bg-slate-900 border border-slate-700 rounded-lg p-4 text-slate-400 text-sm italic"
+        className="bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-4 sm:p-6 text-center flex flex-col items-center justify-center gap-3"
       >
-        No game analysis summary available yet. Run full analysis to view accuracy, ACPL, and critical moments.
+        <p className="text-[var(--text-secondary)] text-sm">
+          No game analysis summary available yet. Run full analysis to view accuracy, ACPL, and critical moments.
+        </p>
+        <button
+          type="button"
+          data-testid="summary-start-analysis-btn"
+          data-variant="primary"
+          className="btn-primary text-xs cursor-pointer"
+          onClick={() => {
+            const tab = document.querySelector('[data-testid="tab-analysis"]') as HTMLElement;
+            tab?.click();
+          }}
+        >
+          Start analysis
+        </button>
       </div>
     );
   }
@@ -188,7 +202,7 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
           disabled={mistakePlies.length === 0}
           className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-3 py-1.5 rounded font-semibold transition disabled:opacity-40"
         >
-          ← Previous Mistake <span className="text-slate-500 font-mono ml-1">[Shift+M]</span>
+          ← Previous Mistake <span className="text-slate-400 font-mono ml-1">[Shift+M]</span>
         </button>
         <button
           id="next-mistake-btn"
@@ -198,7 +212,7 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
           disabled={mistakePlies.length === 0}
           className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-3 py-1.5 rounded font-semibold transition disabled:opacity-40"
         >
-          Next Mistake → <span className="text-slate-500 font-mono ml-1">[M]</span>
+          Next Mistake → <span className="text-slate-400 font-mono ml-1">[M]</span>
         </button>
       </div>
 

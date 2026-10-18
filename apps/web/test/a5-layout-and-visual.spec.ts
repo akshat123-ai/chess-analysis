@@ -1,0 +1,202 @@
+import { test, expect } from './fixtures';
+import path from 'path';
+import fs from 'fs';
+
+const SCREENS_DIR = path.resolve(__dirname, '../../../docs/evidence/screens');
+
+const REAL_WINDOW_VIEWPORTS = [
+  { name: '1920x876', width: 1920, height: 876, isDesktop: true },
+  { name: '1536x650', width: 1536, height: 650, isDesktop: true },
+  { name: '1366x590', width: 1366, height: 590, isDesktop: true },
+  { name: '1280x600', width: 1280, height: 600, isDesktop: true },
+  { name: '1100x650', width: 1100, height: 650, isDesktop: true },
+  { name: '1024x700', width: 1024, height: 700, isDesktop: false },
+  { name: '820x1100', width: 820, height: 1100, isDesktop: false },
+  { name: '390x700', width: 390, height: 700, isDesktop: false },
+  { name: '360x600', width: 360, height: 600, isDesktop: false },
+];
+
+test.describe('A5: Real-Window Layout Assertions across 9 Viewports', () => {
+  test.beforeAll(() => {
+    if (!fs.existsSync(SCREENS_DIR)) {
+      fs.mkdirSync(SCREENS_DIR, { recursive: true });
+    }
+  });
+
+  for (const vp of REAL_WINDOW_VIEWPORTS) {
+    test(`Layout verification at ${vp.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+      await page.waitForTimeout(300);
+
+      const metrics = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const innerW = window.innerWidth;
+        const innerH = window.innerHeight;
+        const scrollW = doc.scrollWidth;
+        const scrollH = doc.scrollHeight;
+
+        const boardEl = document.querySelector('[data-testid="chess-board"]');
+        const boardSection = document.querySelector('.board-section');
+        const panelSection = document.querySelector('.side-panels-section');
+        const topStrip = document.querySelector('[data-testid="player-strip-top"]');
+        const bottomStrip = document.querySelector('[data-testid="player-strip-bottom"]');
+        const toolbar = document.querySelector('[data-testid="board-toolbar"]');
+
+        const boardRect = boardEl?.getBoundingClientRect();
+        const panelRect = panelSection?.getBoundingClientRect();
+        const topRect = topStrip?.getBoundingClientRect();
+        const bottomRect = bottomStrip?.getBoundingClientRect();
+        const toolbarRect = toolbar?.getBoundingClientRect();
+
+        // Check all 64 squares
+        const squares = Array.from(document.querySelectorAll('[data-testid^="square-"]'));
+        const squareBoxes = squares.map((sq) => {
+          const r = sq.getBoundingClientRect();
+          const inside = r.top >= -1 && r.bottom <= innerH + 1 && r.left >= -1 && r.right <= innerW + 1;
+          return { id: sq.getAttribute('data-testid'), inside, top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+        });
+
+        const allSquaresInside = squareBoxes.every((s) => s.inside);
+
+        let boardToPanelGap: number | null = null;
+        if (boardRect && panelRect) {
+          boardToPanelGap = Math.round(panelRect.left - boardRect.right);
+        }
+
+        return {
+          innerW,
+          innerH,
+          scrollW,
+          scrollH,
+          hasHorizScroll: scrollW > innerW,
+          hasVertScroll: scrollH > innerH + 1,
+          allSquaresInside,
+          squareCount: squares.length,
+          topStripInside: topRect ? topRect.top >= 0 && topRect.bottom <= innerH : false,
+          bottomStripInside: bottomRect ? bottomRect.top >= 0 && bottomRect.bottom <= innerH : false,
+          toolbarInside: toolbarRect ? toolbarRect.top >= 0 && toolbarRect.bottom <= innerH : false,
+          boardRect: boardRect ? { left: boardRect.left, right: boardRect.right, top: boardRect.top, bottom: boardRect.bottom, w: boardRect.width, h: boardRect.height } : null,
+          panelRect: panelRect ? { left: panelRect.left, right: panelRect.right, top: panelRect.top, bottom: panelRect.bottom } : null,
+          boardToPanelGap,
+          boardSectionRect: boardSection?.getBoundingClientRect(),
+        };
+      });
+
+      console.log('1920x876 metrics:', JSON.stringify({
+        boardRect: metrics.boardRect,
+        panelRect: metrics.panelRect,
+        boardSectionRect: metrics.boardSectionRect,
+        boardToPanelGap: metrics.boardToPanelGap,
+      }, null, 2));
+
+      // 1. No horizontal scroll
+      expect(metrics.hasHorizScroll).toBe(false);
+
+      // 2. For widths >= 1100 and heights >= 560
+      if (vp.width >= 1100 && vp.height >= 560) {
+        // No vertical scroll
+        expect(metrics.hasVertScroll).toBe(false);
+
+        // All 64 squares inside viewport
+        expect(metrics.squareCount).toBe(64);
+        expect(metrics.allSquaresInside).toBe(true);
+
+        // Both player strips and toolbar inside viewport
+        expect(metrics.topStripInside).toBe(true);
+        expect(metrics.bottomStripInside).toBe(true);
+        expect(metrics.toolbarInside).toBe(true);
+
+        // Board column and panel column do not overlap
+        expect(metrics.boardRect).not.toBeNull();
+        expect(metrics.panelRect).not.toBeNull();
+        if (metrics.boardRect && metrics.panelRect) {
+          expect(metrics.boardRect.right).toBeLessThanOrEqual(metrics.panelRect.left + 1);
+        }
+      }
+
+      // 3. Gap between board and panel column is <= 64px at 1920 width
+      if (vp.width === 1920) {
+        expect(metrics.boardToPanelGap).not.toBeNull();
+        expect(metrics.boardToPanelGap!).toBeLessThanOrEqual(64);
+      }
+
+      // Save screenshot for evidence
+      const screenPath = path.join(SCREENS_DIR, `after-${vp.name}.png`);
+      await page.screenshot({ path: screenPath });
+    });
+  }
+});
+
+test.describe('A5: Screenshot Baselines & Visual Checks', () => {
+  const SCREENSHOT_VIEWPORTS = [
+    { name: '1920x876', width: 1920, height: 876 },
+    { name: '1366x600', width: 1366, height: 600 },
+    { name: '1024x700', width: 1024, height: 700 },
+    { name: '820x1100', width: 820, height: 1100 },
+    { name: '390x700', width: 390, height: 700 },
+  ];
+
+  for (const vp of SCREENSHOT_VIEWPORTS) {
+    test(`Baseline Dark Theme at ${vp.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+      await page.waitForTimeout(300);
+
+      await expect(page).toHaveScreenshot(`baseline-dark-${vp.name}.png`, {
+        maxDiffPixelRatio: 0.02,
+        animations: 'disabled',
+        mask: [page.locator('[data-testid="eval-score"]'), page.locator('.eval-graph-wrapper')],
+      });
+    });
+
+    test(`Baseline Light Theme at ${vp.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('[data-testid="theme-toggle-btn"]', { state: 'visible' });
+
+      // Click theme toggle to switch to light theme
+      await page.click('[data-testid="theme-toggle-btn"]');
+      await page.waitForTimeout(200);
+
+      await expect(page).toHaveScreenshot(`baseline-light-${vp.name}.png`, {
+        maxDiffPixelRatio: 0.02,
+        animations: 'disabled',
+        mask: [page.locator('[data-testid="eval-score"]'), page.locator('.eval-graph-wrapper')],
+      });
+    });
+  }
+
+  test('Selected-piece state screenshot', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 600 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="square-e2"]', { state: 'visible' });
+
+    // Click square-e2
+    await page.click('[data-testid="square-e2"]');
+    await expect(page.locator('[data-testid="target-dot"]')).toHaveCount(2);
+
+    await expect(page.locator('[data-testid="chess-board"]')).toHaveScreenshot('selected-piece-e2.png', {
+      maxDiffPixelRatio: 0.02,
+      animations: 'disabled',
+    });
+  });
+
+  test('Opera Game analysed state screenshot', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 600 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="fixture-picker-select"]', { state: 'visible' });
+
+    // Load Opera Game fixture
+    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await page.waitForTimeout(400);
+
+    await expect(page).toHaveScreenshot('opera-game-analysed.png', {
+      maxDiffPixelRatio: 0.03,
+      animations: 'disabled',
+      mask: [page.locator('[data-testid="eval-score"]'), page.locator('.eval-graph-wrapper')],
+    });
+  });
+});

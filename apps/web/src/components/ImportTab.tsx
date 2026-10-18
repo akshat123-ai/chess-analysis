@@ -209,7 +209,7 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
         <h2 className="text-base font-bold text-white flex items-center gap-2">
           <Download size={18} className="text-blue-400" /> Import Games from Lichess / Chess.com
         </h2>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-700 dark:text-slate-300">
           Search and import public match history directly into the analysis board.
         </p>
       </div>
@@ -345,7 +345,7 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
           aria-label="Fetch games from platform"
           disabled={isLoading || rateLimitSeconds !== null}
           onClick={handleFetchGames}
-          className="mt-1 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold py-2 px-4 rounded text-xs transition flex items-center justify-center gap-2 shadow"
+          className="mt-1 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white font-semibold py-2 px-4 rounded text-xs transition flex items-center justify-center gap-2 shadow cursor-pointer"
         >
           {isLoading ? (
             <span data-testid="import-loading" aria-label="Import in progress">Fetching games...</span>
@@ -363,12 +363,12 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
           data-testid="rate-limit-banner"
           role="alert"
           aria-live="polite"
-          className="bg-amber-950/80 border border-amber-600 text-amber-200 p-3 rounded-lg text-xs flex items-center gap-2"
+          className="bg-amber-100 dark:bg-[#2e1d08] border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-[#fef08a] p-3 rounded-lg text-xs flex items-center gap-2"
         >
-          <Clock size={16} className="text-amber-400 shrink-0" />
+          <Clock size={16} className="text-amber-700 dark:text-amber-400 shrink-0" />
           <span>
             Rate limited by upstream platform. Cooldown active:{' '}
-            <strong data-testid="rate-limit-countdown" className="text-amber-300 font-mono text-sm">
+            <strong data-testid="rate-limit-countdown" className="text-amber-800 dark:text-[#fef9c3] font-mono text-sm">
               {rateLimitSeconds}s
             </strong>
           </span>
@@ -380,9 +380,9 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
         <div
           data-testid="import-error-banner"
           role="alert"
-          className="bg-red-950/80 border border-red-600 text-red-200 p-3 rounded-lg text-xs flex items-center gap-2"
+          className="bg-red-100 dark:bg-[#2a1315] border border-red-300 dark:border-red-700 text-red-900 dark:text-[#fecaca] p-3 rounded-lg text-xs flex items-center gap-2"
         >
-          <AlertCircle size={16} className="text-red-400 shrink-0" />
+          <AlertCircle size={16} className="text-red-700 dark:text-red-400 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
@@ -391,13 +391,18 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
       {games.length > 0 && (
         <div className="flex flex-col gap-2 w-full min-w-0 max-w-full">
           <div className="flex justify-between items-center">
-            <span className="text-xs font-bold text-slate-300">
+            <span className="text-xs font-bold text-[var(--text-primary)]">
               Found {games.length} game{games.length === 1 ? '' : 's'}:
             </span>
           </div>
 
-          <div className="overflow-x-auto border border-slate-700 rounded-lg w-full max-w-full">
-            <table className="w-full text-left text-xs border-collapse">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Imported games list"
+            className="overflow-x-auto border border-slate-700 rounded-lg w-full max-w-full outline-none focus:ring-1 focus:ring-blue-500"
+          >
+            <table className="w-full text-left text-xs border-collapse bg-slate-900">
               <thead>
                 <tr className="bg-slate-800 text-slate-300 border-b border-slate-700">
                   <th className="p-2 whitespace-nowrap">White</th>
@@ -409,7 +414,7 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
                   <th className="p-2 whitespace-nowrap text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 bg-slate-900/60">
+              <tbody className="divide-y divide-slate-800 bg-slate-900">
                 {games.map((g, idx) => {
                   const isValid = g.parseStatus === 'valid';
                   const isUnsupported = g.parseStatus === 'unsupported variant';
@@ -424,13 +429,13 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
                         {g.black}
                       </td>
                       <td className="p-2 font-mono whitespace-nowrap text-slate-300">{g.result}</td>
-                      <td className="p-2 text-slate-400 whitespace-nowrap">{g.date}</td>
-                      <td className="p-2 text-slate-400 whitespace-nowrap">{g.timeControl}</td>
+                      <td className="p-2 text-slate-300 whitespace-nowrap">{g.date}</td>
+                      <td className="p-2 text-slate-300 whitespace-nowrap">{g.timeControl}</td>
                       <td className="p-2 whitespace-nowrap">
                         {isValid && (
                           <span
                             data-testid="badge-valid"
-                            className="bg-emerald-900/70 text-emerald-300 border border-emerald-700 text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                            className="bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 text-[10px] font-semibold px-1.5 py-0.5 rounded"
                           >
                             Valid
                           </span>
@@ -438,7 +443,7 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
                         {isUnsupported && (
                           <span
                             data-testid="badge-unsupported"
-                            className="bg-purple-900/70 text-purple-300 border border-purple-700 text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                            className="bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-200 border border-purple-300 dark:border-purple-700 text-[10px] font-semibold px-1.5 py-0.5 rounded"
                             title={g.errorMessage || 'Unsupported variant'}
                           >
                             Unsupported Variant
@@ -447,7 +452,7 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
                         {isUnparseable && (
                           <span
                             data-testid="badge-unparseable"
-                            className="bg-rose-900/70 text-rose-300 border border-rose-700 text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                            className="bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-700 text-[10px] font-semibold px-1.5 py-0.5 rounded"
                             title={g.errorMessage || 'Unparseable game'}
                           >
                             Unparseable ({g.errorCode || 'ERR'})
@@ -475,7 +480,7 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-slate-500 italic">Not loadable</span>
+                          <span className="text-[11px] text-slate-600 dark:text-slate-400 italic">Not loadable</span>
                         )}
                       </td>
                     </tr>

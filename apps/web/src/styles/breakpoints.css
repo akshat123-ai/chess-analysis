@@ -1,0 +1,20 @@
+/* Responsive Breakpoints & Sizing System
+   Single source of truth for viewport breakpoints:
+   - Stacked / Mobile: < 700px
+   - Compact Two-Column / Tablet: 700px - 1099px
+   - Wide Two-Column / Desktop: >= 1100px
+*/
+
+:root {
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 700px;
+  --breakpoint-lg: 1100px;
+  --breakpoint-xl: 1440px;
+  --breakpoint-2xl: 1920px;
+
+  --panel-width-min: 360px;
+  --panel-width-max: 520px;
+  --panel-width-default: 420px;
+  --board-max-size: 900px;
+  --board-min-size: 320px;
+}
