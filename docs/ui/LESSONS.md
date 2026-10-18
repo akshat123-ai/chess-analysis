@@ -121,3 +121,14 @@ This document records architectural, styling, and design rules learned from regr
 - **Fix**: Scoped summary rendering in `AnalysisPanel` to when explicitly provided via props, leaving `SummaryPanel` as the sole top-level summary view in the main application.
 - **General Rule**: When keeping multiple tabs mounted in the DOM for performance, each data-testid must either be uniquely scoped to its active view or only rendered by a single component.
 - **Automated Check**: Duplicate `data-testid` check in `scripts/ui-audit.mjs`.
+
+---
+
+### Lesson 4.1: Chart Containers and SVG Overlays Must Use Theme Surface Variables
+- **Iteration**: 4
+- **Symptom**: `EvalGraph` container remained dark navy (`#0d1527`) when switching to light theme, disrupting the visual harmony of the panel column.
+- **Root Cause**: Top-level card wrapper had hardcoded `bg-slate-900 border-slate-700` styling.
+- **Fix**: Converted container styles to `var(--surface-1)` and `var(--surface-border)` with semantic text tokens.
+- **General Rule**: Chart, canvas, and graph containers must adapt to theme design tokens just like standard card components.
+- **Automated Check**: Theme token resolution and contrast check in `scripts/ui-audit.mjs`.
+

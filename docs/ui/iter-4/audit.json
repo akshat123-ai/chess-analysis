@@ -1,0 +1,2600 @@
+{
+  "iteration": 4,
+  "timestamp": "2026-10-18T13:30:56.655Z",
+  "summary": {
+    "totalScreenshots": 144,
+    "totalChecks": 144,
+    "blocking": 0,
+    "major": 126,
+    "minor": 48
+  },
+  "results": [
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1920x876-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1920x876-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1920x876-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1920x876-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1920x876-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1920x876-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1920x876-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1920x876-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1920x876-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1920x876-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1920x876-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1920x876-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1920x876-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1920x876-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1920x876-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1920x876-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1536x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1536x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1536x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1536x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1536x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1536x650-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1536x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1536x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1536x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1536x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1536x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1536x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1536x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1536x650-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1536x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1536x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1366x590-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1366x590-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1366x590-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1366x590-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1366x590-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1366x590-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1366x590-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1366x590-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1366x590-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1366x590-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1366x590-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1366x590-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1366x590-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1366x590-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1366x590-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1366x590-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1280x600-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1280x600-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1280x600-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1280x600-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1280x600-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1280x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1280x600-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1280x600-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1280x600-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1280x600-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1280x600-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1280x600-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1280x600-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1280x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1280x600-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1280x600-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1100x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1100x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1100x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1100x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1100x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1100x650-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1100x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1100x650-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1100x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1100x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1100x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1100x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1100x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1100x650-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1100x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1100x650-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "16 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "16 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "16 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "9 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "16 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "9 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "19 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "18 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "16 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "9 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "17 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "16 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "5 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "9 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "16 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    }
+  ],
+  "lessonsChecks": []
+}

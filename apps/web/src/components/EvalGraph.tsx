@@ -389,19 +389,19 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       role="region"
       aria-label="Evaluation graph"
       onKeyDown={handleKeyDown}
-      className="relative w-full bg-slate-900 border border-slate-700 rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-md select-none"
+      className="relative w-full bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none"
     >
-      <div className="flex justify-between items-center text-xs text-slate-400 mb-1 px-1">
-        <span className="font-semibold text-slate-300">White Win Chance</span>
+      <div className="flex justify-between items-center text-xs text-[var(--text-secondary)] mb-1 px-1">
+        <span className="font-semibold text-[var(--text-primary)]">White Win Chance</span>
         <div className="flex gap-3 text-[11px]">
           <span className="flex items-center gap-1">
-            <span className="text-amber-400 font-bold">?</span> Mistake
+            <span className="text-amber-500 dark:text-amber-400 font-bold">?</span> Mistake
           </span>
           <span className="flex items-center gap-1">
-            <span className="text-red-400 font-bold">⁇</span> Blunder
+            <span className="text-rose-500 dark:text-rose-400 font-bold">⁇</span> Blunder
           </span>
           <span className="flex items-center gap-1">
-            <span className="text-purple-400 font-bold">✕</span> Missed Win
+            <span className="text-purple-500 dark:text-purple-400 font-bold">✕</span> Missed Win
           </span>
         </div>
       </div>
@@ -455,18 +455,18 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
           data-testid="graph-tooltip"
           role="tooltip"
           aria-label={`Move ${activeHoverPly.moveNumber} ${activeHoverPly.san} Evaluation`}
-          className="absolute z-20 top-2 right-3 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs text-slate-200 shadow-xl pointer-events-none flex items-center gap-2"
+          className="absolute z-20 top-2 right-3 bg-[var(--surface-2)] border border-[var(--surface-border)] rounded px-2.5 py-1 text-xs text-[var(--text-primary)] shadow-lg pointer-events-none flex items-center gap-2"
         >
-          <span className="font-bold text-white">
+          <span className="font-bold text-[var(--text-primary)]">
             {activeHoverPly.ply === 0
               ? 'Start'
               : `${activeHoverPly.moveNumber}${activeHoverPly.color === 'w' ? '.' : '...'}${activeHoverPly.san}`}
           </span>
-          <span className="text-blue-400 font-mono">
+          <span className="text-[var(--primary)] font-mono">
             {formatEvalLabel(activeHoverPly.evalWhite as Evaluation)}
           </span>
           {activeHoverPly.classification && (
-            <span className="text-amber-300 font-semibold flex items-center gap-0.5">
+            <span className="text-amber-500 dark:text-amber-300 font-semibold flex items-center gap-0.5">
               {activeHoverPly.classification.class}{' '}
               {CLASS_SYMBOLS[activeHoverPly.classification.class] || ''}
             </span>
