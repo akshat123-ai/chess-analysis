@@ -94,15 +94,27 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
 
   return (
-    <div role="dialog" aria-label="Board Editor" aria-modal="true" className="w-full flex flex-col gap-4 items-center bg-white p-6 rounded-xl shadow-lg border border-slate-200">
-      <h2 className="text-xl font-bold text-slate-800">Board Editor</h2>
-      
-      {error && <div className="text-red-600 bg-red-100 p-2 rounded w-full text-center text-sm font-semibold">{error}</div>}
+    <div
+      role="dialog"
+      aria-label="Board Editor"
+      aria-modal="true"
+      className="w-full max-w-[800px] max-h-[92vh] overflow-y-auto flex flex-col gap-3 items-center bg-[var(--surface-1)] text-[var(--text-primary)] p-4 sm:p-5 rounded-xl shadow-2xl border border-[var(--surface-border)]"
+    >
+      <div className="w-full flex items-center justify-between border-b border-[var(--surface-border)] pb-2.5">
+        <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0">Board Editor</h2>
+        <span className="text-xs text-[var(--text-muted)]">Set custom FEN / layout</span>
+      </div>
 
-      <div className="flex flex-col md:flex-row gap-8 items-start">
+      {error && (
+        <div className="text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/40 border border-red-300 dark:border-red-900/60 p-2 rounded-lg w-full text-center text-xs font-semibold">
+          {error}
+        </div>
+      )}
+
+      <div className="flex flex-col md:flex-row gap-4 sm:gap-6 items-center md:items-start w-full justify-center">
         {/* Board */}
-        <div className="w-full max-w-[400px] aspect-square grid grid-cols-8 grid-rows-8 border-4 border-slate-700">
-          {RANKS.map((rank, rIdx) => 
+        <div className="w-full max-w-[min(320px,40vh)] aspect-square grid grid-cols-8 grid-rows-8 border-2 border-[var(--surface-border)] rounded-md overflow-hidden shadow-md">
+          {RANKS.map((rank, rIdx) =>
             FILES.map((file, fIdx) => {
               const square = `${file}${rank}`;
               const isLight = (rIdx + fIdx) % 2 === 0;
@@ -112,13 +124,15 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   key={square}
                   data-testid={`editor-square-${square}`}
                   onClick={() => handleSquareClick(square)}
-                  className={`flex items-center justify-center cursor-pointer ${isLight ? 'bg-[#ebecd0]' : 'bg-[#739552]'} hover:opacity-80`}
+                  className={`flex items-center justify-center cursor-pointer transition-opacity ${
+                    isLight ? 'bg-[var(--board-light)]' : 'bg-[var(--board-dark)]'
+                  } hover:opacity-85`}
                 >
                   {piece && (
                     <img
                       src={`/pieces/${piece === piece.toUpperCase() ? 'w' : 'b'}${piece.toUpperCase()}.svg`}
                       alt={piece}
-                      className="w-[90%] h-[90%] drop-shadow-sm pointer-events-none"
+                      className="w-[88%] h-[88%] drop-shadow-sm pointer-events-none"
                     />
                   )}
                 </div>
@@ -128,58 +142,143 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </div>
 
         {/* Controls */}
-        <div className="flex flex-col gap-6 w-full md:w-64">
-          <div className="flex flex-col gap-2">
-            <span className="font-semibold text-slate-700">Piece Palette</span>
-            <div className="grid grid-cols-6 gap-1 bg-slate-100 p-2 rounded">
-              {PIECES.map(p => (
+        <div className="flex flex-col gap-3.5 w-full md:w-64 text-xs">
+          <div className="flex flex-col gap-1.5">
+            <span className="font-semibold text-[var(--text-secondary)]">Piece Palette</span>
+            <div className="grid grid-cols-6 gap-1 bg-[var(--surface-2)] p-1.5 rounded-lg border border-[var(--surface-border)]">
+              {PIECES.map((p) => (
                 <button
                   key={p}
                   onClick={() => setSelectedPiece(p)}
-                  className={`aspect-square p-1 rounded ${selectedPiece === p ? 'bg-blue-300 ring-2 ring-blue-500' : 'hover:bg-slate-200'}`}
+                  className={`aspect-square p-1 rounded-md transition flex items-center justify-center ${
+                    selectedPiece === p
+                      ? 'bg-[var(--accent)] text-white ring-2 ring-[var(--accent)] shadow-sm'
+                      : 'hover:bg-[var(--surface-hover)]'
+                  }`}
+                  title={`Place ${p === p.toUpperCase() ? 'White' : 'Black'} ${p.toUpperCase()}`}
                 >
-                  <img src={`/pieces/${p === p.toUpperCase() ? 'w' : 'b'}${p.toUpperCase()}.svg`} alt={p} />
+                  <img
+                    src={`/pieces/${p === p.toUpperCase() ? 'w' : 'b'}${p.toUpperCase()}.svg`}
+                    alt={p}
+                    className="w-full h-full object-contain pointer-events-none"
+                  />
                 </button>
               ))}
-              <button 
+              <button
                 onClick={() => setSelectedPiece('trash')}
-                className={`aspect-square flex items-center justify-center text-red-700 rounded ${selectedPiece === 'trash' ? 'bg-red-200 ring-2 ring-red-500' : 'hover:bg-red-100'}`}
+                className={`aspect-square flex items-center justify-center font-bold text-red-500 rounded-md transition ${
+                  selectedPiece === 'trash'
+                    ? 'bg-red-500/20 ring-2 ring-red-500 text-red-400'
+                    : 'hover:bg-red-500/10'
+                }`}
                 title="Remove piece"
               >
                 ✖
               </button>
             </div>
-            <button onClick={clearBoard} className="text-sm text-blue-700 font-medium hover:underline text-left mt-1">Clear Board</button>
+            <button
+              onClick={clearBoard}
+              className="text-xs text-[var(--accent)] font-semibold hover:underline text-left mt-0.5 cursor-pointer"
+            >
+              Clear Board
+            </button>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label className="font-semibold text-slate-700" htmlFor="board-editor-turn">Side to Move</label>
-            <select id="board-editor-turn" aria-label="Side to Move" value={turn} onChange={e => setTurn(e.target.value as 'w'|'b')} className="p-2 border rounded">
+          <div className="flex flex-col gap-1">
+            <label className="font-semibold text-[var(--text-secondary)]" htmlFor="board-editor-turn">
+              Side to Move
+            </label>
+            <select
+              id="board-editor-turn"
+              aria-label="Side to Move"
+              value={turn}
+              onChange={(e) => setTurn(e.target.value as 'w' | 'b')}
+              className="px-2.5 py-1.5 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs cursor-pointer focus:ring-2 focus:ring-[var(--accent)]"
+            >
               <option value="w">White</option>
               <option value="b">Black</option>
             </select>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="font-semibold text-slate-700">Castling Rights</span>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <label><input type="checkbox" aria-label="White kingside castling" checked={castling.K} onChange={e => setCastling({...castling, K: e.target.checked})} /> White O-O</label>
-              <label><input type="checkbox" aria-label="White queenside castling" checked={castling.Q} onChange={e => setCastling({...castling, Q: e.target.checked})} /> White O-O-O</label>
-              <label><input type="checkbox" aria-label="Black kingside castling" checked={castling.k} onChange={e => setCastling({...castling, k: e.target.checked})} /> Black O-O</label>
-              <label><input type="checkbox" aria-label="Black queenside castling" checked={castling.q} onChange={e => setCastling({...castling, q: e.target.checked})} /> Black O-O-O</label>
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold text-[var(--text-secondary)]">Castling Rights</span>
+            <div className="grid grid-cols-2 gap-2 text-xs text-[var(--text-primary)]">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  aria-label="White kingside castling"
+                  checked={castling.K}
+                  onChange={(e) => setCastling({ ...castling, K: e.target.checked })}
+                  className="accent-[var(--accent)]"
+                />
+                <span>White O-O</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  aria-label="White queenside castling"
+                  checked={castling.Q}
+                  onChange={(e) => setCastling({ ...castling, Q: e.target.checked })}
+                  className="accent-[var(--accent)]"
+                />
+                <span>White O-O-O</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  aria-label="Black kingside castling"
+                  checked={castling.k}
+                  onChange={(e) => setCastling({ ...castling, k: e.target.checked })}
+                  className="accent-[var(--accent)]"
+                />
+                <span>Black O-O</span>
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  aria-label="Black queenside castling"
+                  checked={castling.q}
+                  onChange={(e) => setCastling({ ...castling, q: e.target.checked })}
+                  className="accent-[var(--accent)]"
+                />
+                <span>Black O-O-O</span>
+              </label>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label className="font-semibold text-slate-700" htmlFor="board-editor-ep">En Passant Target</label>
-            <input id="board-editor-ep" aria-label="En Passant Target" type="text" value={ep} onChange={e => setEp(e.target.value)} className="p-2 border rounded" placeholder="e.g. e3 or -" />
+          <div className="flex flex-col gap-1">
+            <label className="font-semibold text-[var(--text-secondary)]" htmlFor="board-editor-ep">
+              En Passant Target
+            </label>
+            <input
+              id="board-editor-ep"
+              aria-label="En Passant Target"
+              type="text"
+              value={ep}
+              onChange={(e) => setEp(e.target.value)}
+              className="px-2.5 py-1.5 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs focus:ring-2 focus:ring-[var(--accent)]"
+              placeholder="e.g. e3 or -"
+            />
           </div>
         </div>
       </div>
 
-      <div className="w-full flex gap-4 justify-end mt-4 pt-4 border-t border-slate-200">
-        <button onClick={() => { onClose(); prevFocusRef.current?.focus(); }} className="px-4 py-2 text-slate-700 hover:bg-slate-100 rounded font-medium">Cancel</button>
-        <button onClick={handleLoad} className="px-6 py-2 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 transition">Load Position</button>
+      <div className="w-full flex gap-3 justify-end mt-2 pt-2.5 border-t border-[var(--surface-border)]">
+        <button
+          onClick={() => {
+            onClose();
+            prevFocusRef.current?.focus();
+          }}
+          className="px-4 py-2 text-xs font-semibold rounded-lg border border-[var(--surface-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleLoad}
+          className="px-5 py-2 text-xs font-bold rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-md transition cursor-pointer"
+        >
+          Load Position
+        </button>
       </div>
     </div>
   );

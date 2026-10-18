@@ -879,6 +879,6 @@ export const useChessStore = create<ChessState>((set, get) => ({
   clearError: () => set({ error: null }),
 }));
 
-if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
+if (typeof window !== 'undefined') {
   (window as unknown as Record<string, unknown>).useChessStore = useChessStore;
 }

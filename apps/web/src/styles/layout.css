@@ -211,9 +211,9 @@
 .chess-board-wrapper {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  width: 100%;
+  width: fit-content;
   max-width: 100%;
 }
 
@@ -257,6 +257,20 @@
   }
 }
 
+.chess-board-aspect {
+  aspect-ratio: 1 / 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  user-select: none;
+  touch-action: none;
+  box-sizing: border-box;
+  box-shadow: var(--shadow-xl);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
 /* Container Query Board Dimension:
    board side = min(100cqw - eval_bar - gaps, 100cqh - strips - toolbar - gaps)
    floor: 320px (on screens >= 360px), cap: 900px
@@ -264,21 +278,10 @@
 @container (min-width: 0px) {
   .chess-board-aspect {
     --eval-bar-total-w: 40px;
-    --board-chrome-h: 88px;
+    --board-chrome-h: 96px;
     --calc-side: min(calc(100cqw - var(--eval-bar-total-w)), calc(100cqh - var(--board-chrome-h)));
     width: clamp(320px, var(--calc-side), 900px);
     height: clamp(320px, var(--calc-side), 900px);
-    aspect-ratio: 1 / 1;
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    grid-template-rows: repeat(8, minmax(0, 1fr));
-    user-select: none;
-    touch-action: none;
-    box-sizing: border-box;
-    box-shadow: var(--shadow-xl);
-    border-radius: var(--radius-md);
-    overflow: hidden;
   }
 }
 
@@ -746,6 +749,37 @@ button[data-variant="danger"]:hover {
     min-height: 140px;
     flex: 0 0 auto;
     overflow: visible;
+  }
+}
+
+/* ==========================================================================
+   MOBILE & TABLET TOUCH TARGET COMPLIANCE (<= 820px)
+   ========================================================================== */
+@media (max-width: 820px) {
+  .app-header button,
+  .app-header select {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .board-toolbar button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.5rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .side-panel-tab-bar button[role="tab"] {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 

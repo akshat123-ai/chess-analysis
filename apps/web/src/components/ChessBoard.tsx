@@ -556,7 +556,7 @@ export const ChessBoard: React.FC = () => {
 
   return (
     <div className="board-container-area flex flex-col lg:items-end items-center justify-center w-full h-full min-h-0">
-      <div className="chess-board-wrapper flex flex-col lg:items-end items-center w-full">
+      <div className="chess-board-wrapper flex flex-col items-stretch w-fit max-w-full">
         {/* Screen reader live announcement region */}
         <div
           aria-live="polite"
@@ -570,7 +570,7 @@ export const ChessBoard: React.FC = () => {
         {/* Top Player Strip (Order 1) */}
         <div
           data-testid="player-strip-top"
-          className="order-1 player-strip flex items-center justify-between w-full max-w-[900px] px-2 py-1 select-none"
+          className="order-1 player-strip flex items-center justify-between w-full px-2 py-1 select-none"
         >
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[var(--text-secondary)]">
@@ -607,7 +607,7 @@ export const ChessBoard: React.FC = () => {
         {/* Toolbar in DOM (Order 4 visually so Tab goes toggle-editor -> flip-board -> square-e2) */}
         <div
           data-testid="board-toolbar"
-          className="order-4 board-toolbar flex items-center justify-between w-full max-w-[900px] mt-1.5 px-2 py-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-sm"
+          className="order-4 board-toolbar flex items-center justify-between w-full mt-1.5 px-2 py-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-sm"
         >
           <div className="flex items-center gap-1 sm:gap-2">
             <button
@@ -794,7 +794,7 @@ export const ChessBoard: React.FC = () => {
         {/* Bottom Player Strip & Game Status (Order 3) */}
         <div
           data-testid="player-strip-bottom"
-          className="order-3 player-strip flex items-center justify-between w-full max-w-[900px] px-2 py-1 select-none"
+          className="order-3 player-strip flex items-center justify-between w-full px-2 py-1 select-none"
         >
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[var(--text-secondary)]">
