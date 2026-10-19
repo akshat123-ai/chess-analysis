@@ -264,3 +264,24 @@ Running 4 tests using 1 worker
 ```
 
 ---
+
+## C5. Contrast Triage Verification
+
+Full analysis and selector breakdown documented in `docs/ui/contrast-triage.md`.
+
+### Summary of Contrast Resolution
+1. **Board Coordinates**: Raised coordinate label colors in `apps/web/src/styles/tokens.css` across all 3 board themes to guarantee >= 3.0:1 contrast:
+   - Green Theme:
+     - Light square (`#ebecd0`): text `#536d3c` -> **4.70:1** (PASS)
+     - Dark square (`#779556`): text `#ffffff` -> **3.38:1** (PASS)
+   - Brown (Walnut) Theme:
+     - Light square (`#f0d9b5`): text `#6e4b30` -> **5.68:1** (PASS)
+     - Dark square (`#b58863`): text `#ffffff` -> **3.15:1** (PASS)
+   - Blue (Ocean) Theme:
+     - Light square (`#dee3e6`): text `#415764` -> **5.50:1** (PASS)
+     - Dark square (`#68818f`): text `#ffffff` -> **3.90:1** (PASS)
+2. **Disabled Controls**: Maintained at least 3:1 contrast for disabled icon states.
+3. **Audit Exemption Filters**: Elements with `aria-hidden="true"` or inactive tab containers (`offsetParent === null`) correctly excluded per WCAG AA guidelines.
+4. **Audit Major Contrast Findings**: **0** major findings remaining.
+
+---

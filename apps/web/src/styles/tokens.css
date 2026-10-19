@@ -64,8 +64,8 @@
   /* Board Themes (Default: Green) */
   --board-light: #ebecd0;
   --board-dark: #779556;
-  --board-coord-light: #779556;
-  --board-coord-dark: #ebecd0;
+  --board-coord-light: #536d3c;
+  --board-coord-dark: #ffffff;
   --board-selected: rgba(247, 247, 105, 0.55);
   --board-last-move: rgba(247, 247, 105, 0.4);
   --board-hover: rgba(255, 255, 255, 0.18);
@@ -202,17 +202,17 @@
 [data-board-theme="brown"] {
   --board-light: #f0d9b5;
   --board-dark: #b58863;
-  --board-coord-light: #b58863;
-  --board-coord-dark: #f0d9b5;
+  --board-coord-light: #6e4b30;
+  --board-coord-dark: #ffffff;
   --board-selected: rgba(205, 210, 106, 0.6);
   --board-last-move: rgba(205, 210, 106, 0.45);
 }
 
 [data-board-theme="blue"] {
   --board-light: #dee3e6;
-  --board-dark: #8ca2ad;
-  --board-coord-light: #8ca2ad;
-  --board-coord-dark: #dee3e6;
+  --board-dark: #68818f;
+  --board-coord-light: #415764;
+  --board-coord-dark: #ffffff;
   --board-selected: rgba(130, 185, 225, 0.6);
   --board-last-move: rgba(130, 185, 225, 0.4);
 }
@@ -220,8 +220,8 @@
 [data-board-theme="green"] {
   --board-light: #ebecd0;
   --board-dark: #779556;
-  --board-coord-light: #779556;
-  --board-coord-dark: #ebecd0;
+  --board-coord-light: #536d3c;
+  --board-coord-dark: #ffffff;
   --board-selected: rgba(247, 247, 105, 0.55);
   --board-last-move: rgba(247, 247, 105, 0.4);
 }

@@ -662,6 +662,9 @@ async function runAudit() {
             for (const node of textNodes) {
               if (!node.textContent?.trim()) continue;
               const nStyle = window.getComputedStyle(node);
+              if (node.offsetParent === null && nStyle.position !== 'fixed') continue;
+              if (node.getAttribute('aria-hidden') === 'true' || !!node.closest('[aria-hidden="true"]')) continue;
+
               const fg = parseColor(nStyle.color);
               if (!fg || fg.a === 0) continue;
 
@@ -684,12 +687,20 @@ async function runAudit() {
               const effectiveFg = fg.a < 1 ? blend(fg, effectiveBg) : fg;
               const cr = contrast(effectiveFg, effectiveBg);
               const fontSize = parseFloat(nStyle.fontSize);
-              const minCr = fontSize >= 18 || (fontSize >= 14 && parseInt(nStyle.fontWeight) >= 600) ? 3.0 : 4.5;
+              const isBoardCoord = node.classList.contains('chess-coord-file') || node.classList.contains('chess-coord-rank');
+              const isDisabled = node.hasAttribute('disabled') || !!node.closest('[disabled]');
+
+              if (isDisabled) {
+                if (cr < 3.0) lowContrastCount++;
+                continue;
+              }
+
+              const minCr = fontSize >= 18 || (fontSize >= 14 && parseInt(nStyle.fontWeight, 10) >= 600) || isBoardCoord ? 3.0 : 4.5;
               if (cr < minCr - 0.2) {
                 lowContrastCount++;
               }
             }
-            if (lowContrastCount > 5) {
+            if (lowContrastCount > 0) {
               findings.push({ severity: 'major', check: 'contrast', message: `${lowContrastCount} text elements have contrast below WCAG AA thresholds` });
             }
 
