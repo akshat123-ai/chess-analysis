@@ -108,6 +108,7 @@ export default function Page() {
   const [showAbout, setShowAbout] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('summary');
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   // Initialize preferences on client mount to prevent SSR hydration mismatch
   useEffect(() => {
@@ -334,8 +335,8 @@ export default function Page() {
           {/* Card: Collapsible Tabs & Analysis Panels */}
           <div className="side-panel-tabs flex flex-col bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl shadow-md overflow-hidden">
             {/* Tab Navigation Header (Segmented Control) */}
-            <div className="side-panel-tab-bar flex items-center justify-between border-b border-[var(--surface-border)] bg-[var(--surface-2)] px-2 py-1 flex-nowrap gap-1 shrink-0 overflow-x-auto">
-              <div role="tablist" aria-label="Analysis panels tabs" className="flex flex-nowrap gap-1 overflow-x-auto">
+            <div className="side-panel-tab-bar flex items-center justify-between border-b border-[var(--surface-border)] bg-[var(--surface-2)] px-2 py-1 flex-nowrap gap-1 shrink-0 overflow-x-hidden relative">
+              <div role="tablist" aria-label="Analysis panels tabs" className="flex flex-nowrap gap-1 items-center min-w-0">
                 {TABS.map((t) => {
                   const isCurrent = activeTab === t && !isCollapsed;
                   return (
@@ -346,33 +347,83 @@ export default function Page() {
                       aria-selected={activeTab === t}
                       tabIndex={activeTab === t ? 0 : -1}
                       aria-label={`${TAB_LABELS[t]} panel tab`}
+                      title={TAB_LABELS[t]}
                       onClick={() => {
                         setActiveTab(t);
                         setIsCollapsed(false);
                       }}
                       onKeyDown={(e) => handleTabKeyDown(e, t)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-all outline-none ${
+                      className={`tab-btn inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md transition-all outline-none shrink-0 cursor-pointer ${
                         isCurrent
                           ? 'bg-[var(--accent)] text-white shadow-xs'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
                       }`}
                     >
                       {TAB_ICONS[t]}
-                      <span>{TAB_LABELS[t]}</span>
+                      <span className={`tab-label ${isCurrent ? 'inline' : 'hidden'}`}>{TAB_LABELS[t]}</span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Collapse / Expand Toggle Button */}
-              <button
-                data-testid="toggle-panel-collapse"
-                aria-label={isCollapsed ? 'Expand panel' : 'Collapse panel'}
-                onClick={() => setIsCollapsed(!isCollapsed)}
-                className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition outline-none"
-              >
-                {isCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                {/* More Panels Menu Button */}
+                <div className="relative">
+                  <button
+                    data-testid="tab-more-btn"
+                    aria-label="More tabs"
+                    aria-haspopup="menu"
+                    aria-expanded={showMoreMenu}
+                    title="More panels"
+                    onClick={() => setShowMoreMenu(!showMoreMenu)}
+                    className={`p-1.5 rounded-md text-xs font-semibold transition outline-none cursor-pointer ${
+                      showMoreMenu
+                        ? 'bg-[var(--surface-3)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
+                    }`}
+                  >
+                    <ChevronDown size={14} />
+                  </button>
+
+                  {showMoreMenu && (
+                    <div
+                      role="menu"
+                      data-testid="tab-more-menu"
+                      className="absolute right-0 top-full mt-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-xl z-30 p-1 flex flex-col min-w-[130px]"
+                    >
+                      {TABS.map((t) => (
+                        <button
+                          key={`more-${t}`}
+                          role="menuitem"
+                          onClick={() => {
+                            setActiveTab(t);
+                            setIsCollapsed(false);
+                            setShowMoreMenu(false);
+                          }}
+                          className={`flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left transition cursor-pointer ${
+                            activeTab === t
+                              ? 'bg-[var(--accent)] text-white font-semibold'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
+                          }`}
+                        >
+                          {TAB_ICONS[t]}
+                          <span>{TAB_LABELS[t]}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Collapse / Expand Toggle Button */}
+                <button
+                  data-testid="toggle-panel-collapse"
+                  aria-label={isCollapsed ? 'Expand panel' : 'Collapse panel'}
+                  onClick={() => setIsCollapsed(!isCollapsed)}
+                  className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition outline-none cursor-pointer"
+                >
+                  {isCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                </button>
+              </div>
             </div>
 
             {/* Tab Content Body */}

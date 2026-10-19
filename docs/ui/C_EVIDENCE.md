@@ -127,3 +127,79 @@ Raw output from `node scratch/measure-c1.mjs`:
 
 ---
 
+## C2. Tab Bar Visibility and Navigation (D3)
+
+### Root Cause
+Previously, all 8 tabs rendered full text labels (up to 110px each) inside a fixed flex row requiring ~615px width. In desktop containers ranging from 400px to 520px, tabs 5 through 8 (`Inputs`, `Full Analysis`, `Import`, `Play`) overflowed beyond the panel width and were cut off or hidden behind invisible scrollbars.
+
+### Fix
+- Rendered responsive tabs where the active tab displays its icon and text, while other tabs render compact icons with native tooltips (`title`) and accessible names (`aria-label`).
+- Added a "More" panel dropdown button (`data-testid="tab-more-btn"` and `data-testid="tab-more-menu"`) to quickly switch to any panel.
+- Removed `overflow-x-auto` to eliminate mystery scrollbars.
+- Maintained complete keyboard roving accessibility: `ArrowRight` cycles `Summary -> Lines -> Engine -> Details -> Inputs -> Full Analysis -> Import -> Play -> Summary`.
+
+### Measurements at 1916x877, 1536x700, 1366x590
+Raw output from `node scratch/test-tabs.mjs`:
+```json
+Viewport 1916x877: {
+  "tabbarWidth": 518,
+  "tabs": [
+    { "id": "tab-summary", "left": 1076, "right": 1166, "clipped": false },
+    { "id": "tab-lines", "left": 1170, "right": 1199, "clipped": false },
+    { "id": "tab-engine", "left": 1203, "right": 1232, "clipped": false },
+    { "id": "tab-details", "left": 1236, "right": 1265, "clipped": false },
+    { "id": "tab-inputs", "left": 1269, "right": 1298, "clipped": false },
+    { "id": "tab-analysis", "left": 1302, "right": 1331, "clipped": false },
+    { "id": "tab-import", "left": 1335, "right": 1364, "clipped": false },
+    { "id": "tab-play", "left": 1368, "right": 1397, "clipped": false }
+  ],
+  "hasClipped": false
+}
+Viewport 1536x700: {
+  "tabbarWidth": 428,
+  "tabs": [
+    { "id": "tab-summary", "left": 842, "right": 933, "clipped": false },
+    { "id": "tab-lines", "left": 937, "right": 966, "clipped": false },
+    { "id": "tab-engine", "left": 970, "right": 999, "clipped": false },
+    { "id": "tab-details", "left": 1003, "right": 1032, "clipped": false },
+    { "id": "tab-inputs", "left": 1036, "right": 1065, "clipped": false },
+    { "id": "tab-analysis", "left": 1069, "right": 1098, "clipped": false },
+    { "id": "tab-import", "left": 1102, "right": 1131, "clipped": false },
+    { "id": "tab-play", "left": 1135, "right": 1164, "clipped": false }
+  ],
+  "hasClipped": false
+}
+Viewport 1366x590: {
+  "tabbarWidth": 398,
+  "tabs": [
+    { "id": "tab-summary", "left": 717, "right": 808, "clipped": false },
+    { "id": "tab-lines", "left": 812, "right": 841, "clipped": false },
+    { "id": "tab-engine", "left": 845, "right": 874, "clipped": false },
+    { "id": "tab-details", "left": 878, "right": 907, "clipped": false },
+    { "id": "tab-inputs", "left": 911, "right": 940, "clipped": false },
+    { "id": "tab-analysis", "left": 944, "right": 973, "clipped": false },
+    { "id": "tab-import", "left": 977, "right": 1006, "clipped": false },
+    { "id": "tab-play", "left": 1010, "right": 1039, "clipped": false }
+  ],
+  "hasClipped": false
+}
+```
+All tabs fit with zero clipping (`hasClipped: false` across all viewports).
+
+Keyboard navigation test output:
+```json
+[
+  "tab-summary",
+  "tab-lines",
+  "tab-engine",
+  "tab-details",
+  "tab-inputs",
+  "tab-analysis",
+  "tab-import",
+  "tab-play",
+  "tab-summary"
+]
+```
+
+---
+
