@@ -306,23 +306,24 @@ export default function Page() {
 
       {/* App Main Content Area */}
       <main className="app-main flex-1 min-h-0 w-full overflow-hidden">
-        {/* Left Column: Board Area */}
-        <section className="board-section flex flex-col lg:items-end items-center justify-center h-full min-h-0">
-          <MultiGamePicker />
+        <div className="main-content-group">
+          {/* Left Column: Board Area */}
+          <section className="board-section flex flex-col items-center justify-center h-full min-h-0">
+            <MultiGamePicker />
 
-          {showEditor ? (
-            <BoardEditor onClose={() => setShowEditor(false)} />
-          ) : (
-            <div className="flex flex-col lg:items-end items-center justify-center h-full w-full min-h-0">
-              <Profiler id="ChessBoard" onRender={onProfilerRender}>
-                <ChessBoard />
-              </Profiler>
-            </div>
-          )}
-        </section>
+            {showEditor ? (
+              <BoardEditor onClose={() => setShowEditor(false)} />
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full w-full min-h-0">
+                <Profiler id="ChessBoard" onRender={onProfilerRender}>
+                  <ChessBoard />
+                </Profiler>
+              </div>
+            )}
+          </section>
 
-        {/* Right Column: Side Panels (Eval Graph + Tabs + Move List) */}
-        <section className="side-panels-section flex flex-col h-full min-h-0 overflow-hidden" aria-hidden={showEditor ? 'true' : undefined}>
+          {/* Right Column: Side Panels (Eval Graph + Tabs + Move List) */}
+          <section className="side-panels-section flex flex-col h-full min-h-0 overflow-hidden" aria-hidden={showEditor ? 'true' : undefined}>
           {/* Eval Graph (tabIndex=0 for keyboard test) */}
           <div className="eval-graph-wrapper w-full shrink-0">
             <Profiler id="EvalGraph" onRender={onProfilerRender}>
@@ -437,6 +438,7 @@ export default function Page() {
             </Profiler>
           </aside>
         </section>
+        </div>
       </main>
 
       {/* About & Licenses Modal Dialog */}
@@ -504,21 +506,29 @@ export default function Page() {
         </div>
       )}
 
-      {/* Attribution Footer: Kept in DOM, sleek and non-overlapping */}
+      {/* Attribution Footer: Slim single line in grid row 3 */}
       <footer
-        className="app-footer w-full py-1 text-center text-[10px] text-[var(--text-muted)] shrink-0"
+        className="app-footer w-full py-1 px-4 text-center text-[11px] text-[var(--text-muted)] shrink-0 flex items-center justify-center gap-1.5"
         data-testid="attribution-footer"
       >
-        <span>Chess piece images ("Cburnett" set) created by Colin M. Burnett, used under the </span>
+        <span>Pieces: Cburnett (</span>
         <a
           href="https://creativecommons.org/licenses/by-sa/3.0/"
           target="_blank"
           rel="noreferrer"
-          className="text-[var(--accent)] hover:underline mx-1"
+          className="text-[var(--accent)] hover:underline"
         >
           CC BY-SA 3.0
         </a>
-        <span>license.</span>
+        <span>)</span>
+        <span aria-hidden="true">·</span>
+        <button
+          type="button"
+          onClick={() => setShowAbout(true)}
+          className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline cursor-pointer"
+        >
+          About & Licenses
+        </button>
       </footer>
     </div>
   );

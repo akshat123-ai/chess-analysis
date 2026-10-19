@@ -556,7 +556,7 @@ export const ChessBoard: React.FC = () => {
   const bottomDiff = flipped ? material.whiteDiff : material.blackDiff;
 
   return (
-    <div className="board-container-area flex flex-col lg:items-end items-center justify-center w-full h-full min-h-0">
+    <div className="board-container-area flex flex-col items-center justify-center w-full h-full min-h-0">
       <div className="chess-board-wrapper flex flex-col items-stretch w-fit max-w-full">
         {/* Screen reader live announcement region */}
         <div

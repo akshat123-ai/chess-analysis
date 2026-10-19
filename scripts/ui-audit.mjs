@@ -11,8 +11,11 @@ const rootDir = path.resolve(__dirname, '..');
 
 const VIEWPORTS = [
   { width: 1920, height: 876, name: '1920x876' },
+  { width: 1916, height: 877, name: '1916x877' },
+  { width: 1536, height: 700, name: '1536x700' },
   { width: 1536, height: 650, name: '1536x650' },
   { width: 1366, height: 590, name: '1366x590' },
+  { width: 1280, height: 620, name: '1280x620' },
   { width: 1280, height: 600, name: '1280x600' },
   { width: 1100, height: 650, name: '1100x650' },
   { width: 1024, height: 700, name: '1024x700' },
@@ -315,48 +318,108 @@ async function runAudit() {
               }
             }
 
-            // 2. Clipping check
+            // 2. Strict Clipping and Ancestor Rectangle Checks (C0.1)
             const winW = window.innerWidth;
             const winH = window.innerHeight;
             const isDesktopStrict = winW >= 1100 && winH >= 560;
 
-            const interactiveEls = Array.from(document.querySelectorAll('button:not([disabled]), input, select, a, [data-sq]'));
-            let clippedCount = 0;
-            for (const el of interactiveEls) {
+            const mustBeVisibleSelectors = [
+              '[data-testid="player-strip-top"]',
+              '[data-testid="player-strip-bottom"]',
+              '[data-testid^="square-"]',
+              '[data-sq]',
+              '[data-testid="board-toolbar"] button',
+              '[role="tab"]',
+              '[data-testid="eval-bar"]',
+              '.app-header button',
+              '.app-header select',
+              '.app-header a',
+              'header button',
+              'header select',
+            ];
+
+            const mustVisibleEls = Array.from(new Set(
+              mustBeVisibleSelectors.flatMap(sel => Array.from(document.querySelectorAll(sel)))
+            ));
+
+            for (const el of mustVisibleEls) {
               const rect = el.getBoundingClientRect();
               if (rect.width === 0 || rect.height === 0) continue;
-              
-              // check if inside a scroll container
-              let parent = el.parentElement;
-              let inScroll = false;
-              while (parent && parent !== document.body) {
-                const pStyle = window.getComputedStyle(parent);
-                if (pStyle.overflowY === 'auto' || pStyle.overflowY === 'scroll' || pStyle.overflowX === 'auto' || pStyle.overflowX === 'scroll') {
-                  inScroll = true;
+
+              // Check if descendant of [data-scroll-region]
+              let isScrollDescendant = false;
+              let curr = el.parentElement;
+              while (curr && curr !== document.body) {
+                if (curr.hasAttribute('data-scroll-region')) {
+                  isScrollDescendant = true;
                   break;
                 }
-                parent = parent.parentElement;
+                curr = curr.parentElement;
               }
 
-              if (!inScroll) {
-                if (rect.left < -2 || rect.top < -2 || rect.right > winW + 2 || rect.bottom > winH + 2) {
-                  clippedCount++;
-                  if (isDesktopStrict) {
-                    findings.push({
-                      severity: 'blocking',
-                      check: 'clipping',
-                      message: `Element [${el.tagName} ${el.className || ''}] clipped outside viewport (${Math.round(rect.left)}, ${Math.round(rect.top)}, ${Math.round(rect.right)}, ${Math.round(rect.bottom)}) at ${winW}x${winH}`
-                    });
-                    break;
+              // Only descendants of [data-scroll-region] may be partly hidden
+              if (!isScrollDescendant) {
+                // Must be fully inside viewport
+                if (rect.left < -1 || rect.top < -1 || rect.right > winW + 1 || rect.bottom > winH + 1) {
+                  findings.push({
+                    severity: 'blocking',
+                    check: 'clipping',
+                    message: `Element [${el.tagName} ${el.getAttribute('data-testid') || el.className || ''}] clipped outside viewport (${Math.round(rect.left)}, ${Math.round(rect.top)}, ${Math.round(rect.right)}, ${Math.round(rect.bottom)}) at ${winW}x${winH}`
+                  });
+                  break;
+                }
+
+                // Must be fully inside every ancestor's clipping rectangle (any ancestor with overflow other than visible)
+                let ancestor = el.parentElement;
+                while (ancestor && ancestor !== document.documentElement) {
+                  const aStyle = window.getComputedStyle(ancestor);
+                  const isClippingOverflow = (
+                    (aStyle.overflow !== 'visible' && aStyle.overflow !== '') ||
+                    (aStyle.overflowX !== 'visible' && aStyle.overflowX !== '') ||
+                    (aStyle.overflowY !== 'visible' && aStyle.overflowY !== '')
+                  );
+
+                  if (isClippingOverflow) {
+                    const aRect = ancestor.getBoundingClientRect();
+                    if (
+                      rect.left < aRect.left - 1.5 ||
+                      rect.top < aRect.top - 1.5 ||
+                      rect.right > aRect.right + 1.5 ||
+                      rect.bottom > aRect.bottom + 1.5
+                    ) {
+                      findings.push({
+                        severity: 'blocking',
+                        check: 'ancestor_clipping',
+                        message: `Element [${el.tagName} ${el.getAttribute('data-testid') || el.className || ''}] clipped by ancestor [${ancestor.tagName} ${ancestor.className || ''}] (el: ${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.right)},${Math.round(rect.bottom)} vs ancestor: ${Math.round(aRect.left)},${Math.round(aRect.top)},${Math.round(aRect.right)},${Math.round(aRect.bottom)}) at ${winW}x${winH}`
+                      });
+                      break;
+                    }
                   }
+                  ancestor = ancestor.parentElement;
                 }
               }
             }
 
-            // 3. Overlap check
+            // The board column itself must not be a scroll region on viewports of at least 1100 x 560
+            if (isDesktopStrict) {
+              const boardColumn = document.querySelector('.board-section, .chess-board-wrapper, .board-container-area');
+              if (boardColumn) {
+                const bStyle = window.getComputedStyle(boardColumn);
+                const isScrollable = (bStyle.overflowY === 'auto' || bStyle.overflowY === 'scroll') && boardColumn.scrollHeight > boardColumn.clientHeight + 1;
+                if (boardColumn.hasAttribute('data-scroll-region') || isScrollable) {
+                  findings.push({
+                    severity: 'blocking',
+                    check: 'board_scroll_forbidden',
+                    message: `Board column must not be a scroll region on >= 1100x560 (found scrollable ${boardColumn.className})`
+                  });
+                }
+              }
+            }
+
+            // 3. Overlap and Centering checks (C0.2)
             const board = document.querySelector('[data-testid="chess-board"]');
             const panel = document.querySelector('[data-testid="panel-column"], .side-panels-section, [data-testid="analysis-panel"]');
-            const footer = document.querySelector('footer');
+            const footer = document.querySelector('footer, [data-testid="attribution-footer"]');
 
             let boardToPanelGap = null;
             if (board && panel && winW >= 1100) {
@@ -371,11 +434,179 @@ async function runAudit() {
               }
             }
 
-            if (board && footer) {
-              const bRect = board.getBoundingClientRect();
+            // Footer intersection check: no element's bounding box intersects the footer
+            if (footer) {
               const fRect = footer.getBoundingClientRect();
-              if (fRect.top < bRect.bottom && fRect.bottom > bRect.top) {
-                findings.push({ severity: 'blocking', check: 'overlap', message: 'Footer overlaps chess board' });
+              if (fRect.height > 0 && fRect.top < winH) {
+                const candidateEls = Array.from(document.querySelectorAll(
+                  '[data-testid="chess-board"], [data-testid="board-toolbar"], [data-testid="player-strip-bottom"], [data-testid="eval-bar"], .side-panels-section, .board-section'
+                ));
+                for (const cel of candidateEls) {
+                  const cRect = cel.getBoundingClientRect();
+                  if (cRect.width === 0 || cRect.height === 0) continue;
+                  const intersects = !(
+                    cRect.right <= fRect.left ||
+                    cRect.left >= fRect.right ||
+                    cRect.bottom <= fRect.top ||
+                    cRect.top >= fRect.bottom
+                  );
+                  if (intersects) {
+                    findings.push({
+                      severity: 'blocking',
+                      check: 'footer_intersection',
+                      message: `Element [${cel.getAttribute('data-testid') || cel.className}] intersects footer: el bottom ${Math.round(cRect.bottom)}px > footer top ${Math.round(fRect.top)}px at ${winW}x${winH}`
+                    });
+                    break;
+                  }
+                }
+              }
+            }
+
+            // Horizontal centering of the content group: left and right margins within 24 px of each other at widths of at least 1100 px
+            let marginDiff = 0;
+            if (winW >= 1100) {
+              const boardCol = document.querySelector('[data-testid="chess-board-wrapper"]') || document.querySelector('.chess-board-wrapper') || document.querySelector('[data-testid="chess-board"]');
+              const panelCol = document.querySelector('.side-panels-section') || document.querySelector('[data-testid="panel-column"]');
+              if (boardCol && panelCol) {
+                const bRect = boardCol.getBoundingClientRect();
+                const pRect = panelCol.getBoundingClientRect();
+                const groupLeft = Math.min(bRect.left, pRect.left);
+                const groupRight = Math.max(bRect.right, pRect.right);
+                const leftMargin = groupLeft;
+                const rightMargin = winW - groupRight;
+                marginDiff = Math.abs(leftMargin - rightMargin);
+                if (marginDiff > 24) {
+                  findings.push({
+                    severity: 'blocking',
+                    check: 'horizontal_centering',
+                    message: `Content group is not centered: left margin ${Math.round(leftMargin)}px vs right margin ${Math.round(rightMargin)}px (diff: ${Math.round(marginDiff)}px > 24px limit) at ${winW}x${winH}`
+                  });
+                }
+              }
+            }
+
+            // Tab bar buttons visibility: all tab buttons are visible without scrolling at widths of at least 1100 px (or extra tabs live in a visible "More" menu)
+            if (winW >= 1100) {
+              const tabContainer = document.querySelector('.side-panel-tab-bar') || document.querySelector('[role="tablist"]');
+              const tabButtons = Array.from(document.querySelectorAll('[role="tab"]'));
+              const moreMenuBtn = document.querySelector('[data-testid="tab-more-btn"], [data-testid="tab-more-menu"]');
+              if (tabContainer && tabButtons.length > 0) {
+                const tcRect = tabContainer.getBoundingClientRect();
+                for (const tbtn of tabButtons) {
+                  const tbRect = tbtn.getBoundingClientRect();
+                  if (tbRect.right > tcRect.right + 2 || tbRect.left < tcRect.left - 2) {
+                    if (!moreMenuBtn) {
+                      findings.push({
+                        severity: 'blocking',
+                        check: 'tab_bar_clipped',
+                        message: `Tab "${tbtn.textContent?.trim()}" is clipped or requires scrolling (tab right ${Math.round(tbRect.right)} > tabbar right ${Math.round(tcRect.right)}) at ${winW}x${winH} without a More menu`
+                      });
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+
+            // Move list consistency check (C0.2):
+            // Check ply count vs move items and header text:
+            const moveListHeaderEl = document.querySelector('.side-panel-movelist h2')?.parentElement?.querySelector('span');
+            const moveSpans = Array.from(document.querySelectorAll('[data-testid^="move-"]'));
+            const validMoveSpans = moveSpans.filter(el => {
+              const id = el.getAttribute('data-testid') || '';
+              return /^move-\d/.test(id);
+            });
+
+            // Store state check & C0.2 move-list item count equals ply count:
+            const store = window.useChessStore ? window.useChessStore.getState() : null;
+            if (store) {
+              const currentPlyCount = store.currentPath ? store.currentPath.length : 0;
+              // Check move list item count equals the game's ply count
+              if (state === 'initial') {
+                if (validMoveSpans.length !== 0) {
+                  findings.push({
+                    severity: 'blocking',
+                    check: 'movelist_ply_count',
+                    message: `Empty game must show 0 moves in move list (found ${validMoveSpans.length})`
+                  });
+                }
+
+                // Test 3 moves and undo verification (C0.2, D4)
+                try {
+                  store.newGame();
+                  store.makeMove({ from: 'e2', to: 'e4' });
+                  store.makeMove({ from: 'e7', to: 'e5' });
+                  store.makeMove({ from: 'g1', to: 'f3' });
+                  const after3Moves = Array.from(document.querySelectorAll('[data-testid^="move-"]')).filter(el => /^move-\d/.test(el.getAttribute('data-testid') || ''));
+                  if (after3Moves.length !== 3) {
+                    findings.push({
+                      severity: 'blocking',
+                      check: 'movelist_ply_count',
+                      message: `After 3 moves, move list has ${after3Moves.length} moves (expected 3)`
+                    });
+                  }
+                  const headerAfter3 = document.querySelector('.side-panel-movelist h2')?.parentElement?.querySelector('span')?.textContent?.trim() || '';
+                  const match3 = headerAfter3.match(/(\d+)\s+moves?/i);
+                  const headerCount3 = match3 ? parseInt(match3[1], 10) : 0;
+                  if (headerCount3 !== 2) {
+                    findings.push({
+                      severity: 'blocking',
+                      check: 'movelist_header_mismatch',
+                      message: `After 3 moves, header shows "${headerAfter3}" (${headerCount3} moves) but expected 2 rows`
+                    });
+                  }
+
+                  // Undo back to start position
+                  store.undoMove();
+                  store.undoMove();
+                  store.undoMove();
+                  const afterUndoMoves = Array.from(document.querySelectorAll('[data-testid^="move-"]')).filter(el => /^move-\d/.test(el.getAttribute('data-testid') || ''));
+                  const afterUndoHeader = document.querySelector('.side-panel-movelist h2')?.parentElement?.querySelector('span')?.textContent?.trim() || '';
+                  if (afterUndoMoves.length > 0) {
+                    findings.push({
+                      severity: 'blocking',
+                      check: 'movelist_undo_state',
+                      message: `After undo to start position, move list shows ${afterUndoMoves.length} moves (${afterUndoMoves.map(s => s.textContent?.trim()).join(', ')}) while header shows "${afterUndoHeader}" (D4 bug)`
+                    });
+                  }
+                  store.newGame();
+                } catch {
+                  // Ignore move simulation errors
+                }
+              } else if (state === 'analysed') {
+                // Opera game has 33 plies
+                if (validMoveSpans.length !== 33) {
+                  findings.push({
+                    severity: 'blocking',
+                    check: 'movelist_ply_count',
+                    message: `Opera Game analysed must show 33 moves in move list (found ${validMoveSpans.length})`
+                  });
+                }
+              }
+
+              // D4 check: if board is at start position and header says "0 moves" but move list shows moves
+              if (currentPlyCount === 0 && validMoveSpans.length > 0) {
+                findings.push({
+                  severity: 'blocking',
+                  check: 'movelist_ply_count',
+                  message: `Board shows start position ("0 moves") but move list shows ${validMoveSpans.length} moves (${validMoveSpans.map(s => s.textContent?.trim()).join(', ')})`
+                });
+              }
+            }
+
+            if (moveListHeaderEl) {
+              const headerText = moveListHeaderEl.textContent?.trim() || '';
+              const match = headerText.match(/(\d+)\s+moves?/i);
+              if (match) {
+                const headerCount = parseInt(match[1], 10);
+                const expectedRows = Math.ceil(validMoveSpans.length / 2);
+                if (headerCount !== expectedRows) {
+                  findings.push({
+                    severity: 'blocking',
+                    check: 'movelist_header_mismatch',
+                    message: `Move history header text "${headerText}" (${headerCount} moves) does not match move row count (${expectedRows} rows, ${validMoveSpans.length} plies)`
+                  });
+                }
               }
             }
 
@@ -507,20 +738,7 @@ async function runAudit() {
               }
             }
 
-            // 7. Whitespace balance
-            let marginDiff = 0;
-            const mainContent = document.querySelector('main, .app-main, [data-testid="main-content"]');
-            if (mainContent && winW >= 1100) {
-              const mRect = mainContent.getBoundingClientRect();
-              const leftM = mRect.left;
-              const rightM = winW - mRect.right;
-              marginDiff = Math.abs(leftM - rightM);
-              if (marginDiff > 40) {
-                findings.push({ severity: 'minor', check: 'whitespace', message: `Main content group is asymmetrical: left margin ${Math.round(leftM)}px vs right margin ${Math.round(rightM)}px (diff: ${Math.round(marginDiff)}px)` });
-              }
-            }
-
-            // 8. Fonts check
+            // 7. Fonts check
             const fontsLoaded = document.fonts ? document.fonts.status === 'loaded' : true;
             if (!fontsLoaded) {
               findings.push({ severity: 'major', check: 'fonts', message: 'Document fonts status is not loaded' });

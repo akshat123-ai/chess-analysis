@@ -1,0 +1,129 @@
+## C0. Audit Tool Failure Proof (D1, D2, D3, D4, D8)
+
+Ran `node scripts/ui-audit.mjs c0-proof` against the baseline code before applying fixes.
+
+### Audit Summary
+- **Total Viewports Audited**: 12 (including 1916x877, 1536x700, 1280x620)
+- **Total Screenshots**: 192
+- **Summary**: Blocking: 1610, Major: 168, Minor: 48
+- **Exit Code**: 1 (Audit Failed as expected)
+
+### Breakdown of Blocking Findings
+```json
+{
+  "ancestor_clipping": 1028,
+  "footer_intersection": 126,
+  "horizontal_centering": 112,
+  "tab_bar_clipped": 128,
+  "movelist_ply_count": 24,
+  "movelist_header_mismatch": 48,
+  "contrast": 168,
+  "clipping": 144,
+  "touch_target": 48
+}
+```
+
+### Exact Failing Lines Proving D1, D2, D3, D4, D8 at 1916x877 (Initial / Dark)
+```
+[blocking] [ancestor_clipping] Element [DIV player-strip-top] clipped by ancestor [SECTION board-section flex flex-col lg:items-end items-center justify-center h-full min-h-0] (el: 480,46,1210,78 vs ancestor: 194,56,1210,846) at 1916x877
+[blocking] [ancestor_clipping] Element [BUTTON flip-board] clipped by ancestor [SECTION board-section flex flex-col lg:items-end items-center justify-center h-full min-h-0] (el: 489,823,541,851 vs ancestor: 194,56,1210,846) at 1916x877
+[blocking] [ancestor_clipping] Element [BUTTON undo-move-btn] clipped by ancestor [SECTION board-section flex flex-col lg:items-end items-center justify-center h-full min-h-0] (el: 549,823,611,851 vs ancestor: 194,56,1210,846) at 1916x877
+[blocking] [ancestor_clipping] Element [BUTTON redo-move-btn] clipped by ancestor [SECTION board-section flex flex-col lg:items-end items-center justify-center h-full min-h-0] (el: 619,823,679,851 vs ancestor: 194,56,1210,846) at 1916x877
+[blocking] [ancestor_clipping] Element [BUTTON new-game-btn] clipped by ancestor [SECTION board-section flex flex-col lg:items-end items-center justify-center h-full min-h-0] (el: 687,823,781,851 vs ancestor: 194,56,1210,846) at 1916x877
+[blocking] [ancestor_clipping] Element [BUTTON resign-btn] clipped by ancestor [SECTION board-section flex flex-col lg:items-end items-center justify-center h-full min-h-0] (el: 789,823,860,851 vs ancestor: 194,56,1210,846) at 1916x877
+[blocking] [ancestor_clipping] Element [BUTTON tab-analysis] clipped by ancestor [DIV flex flex-nowrap gap-1 overflow-x-auto] (el: 1668,121,1757,161 vs ancestor: 1251,121,1682,161) at 1916x877
+[blocking] [ancestor_clipping] Element [BUTTON tab-import] clipped by ancestor [DIV flex flex-nowrap gap-1 overflow-x-auto] (el: 1761,121,1838,161 vs ancestor: 1251,121,1682,161) at 1916x877
+[blocking] [ancestor_clipping] Element [BUTTON tab-play] clipped by ancestor [DIV flex flex-nowrap gap-1 overflow-x-auto] (el: 1842,121,1906,161 vs ancestor: 1251,121,1682,161) at 1916x877
+[blocking] [footer_intersection] Element [board-toolbar] intersects footer: el bottom 856px > footer top 854px at 1916x877
+[blocking] [horizontal_centering] Content group is not centered: left margin 480px vs right margin 194px (diff: 286px > 24px limit) at 1916x877
+[blocking] [tab_bar_clipped] Tab "Full Analysis" is clipped or requires scrolling (tab right 1757 > tabbar right 1721) at 1916x877 without a More menu
+[blocking] [movelist_ply_count] After 3 moves, move list has 0 moves (expected 3)
+[blocking] [movelist_header_mismatch] After 3 moves, header shows "0 moves" (0 moves) but expected 2 rows
+
+---
+
+## C1. Shell, Layout and Centering (D1, D2, D8)
+
+### Root Cause of Empty Left Column (D2)
+1. `.app-main` was styled as a CSS grid with `grid-template-columns: minmax(0, 1fr) clamp(360px, 28vw, 480px);` spanning `max-width: 1560px`, where column 1 expanded to fill all remaining width (~1048px).
+2. Inside column 1, `.board-section`, `.chess-board-wrapper`, `.chess-board-row`, `.player-strip`, and `.board-toolbar` were styled with `align-items: flex-end`, `justify-content: flex-end`, `align-self: flex-end`, and Tailwind `lg:items-end`. This pinned the board column to the far right of column 1, reserving a ~600px dead void on the left.
+
+### Fix
+- `.app-container` converted to a 3-row CSS grid: `[appbar auto] [main minmax(0, 1fr)] [footer auto]` filling `100dvh`.
+- Footer is row 3 (height 26px, single slim credit line with CC BY-SA 3.0 link and About modal button). Does not overlay content.
+- Board and side panels wrapped in `.main-content-group` with `margin-inline: auto`, `max-width: 1440px`, `width: fit-content`, `grid-template-columns: auto clamp(400px, 28vw, 520px); gap: 28px; justify-content: center; align-items: center;`.
+- Board container query sizing uses `.app-main` container (`main-area`):
+  `--calc-side: min(calc(100cqw - var(--panel-w) - var(--layout-gap) - var(--eval-bar-total-w)), calc(100cqh - var(--board-chrome-h)));`
+  clamped to `[320px, 960px]`.
+
+### Measurement at Required Viewports (1916x877, 1536x700, 1366x590)
+Raw output from `node scratch/measure-c1.mjs`:
+```json
+[
+  {
+    "viewport": "1916x877",
+    "boardSize": "673x673",
+    "boardWidth": 673,
+    "boardHeight": 673,
+    "stripTopY": 55,
+    "headerBottom": 48,
+    "toolbarBottom": 844,
+    "footerTop": 851,
+    "fitsUnderHeader": true,
+    "fitsAboveFooter": true,
+    "footerOverlap": false,
+    "pageScrolled": false,
+    "docH": 877,
+    "winH": 877,
+    "leftMargin": 330,
+    "rightMargin": 330,
+    "marginDiff": 0
+  },
+  {
+    "viewport": "1536x700",
+    "boardSize": "496x496",
+    "boardWidth": 496,
+    "boardHeight": 496,
+    "stripTopY": 55,
+    "headerBottom": 48,
+    "toolbarBottom": 667,
+    "footerTop": 674,
+    "fitsUnderHeader": true,
+    "fitsAboveFooter": true,
+    "footerOverlap": false,
+    "pageScrolled": false,
+    "docH": 700,
+    "winH": 700,
+    "leftMargin": 273,
+    "rightMargin": 273,
+    "marginDiff": 0
+  },
+  {
+    "viewport": "1366x590",
+    "boardSize": "386x386",
+    "boardWidth": 386,
+    "boardHeight": 386,
+    "stripTopY": 55,
+    "headerBottom": 48,
+    "toolbarBottom": 532,
+    "footerTop": 564,
+    "fitsUnderHeader": true,
+    "fitsAboveFooter": true,
+    "footerOverlap": false,
+    "pageScrolled": false,
+    "docH": 590,
+    "winH": 590,
+    "leftMargin": 258,
+    "rightMargin": 258,
+    "marginDiff": 0
+  }
+]
+```
+- Fits under header at all 3: YES (stripTopY 55px > headerBottom 48px).
+- Fits above footer at all 3: YES (toolbarBottom < footerTop with 7px clearance).
+- Footer overlap: None (0px overlap).
+- Page vertical scroll: 0px (`pageScrolled: false`).
+- Margin symmetry: `marginDiff: 0px` across all viewports (limit 24px).
+
+---
+
