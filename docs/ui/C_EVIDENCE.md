@@ -225,3 +225,42 @@ Running 4 tests using 1 worker
 ```
 
 ---
+
+## C4. Components Fixes (D5, D6, D7)
+
+### Changes Made
+1. **Eval Graph (D5)**:
+   - Always renders SVG graph frame with 50% dashed baseline and 50% label.
+   - When no data is present, displays centered placeholder text: `"Run analysis to see the evaluation curve"`.
+   - Removed duplicated legend (`Mistake`, `Blunder`, `Missed Win`) from the header to avoid redundancy with the move list classification legend.
+   - Enforced minimum height of 120px (`min-h-[120px]`).
+2. **Summary Panel (D6)**:
+   - Removed nested card borders so the panel seamlessly fills the tab container surface.
+   - Empty state is vertically and horizontally centered with `BarChart2` icon, one-line explanation (`"No game analysis summary available yet. Run full analysis to view accuracy, ACPL, and critical moments."`), and one primary button (`Start analysis`).
+   - Dead space below empty state is restricted to <= 24px.
+3. **Eval Bar (D7)**:
+   - Removed the stray `"-"` at start; defaults unanalyzed start position to `"0.0"`.
+   - Shows the evaluation label inside the bar at the correct end: White side (bottom in normal orientation, top when flipped) for White advantages/0.0; Black side (top in normal orientation, bottom when flipped) for Black advantages.
+   - Uses high-contrast font colors (dark on white fill, white on dark fill).
+   - Shows clean, aligned side marker (`B` or `W`) at the opposite end.
+   - Captured close-up screenshots of eval bar across 5 evaluation states:
+     - `docs/ui/screenshots/evalbar-start.png` (0.0 at start)
+     - `docs/ui/screenshots/evalbar-plus-3-2.png` (+3.2)
+     - `docs/ui/screenshots/evalbar-minus-3-2.png` (-3.2)
+     - `docs/ui/screenshots/evalbar-m3.png` (M3)
+     - `docs/ui/screenshots/evalbar-minus-m3.png` (-M3)
+4. **Dev Indicators**:
+   - Added `devIndicators: false` to `apps/web/next.config.ts` to suppress the Next.js dev tools badge.
+
+### Component Unit Test Results
+```
+ RUN  v5.0.2 D:/app/chess engine/apps/web
+
+ ✓ test/components/EvalBar.test.tsx (6 tests) 67ms
+ ✓ test/components/EvalGraph.test.tsx (4 tests) 95ms
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+```
+
+---

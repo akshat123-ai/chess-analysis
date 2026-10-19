@@ -378,6 +378,10 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     }
   };
 
+  const hasData = useMemo(() => {
+    return points.some(p => p.winPercent !== null && p.winPercent !== undefined);
+  }, [points]);
+
   const activeHoverPly = hoveredIndex !== null ? points[hoveredIndex] : null;
   const markerIndex = focusedIndex !== null && focusedIndex !== undefined ? focusedIndex : currentPly;
   const currentPlyX = getX(Math.min(markerIndex, maxPly));
@@ -389,27 +393,16 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       role="region"
       aria-label="Evaluation graph"
       onKeyDown={handleKeyDown}
-      className="relative w-full bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none"
+      className="relative w-full min-h-[120px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-between"
     >
       <div className="flex justify-between items-center text-xs text-[var(--text-secondary)] mb-1 px-1">
         <span className="font-semibold text-[var(--text-primary)]">White Win Chance</span>
-        <div className="flex gap-3 text-[11px]">
-          <span className="flex items-center gap-1">
-            <span className="text-amber-500 dark:text-amber-400 font-bold">?</span> Mistake
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="text-rose-500 dark:text-rose-400 font-bold">⁇</span> Blunder
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="text-purple-500 dark:text-purple-400 font-bold">✕</span> Missed Win
-          </span>
-        </div>
       </div>
 
       <svg
         ref={svgRef}
         viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-        className="w-full h-24 sm:h-28 overflow-visible cursor-pointer"
+        className="w-full h-24 sm:h-28 overflow-visible cursor-pointer flex-1"
         onPointerDown={handlePointerDown}
       >
         <StaticEvalSvg
@@ -426,27 +419,44 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
           setFocusedIndex={setFocusedIndex}
         />
 
+        {!hasData && (
+          <text
+            x={viewWidth / 2}
+            y={midY}
+            dy="-0.7em"
+            textAnchor="middle"
+            fill="var(--text-muted)"
+            fontSize="12"
+            fontWeight="500"
+            className="pointer-events-none select-none"
+          >
+            Run analysis to see the evaluation curve
+          </text>
+        )}
+
         {/* Current / Focused ply marker */}
-        <g data-testid="current-ply-marker">
-          <line
-            x1={currentPlyX}
-            y1={paddingTop}
-            x2={currentPlyX}
-            y2={paddingTop + plotHeight}
-            stroke="#facc15"
-            strokeWidth={2}
-          />
-          {points[markerIndex] && points[markerIndex].winPercent !== null && (
-            <circle
-              cx={currentPlyX}
-              cy={getY(points[markerIndex].winPercent!)}
-              r={4}
-              fill="#facc15"
-              stroke="#0f172a"
-              strokeWidth={1.5}
+        {hasData && (
+          <g data-testid="current-ply-marker">
+            <line
+              x1={currentPlyX}
+              y1={paddingTop}
+              x2={currentPlyX}
+              y2={paddingTop + plotHeight}
+              stroke="#facc15"
+              strokeWidth={2}
             />
-          )}
-        </g>
+            {points[markerIndex] && points[markerIndex].winPercent !== null && (
+              <circle
+                cx={currentPlyX}
+                cy={getY(points[markerIndex].winPercent!)}
+                r={4}
+                fill="#facc15"
+                stroke="#0f172a"
+                strokeWidth={1.5}
+              />
+            )}
+          </g>
+        )}
       </svg>
 
       {/* Hover Tooltip */}

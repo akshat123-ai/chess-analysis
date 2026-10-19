@@ -7,6 +7,7 @@ import {
   MoveClass,
   findCriticalPlies,
 } from '@chess/core';
+import { BarChart2 } from 'lucide-react';
 
 export interface SummaryPanelProps {
   summary?: GameClassificationSummary | null;
@@ -122,16 +123,19 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
     return (
       <div
         data-testid="summary-panel"
-        className="bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-4 sm:p-6 text-center flex flex-col items-center justify-center gap-3"
+        className="w-full text-center flex flex-col items-center justify-center py-4 px-2 gap-2.5"
       >
-        <p className="text-[var(--text-secondary)] text-sm">
+        <div className="w-10 h-10 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] mb-0.5">
+          <BarChart2 size={20} />
+        </div>
+        <p className="text-[var(--text-secondary)] text-xs font-medium max-w-sm">
           No game analysis summary available yet. Run full analysis to view accuracy, ACPL, and critical moments.
         </p>
         <button
           type="button"
           data-testid="summary-start-analysis-btn"
           data-variant="primary"
-          className="btn-primary text-xs cursor-pointer"
+          className="btn-primary text-xs cursor-pointer px-4 py-2 mt-0.5 rounded-md"
           onClick={() => {
             const tab = document.querySelector('[data-testid="tab-analysis"]') as HTMLElement;
             tab?.click();
@@ -148,7 +152,7 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
       data-testid="summary-panel"
       role="region"
       aria-label="Game Analysis Summary"
-      className="bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-4 text-[var(--text-primary)] shadow-md flex flex-col gap-4"
+      className="w-full text-[var(--text-primary)] flex flex-col gap-3.5"
     >
       <div className="flex justify-between items-center border-b border-[var(--surface-border)] pb-2">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">

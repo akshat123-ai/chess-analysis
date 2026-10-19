@@ -76,7 +76,7 @@ export const EvalBar = React.memo<EvalBarProps>(({
       }
 
       return {
-        evalWhite: null,
+        evalWhite: { kind: 'cp' as const, value: 0 },
         terminalState: terminal !== 'none' ? terminal : null,
         depth: null,
       };
@@ -110,6 +110,12 @@ export const EvalBar = React.memo<EvalBarProps>(({
   // Height of white portion (0 to 100%)
   const whiteHeightPct = `${winPercent}%`;
 
+  // Determine which physical end (top or bottom) displays the evaluation score.
+  // White advantage (>= 50%) displays on White side (bottom if !isFlipped, top if isFlipped).
+  // Black advantage (< 50%) displays on Black side (top if !isFlipped, bottom if isFlipped).
+  const isWhiteAdvantage = winPercent >= 50;
+  const isScoreAtTop = isFlipped ? isWhiteAdvantage : !isWhiteAdvantage;
+
   return (
     <div data-testid="eval-bar-root" className="h-full flex flex-col justify-center items-center py-1">
       <div
@@ -134,32 +140,69 @@ export const EvalBar = React.memo<EvalBarProps>(({
           />
         </div>
 
-        {/* Top text label / depth indicator */}
-        <div className="relative z-10 w-full pt-1 px-0.5 flex flex-col items-center pointer-events-none">
-          <span
-            data-testid="eval-bar-label"
-            aria-label={label}
-            className="text-[10px] sm:text-[11px] font-black font-mono tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] text-white"
-          >
-            {label}
-          </span>
-          {depthText && (
+        {/* Top slot: either the Score Label or the top Side Marker */}
+        {isScoreAtTop ? (
+          <div className="relative z-10 w-full pt-1 px-0.5 flex flex-col items-center pointer-events-none">
             <span
-              data-testid="eval-bar-depth"
-              aria-label={`Depth ${depth || 'unknown'}`}
-              className="text-[8px] sm:text-[9px] font-semibold text-slate-300 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]"
+              data-testid="eval-bar-label"
+              aria-label={label}
+              className={`text-[10px] sm:text-[11px] font-black font-mono tracking-tight drop-shadow-xs ${
+                isFlipped ? 'text-slate-900' : 'text-white'
+              }`}
             >
-              {depthText}
+              {label}
             </span>
-          )}
-        </div>
+            {depthText && (
+              <span
+                data-testid="eval-bar-depth"
+                aria-label={`Depth ${depth || 'unknown'}`}
+                className={`text-[8px] sm:text-[9px] font-semibold ${
+                  isFlipped ? 'text-slate-700' : 'text-slate-300'
+                }`}
+              >
+                {depthText}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="relative z-10 pt-1 pointer-events-none flex items-center justify-center" aria-hidden="true">
+            <span className={`text-[9px] font-bold tracking-wider ${isFlipped ? 'text-slate-600' : 'text-slate-400'}`}>
+              {isFlipped ? 'W' : 'B'}
+            </span>
+          </div>
+        )}
 
-        {/* Bottom marker */}
-        <div className="relative z-10 pb-0.5 pointer-events-none" aria-hidden="true">
-          <span className={`text-[8px] sm:text-[9px] font-bold drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)] ${isFlipped ? 'text-white' : 'text-slate-800'}`}>
-            {isFlipped ? '▲ B' : '▼ W'}
-          </span>
-        </div>
+        {/* Bottom slot: either the Score Label or the bottom Side Marker */}
+        {!isScoreAtTop ? (
+          <div className="relative z-10 w-full pb-1 px-0.5 flex flex-col items-center pointer-events-none">
+            {depthText && (
+              <span
+                data-testid="eval-bar-depth"
+                aria-label={`Depth ${depth || 'unknown'}`}
+                className={`text-[8px] sm:text-[9px] font-semibold ${
+                  isFlipped ? 'text-slate-300' : 'text-slate-700'
+                }`}
+              >
+                {depthText}
+              </span>
+            )}
+            <span
+              data-testid="eval-bar-label"
+              aria-label={label}
+              className={`text-[10px] sm:text-[11px] font-black font-mono tracking-tight drop-shadow-xs ${
+                isFlipped ? 'text-white' : 'text-slate-900'
+              }`}
+            >
+              {label}
+            </span>
+          </div>
+        ) : (
+          <div className="relative z-10 pb-1 pointer-events-none flex items-center justify-center" aria-hidden="true">
+            <span className={`text-[9px] font-bold tracking-wider ${isFlipped ? 'text-slate-400' : 'text-slate-600'}`}>
+              {isFlipped ? '▲ B' : '▼ W'}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

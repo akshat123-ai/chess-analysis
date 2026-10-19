@@ -26,6 +26,7 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_E2E: process.env.NEXT_PUBLIC_E2E || '',
   },
+  devIndicators: false,
 };
 
 export default nextConfig;
