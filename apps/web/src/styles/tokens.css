@@ -93,6 +93,10 @@
   --accent-text: #ffffff;
   --accent-fg: #ffffff;
 
+  --primary: #60a5fa;
+  --primary-hover: #3b82f6;
+  --primary-fg: #ffffff;
+
   --danger: #ef4444;
   --danger-hover: #dc2626;
   --danger-subtle: rgba(239, 68, 68, 0.15);
@@ -133,6 +137,11 @@
   --accent-active: #1e40af;
   --accent-subtle: rgba(37, 99, 235, 0.1);
   --accent-text: #ffffff;
+  --accent-fg: #ffffff;
+
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-fg: #ffffff;
   --accent-fg: #ffffff;
 
   --danger: #dc2626;

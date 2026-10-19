@@ -105,7 +105,10 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     try {
       await server.listen({ port: 3001, host: '0.0.0.0' });
     } catch (e: any) {
-      if (e.code !== 'EADDRINUSE') throw e;
+      if (e.code === 'EADDRINUSE') {
+        throw new Error('Port 3001 is already in use by another process. Cannot bind analysis test server.', { cause: e });
+      }
+      throw e;
     }
   });
 
@@ -115,6 +118,7 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
       await server.close();
       const { disposePool } = await import('../../server/src/app');
       await disposePool();
+      server = null;
     }
   });
 

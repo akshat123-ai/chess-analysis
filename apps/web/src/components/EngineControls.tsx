@@ -118,7 +118,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             onClick={() => storeSetEngineSource('server')}
             className={`px-2.5 py-1 rounded font-medium transition ${
               storeEngineSource === 'server'
-                ? 'bg-[var(--primary)] text-white shadow-xs'
+                ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -185,7 +185,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             disabled={isAnalyzing}
             className="w-16 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded px-2 py-1 text-xs text-[var(--text-primary)] font-mono outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
           />
-          <span className="text-[10px] text-[var(--text-muted)] font-mono">(allowed: 10 - 30)</span>
+          <span className="text-xs text-[var(--text-secondary)] font-mono">(allowed: 10 - 30)</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -194,7 +194,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
               data-testid="start-analysis-btn"
               aria-label="Start full game analysis"
               onClick={handleStart}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-1.5 rounded font-bold transition shadow-xs cursor-pointer"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs px-4 py-1.5 rounded font-bold transition shadow-xs cursor-pointer"
             >
               Start Analysis
             </button>

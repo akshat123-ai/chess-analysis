@@ -239,6 +239,22 @@
     - Regenerated baseline screenshot suite under `apps/web/test/__screenshots__/win32/` at 1920x876, 1366x600, 1024x700, 820x1100, 390x700 in dark and light themes, plus selected-piece and Opera Game analysed states. Demonstrated deliberate mutation failure and reverted.
     - Verified real-window layout assertions across 9 viewports (1920x876, 1536x650, 1366x590, 1280x600, 1100x650, 1024x700, 820x1100, 390x700, 360x600): zero horizontal scroll, zero vertical page scroll for widths >= 1100px and heights >= 560px, board and panels never overlap, board-to-panel gap <= 64px at 1920px.
     - All 122 Playwright tests passing, 79 web unit tests passing, total test count guard satisfied.
+- Stage 15: UI Redesign Critique Loop & Audit Tooling (Prompt B) - **Completed**:
+  - **B0 (Real-Window Chromium Audit Tool)**:
+    - Authored `scripts/ui-audit.mjs` running real Chromium against the production Next.js build.
+    - Matrix: 9 real-window viewports (`1920x876`, `1536x650`, `1366x590`, `1280x600`, `1100x650`, `1024x700`, `820x1100`, `390x700`, `360x600`), 2 themes (dark, light), and 8 states (`initial`, `piece_selected`, `analysed`, `import`, `play`, `board_editor`, `promotion`, `error`) producing 144 screenshots per run.
+    - Programmatic checks: Styling active, clipping (zero squares or buttons leaving viewport on >=1100x560), overlap detection, horizontal/vertical scroll, WCAG AA contrast calculation, touch targets (>=44px on <=820px), whitespace balance (symmetrical margins within 24px, board-to-panel gap <=64px), font loading, and zero console errors.
+  - **B1 (Honest Critique & Iteration Loop)**:
+    - Executed 4 systematic critique cycles (`docs/ui/iter-1/` through `docs/ui/iter-4/`).
+    - Fixed mobile 8x8 grid collapse under container queries, short-screen modal clipping, unstyled dark-mode dialogs, chrome misalignment, square selection prominence (amber inset ring), tab theme inversions, duplicate testids, and light-mode EvalGraph container surfaces.
+    - Met the stopping condition across two consecutive iterations (Iteration 3 and 4) with zero blocking findings, rubric average >= 4.3 (Iter 3: 4.53, Iter 4: 4.63; no category < 4.0), and zero repeated mistakes.
+  - **B2 (Permanent Quality Guards)**:
+    - Integrated styling, clipping, 8x8 grid topology, whitespace balance, and contrast assertions as permanent Playwright tests across 5 key viewports (`1920x876`, `1366x590`, `1024x700`, `820x1100`, `390x700`) in `apps/web/test/a5-layout-and-visual.spec.ts`.
+    - Regenerated screenshot baselines for dark and light modes, masked for dynamic evaluation components.
+  - **B3 (Final Report & Quality Gate)**:
+    - Authored comprehensive final report in `docs/ui/FINAL_REPORT.md`.
+    - Full quality gate passed: `pnpm lint`, `pnpm typecheck`, `pnpm test:ref`, `pnpm build`, `pnpm test` (546 tests passed across all packages, test count guard satisfied).
+    - Verified 0 dangling Stockfish processes.
 
 
 

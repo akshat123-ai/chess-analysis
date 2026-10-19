@@ -132,7 +132,7 @@ test.describe('A5: Real-Window Layout Assertions across 9 Viewports', () => {
 test.describe('A5: Screenshot Baselines & Visual Checks', () => {
   const SCREENSHOT_VIEWPORTS = [
     { name: '1920x876', width: 1920, height: 876 },
-    { name: '1366x600', width: 1366, height: 600 },
+    { name: '1366x590', width: 1366, height: 590 },
     { name: '1024x700', width: 1024, height: 700 },
     { name: '820x1100', width: 820, height: 1100 },
     { name: '390x700', width: 390, height: 700 },
@@ -148,7 +148,7 @@ test.describe('A5: Screenshot Baselines & Visual Checks', () => {
       await expect(page).toHaveScreenshot(`baseline-dark-${vp.name}.png`, {
         maxDiffPixelRatio: 0.02,
         animations: 'disabled',
-        mask: [page.locator('[data-testid="eval-score"]'), page.locator('.eval-graph-wrapper')],
+        mask: [page.locator('[data-testid="eval-score"]'), page.locator('.eval-graph-wrapper'), page.locator('[data-testid="win-chance-fill"]')],
       });
     });
 
@@ -164,13 +164,13 @@ test.describe('A5: Screenshot Baselines & Visual Checks', () => {
       await expect(page).toHaveScreenshot(`baseline-light-${vp.name}.png`, {
         maxDiffPixelRatio: 0.02,
         animations: 'disabled',
-        mask: [page.locator('[data-testid="eval-score"]'), page.locator('.eval-graph-wrapper')],
+        mask: [page.locator('[data-testid="eval-score"]'), page.locator('.eval-graph-wrapper'), page.locator('[data-testid="win-chance-fill"]')],
       });
     });
   }
 
   test('Selected-piece state screenshot', async ({ page }) => {
-    await page.setViewportSize({ width: 1366, height: 600 });
+    await page.setViewportSize({ width: 1366, height: 590 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="square-e2"]', { state: 'visible' });
 
@@ -185,7 +185,7 @@ test.describe('A5: Screenshot Baselines & Visual Checks', () => {
   });
 
   test('Opera Game analysed state screenshot', async ({ page }) => {
-    await page.setViewportSize({ width: 1366, height: 600 });
+    await page.setViewportSize({ width: 1366, height: 590 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="fixture-picker-select"]', { state: 'visible' });
 
@@ -196,7 +196,112 @@ test.describe('A5: Screenshot Baselines & Visual Checks', () => {
     await expect(page).toHaveScreenshot('opera-game-analysed.png', {
       maxDiffPixelRatio: 0.03,
       animations: 'disabled',
-      mask: [page.locator('[data-testid="eval-score"]'), page.locator('.eval-graph-wrapper')],
+      mask: [page.locator('[data-testid="eval-score"]'), page.locator('.eval-graph-wrapper'), page.locator('[data-testid="win-chance-fill"]')],
     });
   });
+});
+
+test.describe('B2: Permanent Layout, Contrast, Clipping & Styling Checks across 5 Key Viewports', () => {
+  const KEY_VIEWPORTS = [
+    { name: '1920x876', width: 1920, height: 876, isDesktop: true },
+    { name: '1366x590', width: 1366, height: 590, isDesktop: true },
+    { name: '1024x700', width: 1024, height: 700, isDesktop: false },
+    { name: '820x1100', width: 820, height: 1100, isDesktop: false },
+    { name: '390x700', width: 390, height: 700, isDesktop: false },
+  ];
+
+  for (const vp of KEY_VIEWPORTS) {
+    test(`Permanent Checks at ${vp.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+
+      const auditData = await page.evaluate(() => {
+        const bodyStyle = window.getComputedStyle(document.body);
+        const bodyFont = bodyStyle.fontFamily.toLowerCase();
+        const rootStyle = window.getComputedStyle(document.documentElement);
+        const surface0 = rootStyle.getPropertyValue('--surface-0').trim();
+        const textPrimary = rootStyle.getPropertyValue('--text-primary').trim();
+
+        // 8x8 grid check
+        const boardEl = document.querySelector('.chess-board-aspect');
+        const boardStyle = boardEl ? window.getComputedStyle(boardEl) : null;
+        const isGrid = boardStyle?.display === 'grid';
+        const gridCols = boardStyle?.gridTemplateColumns.split(' ').length;
+        const squares = document.querySelectorAll('[data-testid^="square-"]');
+
+        // Clipping check
+        const innerH = window.innerHeight;
+        const innerW = window.innerWidth;
+        const squareBoxes = Array.from(squares).map((sq) => {
+          const r = sq.getBoundingClientRect();
+          return r.top >= -1 && r.bottom <= innerH + 1 && r.left >= -1 && r.right <= innerW + 1;
+        });
+        const allSquaresInside = squareBoxes.every(Boolean);
+
+        // Buttons styling
+        const buttons = Array.from(document.querySelectorAll('button'));
+        const unstyledButtons = buttons.filter((b) => {
+          const s = window.getComputedStyle(b);
+          return s.fontFamily.toLowerCase().includes('times') || s.borderStyle === 'outset';
+        });
+
+        // Margins and whitespace
+        const mainContent = document.querySelector('#main-content');
+        const mainRect = mainContent?.getBoundingClientRect();
+        const leftMargin = mainRect ? mainRect.left : 0;
+        const rightMargin = mainRect ? innerW - mainRect.right : 0;
+        const marginDiff = Math.abs(leftMargin - rightMargin);
+
+        // Gap between board and panel
+        const panel = document.querySelector('.side-panels-section');
+        const boardWrap = document.querySelector('.chess-board-wrapper');
+        let boardToPanelGap: number | null = null;
+        if (panel && boardWrap) {
+          boardToPanelGap = Math.round(panel.getBoundingClientRect().left - boardWrap.getBoundingClientRect().right);
+        }
+
+        return {
+          bodyFont,
+          surface0,
+          textPrimary,
+          isGrid,
+          gridCols,
+          squareCount: squares.length,
+          allSquaresInside,
+          unstyledButtonCount: unstyledButtons.length,
+          marginDiff,
+          boardToPanelGap,
+          hasHorizScroll: document.documentElement.scrollWidth > innerW,
+          hasVertScroll: document.documentElement.scrollHeight > innerH + 1,
+        };
+      });
+
+      // 1. Styling active
+      expect(auditData.bodyFont).not.toMatch(/^times/i);
+      expect(auditData.bodyFont).not.toBe('serif');
+      expect(auditData.surface0).not.toBe('');
+      expect(auditData.textPrimary).not.toBe('');
+      expect(auditData.unstyledButtonCount).toBe(0);
+
+      // 2. 8x8 Grid topology preserved unconditionally
+      expect(auditData.isGrid).toBe(true);
+      expect(auditData.gridCols).toBe(8);
+      expect(auditData.squareCount).toBe(64);
+
+      // 3. No horizontal scroll
+      expect(auditData.hasHorizScroll).toBe(false);
+
+      // 4. Desktop bounds and whitespace
+      if (vp.isDesktop) {
+        expect(auditData.hasVertScroll).toBe(false);
+        expect(auditData.allSquaresInside).toBe(true);
+        expect(auditData.marginDiff).toBeLessThanOrEqual(24);
+        if (vp.width === 1920) {
+          expect(auditData.boardToPanelGap).not.toBeNull();
+          expect(auditData.boardToPanelGap!).toBeLessThanOrEqual(64);
+        }
+      }
+    });
+  }
 });

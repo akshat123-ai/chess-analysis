@@ -293,6 +293,14 @@
   }
 }
 
+@media (min-height: 1000px) {
+  @container (min-width: 0px) {
+    .chess-board-aspect {
+      --board-chrome-h: 70px;
+    }
+  }
+}
+
 /* ==========================================================================
    STACKED / MOBILE / PORTRAIT (< 700px width OR height < 560px)
    ========================================================================== */
@@ -332,9 +340,26 @@
     justify-content: flex-start;
   }
 
+  .chess-board-row {
+    width: auto;
+    align-items: center;
+    justify-content: center;
+  }
+
   .chess-board-aspect {
-    width: clamp(320px, min(calc(100vw - 32px), 480px), calc(62dvh - 2px));
-    height: clamp(320px, min(calc(100vw - 32px), 480px), calc(62dvh - 2px));
+    --mobile-board-size: clamp(320px, min(calc(100vw - 36px), 480px), calc(62dvh));
+    width: var(--mobile-board-size);
+    height: var(--mobile-board-size);
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 350px) {
+    .chess-board-aspect {
+      --mobile-board-size: clamp(220px, calc(100vw - 36px), 320px);
+      width: var(--mobile-board-size);
+      height: var(--mobile-board-size);
+    }
   }
 
   .eval-graph-wrapper {

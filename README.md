@@ -27,8 +27,11 @@ docker compose up -d
 - `test:e2e`: Run Playwright E2E browser tests
 - `lint`: Run linting across all packages
 - `typecheck`: Typecheck all TypeScript workspaces
+- `ui:audit`: Run the real-window Playwright Chromium audit tool (`node scripts/ui-audit.mjs <iteration>`)
 
 ## Documentation
+- [UI Final Audit Report](docs/ui/FINAL_REPORT.md): Visual redesign audit, iteration rubric scores, before/after evidence, and verification checklist.
+- [UI Lessons Learned](docs/ui/LESSONS.md): Architectural, styling, and layout lessons with permanent automated checks.
 - [Deployment Guide](docs/DEPLOYMENT.md): Production run, Docker & Compose, complete env table, sizing for 6 cores / 16 GB, proxy/TLS/SSE.
 - [Operations Runbook](docs/OPERATIONS.md): Alerting thresholds, runbooks for common failures, metrics & logs indicators.
 - [Engine Performance & Load Tests](docs/ENGINE_PERFORMANCE.md): Load benchmarks (1,300+ jobs/min), hardware tuning matrix, sizing recommendations.
