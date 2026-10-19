@@ -219,8 +219,7 @@ export const MoveList: React.FC = () => {
     if (!tree || !tree.root || tree.root.children.length === 0) {
       return (
         <div className="flex flex-col items-center justify-center p-6 text-center text-[var(--text-muted)]">
-          <p className="text-xs">No moves recorded yet.</p>
-          <p className="text-[11px] mt-1 text-[var(--text-secondary)]">Make a move on the board or load a game to begin.</p>
+          <p className="text-xs font-medium" data-testid="move-list-empty-state">No moves yet. Play a move or load a game.</p>
         </div>
       );
     }
@@ -228,12 +227,23 @@ export const MoveList: React.FC = () => {
     return renderFromParent(tree.root, [], { count: 0 });
   }, [tree, classifications, handleSelect]);
 
+  const rowCount = useMemo(() => {
+    if (!tree || !tree.root) return 0;
+    let plies = 0;
+    let curr = tree.root;
+    while (curr.children && curr.children.length > 0) {
+      plies++;
+      curr = curr.children[0];
+    }
+    return Math.ceil(plies / 2);
+  }, [tree]);
+
   return (
     <div className="flex flex-col h-full bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl overflow-hidden shadow-md">
       <div className="bg-[var(--surface-2)] px-3 py-2 border-b border-[var(--surface-border)] flex items-center justify-between">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Move History</h2>
         <span className="text-[11px] font-mono text-[var(--text-muted)]">
-          {tree.root.children.length > 0 ? `${Math.ceil(currentPath.length / 2)} moves` : '0 moves'}
+          {rowCount === 0 ? '0 moves' : `${rowCount} move${rowCount === 1 ? '' : 's'}`}
         </span>
       </div>
 

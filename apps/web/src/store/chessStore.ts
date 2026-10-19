@@ -662,7 +662,19 @@ export const useChessStore = create<ChessState>((set, get) => ({
   undoMove: () => {
     const state = get();
     if (state.currentPath.length > 0) {
-      state.goToPath(state.currentPath.slice(0, -1));
+      const parentPath = state.currentPath.slice(0, -1);
+      const parentNode = getNodeAtPath(state.tree, parentPath);
+      const childIdx = state.currentPath[state.currentPath.length - 1];
+      if (parentNode.children && parentNode.children.length > childIdx) {
+        parentNode.children.splice(childIdx, 1);
+      }
+      set({
+        tree: { ...state.tree },
+        currentPath: parentPath,
+        positionCounts: positionCountsForPath(state.tree, parentPath),
+        previewPath: null,
+        previewFen: null,
+      });
     }
   },
 
@@ -676,7 +688,16 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
   newGame: () => {
     get().loadFen(START_FEN);
-    set({ resigned: null });
+    set({
+      resigned: null,
+      error: null,
+      previewPath: null,
+      previewFen: null,
+      classification: [],
+      summary: null,
+      evaluationsByFen: {},
+      evaluationsByPly: {},
+    });
   },
 
   resign: () => {

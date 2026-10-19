@@ -279,17 +279,19 @@ export const ChessBoard: React.FC = () => {
   );
 
   const isPawnPromotion = (from: string, to: string): boolean => {
-    const p = position.pieceAt(from);
+    const pos = positionRef.current;
+    const p = pos.pieceAt(from);
     if (!p || p.type !== 'p') return false;
     const destRank = to[1];
     return (p.color === 'w' && destRank === '8') || (p.color === 'b' && destRank === '1');
   };
 
   const handleSquareSelectionOrMove = (targetSq: string) => {
+    const pos = positionRef.current;
     const fromSq = selectedSquareRef.current;
     if (!fromSq) {
-      const piece = position.pieceAt(targetSq);
-      if (piece && piece.color === position.turn()) {
+      const piece = pos.pieceAt(targetSq);
+      if (piece && piece.color === pos.turn()) {
         setSelectedSquareSync(targetSq);
         setFocusedSquare(targetSq);
       }
@@ -301,8 +303,8 @@ export const ChessBoard: React.FC = () => {
       return;
     }
 
-    const targetInfo = legalTargetsMap.get(targetSq);
-    if (targetInfo) {
+    const targets = pos.legalTargets(fromSq);
+    if (targets.some((t: LegalTarget) => t.to === targetSq)) {
       if (isPawnPromotion(fromSq, targetSq)) {
         setPromotionPending({ from: fromSq, to: targetSq });
       } else {
@@ -311,8 +313,8 @@ export const ChessBoard: React.FC = () => {
       return;
     }
 
-    const clickedPiece = position.pieceAt(targetSq);
-    if (clickedPiece && clickedPiece.color === position.turn()) {
+    const clickedPiece = pos.pieceAt(targetSq);
+    if (clickedPiece && clickedPiece.color === pos.turn()) {
       setSelectedSquareSync(targetSq);
       setFocusedSquare(targetSq);
     } else {
@@ -361,8 +363,9 @@ export const ChessBoard: React.FC = () => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
     wasSelectedBeforeDown.current = selectedSquareRef.current === sq;
-    const piece = position.pieceAt(sq);
-    const isCurrentPlayerPiece = piece && piece.color === position.turn();
+    const pos = positionRef.current;
+    const piece = pos.pieceAt(sq);
+    const isCurrentPlayerPiece = piece && piece.color === pos.turn();
 
     if (isCurrentPlayerPiece) {
       setDragSquareSync(sq);
@@ -392,6 +395,7 @@ export const ChessBoard: React.FC = () => {
     const currentDrag = dragSquareRef.current;
     const currentSelected = selectedSquareRef.current;
     const releaseSquare = currentDrag && hoveredSquareRef.current ? hoveredSquareRef.current : sq;
+    const pos = positionRef.current;
 
     try {
       if ((e.target as HTMLElement).hasPointerCapture(e.pointerId)) {
@@ -403,7 +407,7 @@ export const ChessBoard: React.FC = () => {
 
     if (!currentDrag) {
       if (currentSelected && sq !== currentSelected) {
-        const targets = position.legalTargets(currentSelected);
+        const targets = pos.legalTargets(currentSelected);
         if (targets.some((t: LegalTarget) => t.to === sq)) {
           if (isPawnPromotion(currentSelected, sq)) {
             setPromotionPending({ from: currentSelected, to: sq });
@@ -411,8 +415,8 @@ export const ChessBoard: React.FC = () => {
             executeMove(`${currentSelected}${sq}`);
           }
         } else {
-          const p = position.pieceAt(sq);
-          if (p && p.color === position.turn()) {
+          const p = pos.pieceAt(sq);
+          if (p && p.color === pos.turn()) {
             setSelectedSquareSync(sq);
             setFocusedSquare(sq);
           } else {
@@ -428,7 +432,7 @@ export const ChessBoard: React.FC = () => {
 
     // Drag release
     if (releaseSquare !== currentDrag) {
-      const targets = position.legalTargets(currentDrag);
+      const targets = pos.legalTargets(currentDrag);
       if (targets.some((t: LegalTarget) => t.to === releaseSquare)) {
         if (isPawnPromotion(currentDrag, releaseSquare)) {
           setPromotionPending({ from: currentDrag, to: releaseSquare });

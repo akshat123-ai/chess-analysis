@@ -203,3 +203,25 @@ Keyboard navigation test output:
 
 ---
 
+## C3. State Bug (D4) Investigation and Verification
+
+### Root Cause
+1. In `apps/web/src/store/chessStore.ts`, `undoMove` previously only moved `currentPath` backwards along the game tree instead of pruning the undone move child. When starting from an empty board or after undoing, the tree retained child nodes, causing components or previews to access stale nodes.
+2. In `apps/web/src/components/ChessBoard.tsx`, `Square` components are memoized with `React.memo`. When moves were played, squares whose pieces and state did not change (like `e7` with a black pawn) did not re-render, retaining stale closures of event handlers like `handleSquareDown` capturing the initial position where `turn()` was `'w'`. Refactoring event handlers to read `positionRef.current` fixed piece interaction and turn handling across all plies.
+3. In `apps/web/src/components/MoveList.tsx`, empty state text was updated to exact requirement `"No moves yet. Play a move or load a game."` with `data-testid="move-list-empty-state"`, and header move count calculation was bound to `rowCount = Math.ceil(plies / 2)` rendering `0 moves` when empty.
+
+### Automated Test Output
+Command: `pnpm --filter @chess/web exec playwright test test/d4-movelist.spec.ts`
+
+```
+Running 4 tests using 1 worker
+
+  ok 1 [chromium] › test\d4-movelist.spec.ts:4:7 › D4 Move List State & Empty State › empty game shows empty state and 0 moves (608ms)
+  ok 2 [chromium] › test\d4-movelist.spec.ts:22:7 › D4 Move List State & Empty State › after 3 moves shows 3 moves, 2 rows, matching count text (955ms)
+  ok 3 [chromium] › test\d4-movelist.spec.ts:48:7 › D4 Move List State & Empty State › after undo the list matches and returns to empty state (1.1s)
+  ok 4 [chromium] › test\d4-movelist.spec.ts:77:7 › D4 Move List State & Empty State › loading a PGN then clicking New Game empties it (792ms)
+
+  4 passed (4.5s)
+```
+
+---
