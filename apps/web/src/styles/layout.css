@@ -174,7 +174,7 @@
 /* ==========================================================================
    COMPACT TWO-COLUMN (700px - 1099px, height >= 560px, landscape)
    ========================================================================== */
-@media (min-width: 700px) and (max-width: 1099px) and (min-height: 560px) {
+@media (min-width: 700px) and (max-width: 1099px) and (min-height: 560px) and (orientation: landscape) {
   .main-content-group {
     display: grid;
     grid-template-columns: auto clamp(300px, 35vw, 380px);
@@ -369,22 +369,39 @@
   }
 
   .chess-board-aspect {
-    --mobile-board-size: clamp(320px, min(calc(100vw - 36px), 480px), calc(62dvh));
+    --mobile-board-size: clamp(200px, min(calc(100vw - 48px), calc(38dvh)), 420px);
     width: var(--mobile-board-size);
     height: var(--mobile-board-size);
     aspect-ratio: 1 / 1;
     flex-shrink: 0;
   }
 
+  @media (max-height: 650px) {
+    .chess-board-aspect {
+      --mobile-board-size: clamp(160px, min(calc(100vw - 48px), calc(28dvh)), 200px);
+      width: var(--mobile-board-size);
+      height: var(--mobile-board-size);
+    }
+  }
+
+  @media (min-width: 600px) and (orientation: portrait) {
+    .chess-board-aspect {
+      --mobile-board-size: clamp(320px, min(calc(100vw - 64px), 520px), calc(50dvh));
+      width: var(--mobile-board-size);
+      height: var(--mobile-board-size);
+    }
+  }
+
   @media (max-width: 350px) {
     .chess-board-aspect {
-      --mobile-board-size: clamp(220px, calc(100vw - 36px), 320px);
+      --mobile-board-size: clamp(180px, calc(100vw - 36px), 260px);
       width: var(--mobile-board-size);
       height: var(--mobile-board-size);
     }
   }
 
   .eval-graph-wrapper {
+    min-height: 0;
     height: clamp(30px, 4vh, 40px);
     overflow: hidden;
   }
@@ -399,9 +416,19 @@
     overflow: hidden;
   }
 
+  .side-panels-section.editor-open {
+    display: none;
+  }
+
+  @media (min-width: 1100px) {
+    .side-panels-section.editor-open {
+      display: flex;
+    }
+  }
+
   .side-panel-tabs {
-    flex: 1 1 0%;
-    min-height: 0;
+    flex: 1 1 auto;
+    min-height: 56px;
     width: 100%;
     display: flex;
     flex-direction: column;

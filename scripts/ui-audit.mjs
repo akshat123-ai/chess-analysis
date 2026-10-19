@@ -66,13 +66,13 @@ async function startServerIfNeeded() {
   // Ensure standalone has static and public files if standalone server is used
   const standaloneStatic = path.join(rootDir, 'apps', 'web', '.next', 'standalone', 'apps', 'web', '.next', 'static');
   const sourceStatic = path.join(rootDir, 'apps', 'web', '.next', 'static');
-  if (fs.existsSync(sourceStatic) && !fs.existsSync(standaloneStatic)) {
-    fs.cpSync(sourceStatic, standaloneStatic, { recursive: true });
+  if (fs.existsSync(sourceStatic)) {
+    fs.cpSync(sourceStatic, standaloneStatic, { recursive: true, force: true });
   }
   const standalonePublic = path.join(rootDir, 'apps', 'web', '.next', 'standalone', 'apps', 'web', 'public');
   const sourcePublic = path.join(rootDir, 'apps', 'web', 'public');
-  if (fs.existsSync(sourcePublic) && !fs.existsSync(standalonePublic)) {
-    fs.cpSync(sourcePublic, standalonePublic, { recursive: true });
+  if (fs.existsSync(sourcePublic)) {
+    fs.cpSync(sourcePublic, standalonePublic, { recursive: true, force: true });
   }
 
   const serverPath = path.join(rootDir, 'apps', 'web', '.next', 'standalone', 'apps', 'web', 'server.js');
@@ -291,7 +291,7 @@ async function runAudit() {
           auditReport.summary.totalScreenshots++;
 
           // Execute In-Browser Objective Audit Checks
-          const auditData = await page.evaluate((cfg) => {
+          const auditData = await page.evaluate(async (cfg) => {
             const { vp, theme, state } = cfg;
             const findings = [];
 
@@ -534,9 +534,11 @@ async function runAudit() {
                 // Test 3 moves and undo verification (C0.2, D4)
                 try {
                   store.newGame();
-                  store.makeMove({ from: 'e2', to: 'e4' });
-                  store.makeMove({ from: 'e7', to: 'e5' });
-                  store.makeMove({ from: 'g1', to: 'f3' });
+                  await new Promise((r) => setTimeout(r, 50));
+                  store.makeMove('e2e4');
+                  store.makeMove('e7e5');
+                  store.makeMove('g1f3');
+                  await new Promise((r) => setTimeout(r, 60));
                   const after3Moves = Array.from(document.querySelectorAll('[data-testid^="move-"]')).filter(el => /^move-\d/.test(el.getAttribute('data-testid') || ''));
                   if (after3Moves.length !== 3) {
                     findings.push({
@@ -560,6 +562,7 @@ async function runAudit() {
                   store.undoMove();
                   store.undoMove();
                   store.undoMove();
+                  await new Promise((r) => setTimeout(r, 60));
                   const afterUndoMoves = Array.from(document.querySelectorAll('[data-testid^="move-"]')).filter(el => /^move-\d/.test(el.getAttribute('data-testid') || ''));
                   const afterUndoHeader = document.querySelector('.side-panel-movelist h2')?.parentElement?.querySelector('span')?.textContent?.trim() || '';
                   if (afterUndoMoves.length > 0) {
@@ -570,6 +573,7 @@ async function runAudit() {
                     });
                   }
                   store.newGame();
+                  await new Promise((r) => setTimeout(r, 50));
                 } catch {
                   // Ignore move simulation errors
                 }

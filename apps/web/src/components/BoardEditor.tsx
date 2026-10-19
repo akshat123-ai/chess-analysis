@@ -178,7 +178,7 @@ export const BoardEditor: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </div>
             <button
               onClick={clearBoard}
-              className="text-xs text-[var(--accent)] font-semibold hover:underline text-left mt-0.5 cursor-pointer"
+              className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-semibold hover:underline text-left mt-0.5 cursor-pointer"
             >
               Clear Board
             </button>

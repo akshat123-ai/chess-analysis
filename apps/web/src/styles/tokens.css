@@ -86,10 +86,10 @@
   --text-muted: #b5b0a6;
   --text-disabled: #6b6860;
 
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --accent-active: #1d4ed8;
-  --accent-subtle: rgba(59, 130, 246, 0.15);
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-active: #1e40af;
+  --accent-subtle: rgba(37, 99, 235, 0.15);
   --accent-text: #ffffff;
   --accent-fg: #ffffff;
 

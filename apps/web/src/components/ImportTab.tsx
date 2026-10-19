@@ -204,12 +204,12 @@ export const ImportTab: React.FC<ImportTabProps> = React.memo(({ onSwitchToInput
   };
 
   return (
-    <div className="flex flex-col gap-4 text-slate-100 w-full min-w-0 max-w-full">
+    <div className="flex flex-col gap-4 text-[var(--text-primary)] w-full min-w-0 max-w-full">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-bold text-white flex items-center gap-2">
-          <Download size={18} className="text-blue-400" /> Import Games from Lichess / Chess.com
+        <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
+          <Download size={18} className="text-blue-500 dark:text-blue-400" /> Import Games from Lichess / Chess.com
         </h2>
-        <p className="text-xs text-slate-700 dark:text-slate-300">
+        <p className="text-xs text-[var(--text-muted)]">
           Search and import public match history directly into the analysis board.
         </p>
       </div>

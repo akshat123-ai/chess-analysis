@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, Profiler, ProfilerOnRenderCallback, useEffect } from 'react';
+import React, { useState, Profiler, ProfilerOnRenderCallback, useEffect, useMemo } from 'react';
 import { ChessBoard } from '../components/ChessBoard';
 import { EvalBar } from '../components/EvalBar';
 import { EvalGraph } from '../components/EvalGraph';
@@ -68,6 +68,8 @@ const onProfilerRender: ProfilerOnRenderCallback = (
 
 type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play';
 const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play'];
+const PRIMARY_TABS: ActiveTab[] = ['summary', 'lines', 'play', 'import', 'inputs'];
+const MORE_TABS: ActiveTab[] = ['engine', 'details', 'analysis'];
 
 const TAB_ICONS: Record<ActiveTab, React.ReactNode> = {
   summary: <BarChart2 size={13} aria-hidden="true" />,
@@ -123,19 +125,40 @@ export default function Page() {
     }
   }, [theme, boardTheme]);
 
+  const [isNarrow, setIsNarrow] = useState(false);
+
+  useEffect(() => {
+    const checkNarrow = () => {
+      setIsNarrow(typeof window !== 'undefined' && window.innerWidth < 600);
+    };
+    checkNarrow();
+    window.addEventListener('resize', checkNarrow);
+    return () => window.removeEventListener('resize', checkNarrow);
+  }, []);
+
+  const visibleTabs: ActiveTab[] = useMemo(() => {
+    if (!isNarrow) return TABS;
+    if (PRIMARY_TABS.includes(activeTab)) return PRIMARY_TABS;
+    return [...PRIMARY_TABS.slice(0, 4), activeTab];
+  }, [isNarrow, activeTab]);
+
+  const moreTabs: ActiveTab[] = useMemo(() => {
+    return TABS.filter((t) => !visibleTabs.includes(t));
+  }, [visibleTabs]);
+
   const handleTabKeyDown = (e: React.KeyboardEvent, currentTab: ActiveTab) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
-      const idx = TABS.indexOf(currentTab);
-      const nextTab = TABS[(idx + 1) % TABS.length];
+      const idx = visibleTabs.indexOf(currentTab);
+      const nextTab = visibleTabs[(idx + 1) % visibleTabs.length];
       setActiveTab(nextTab);
       setIsCollapsed(false);
       const nextEl = document.querySelector<HTMLButtonElement>(`[data-testid="tab-${nextTab}"]`);
       nextEl?.focus();
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const idx = TABS.indexOf(currentTab);
-      const prevTab = TABS[(idx - 1 + TABS.length) % TABS.length];
+      const idx = visibleTabs.indexOf(currentTab);
+      const prevTab = visibleTabs[(idx - 1 + visibleTabs.length) % visibleTabs.length];
       setActiveTab(prevTab);
       setIsCollapsed(false);
       const prevEl = document.querySelector<HTMLButtonElement>(`[data-testid="tab-${prevTab}"]`);
@@ -154,13 +177,13 @@ export default function Page() {
   };
 
   return (
-    <div className="app-container flex flex-col h-[100dvh] max-h-[100dvh] overflow-hidden bg-[var(--surface-0)] text-[var(--text-primary)]">
+    <div className="app-container h-[100dvh] max-h-[100dvh] overflow-hidden bg-[var(--surface-0)] text-[var(--text-primary)]">
       {/* Slim Top App Bar */}
-      <header className="app-header h-12 min-h-12 max-h-12 px-3 sm:px-4 bg-[var(--surface-1)] border-b border-[var(--surface-border)] shadow-sm flex items-center justify-between shrink-0 z-30">
+      <header className="app-header h-12 min-h-12 max-h-12 px-2 sm:px-4 bg-[var(--surface-1)] border-b border-[var(--surface-border)] shadow-sm flex items-center justify-between shrink-0 z-30">
         {/* Left: Original Wordmark & Icon */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <svg
-            className="w-7 h-7 text-[var(--accent)] shrink-0"
+            className="w-6 h-6 sm:w-7 sm:h-7 text-[var(--accent)] shrink-0"
             viewBox="0 0 32 32"
             fill="none"
             stroke="currentColor"
@@ -173,8 +196,8 @@ export default function Page() {
             <path d="M16 4v4M12 8h8M14 4h4" />
             <circle cx="16" cy="11" r="2" fill="currentColor" />
           </svg>
-          <div className="flex items-baseline gap-1.5 min-w-0">
-            <h1 className="font-extrabold text-sm sm:text-base tracking-tight text-[var(--text-primary)] font-sans truncate m-0">
+          <div className="flex items-baseline gap-1 min-w-0">
+            <h1 className="font-extrabold text-xs sm:text-base tracking-tight text-[var(--text-primary)] font-sans truncate max-w-[52px] sm:max-w-none m-0">
               Chess Analysis
             </h1>
             <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] tracking-wider hidden md:inline">
@@ -184,7 +207,7 @@ export default function Page() {
         </div>
 
         {/* Center / Right: Controls in DOM order for accessibility */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {/* Fixture Selector: First focusable element in header */}
           <div className="flex items-center gap-1">
             <label htmlFor="fixture-picker-select" className="sr-only">
@@ -196,7 +219,7 @@ export default function Page() {
               data-testid="fixture-picker-select"
               value={selectedGame}
               onChange={handleSelect}
-              className="py-1 px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs max-w-[130px] sm:max-w-[170px] truncate cursor-pointer hover:bg-[var(--surface-hover)] transition"
+              className="py-1 px-1 sm:px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs max-w-[65px] sm:max-w-[170px] truncate cursor-pointer hover:bg-[var(--surface-hover)] transition"
             >
               <option value="" disabled>
                 -- Load Fixture --
@@ -213,7 +236,7 @@ export default function Page() {
           <button
             data-testid="toggle-board-editor-btn"
             onClick={() => setShowEditor(!showEditor)}
-            className="bg-[var(--accent)] text-white px-2.5 py-1 rounded-md font-semibold text-xs transition whitespace-nowrap hover:bg-[var(--accent-hover)] shadow-xs"
+            className="bg-[var(--accent)] text-white px-2 sm:px-2.5 py-1 rounded-md font-semibold text-xs transition whitespace-nowrap hover:bg-[var(--accent-hover)] shadow-xs"
           >
             {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
           </button>
@@ -324,7 +347,7 @@ export default function Page() {
           </section>
 
           {/* Right Column: Side Panels (Eval Graph + Tabs + Move List) */}
-          <section className="side-panels-section flex flex-col h-full min-h-0 overflow-hidden" aria-hidden={showEditor ? 'true' : undefined}>
+          <section className={`side-panels-section flex-col h-full min-h-0 overflow-hidden ${showEditor ? 'editor-open' : 'flex'}`} aria-hidden={showEditor ? 'true' : undefined}>
           {/* Eval Graph (tabIndex=0 for keyboard test) */}
           <div className="eval-graph-wrapper w-full shrink-0">
             <Profiler id="EvalGraph" onRender={onProfilerRender}>
@@ -337,7 +360,7 @@ export default function Page() {
             {/* Tab Navigation Header (Segmented Control) */}
             <div className="side-panel-tab-bar flex items-center justify-between border-b border-[var(--surface-border)] bg-[var(--surface-2)] px-2 py-1 flex-nowrap gap-1 shrink-0 overflow-x-hidden relative">
               <div role="tablist" aria-label="Analysis panels tabs" className="flex flex-nowrap gap-1 items-center min-w-0">
-                {TABS.map((t) => {
+                {visibleTabs.map((t) => {
                   const isCurrent = activeTab === t && !isCollapsed;
                   return (
                     <button
@@ -391,7 +414,7 @@ export default function Page() {
                       data-testid="tab-more-menu"
                       className="absolute right-0 top-full mt-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-xl z-30 p-1 flex flex-col min-w-[130px]"
                     >
-                      {TABS.map((t) => (
+                      {(moreTabs.length > 0 ? moreTabs : MORE_TABS).map((t) => (
                         <button
                           key={`more-${t}`}
                           role="menuitem"
@@ -428,6 +451,7 @@ export default function Page() {
 
             {/* Tab Content Body */}
             <div
+              data-scroll-region="true"
               className={`side-panel-tab-body p-3 bg-[var(--surface-1)] text-[var(--text-primary)] ${isCollapsed ? 'hidden' : 'block'}`}
               style={{ display: isCollapsed ? 'none' : 'block' }}
             >
@@ -567,7 +591,7 @@ export default function Page() {
           href="https://creativecommons.org/licenses/by-sa/3.0/"
           target="_blank"
           rel="noreferrer"
-          className="text-[var(--accent)] hover:underline"
+          className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline"
         >
           CC BY-SA 3.0
         </a>

@@ -66,7 +66,12 @@ export const EvalBar = React.memo<EvalBarProps>(({
       // Check evaluationsByFen, then evaluationsByPly
       const cached = storeEvaluationsByFen?.[currentFen] || storeEvaluationsByPly?.[storeCurrentPath.length];
       if (cached) {
-        const topEval = cached.evaluation || cached.variations?.[0]?.score || null;
+        const topEval: Evaluation | null = cached.evaluation || (cached.variations?.[0]?.score ? {
+          ...cached.variations[0].score,
+          depth: cached.depth || cached.variations[0].depth || 0,
+          pv: cached.variations[0].pv || [],
+          multipv: cached.variations[0].multipv || 1,
+        } : null);
         const depth = cached.depth || cached.evaluation?.depth || cached.variations?.[0]?.depth || null;
         return {
           evalWhite: topEval,
@@ -76,7 +81,7 @@ export const EvalBar = React.memo<EvalBarProps>(({
       }
 
       return {
-        evalWhite: { kind: 'cp' as const, value: 0 },
+        evalWhite: { kind: 'cp' as const, value: 0, depth: 0, pv: [], multipv: 1 },
         terminalState: terminal !== 'none' ? terminal : null,
         depth: null,
       };

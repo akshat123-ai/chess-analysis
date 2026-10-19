@@ -269,6 +269,7 @@ export const MoveList: React.FC = () => {
 
       <div
         data-testid="move-list"
+        data-scroll-region="true"
         tabIndex={0}
         aria-label="Move list"
         className="flex-1 overflow-y-auto p-3 leading-relaxed text-[var(--text-primary)] bg-[var(--surface-1)] outline-none"

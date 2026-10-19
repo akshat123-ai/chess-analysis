@@ -1,0 +1,2393 @@
+{
+  "iteration": null,
+  "timestamp": "2026-10-19T14:18:22.304Z",
+  "summary": {
+    "totalScreenshots": 192,
+    "totalChecks": 192,
+    "blocking": 0,
+    "major": 3,
+    "minor": 42
+  },
+  "results": [
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1920x876-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1920x876-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1920x876-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1920x876-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1920x876-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1920x876-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1920x876-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1920x876-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1920x876-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1920x876-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1920x876-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1920x876-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1920x876-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1920x876-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1920x876-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1920x876",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1920x876-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1916x877-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1916x877-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1916x877-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1916x877-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1916x877-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1916x877-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1916x877-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1916x877-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1916x877-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1916x877-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1916x877-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1916x877-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1916x877-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1916x877-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1916x877-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1916x877",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1916x877-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1536x700-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1536x700-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1536x700-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1536x700-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1536x700-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1536x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1536x700-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1536x700-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1536x700-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1536x700-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1536x700-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1536x700-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1536x700-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1536x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1536x700-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x700",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1536x700-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1536x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1536x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1536x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1536x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1536x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1536x650-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1536x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1536x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1536x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1536x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1536x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1536x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1536x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1536x650-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1536x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1536x650",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1536x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1366x590-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1366x590-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1366x590-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1366x590-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1366x590-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1366x590-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1366x590-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1366x590-dark.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1366x590-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1366x590-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1366x590-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1366x590-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1366x590-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1366x590-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1366x590-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1366x590",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1366x590-light.png",
+      "boardToPanelGap": 32,
+      "marginDiff": 0.015625,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1280x620-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1280x620-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1280x620-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1280x620-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1280x620-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1280x620-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1280x620-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1280x620-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1280x620-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1280x620-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1280x620-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1280x620-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1280x620-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1280x620-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1280x620-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x620",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1280x620-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1280x600-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1280x600-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1280x600-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1280x600-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1280x600-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1280x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1280x600-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1280x600-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1280x600-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1280x600-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1280x600-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1280x600-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1280x600-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1280x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1280x600-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1280x600",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1280x600-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1100x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1100x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1100x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1100x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1100x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1100x650-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1100x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1100x650-dark.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1100x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1100x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1100x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1100x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1100x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1100x650-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1100x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1100x650",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1100x650-light.png",
+      "boardToPanelGap": 28,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-1024x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "1024x700",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-1024x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "17 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-820x1100-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "17 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "820x1100",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-820x1100-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "17 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "10 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-390x700-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "17 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "2 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "10 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "390x700",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-390x700-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "initial",
+      "screenshot": "initial-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "analysed",
+      "screenshot": "analysed-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "17 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "import",
+      "screenshot": "import-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "play",
+      "screenshot": "play-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "board_editor",
+      "screenshot": "board_editor-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "promotion",
+      "screenshot": "promotion-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "10 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "dark",
+      "state": "error",
+      "screenshot": "error-360x600-dark.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "initial",
+      "screenshot": "initial-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "piece_selected",
+      "screenshot": "piece_selected-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "analysed",
+      "screenshot": "analysed-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "17 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "import",
+      "screenshot": "import-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "2 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "play",
+      "screenshot": "play-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "major",
+          "check": "contrast",
+          "message": "2 text elements have contrast below WCAG AA thresholds"
+        },
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "6 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "board_editor",
+      "screenshot": "board_editor-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": []
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "promotion",
+      "screenshot": "promotion-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "10 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    },
+    {
+      "viewport": "360x600",
+      "theme": "light",
+      "state": "error",
+      "screenshot": "error-360x600-light.png",
+      "boardToPanelGap": null,
+      "marginDiff": 0,
+      "horizontalScroll": false,
+      "verticalScroll": false,
+      "findings": [
+        {
+          "severity": "minor",
+          "check": "touch_target",
+          "message": "7 interactive elements have tap target < 32px on mobile"
+        }
+      ]
+    }
+  ],
+  "lessonsChecks": []
+}
