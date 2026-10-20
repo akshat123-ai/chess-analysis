@@ -131,4 +131,72 @@ This document records architectural, styling, and design rules learned from regr
 - **Fix**: Converted container styles to `var(--surface-1)` and `var(--surface-border)` with semantic text tokens.
 - **General Rule**: Chart, canvas, and graph containers must adapt to theme design tokens just like standard card components.
 - **Automated Check**: Theme token resolution and contrast check in `scripts/ui-audit.mjs`.
+---
 
+### Lesson 5.1: No High-Luminance Elements in Dark Mode Outside Board/Pieces
+- **Iteration**: 5 (Prompt D, E1)
+- **Symptom**: Inputs panel rendered as a glaring white card in dark theme.
+- **Root Cause**: `GameInputs` container used legacy static classes (`bg-white`) rather than semantic tokens (`var(--surface-1)`).
+- **Fix**: Replaced all hardcoded white/slate backgrounds with `var(--surface-1)` / `var(--surface-2)`.
+- **General Rule**: In dark theme, no element in the app outside board squares, light pieces, and the light-board-square colour may have background luminance > 0.5.
+- **Automated Check**: `dark_theme_luminance` check in `scripts/ui-audit.mjs` and `apps/web/test/d-fixes.spec.ts`.
+
+---
+
+### Lesson 5.2: Tab Bodies Must Explicitly Enable Scrolling Inside `data-scroll-region`
+- **Iteration**: 5 (Prompt D, E2)
+- **Symptom**: Bottom controls (Load button, sample selector) clipped at bottom of the Inputs tab on small or medium height screens.
+- **Root Cause**: Tab body container lacked internal vertical scroll constraints and thin scrollbar definitions.
+- **Fix**: Added `[data-scroll-region="true"]` with `overflow-y: auto`, `min-height: 0`, and styled thin scrollbar.
+- **General Rule**: Every tab body must be bounded by a scroll region with thin, visible scrollbars so that no control is clipped on any supported viewport height.
+- **Automated Check**: `apps/web/test/d-fixes.spec.ts` scrolls each tab body to bottom and verifies last control visibility.
+
+---
+
+### Lesson 5.3: FEN and PGN Fields Must Have Independent State and Non-destructive Errors
+- **Iteration**: 5 (Prompt D, E3)
+- **Symptom**: The "Load FEN" field showed a PGN string (`1. e4 e5 ...`), and invalid FEN inputs cleared the text.
+- **Root Cause**: Shared state / paste handler between FEN and PGN inputs.
+- **Fix**: Completely isolated `fenInput` and `pgnInput` states. Current FEN is wrapped, copyable, and full without truncation. Loading an invalid FEN keeps the input text intact and shows `data-testid="fen-error-msg"` under the field.
+- **General Rule**: Text input fields representing different chess notation formats must never share mutable state; error handling must never erase user input.
+- **Automated Check**: `apps/web/test/d-fixes.spec.ts` verifies independent FEN/PGN state and invalid FEN error display.
+
+---
+
+### Lesson 5.4: Single Move Counting Convention Across All Surfaces
+- **Iteration**: 5 (Prompt D, E4)
+- **Symptom**: Inconsistent counting ("0 moves" vs plies, or full moves vs plies).
+- **Root Cause**: Some components counted mainline rows while others counted total plies.
+- **Fix**: Move list header strictly reads "N plies" and the nav counter shows "ply X / N".
+- **General Rule**: Move counting must explicitly declare units: move list header reads "N plies", nav counter reads "ply X / N".
+- **Automated Check**: `apps/web/test/d-fixes.spec.ts` and `scripts/ui-audit.mjs` verify exact ply formats.
+
+---
+
+### Lesson 5.5: Free Height Board Sizing and Margin Balancing
+- **Iteration**: 5 (Prompt D, E5)
+- **Symptom**: Board was only ~620px at 1916x877 while ~780px was available, and the content group was not centered.
+- **Root Cause**: Board chrome heights (strips, toolbar) were bloated, and container query sizing had excessive headroom offsets.
+- **Fix**: Compacted player strips and toolbar to 36px each; updated container queries so board reaches ~700px at 1916x877; centered group with `margin-inline: auto` within 16px.
+- **General Rule**: Size board column from actual free height: `free height = main area height - player strips (36px) - toolbar (36px) - gaps`.
+- **Automated Check**: `horizontal_centering` check in `scripts/ui-audit.mjs` (margin difference <= 16px) and board sizing printout.
+
+---
+
+### Lesson 5.6: Fixed Slot Widths Prevent Tab Bar Layout Shifts
+- **Iteration**: 5 (Prompt D, E7)
+- **Symptom**: Clicking tabs shifted neighboring tab buttons and caused double chevrons.
+- **Root Cause**: Tab labels were dynamically inserted into flex-auto buttons, changing button widths upon selection.
+- **Fix**: All tab buttons use uniform fixed-width slots (`flex-1 min-w-[36px] max-w-[76px] h-8`) with text label inside the fixed slot. Removed double chevrons and added single labelled "More" button with full dropdown menu.
+- **General Rule**: Interactive segmented control buttons in a tab bar must maintain invariant physical widths across selection states to prevent layout shifts.
+- **Automated Check**: `apps/web/test/d-fixes.spec.ts` verifies uniform tab widths across selection transitions.
+
+---
+
+### Lesson 5.7: Board Theme Last-Move Contrast Thresholds
+- **Iteration**: 5 (Prompt D, E9)
+- **Symptom**: Muddy last-move highlights with poor contrast against dark board squares.
+- **Root Cause**: Single olive overlay with opacity looked muddy and washed out on certain board themes.
+- **Fix**: Defined crisp `--board-last-move-light`, `--board-last-move-dark`, `--board-last-move-from`, `--board-last-move-to` tokens per board theme with contrast >= 1.5:1 against both light and dark squares, plus a 3px solid outline for selected square.
+- **General Rule**: Board highlights must provide at least 1.5:1 contrast against both light and dark square colors for every supported board theme.
+- **Automated Check**: `apps/web/test/d-fixes.spec.ts` board theme highlight test and visual screenshot capture.

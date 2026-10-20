@@ -67,25 +67,25 @@ const StaticEvalSvg = React.memo<StaticEvalSvgProps>(({
 
   return (
     <>
-      {/* Baseline 50% dashed line */}
+      {/* Baseline 50% dashed line (contrast >= 3:1 in both themes) */}
       <line
         x1={paddingX}
         y1={midY}
         x2={viewWidth - paddingX}
         y2={midY}
-        stroke="#475569"
+        stroke="var(--text-muted)"
         strokeDasharray="4 4"
-        strokeWidth={1}
+        strokeWidth={1.5}
       />
 
-      {/* 50% label */}
+      {/* 50% label (contrast >= 3:1 in both themes) */}
       <text
         x={paddingX - 4}
         y={midY + 3}
         textAnchor="end"
         fontSize="9"
-        fill="#64748b"
-        className="font-mono"
+        fill="var(--text-secondary)"
+        className="font-mono font-bold"
       >
         50%
       </text>
@@ -382,9 +382,32 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     return points.some(p => p.winPercent !== null && p.winPercent !== undefined);
   }, [points]);
 
+  const hasMoves = points.length > 1;
+  const showEmptyState = !hasData && !hasMoves;
+
   const activeHoverPly = hoveredIndex !== null ? points[hoveredIndex] : null;
   const markerIndex = focusedIndex !== null && focusedIndex !== undefined ? focusedIndex : currentPly;
   const currentPlyX = getX(Math.min(markerIndex, maxPly));
+
+  if (showEmptyState) {
+    return (
+      <div
+        data-testid="eval-graph"
+        tabIndex={0}
+        role="region"
+        aria-label="Evaluation graph"
+        onKeyDown={handleKeyDown}
+        className="relative w-full h-[72px] min-h-[72px] max-h-[72px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-center gap-1"
+      >
+        <div className="flex justify-between items-center text-xs text-[var(--text-secondary)]">
+          <span className="font-semibold text-[var(--text-primary)]">White Win Chance</span>
+        </div>
+        <p className="text-xs text-[var(--text-muted)] font-medium truncate m-0">
+          Run analysis to see the evaluation curve
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -393,7 +416,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       role="region"
       aria-label="Evaluation graph"
       onKeyDown={handleKeyDown}
-      className="relative w-full min-h-[120px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-between"
+      className="relative w-full h-[140px] min-h-[140px] max-h-[140px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-between"
     >
       <div className="flex justify-between items-center text-xs text-[var(--text-secondary)] mb-1 px-1">
         <span className="font-semibold text-[var(--text-primary)]">White Win Chance</span>
@@ -402,7 +425,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-        className="w-full h-24 sm:h-28 overflow-visible cursor-pointer flex-1"
+        className="w-full h-24 overflow-visible cursor-pointer flex-1"
         onPointerDown={handlePointerDown}
       >
         <StaticEvalSvg
@@ -435,8 +458,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
         )}
 
         {/* Current / Focused ply marker */}
-        {hasData && (
-          <g data-testid="current-ply-marker">
+        <g data-testid="current-ply-marker">
             <line
               x1={currentPlyX}
               y1={paddingTop}
@@ -456,7 +478,6 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
               />
             )}
           </g>
-        )}
       </svg>
 
       {/* Hover Tooltip */}

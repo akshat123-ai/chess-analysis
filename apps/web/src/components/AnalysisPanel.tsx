@@ -247,15 +247,15 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
 
       {analyzing && progress.total > 0 && (
         <div className="mb-4">
-          <div className="flex justify-between text-sm text-slate-400 mb-1">
+          <div className="flex justify-between text-xs text-[var(--text-muted)] mb-1">
             <span>Analyzing positions...</span>
             <span>
               {progress.current} / {progress.total}
             </span>
           </div>
-          <div className="w-full bg-slate-700 rounded-full h-2">
+          <div className="w-full bg-[var(--surface-3)] rounded-full h-2">
             <div
-              className="bg-green-500 h-2 rounded-full transition-all duration-300"
+              className="bg-emerald-500 h-2 rounded-full transition-all duration-300"
               style={{ width: `${(progress.current / progress.total) * 100}%` }}
             />
           </div>
@@ -264,32 +264,32 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
 
       {/* Accuracy & Mistake Navigation */}
       {effectiveSummary && (
-        <div className="bg-slate-900/60 p-4 rounded-lg border border-slate-700/80 mb-4">
-          <div className="flex justify-between items-center mb-3">
+        <div className="bg-[var(--surface-2)] p-3 rounded-lg border border-[var(--surface-border)] mb-3">
+          <div className="flex justify-between items-center mb-2.5">
             <div>
-              <span className="text-slate-400 text-xs uppercase tracking-wider block">White Accuracy</span>
-              <span className="text-lg font-bold text-white" data-testid="white-accuracy">
+              <span className="text-[var(--text-muted)] text-[11px] uppercase tracking-wider block font-semibold">White Accuracy</span>
+              <span className="text-base font-bold text-[var(--text-primary)]" data-testid="white-accuracy">
                 {effectiveSummary.white.accuracy}%
               </span>
-              <span className="text-xs text-slate-400 ml-2">ACPL: {effectiveSummary.white.acpl}</span>
+              <span className="text-xs text-[var(--text-muted)] ml-2">ACPL: {effectiveSummary.white.acpl}</span>
             </div>
             <div className="text-right">
-              <span className="text-slate-400 text-xs uppercase tracking-wider block">Black Accuracy</span>
-              <span className="text-lg font-bold text-white" data-testid="black-accuracy">
+              <span className="text-[var(--text-muted)] text-[11px] uppercase tracking-wider block font-semibold">Black Accuracy</span>
+              <span className="text-base font-bold text-[var(--text-primary)]" data-testid="black-accuracy">
                 {effectiveSummary.black.accuracy}%
               </span>
-              <span className="text-xs text-slate-400 mr-2">ACPL: {effectiveSummary.black.acpl}</span>
+              <span className="text-xs text-[var(--text-muted)] mr-2">ACPL: {effectiveSummary.black.acpl}</span>
             </div>
           </div>
 
           {/* Navigation buttons */}
-          <div className="flex gap-2 justify-center mb-3">
+          <div className="flex gap-2 justify-center mb-2.5">
             <button
               id="prev-mistake-btn"
               data-testid="prev-mistake-btn"
               onClick={goToPrevMistake}
               disabled={mistakePlies.length === 0}
-              className="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-1.5 rounded transition disabled:opacity-40"
+              className="bg-[var(--surface-3)] hover:bg-[var(--surface-hover)] text-[var(--text-primary)] text-xs px-2.5 py-1 rounded border border-[var(--surface-border)] transition disabled:opacity-40 cursor-pointer"
             >
               Previous Mistake
             </button>
@@ -298,23 +298,23 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
               data-testid="next-mistake-btn"
               onClick={goToNextMistake}
               disabled={mistakePlies.length === 0}
-              className="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-1.5 rounded transition disabled:opacity-40"
+              className="bg-[var(--surface-3)] hover:bg-[var(--surface-hover)] text-[var(--text-primary)] text-xs px-2.5 py-1 rounded border border-[var(--surface-border)] transition disabled:opacity-40 cursor-pointer"
             >
               Next Mistake
             </button>
           </div>
 
           {/* Class Counts Summary */}
-          <div className="grid grid-cols-2 gap-4 text-xs">
+          <div className="grid grid-cols-2 gap-3 text-xs">
             <div data-testid="white-counts">
-              <span className="font-semibold text-slate-300 block mb-1">White Move Counts:</span>
-              <div className="flex flex-wrap gap-1.5">
+              <span className="font-semibold text-[var(--text-secondary)] block mb-1">White Move Counts:</span>
+              <div className="flex flex-wrap gap-1">
                 {Object.entries(effectiveSummary.white.counts)
                   .filter(([_, count]) => count > 0)
                   .map(([cls, count]) => (
                     <span
                       key={cls}
-                      className="bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-300"
+                      className="bg-[var(--surface-1)] border border-[var(--surface-border)] px-1.5 py-0.5 rounded text-[11px] text-[var(--text-secondary)]"
                     >
                       {cls} {CLASS_SYMBOLS[cls] || ''}: {count}
                     </span>
@@ -322,14 +322,14 @@ export const AnalysisPanel = React.memo<AnalysisPanelProps>(({
               </div>
             </div>
             <div data-testid="black-counts">
-              <span className="font-semibold text-slate-300 block mb-1">Black Move Counts:</span>
-              <div className="flex flex-wrap gap-1.5">
+              <span className="font-semibold text-[var(--text-secondary)] block mb-1">Black Move Counts:</span>
+              <div className="flex flex-wrap gap-1">
                 {Object.entries(effectiveSummary.black.counts)
                   .filter(([_, count]) => count > 0)
                   .map(([cls, count]) => (
                     <span
                       key={cls}
-                      className="bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-300"
+                      className="bg-[var(--surface-1)] border border-[var(--surface-border)] px-1.5 py-0.5 rounded text-[11px] text-[var(--text-secondary)]"
                     >
                       {cls} {CLASS_SYMBOLS[cls] || ''}: {count}
                     </span>

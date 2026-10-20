@@ -66,8 +66,12 @@
   --board-dark: #779556;
   --board-coord-light: #536d3c;
   --board-coord-dark: #ffffff;
-  --board-selected: rgba(247, 247, 105, 0.55);
-  --board-last-move: rgba(247, 247, 105, 0.4);
+  --board-selected: rgba(245, 158, 11, 0.45);
+  --board-last-move: #b0c73a;
+  --board-last-move-light: #a5bc2d;
+  --board-last-move-dark: #c4db48;
+  --board-last-move-from: rgba(165, 188, 45, 0.9);
+  --board-last-move-to: rgba(196, 219, 72, 0.95);
   --board-hover: rgba(255, 255, 255, 0.18);
   --board-check: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.85) 0%, rgba(220, 38, 38, 0.5) 45%, rgba(185, 28, 28, 0) 80%);
   --board-dot: rgba(15, 23, 42, 0.76);
@@ -204,8 +208,12 @@
   --board-dark: #b58863;
   --board-coord-light: #6e4b30;
   --board-coord-dark: #ffffff;
-  --board-selected: rgba(205, 210, 106, 0.6);
-  --board-last-move: rgba(205, 210, 106, 0.45);
+  --board-selected: rgba(245, 158, 11, 0.45);
+  --board-last-move: #d8ae36;
+  --board-last-move-light: #c99b24;
+  --board-last-move-dark: #ebc34e;
+  --board-last-move-from: rgba(201, 155, 36, 0.9);
+  --board-last-move-to: rgba(235, 195, 78, 0.95);
 }
 
 [data-board-theme="blue"] {
@@ -213,8 +221,12 @@
   --board-dark: #68818f;
   --board-coord-light: #415764;
   --board-coord-dark: #ffffff;
-  --board-selected: rgba(130, 185, 225, 0.6);
-  --board-last-move: rgba(130, 185, 225, 0.4);
+  --board-selected: rgba(59, 130, 246, 0.45);
+  --board-last-move: #7caed2;
+  --board-last-move-light: #5d92ba;
+  --board-last-move-dark: #9ec6e4;
+  --board-last-move-from: rgba(93, 146, 186, 0.9);
+  --board-last-move-to: rgba(158, 198, 228, 0.95);
 }
 
 [data-board-theme="green"] {
@@ -222,6 +234,11 @@
   --board-dark: #779556;
   --board-coord-light: #536d3c;
   --board-coord-dark: #ffffff;
-  --board-selected: rgba(247, 247, 105, 0.55);
-  --board-last-move: rgba(247, 247, 105, 0.4);
+  --board-selected: rgba(245, 158, 11, 0.45);
+  --board-last-move: #b0c73a;
+  --board-last-move-light: #a5bc2d;
+  --board-last-move-dark: #c4db48;
+  --board-last-move-from: rgba(165, 188, 45, 0.9);
+  --board-last-move-to: rgba(196, 219, 72, 0.95);
 }
+

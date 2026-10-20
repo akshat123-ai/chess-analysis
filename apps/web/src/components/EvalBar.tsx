@@ -136,7 +136,7 @@ export const EvalBar = React.memo<EvalBarProps>(({
         <div className={`absolute inset-0 flex ${isFlipped ? 'flex-col' : 'flex-col-reverse'}`}>
           <div
             data-testid="eval-bar-white-fill"
-            className="bg-[#f0f0f0] transition-all duration-300 ease-out"
+            className="eval-bar-white-fill bg-[#f0f0f0] transition-all duration-300 ease-out"
             style={{ height: whiteHeightPct }}
           />
           <div

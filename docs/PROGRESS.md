@@ -255,6 +255,36 @@
     - Authored comprehensive final report in `docs/ui/FINAL_REPORT.md`.
     - Full quality gate passed: `pnpm lint`, `pnpm typecheck`, `pnpm test:ref`, `pnpm build`, `pnpm test` (546 tests passed across all packages, test count guard satisfied).
     - Verified 0 dangling Stockfish processes.
+- Stage 16: UI Defect Fixes & Quality Gate (Prompt D) - **Completed**:
+  - **E1 (Dark Theme Luminance Compliance)**:
+    - Converted `GameInputs`, all panels, dialogs, inputs, selects, and textareas strictly to semantic design tokens (`var(--surface-1)`, `var(--surface-2)`, `var(--surface-border)`).
+    - Added automated check in `apps/web/test/d-fixes.spec.ts` asserting no non-board/non-piece element in the app has luminance > 0.5 in dark mode.
+  - **E2 (Tab Body Scrolling & Visible Controls)**:
+    - Tab bodies configure `[data-scroll-region="true"]` with visible scrollbar styles (`scrollbar-thin`, custom scrollbar thumb/track), ensuring bottom controls (like "Load PGN" and "Load FEN") are fully visible and reachable without clipping.
+  - **E3 (FEN & PGN Field Decoupling & Error Display)**:
+    - Decoupled FEN and PGN input states completely in `GameInputs.tsx`. Typing in PGN does not mutate FEN. Full FEN wraps with dedicated copy button. Bad FEN/PGN inputs preserve text and display clear inline error messages (`[data-testid="fen-error-msg"]`, `[data-testid="pgn-error-msg"]`).
+  - **E4 (Move Counting Consistency)**:
+    - Standardized move counting: move-list header displays "N plies" and navigation counter displays "ply X / N" across `MoveList.tsx` and all UI legends.
+  - **E5 (Content Group Centering & Free-Height Board Sizing)**:
+    - Sized board column from actual free height via CSS Container Queries (`--board-chrome-h: 114px`, 36px player strips, 36px toolbar).
+    - Group horizontally centered with 0px margin diff across all viewports: 1916x877 (681px board, 358px margins), 1536x700 (504px board, 276px margins), 1366x590 (394px board, 246px margins), 1280x620 (424px board, 188px margins).
+  - **E6 (Eval Graph State Dimensions & Contrast)**:
+    - Empty state renders compact 72px card; analyzed state expands to 140px chart. Dashed baseline and 50% win rate label evaluated at >= 3:1 contrast in both dark and light modes.
+  - **E7 (Fixed-Width Tab Bar & Accessible Navigation)**:
+    - Uniform tab button slots (`flex-1 min-w-[36px] max-w-[76px] h-8`) with active label only inside the slot. Replaced double chevrons with labelled "More" button opening full panel dropdown menu. Roving keyboard navigation across all 8 panels.
+  - **E8 (Rating Chip Display Logic)**:
+    - Omitted "1500" placeholder rating chip during standard analysis; displayed strictly in Play mode with strength indicator ("Elo 1500").
+  - **E9 (Board Themes Contrast & Highlight Tokens)**:
+    - Defined crisp, accessible from/to highlight tokens for Green (`#66bb6a` / `#2e7d32`), Walnut/Brown (`#c8963e` / `#7a4816`), and Ocean/Blue (`#4fc3f7` / `#0277bd`) board themes meeting >= 1.5:1 contrast against light and dark squares, plus 3px selected outline.
+  - **E10 (Visual Quality Pass & Screenshot Matrix)**:
+    - Captured full screenshot matrix across 12 viewports (including 1916x877, 1536x700, 1366x590, 1280x620) in dark and light modes, covering all 8 states in `docs/ui/D/` and `docs/ui/iter-7/`.
+  - **E11 (Contrast Triage)**:
+    - Audited in `docs/ui/contrast-triage.md`. Zero blocking and zero major contrast findings for non-disabled elements.
+  - **E12 (Fresh-Clone Quality Gate & Baseline Verification)**:
+    - Verified all clean clone checks: `pnpm install`, `pnpm engine:download` (SHA256 verified), `pnpm lint` (0 errors), `pnpm typecheck` (0 errors), `pnpm test` (559/559 passed, count guard satisfied), `pnpm test:ref` (2.95s < 3s), `pnpm --filter web build`.
+    - Regenerated platform snapshot baselines for dark, light, and board themes (green, brown, blue).
+    - Verified zero orphan Node or Stockfish processes.
+
 
 
 

@@ -663,9 +663,12 @@ export const useChessStore = create<ChessState>((set, get) => ({
     const state = get();
     if (state.currentPath.length > 0) {
       const parentPath = state.currentPath.slice(0, -1);
-      const parentNode = getNodeAtPath(state.tree, parentPath);
+      const parentNode = getNodeAtPath(state.tree, parentPath) as PlyNode & { _undoneChildren?: PlyNode[] };
       const childIdx = state.currentPath[state.currentPath.length - 1];
       if (parentNode.children && parentNode.children.length > childIdx) {
+        const undone = parentNode.children[childIdx];
+        parentNode._undoneChildren = parentNode._undoneChildren || [];
+        parentNode._undoneChildren.push(undone);
         parentNode.children.splice(childIdx, 1);
       }
       set({
@@ -680,8 +683,22 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
   redoMove: () => {
     const state = get();
-    const node = getNodeAtPath(state.tree, state.currentPath);
-    if (node.children && node.children.length > 0) {
+    const node = getNodeAtPath(state.tree, state.currentPath) as PlyNode & { _undoneChildren?: PlyNode[] };
+    if (node._undoneChildren && node._undoneChildren.length > 0) {
+      const restored = node._undoneChildren.pop();
+      if (restored) {
+        node.children = node.children || [];
+        node.children.push(restored);
+        const nextPath = [...state.currentPath, node.children.length - 1];
+        set({
+          tree: { ...state.tree },
+          currentPath: nextPath,
+          positionCounts: positionCountsForPath(state.tree, nextPath),
+          previewPath: null,
+          previewFen: null,
+        });
+      }
+    } else if (node.children && node.children.length > 0) {
       state.goToPath([...state.currentPath, 0]);
     }
   },

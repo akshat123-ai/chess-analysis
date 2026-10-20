@@ -30,6 +30,7 @@ docker compose up -d
 - `ui:audit`: Run the real-window Playwright Chromium audit tool (`node scripts/ui-audit.mjs <iteration>`)
 
 ## Documentation
+- [UI Defect Fixes Report (Prompt D)](docs/ui/D_FINAL.md): E1–E12 defect fixes, contrast triage, and before/after verification evidence.
 - [UI Final Audit Report](docs/ui/FINAL_REPORT.md): Visual redesign audit, iteration rubric scores, before/after evidence, and verification checklist.
 - [UI Lessons Learned](docs/ui/LESSONS.md): Architectural, styling, and layout lessons with permanent automated checks.
 - [Deployment Guide](docs/DEPLOYMENT.md): Production run, Docker & Compose, complete env table, sizing for 6 cores / 16 GB, proxy/TLS/SSE.

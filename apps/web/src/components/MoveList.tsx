@@ -227,7 +227,7 @@ export const MoveList: React.FC = () => {
     return renderFromParent(tree.root, [], { count: 0 });
   }, [tree, classifications, handleSelect]);
 
-  const rowCount = useMemo(() => {
+  const totalPlies = useMemo(() => {
     if (!tree || !tree.root) return 0;
     let plies = 0;
     let curr = tree.root;
@@ -235,15 +235,15 @@ export const MoveList: React.FC = () => {
       plies++;
       curr = curr.children[0];
     }
-    return Math.ceil(plies / 2);
+    return plies;
   }, [tree]);
 
   return (
     <div className="flex flex-col h-full bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl overflow-hidden shadow-md">
       <div className="bg-[var(--surface-2)] px-3 py-2 border-b border-[var(--surface-border)] flex items-center justify-between">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Move History</h2>
-        <span className="text-[11px] font-mono text-[var(--text-muted)]">
-          {rowCount === 0 ? '0 moves' : `${rowCount} move${rowCount === 1 ? '' : 's'}`}
+        <span data-testid="move-list-header-count" className="text-[11px] font-mono text-[var(--text-muted)]">
+          {totalPlies === 1 ? '1 ply' : `${totalPlies} plies`}
         </span>
       </div>
 
@@ -301,13 +301,19 @@ export const MoveList: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex items-center justify-center px-2.5 py-0.5 rounded-md bg-[var(--surface-3)] border border-[var(--surface-border)] shadow-xs">
+        <div 
+          data-testid="nav-counter"
+          aria-label={`ply ${currentPath.length} / ${totalPlies}`}
+          className="flex items-center justify-center px-2.5 py-0.5 rounded-md bg-[var(--surface-3)] border border-[var(--surface-border)] shadow-xs text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums select-none"
+        >
+          <span>ply&nbsp;</span>
           <span
             data-testid="current-ply"
             className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums select-none"
           >
             {currentPath.length}
           </span>
+          <span>&nbsp;/&nbsp;{totalPlies}</span>
         </div>
 
         <div className="flex items-center gap-1">

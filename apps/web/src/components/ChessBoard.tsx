@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, memo, useCallback, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
-import { getNodeAtPath, ChessPosition, CLASS_SYMBOLS, LegalTarget } from '@chess/core';
+import { getNodeAtPath, ChessPosition, CLASS_SYMBOLS, LegalTarget, PlyNode } from '@chess/core';
 import { PromotionDialog } from './PromotionDialog';
 import { EvalBar } from './EvalBar';
 import { MoveArrowsOverlay, MoveArrowsLegend } from './MoveArrows';
@@ -17,6 +17,8 @@ interface SquareProps {
   isLight: boolean;
   isSelected: boolean;
   isLastMove: boolean;
+  isLastMoveFrom?: boolean;
+  isLastMoveTo?: boolean;
   isKingInCheck: boolean;
   targetInfo?: LegalTarget | null;
   isDragged: boolean;
@@ -40,6 +42,8 @@ const Square = memo(
     isLight,
     isSelected,
     isLastMove,
+    isLastMoveFrom,
+    isLastMoveTo,
     isKingInCheck,
     targetInfo,
     isDragged,
@@ -86,6 +90,8 @@ const Square = memo(
         className={`chess-square ${isLight ? 'chess-square-light' : 'chess-square-dark'} ${
           isSelected ? 'chess-square-selected' : ''
         } ${isLastMove ? 'chess-square-last-move' : ''} ${
+          isLastMoveFrom ? 'chess-square-last-move-from' : ''
+        } ${isLastMoveTo ? 'chess-square-last-move-to' : ''} ${
           isKingInCheck ? 'chess-king-check' : ''
         } ${isHovered ? 'chess-square-hover' : ''}`}
       >
@@ -158,6 +164,8 @@ const Square = memo(
       prev.isLight === next.isLight &&
       prev.isSelected === next.isSelected &&
       prev.isLastMove === next.isLastMove &&
+      prev.isLastMoveFrom === next.isLastMoveFrom &&
+      prev.isLastMoveTo === next.isLastMoveTo &&
       prev.isKingInCheck === next.isKingInCheck &&
       prev.targetInfo === next.targetInfo &&
       prev.isDragged === next.isDragged &&
@@ -196,6 +204,7 @@ export const ChessBoard: React.FC = () => {
   const newGame = useChessStore((s) => s.newGame);
   const resign = useChessStore((s) => s.resign);
   const pieceSet = useChessStore((s) => s.pieceSet);
+  const playMode = useChessStore((s) => s.playMode);
 
   const node = useMemo(() => getNodeAtPath(tree, currentPath), [tree, currentPath]);
   const currentFen =
@@ -545,7 +554,7 @@ export const ChessBoard: React.FC = () => {
   }
 
   const canUndo = currentPath.length > 0;
-  const canRedo = (node.children?.length ?? 0) > 0;
+  const canRedo = (node.children?.length ?? 0) > 0 || ((((node as PlyNode & { _undoneChildren?: PlyNode[] })._undoneChildren?.length) ?? 0) > 0);
 
   // Material calculations for player strips
   const material = useMemo(() => calculateMaterial(currentFen), [currentFen]);
@@ -575,16 +584,18 @@ export const ChessBoard: React.FC = () => {
         {/* Top Player Strip (Order 1) */}
         <div
           data-testid="player-strip-top"
-          className="order-1 player-strip flex items-center justify-between w-full px-2 py-1 select-none"
+          className="order-1 player-strip flex items-center justify-between w-full h-9 min-h-[36px] max-h-[36px] px-2 py-1 select-none"
         >
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[var(--text-secondary)]">
               <Bot size={14} aria-hidden="true" />
             </div>
             <span className="font-semibold text-xs text-[var(--text-primary)]">{topColor}</span>
-            <span className="text-[10px] bg-[var(--surface-2)] text-[var(--text-muted)] px-1.5 py-0.5 rounded font-mono">
-              1500
-            </span>
+            {playMode?.active && (
+              <span className="text-[10px] bg-[var(--surface-2)] text-[var(--text-muted)] px-1.5 py-0.5 rounded font-mono">
+                Elo {playMode.strength}
+              </span>
+            )}
             {isTopTurn && (
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="To move" />
             )}
@@ -612,7 +623,7 @@ export const ChessBoard: React.FC = () => {
         {/* Toolbar in DOM (Order 4 visually so Tab goes toggle-editor -> flip-board -> square-e2) */}
         <div
           data-testid="board-toolbar"
-          className="order-4 board-toolbar flex items-center justify-between w-full mt-1.5 px-2 py-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-sm"
+          className="order-4 board-toolbar flex items-center justify-between w-full h-9 min-h-[36px] max-h-[36px] mt-1 px-2 py-0.5 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-sm"
         >
           <div className="flex items-center gap-1 sm:gap-2">
             <button
@@ -735,6 +746,8 @@ export const ChessBoard: React.FC = () => {
                     isLight={isLight}
                     isSelected={selectedSquare === square}
                     isLastMove={isLastMove}
+                    isLastMoveFrom={lastMoveFrom === square}
+                    isLastMoveTo={lastMoveTo === square}
                     isKingInCheck={isCheck && piece?.type === 'k' && piece?.color === position.turn()}
                     targetInfo={targetInfo}
                     isDragged={dragSquare === square}
@@ -799,16 +812,18 @@ export const ChessBoard: React.FC = () => {
         {/* Bottom Player Strip & Game Status (Order 3) */}
         <div
           data-testid="player-strip-bottom"
-          className="order-3 player-strip flex items-center justify-between w-full px-2 py-1 select-none"
+          className="order-3 player-strip flex items-center justify-between w-full h-9 min-h-[36px] max-h-[36px] px-2 py-1 select-none"
         >
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[var(--text-secondary)]">
               <User size={14} aria-hidden="true" />
             </div>
             <span className="font-semibold text-xs text-[var(--text-primary)]">{bottomColor}</span>
-            <span className="text-[10px] bg-[var(--surface-2)] text-[var(--text-muted)] px-1.5 py-0.5 rounded font-mono">
-              1500
-            </span>
+            {playMode?.active && (
+              <span className="text-[10px] bg-[var(--surface-2)] text-[var(--text-muted)] px-1.5 py-0.5 rounded font-mono">
+                Elo 1500
+              </span>
+            )}
             {isBottomTurn && (
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="To move" />
             )}

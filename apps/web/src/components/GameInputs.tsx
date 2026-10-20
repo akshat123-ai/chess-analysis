@@ -1,6 +1,6 @@
 import React, { useState, useRef, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
-import { Download, Upload, Copy, FileText } from 'lucide-react';
+import { Upload, Copy, FileText } from 'lucide-react';
 import { exportPgn, getNodeAtPath, ChessPosition } from '@chess/core';
 
 const OPERA_PGN = `[Event "Paris"]
@@ -59,23 +59,31 @@ const CurrentFenDisplay: React.FC = React.memo(() => {
   };
 
   return (
-    <div className="flex bg-white border border-slate-200 rounded overflow-hidden">
-      <input
-        data-testid="fen-display"
-        type="text"
-        readOnly
-        aria-label="Current position FEN"
-        value={currentFen}
-        className="flex-1 p-2 text-xs font-mono outline-none text-slate-600 bg-transparent"
-      />
-      <button
-        data-testid="copy-fen"
-        onClick={() => copyToClipboard(currentFen)}
-        className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 transition"
-        title="Copy FEN"
-      >
-        <Copy size={16} />
-      </button>
+    <div className="flex flex-col bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-md p-2 gap-1.5">
+      <div className="flex items-center gap-1.5">
+        <input
+          data-testid="fen-display"
+          type="text"
+          readOnly
+          aria-label="Current position FEN"
+          value={currentFen}
+          title={currentFen}
+          className="flex-1 text-xs font-mono outline-none text-[var(--text-primary)] bg-transparent min-w-0"
+        />
+        <button
+          type="button"
+          data-testid="copy-fen"
+          onClick={() => copyToClipboard(currentFen)}
+          className="px-2 py-1 bg-[var(--surface-2)] hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shrink-0 rounded border border-[var(--surface-border)] text-xs flex items-center gap-1 cursor-pointer"
+          title="Copy FEN"
+        >
+          <Copy size={13} aria-hidden="true" />
+          <span>Copy</span>
+        </button>
+      </div>
+      <div className="text-[11px] font-mono text-[var(--text-muted)] break-all select-all leading-tight">
+        {currentFen}
+      </div>
     </div>
   );
 });
@@ -85,7 +93,7 @@ export const GameInputs: React.FC = React.memo(() => {
   if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     window.__renderedGameInputs = ((window.__renderedGameInputs || 0) + 1);
   }
-  // Split selectors: tree changes only on load/move
+
   const tree = useChessStore(s => s.tree);
   const loadFen = useChessStore(s => s.loadFen);
   const loadPgn = useChessStore(s => s.loadPgn);
@@ -93,11 +101,56 @@ export const GameInputs: React.FC = React.memo(() => {
   const clearError = useChessStore(s => s.clearError);
 
   const [fenInput, setFenInput] = useState('');
+  const [fenError, setFenError] = useState<string | null>(null);
   const [pgnInput, setPgnInput] = useState('');
+  const [pgnError, setPgnError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Memoize PGN export – only recompute when tree reference changes (not on path navigation)
   const currentPgn = useMemo(() => exportPgn(tree), [tree]);
+
+  const handleLoadFen = () => {
+    setFenError(null);
+    clearError();
+    const trimmed = fenInput.trim();
+    if (!trimmed) {
+      const msg = 'Please enter a valid FEN string';
+      setFenError(msg);
+      useChessStore.setState({ error: msg });
+      return;
+    }
+    try {
+      ChessPosition.fromFen(trimmed);
+      loadFen(trimmed);
+      setFenError(null);
+      clearError();
+    } catch (err: unknown) {
+      const e = err as Error;
+      const msg = e?.message || 'Invalid FEN string';
+      setFenError(msg);
+      useChessStore.setState({ error: msg });
+    }
+  };
+
+  const handleLoadPgn = () => {
+    setPgnError(null);
+    clearError();
+    const trimmed = pgnInput.trim();
+    if (!trimmed) {
+      const msg = 'Please enter or paste PGN text';
+      setPgnError(msg);
+      useChessStore.setState({ error: msg });
+      return;
+    }
+    try {
+      loadPgn(trimmed);
+      setPgnError(null);
+    } catch (err: unknown) {
+      const e = err as Error;
+      const msg = e?.message || 'Invalid PGN format';
+      setPgnError(msg);
+      useChessStore.setState({ error: msg });
+    }
+  };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -148,90 +201,130 @@ export const GameInputs: React.FC = React.memo(() => {
   };
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+    }
   };
 
   return (
     <div 
-      className="bg-white rounded-xl shadow-lg border border-slate-200 p-4 sm:p-6 w-full flex flex-col gap-6"
+      className="bg-[var(--surface-1)] text-[var(--text-primary)] rounded-xl shadow-md border border-[var(--surface-border)] p-3 sm:p-5 w-full flex flex-col gap-4"
       onDragOver={e => e.preventDefault()}
       onDrop={handleDrop}
     >
-      {error && (
-        <div data-testid="inputs-error-banner" className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded" role="alert">
-          <p className="font-bold">Error</p>
-          <p>{error}</p>
-          <button onClick={clearError} className="text-sm underline mt-2">Dismiss</button>
-        </div>
-      )}
-      
       {/* Current State Copy Panels */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-100">
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-semibold text-slate-600">Current FEN</label>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-[var(--surface-2)] p-3 rounded-lg border border-[var(--surface-border)]">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold text-[var(--text-secondary)]">Current FEN</label>
           <CurrentFenDisplay />
         </div>
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-semibold text-slate-600">Current PGN</label>
-          <div className="flex bg-white border border-slate-200 rounded overflow-hidden">
-            <input type="text" readOnly aria-label="Current position PGN text" value={currentPgn.replace(/\n/g, ' ')} className="flex-1 p-2 text-xs font-mono outline-none text-slate-600 bg-transparent truncate" />
-            <button data-testid="copy-pgn" onClick={() => copyToClipboard(currentPgn)} className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Copy PGN"><Copy size={16} /></button>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold text-[var(--text-secondary)]">Current PGN</label>
+          <div className="flex flex-col bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-md p-2 gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <input 
+                type="text" 
+                readOnly 
+                aria-label="Current position PGN text" 
+                value={currentPgn.replace(/\n/g, ' ')} 
+                title={currentPgn}
+                className="flex-1 text-xs font-mono outline-none text-[var(--text-primary)] bg-transparent min-w-0" 
+              />
+              <button 
+                type="button"
+                data-testid="copy-pgn" 
+                onClick={() => copyToClipboard(currentPgn)} 
+                className="px-2 py-1 bg-[var(--surface-2)] hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shrink-0 rounded border border-[var(--surface-border)] text-xs flex items-center gap-1 cursor-pointer" 
+                title="Copy PGN"
+              >
+                <Copy size={13} aria-hidden="true" />
+                <span>Copy</span>
+              </button>
+            </div>
+            <div className="text-[11px] font-mono text-[var(--text-muted)] truncate select-all leading-tight">
+              {currentPgn.replace(/\n/g, ' ')}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <label className="font-semibold text-slate-700">Load FEN</label>
+      {/* Load FEN Section */}
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs font-semibold text-[var(--text-secondary)]">Load FEN</label>
         <div className="flex gap-2">
           <input 
             data-testid="fen-input"
             aria-label="Load FEN input"
             type="text"
-            className="flex-1 p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none transition font-mono text-sm"
+            className="flex-1 p-2 bg-[var(--surface-2)] border border-[var(--surface-border)] text-[var(--text-primary)] rounded-md focus:ring-2 focus:ring-[var(--accent)] outline-none transition font-mono text-xs"
             placeholder="rnbqkbnr/pppppppp/8..."
             value={fenInput}
-            onChange={(e) => setFenInput(e.target.value)}
+            onChange={(e) => {
+              setFenInput(e.target.value);
+              if (fenError) setFenError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleLoadFen();
+            }}
           />
           <button 
+            type="button"
             data-testid="load-fen-btn"
-            className="bg-blue-600 text-white px-4 py-2 rounded font-semibold hover:bg-blue-700 transition shadow flex items-center gap-2 whitespace-nowrap"
-            onClick={() => loadFen(fenInput)}
+            className="btn-primary px-3 py-2 text-xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            onClick={handleLoadFen}
           >
-            <Upload size={18} /> Load
+            <Upload size={14} aria-hidden="true" />
+            <span>Load</span>
           </button>
         </div>
+        {fenError && (
+          <div className="text-xs text-red-600 dark:text-red-400 font-medium">
+            <span data-testid="fen-error-msg">{fenError}</span>
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <label className="font-semibold text-slate-700 flex justify-between items-center">
+      {/* Load PGN Section */}
+      <div className="flex flex-col gap-1.5">
+        <label className="text-xs font-semibold text-[var(--text-secondary)] flex justify-between items-center">
           <span>Load PGN (Paste or Drag & Drop)</span>
-          <label className="cursor-pointer text-blue-600 hover:text-blue-800 text-sm flex items-center gap-1 font-normal">
-            <FileText size={16} /> Browse File
+          <label className="cursor-pointer text-[var(--accent)] hover:underline text-xs flex items-center gap-1 font-normal">
+            <FileText size={14} aria-hidden="true" /> Browse File
             <input type="file" accept=".pgn,.txt" aria-label="Upload PGN file" className="sr-only" ref={fileInputRef} onChange={handleFileUpload} />
           </label>
         </label>
         <textarea 
           data-testid="pgn-input"
           aria-label="PGN text area"
-          className="w-full h-32 p-3 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none transition resize-none font-mono text-sm"
+          className="w-full h-24 p-2 bg-[var(--surface-2)] border border-[var(--surface-border)] text-[var(--text-primary)] rounded-md focus:ring-2 focus:ring-[var(--accent)] outline-none transition resize-none font-mono text-xs"
           placeholder={'[Event "?"]\n\n1. e4 e5 2. Nf3 Nc6...'}
           value={pgnInput}
-          onChange={(e) => setPgnInput(e.target.value)}
+          onChange={(e) => {
+            setPgnInput(e.target.value);
+            if (pgnError) setPgnError(null);
+          }}
         />
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full min-w-0">
+        {pgnError && (
+          <div className="text-xs text-red-600 dark:text-red-400 font-medium">
+            <span data-testid="pgn-error-msg">{pgnError}</span>
+          </div>
+        )}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full min-w-0 mt-0.5">
           <button 
+            type="button"
             data-testid="load-pgn-btn"
-            className="bg-slate-800 text-white px-4 py-2 rounded font-semibold hover:bg-slate-900 transition shadow flex items-center justify-center gap-2 whitespace-nowrap"
-            onClick={() => loadPgn(pgnInput)}
+            className="btn-primary px-3.5 py-1.5 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            onClick={handleLoadPgn}
           >
-            <Upload size={18} /> Import PGN
+            <Upload size={14} aria-hidden="true" />
+            <span>Import PGN</span>
           </button>
 
-          <div className="w-full sm:w-auto min-w-0 max-w-full overflow-hidden">
+          <div className="w-full sm:w-auto min-w-0 max-w-full overflow-hidden flex-1">
             <select
               data-testid="picker-preset-select"
               aria-label="Select a sample historical game"
-              className="p-2 border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none text-xs text-slate-700 bg-white w-full max-w-full truncate"
+              className="p-1.5 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md focus:ring-2 focus:ring-[var(--accent)] outline-none text-xs w-full max-w-full truncate cursor-pointer hover:bg-[var(--surface-hover)] transition"
               defaultValue=""
               onChange={e => {
                 const val = e.target.value;

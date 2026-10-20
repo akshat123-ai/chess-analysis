@@ -16,7 +16,7 @@
     "tests": 79
   },
   "@chess/web-e2e": {
-    "testFiles": 14,
-    "tests": 127
+    "testFiles": 16,
+    "tests": 140
   }
 }

@@ -27,6 +27,7 @@ import {
   Zap,
   Upload,
   Swords,
+  MoreHorizontal,
   X,
 } from 'lucide-react';
 
@@ -136,15 +137,7 @@ export default function Page() {
     return () => window.removeEventListener('resize', checkNarrow);
   }, []);
 
-  const visibleTabs: ActiveTab[] = useMemo(() => {
-    if (!isNarrow) return TABS;
-    if (PRIMARY_TABS.includes(activeTab)) return PRIMARY_TABS;
-    return [...PRIMARY_TABS.slice(0, 4), activeTab];
-  }, [isNarrow, activeTab]);
-
-  const moreTabs: ActiveTab[] = useMemo(() => {
-    return TABS.filter((t) => !visibleTabs.includes(t));
-  }, [visibleTabs]);
+  const visibleTabs: ActiveTab[] = TABS;
 
   const handleTabKeyDown = (e: React.KeyboardEvent, currentTab: ActiveTab) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -359,9 +352,9 @@ export default function Page() {
           <div className="side-panel-tabs flex flex-col bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl shadow-md overflow-hidden">
             {/* Tab Navigation Header (Segmented Control) */}
             <div className="side-panel-tab-bar flex items-center justify-between border-b border-[var(--surface-border)] bg-[var(--surface-2)] px-2 py-1 flex-nowrap gap-1 shrink-0 overflow-x-hidden relative">
-              <div role="tablist" aria-label="Analysis panels tabs" className="flex flex-nowrap gap-1 items-center min-w-0">
+              <div role="tablist" data-scroll-region="true" aria-label="Analysis panels tabs" className="flex flex-nowrap gap-1 items-center min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {visibleTabs.map((t) => {
-                  const isCurrent = activeTab === t && !isCollapsed;
+                  const isCurrent = activeTab === t;
                   return (
                     <button
                       key={t}
@@ -376,20 +369,24 @@ export default function Page() {
                         setIsCollapsed(false);
                       }}
                       onKeyDown={(e) => handleTabKeyDown(e, t)}
-                      className={`tab-btn inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold rounded-md transition-all outline-none shrink-0 cursor-pointer ${
+                      className={`tab-btn flex-1 min-w-[36px] max-w-[76px] h-8 inline-flex items-center justify-center gap-1 px-1.5 text-xs font-semibold rounded-md outline-none shrink-0 cursor-pointer ${
                         isCurrent
-                          ? 'bg-[var(--accent)] text-white shadow-xs'
+                          ? 'bg-[var(--accent)] text-white shadow-xs font-bold'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
                       }`}
                     >
                       {TAB_ICONS[t]}
-                      <span className={`tab-label ${isCurrent ? 'inline' : 'hidden'}`}>{TAB_LABELS[t]}</span>
+                      {isCurrent && (
+                        <span className="tab-label truncate text-[11px] leading-tight max-w-[44px]">
+                          {TAB_LABELS[t]}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1 shrink-0 ml-1">
                 {/* More Panels Menu Button */}
                 <div className="relative">
                   <button
@@ -399,22 +396,23 @@ export default function Page() {
                     aria-expanded={showMoreMenu}
                     title="More panels"
                     onClick={() => setShowMoreMenu(!showMoreMenu)}
-                    className={`p-1.5 rounded-md text-xs font-semibold transition outline-none cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2 h-8 rounded-md text-xs font-semibold transition outline-none cursor-pointer ${
                       showMoreMenu
                         ? 'bg-[var(--surface-3)] text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
                     }`}
                   >
-                    <ChevronDown size={14} />
+                    <MoreHorizontal size={14} aria-hidden="true" />
+                    <span>More</span>
                   </button>
 
                   {showMoreMenu && (
                     <div
                       role="menu"
                       data-testid="tab-more-menu"
-                      className="absolute right-0 top-full mt-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-xl z-30 p-1 flex flex-col min-w-[130px]"
+                      className="absolute right-0 top-full mt-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-xl z-30 p-1 flex flex-col min-w-[140px]"
                     >
-                      {(moreTabs.length > 0 ? moreTabs : MORE_TABS).map((t) => (
+                      {TABS.map((t) => (
                         <button
                           key={`more-${t}`}
                           role="menuitem"
@@ -436,16 +434,6 @@ export default function Page() {
                     </div>
                   )}
                 </div>
-
-                {/* Collapse / Expand Toggle Button */}
-                <button
-                  data-testid="toggle-panel-collapse"
-                  aria-label={isCollapsed ? 'Expand panel' : 'Collapse panel'}
-                  onClick={() => setIsCollapsed(!isCollapsed)}
-                  className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition outline-none cursor-pointer"
-                >
-                  {isCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-                </button>
               </div>
             </div>
 

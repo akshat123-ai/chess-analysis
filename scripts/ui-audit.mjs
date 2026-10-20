@@ -462,8 +462,20 @@ async function runAudit() {
               }
             }
 
-            // Horizontal centering of the content group: left and right margins within 24 px of each other at widths of at least 1100 px
+            // Horizontal centering of the content group: left and right margins within 16 px of each other at widths of at least 1100 px (E5)
             let marginDiff = 0;
+            let leftMargin = 0;
+            let rightMargin = 0;
+            let boardWidth = 0;
+            let boardHeight = 0;
+
+            const boardElForSize = document.querySelector('[data-testid="chess-board"]');
+            if (boardElForSize) {
+              const bRect = boardElForSize.getBoundingClientRect();
+              boardWidth = Math.round(bRect.width);
+              boardHeight = Math.round(bRect.height);
+            }
+
             if (winW >= 1100) {
               const boardCol = document.querySelector('[data-testid="chess-board-wrapper"]') || document.querySelector('.chess-board-wrapper') || document.querySelector('[data-testid="chess-board"]');
               const panelCol = document.querySelector('.side-panels-section') || document.querySelector('[data-testid="panel-column"]');
@@ -472,14 +484,14 @@ async function runAudit() {
                 const pRect = panelCol.getBoundingClientRect();
                 const groupLeft = Math.min(bRect.left, pRect.left);
                 const groupRight = Math.max(bRect.right, pRect.right);
-                const leftMargin = groupLeft;
-                const rightMargin = winW - groupRight;
+                leftMargin = Math.round(groupLeft);
+                rightMargin = Math.round(winW - groupRight);
                 marginDiff = Math.abs(leftMargin - rightMargin);
-                if (marginDiff > 24) {
+                if (marginDiff > 16) {
                   findings.push({
                     severity: 'blocking',
                     check: 'horizontal_centering',
-                    message: `Content group is not centered: left margin ${Math.round(leftMargin)}px vs right margin ${Math.round(rightMargin)}px (diff: ${Math.round(marginDiff)}px > 24px limit) at ${winW}x${winH}`
+                    message: `Content group is not centered: left margin ${leftMargin}px vs right margin ${rightMargin}px (diff: ${marginDiff}px > 16px limit) at ${winW}x${winH}`
                   });
                 }
               }
@@ -548,13 +560,13 @@ async function runAudit() {
                     });
                   }
                   const headerAfter3 = document.querySelector('.side-panel-movelist h2')?.parentElement?.querySelector('span')?.textContent?.trim() || '';
-                  const match3 = headerAfter3.match(/(\d+)\s+moves?/i);
+                  const match3 = headerAfter3.match(/(\d+)\s+plies?/i);
                   const headerCount3 = match3 ? parseInt(match3[1], 10) : 0;
-                  if (headerCount3 !== 2) {
+                  if (headerCount3 !== 3) {
                     findings.push({
                       severity: 'blocking',
                       check: 'movelist_header_mismatch',
-                      message: `After 3 moves, header shows "${headerAfter3}" (${headerCount3} moves) but expected 2 rows`
+                      message: `After 3 moves, header shows "${headerAfter3}" (${headerCount3} plies) but expected 3 plies`
                     });
                   }
 
@@ -588,29 +600,42 @@ async function runAudit() {
                 }
               }
 
-              // D4 check: if board is at start position and header says "0 moves" but move list shows moves
+              // D4 check: if board is at start position and header says "0 plies" but move list shows moves
               if (currentPlyCount === 0 && validMoveSpans.length > 0) {
                 findings.push({
                   severity: 'blocking',
                   check: 'movelist_ply_count',
-                  message: `Board shows start position ("0 moves") but move list shows ${validMoveSpans.length} moves (${validMoveSpans.map(s => s.textContent?.trim()).join(', ')})`
+                  message: `Board shows start position ("0 plies") but move list shows ${validMoveSpans.length} moves (${validMoveSpans.map(s => s.textContent?.trim()).join(', ')})`
                 });
               }
             }
 
             if (moveListHeaderEl) {
               const headerText = moveListHeaderEl.textContent?.trim() || '';
-              const match = headerText.match(/(\d+)\s+moves?/i);
+              const match = headerText.match(/(\d+)\s+plies?/i);
               if (match) {
                 const headerCount = parseInt(match[1], 10);
-                const expectedRows = Math.ceil(validMoveSpans.length / 2);
-                if (headerCount !== expectedRows) {
+                const expectedPlies = validMoveSpans.length;
+                if (headerCount !== expectedPlies) {
                   findings.push({
                     severity: 'blocking',
                     check: 'movelist_header_mismatch',
-                    message: `Move history header text "${headerText}" (${headerCount} moves) does not match move row count (${expectedRows} rows, ${validMoveSpans.length} plies)`
+                    message: `Move history header text "${headerText}" (${headerCount} plies) does not match move count (${expectedPlies} plies)`
                   });
                 }
+              }
+            }
+
+            // Nav counter check (E4):
+            const navCounterEl = document.querySelector('[data-testid="nav-counter"]');
+            if (navCounterEl) {
+              const navText = navCounterEl.textContent?.trim() || '';
+              if (!/^ply\s+\d+\s*\/\s*\d+$/i.test(navText)) {
+                findings.push({
+                  severity: 'blocking',
+                  check: 'nav_counter_format',
+                  message: `Nav counter must show "ply X / N" (found "${navText}")`
+                });
               }
             }
 
@@ -662,6 +687,7 @@ async function runAudit() {
 
             const textNodes = Array.from(document.querySelectorAll('p, span, h1, h2, h3, button, label')).slice(0, 50);
             let lowContrastCount = 0;
+            const failedNodes = [];
             const themeBaseBg = theme === 'dark' ? { r: 22, g: 21, b: 18, a: 1 } : { r: 241, g: 242, b: 244, a: 1 };
             for (const node of textNodes) {
               if (!node.textContent?.trim()) continue;
@@ -695,17 +721,42 @@ async function runAudit() {
               const isDisabled = node.hasAttribute('disabled') || !!node.closest('[disabled]');
 
               if (isDisabled) {
-                if (cr < 3.0) lowContrastCount++;
+                if (cr < 3.0) {
+                  lowContrastCount++;
+                  failedNodes.push({
+                    text: node.textContent.trim().slice(0, 30),
+                    tag: node.tagName,
+                    className: node.className,
+                    testid: node.getAttribute('data-testid') || node.closest('[data-testid]')?.getAttribute('data-testid') || '',
+                    cr: Number(cr.toFixed(2)),
+                    minCr: 3.0,
+                    isDisabled: true
+                  });
+                }
                 continue;
               }
 
               const minCr = fontSize >= 18 || (fontSize >= 14 && parseInt(nStyle.fontWeight, 10) >= 600) || isBoardCoord ? 3.0 : 4.5;
               if (cr < minCr - 0.2) {
                 lowContrastCount++;
+                failedNodes.push({
+                  text: node.textContent.trim().slice(0, 30),
+                  tag: node.tagName,
+                  className: node.className,
+                  testid: node.getAttribute('data-testid') || node.closest('[data-testid]')?.getAttribute('data-testid') || '',
+                  cr: Number(cr.toFixed(2)),
+                  minCr,
+                  isDisabled: false
+                });
               }
             }
             if (lowContrastCount > 0) {
-              findings.push({ severity: 'major', check: 'contrast', message: `${lowContrastCount} text elements have contrast below WCAG AA thresholds` });
+              findings.push({
+                severity: 'major',
+                check: 'contrast',
+                message: `${lowContrastCount} text elements have contrast below WCAG AA thresholds`,
+                failedNodes
+              });
             }
 
             // Lesson 1.1: Board 8x8 Grid Display Topology
@@ -770,9 +821,87 @@ async function runAudit() {
               }
             }
 
+            // Lesson 1.3 & E1: Luminance check
+            // Dark theme: no element outside board squares, light pieces and eval bar has bg luminance > 0.5
+            if (theme === 'dark') {
+              const allEls = Array.from(document.querySelectorAll('body *'));
+              for (const el of allEls) {
+                if (!el || (el.offsetParent === null && window.getComputedStyle(el).position !== 'fixed')) continue;
+                if (el.closest('[data-testid="chess-board"]') || el.closest('.chess-board-aspect') || el.closest('[data-piece]') || el.closest('.eval-bar-white-fill') || el.closest('[data-testid="eval-bar-white-fill"]') || el.closest('[data-testid="eval-bar-root"]') || el.closest('[data-testid^="editor-square-"]')) continue;
+                if (el.tagName.toLowerCase() === 'svg' || el.tagName.toLowerCase() === 'path' || el.closest('svg')) continue;
+
+                const bgStr = window.getComputedStyle(el).backgroundColor;
+                const bgRgb = parseColor(bgStr);
+                if (bgRgb && bgRgb.a > 0.1) {
+                  const bgLum = lum(bgRgb);
+                  if (bgLum > 0.5) {
+                    findings.push({
+                      severity: 'blocking',
+                      check: 'dark_theme_luminance',
+                      message: `Element <${el.tagName.toLowerCase()} class="${el.className}" data-testid="${el.getAttribute('data-testid') || ''}"> has high background luminance (${bgLum.toFixed(3)} > 0.5, bg: ${bgStr}) in dark theme at ${winW}x${winH}`
+                    });
+                    break;
+                  }
+                }
+              }
+            }
+
+            // Panel column check: ensure background luminance matches surface token
+            const panelColEl = document.querySelector('.side-panels-section') || document.querySelector('[data-testid="panel-column"]');
+            if (panelColEl) {
+              const pEls = Array.from(panelColEl.querySelectorAll('*'));
+              for (const el of pEls) {
+                if (!el || (el.offsetParent === null && window.getComputedStyle(el).position !== 'fixed')) continue;
+                if (el.tagName.toLowerCase() === 'svg' || el.tagName.toLowerCase() === 'path' || el.closest('svg')) continue;
+                const bgStr = window.getComputedStyle(el).backgroundColor;
+                const bgRgb = parseColor(bgStr);
+                if (bgRgb && bgRgb.a > 0.1) {
+                  const bgLum = lum(bgRgb);
+                  if (theme === 'dark' && bgLum > 0.5) {
+                    findings.push({
+                      severity: 'blocking',
+                      check: 'panel_column_luminance',
+                      message: `Panel element <${el.tagName.toLowerCase()} class="${el.className}" data-testid="${el.getAttribute('data-testid') || ''}"> has high background luminance (${bgLum.toFixed(3)} > 0.5, bg: ${bgStr}) in dark theme at ${winW}x${winH}`
+                    });
+                    break;
+                  }
+                }
+              }
+            }
+
+            // Board chrome elements visibility check
+            const stripTopEl = document.querySelector('[data-testid="player-strip-top"]');
+            const stripBottomEl = document.querySelector('[data-testid="player-strip-bottom"]');
+            const toolbarEl = document.querySelector('[data-testid="board-toolbar"]');
+            const isElVis = (el) => {
+              if (!el) return false;
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0 && r.bottom <= winH + 1 && r.top >= -1;
+            };
+            const stripTopVis = isElVis(stripTopEl);
+            const stripBottomVis = isElVis(stripBottomEl);
+            const toolbarVis = isElVis(toolbarEl);
+
+            if (winW >= 1100 && state !== 'board_editor') {
+              if (!stripTopVis || !stripBottomVis || !toolbarVis) {
+                findings.push({
+                  severity: 'blocking',
+                  check: 'board_chrome_visibility',
+                  message: `Board chrome not fully visible at ${winW}x${winH}: stripTop=${stripTopVis}, stripBottom=${stripBottomVis}, toolbar=${toolbarVis}`
+                });
+              }
+            }
+
             return {
               boardToPanelGap,
               marginDiff,
+              leftMargin,
+              rightMargin,
+              boardWidth,
+              boardHeight,
+              stripTopVis,
+              stripBottomVis,
+              toolbarVis,
               hasHorizScroll,
               hasVertScroll,
               fontsLoaded,
@@ -795,6 +924,13 @@ async function runAudit() {
             screenshot: screenshotName,
             boardToPanelGap: auditData.boardToPanelGap,
             marginDiff: auditData.marginDiff,
+            leftMargin: auditData.leftMargin,
+            rightMargin: auditData.rightMargin,
+            boardWidth: auditData.boardWidth,
+            boardHeight: auditData.boardHeight,
+            stripTopVis: auditData.stripTopVis,
+            stripBottomVis: auditData.stripBottomVis,
+            toolbarVis: auditData.toolbarVis,
             horizontalScroll: auditData.hasHorizScroll,
             verticalScroll: auditData.hasVertScroll,
             findings: auditData.findings,
@@ -829,6 +965,20 @@ async function runAudit() {
   fs.writeFileSync(auditPath, JSON.stringify(auditReport, null, 2), 'utf8');
   console.log(`\nAudit completed for iteration ${iterArg}! Written to: ${auditPath}`);
   console.log(`Summary: Total Screenshots: ${auditReport.summary.totalScreenshots}, Blocking: ${auditReport.summary.blocking}, Major: ${auditReport.summary.major}, Minor: ${auditReport.summary.minor}\n`);
+
+  console.log('\n--- E5 Content Group & Board Sizing Matrix ---');
+  console.log('| Viewport | Board Size | Left Margin | Right Margin | Diff | Top Strip | Bottom Strip | Toolbar | Centered (<=16px) |');
+  console.log('|---|---|---|---|---|---|---|---|---|');
+  const targetVps = ['1916x877', '1536x700', '1366x590', '1280x620'];
+  for (const vpName of targetVps) {
+    const r = auditReport.results.find(item => item.viewport === vpName && item.theme === 'dark' && item.state === 'initial');
+    if (r) {
+      const diff = Math.abs(r.leftMargin - r.rightMargin);
+      const centered = diff <= 16 ? 'YES' : 'NO';
+      console.log(`| ${vpName} | ${r.boardWidth}x${r.boardHeight}px | ${r.leftMargin}px | ${r.rightMargin}px | ${diff}px | ${r.stripTopVis ? 'Visible' : 'Hidden'} | ${r.stripBottomVis ? 'Visible' : 'Hidden'} | ${r.toolbarVis ? 'Visible' : 'Hidden'} | ${centered} |`);
+    }
+  }
+  console.log('----------------------------------------------\n');
 
   if (auditReport.summary.blocking > 0) {
     console.error(`❌ Audit failed with ${auditReport.summary.blocking} blocking finding(s).`);

@@ -44,7 +44,7 @@ export function EngineDebugPanel({ engine, fen, depth = 10 }: EngineDebugPanelPr
   }, [engine, fen, depth]);
 
   return (
-    <div className="engine-debug-panel p-4 border rounded shadow bg-gray-50 text-black">
+    <div className="engine-debug-panel p-4 border border-[var(--surface-border)] rounded-lg shadow-md bg-[var(--surface-1)] text-[var(--text-primary)]">
       <h3 className="font-bold mb-2">Engine Debug Panel</h3>
       {loading && <div data-testid="engine-loading">Analyzing...</div>}
       {error && <div data-testid="engine-error" className="text-red-500">Error: {error}</div>}

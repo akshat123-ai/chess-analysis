@@ -10,16 +10,16 @@ test.describe('D4 Move List State & Empty State', () => {
     await expect(emptyState).toBeVisible();
     await expect(emptyState).toHaveText('No moves yet. Play a move or load a game.');
 
-    // 2. Count text equals 0 moves (0 rows)
+    // 2. Count text equals 0 plies
     const headerCount = page.locator('.side-panel-movelist h2 + span');
-    await expect(headerCount).toHaveText('0 moves');
+    await expect(headerCount).toHaveText('0 plies');
 
     // 3. Move list has 0 moves
     const moveSpans = page.locator('[data-testid="move-list"] span[data-testid^="move-"]');
     expect(await moveSpans.count()).toBe(0);
   });
 
-  test('after 3 moves shows 3 moves, 2 rows, matching count text', async ({ page }) => {
+  test('after 3 moves shows 3 plies, matching count text', async ({ page }) => {
     await page.goto('/');
     await page.waitForSelector('[data-testid="chess-board"]');
 
@@ -40,9 +40,9 @@ test.describe('D4 Move List State & Empty State', () => {
     const moveSpans = page.locator('[data-testid="move-list"] span[data-testid^="move-"]');
     expect(await moveSpans.count()).toBe(3);
 
-    // Header count text equals number of rows (3 plies = 2 rows: 1. e4 e5 / 2. Nf3)
+    // Header count text equals number of plies (3 plies)
     const headerCount = page.locator('.side-panel-movelist h2 + span');
-    await expect(headerCount).toHaveText('2 moves');
+    await expect(headerCount).toHaveText('3 plies');
   });
 
   test('after undo the list matches and returns to empty state', async ({ page }) => {
@@ -57,20 +57,20 @@ test.describe('D4 Move List State & Empty State', () => {
     await page.click('[data-testid="square-g1"]');
     await page.click('[data-testid="square-f3"]');
 
-    // Undo 1 move -> 2 plies, 1 row
+    // Undo 1 move -> 2 plies
     await page.click('[data-testid="undo-move-btn"]');
     const moveSpansAfter1Undo = page.locator('[data-testid="move-list"] span[data-testid^="move-"]');
     expect(await moveSpansAfter1Undo.count()).toBe(2);
-    await expect(page.locator('.side-panel-movelist h2 + span')).toHaveText('1 move');
+    await expect(page.locator('.side-panel-movelist h2 + span')).toHaveText('2 plies');
 
-    // Undo 2 more moves -> 0 plies, empty state, 0 moves
+    // Undo 2 more moves -> 0 plies, empty state, 0 plies
     await page.click('[data-testid="undo-move-btn"]');
     await page.click('[data-testid="undo-move-btn"]');
 
     const emptyState = page.locator('[data-testid="move-list-empty-state"]');
     await expect(emptyState).toBeVisible();
     await expect(emptyState).toHaveText('No moves yet. Play a move or load a game.');
-    await expect(page.locator('.side-panel-movelist h2 + span')).toHaveText('0 moves');
+    await expect(page.locator('.side-panel-movelist h2 + span')).toHaveText('0 plies');
     expect(await page.locator('[data-testid="move-list"] span[data-testid^="move-"]').count()).toBe(0);
   });
 
@@ -84,19 +84,19 @@ test.describe('D4 Move List State & Empty State', () => {
     await page.fill('[data-testid="pgn-input"]', pgn);
     await page.click('[data-testid="load-pgn-btn"]');
 
-    // Move list has 33 plies, header shows 17 moves
+    // Move list has 33 plies, header shows 33 plies
     const moveSpans = page.locator('[data-testid="move-list"] span[data-testid^="move-"]');
     expect(await moveSpans.count()).toBe(33);
-    await expect(page.locator('.side-panel-movelist h2 + span')).toHaveText('17 moves');
+    await expect(page.locator('.side-panel-movelist h2 + span')).toHaveText('33 plies');
 
     // Click New Game
     await page.click('[data-testid="new-game-btn"]');
 
-    // Empties move list, shows empty state and 0 moves
+    // Empties move list, shows empty state and 0 plies
     const emptyState = page.locator('[data-testid="move-list-empty-state"]');
     await expect(emptyState).toBeVisible();
     await expect(emptyState).toHaveText('No moves yet. Play a move or load a game.');
-    await expect(page.locator('.side-panel-movelist h2 + span')).toHaveText('0 moves');
+    await expect(page.locator('.side-panel-movelist h2 + span')).toHaveText('0 plies');
     expect(await page.locator('[data-testid="move-list"] span[data-testid^="move-"]').count()).toBe(0);
   });
 });
