@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useChessStore } from '../store/chessStore';
-import { GameTree, PlyNode, MoveClassification, CLASS_SYMBOLS } from '@chess/core';
+import { PlyNode, MoveClassification, CLASS_SYMBOLS } from '@chess/core';
 import { ChevronRight, ChevronLeft, SkipBack, SkipForward } from 'lucide-react';
 
 interface MoveSpanProps {
@@ -29,15 +29,16 @@ const MoveSpan = React.memo(
       <span
         data-testid={testId}
         aria-label={ariaLabel}
+        aria-selected={isSelected}
         onClick={() => onSelect(path)}
-        className={`cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors ${
+        className={`move-span cursor-pointer inline-flex items-center justify-between w-full px-2 py-0.5 rounded transition-colors ${
           isSelected
-            ? 'bg-[var(--accent)] text-white font-semibold shadow-xs'
+            ? 'selected-move bg-[var(--accent)] text-white font-semibold shadow-xs'
             : 'hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <span className="font-mono">
-          {label}
+        <span className="font-mono text-xs">
+          <span className="sr-only">{label}</span>
           {san}
         </span>
         {classification && (
@@ -45,9 +46,11 @@ const MoveSpan = React.memo(
             data-testid={`move-class-${classification.ply}`}
             id={`class-label-${classification.ply}`}
             aria-label={`${classification.class} ${symbol}`}
-            className={`text-[10px] font-semibold px-1 rounded flex items-center gap-0.5 ${
+            className={`text-[10px] font-semibold px-1 rounded flex items-center gap-0.5 shrink-0 ${
               classification.provisional
                 ? 'border border-dashed border-amber-400 bg-amber-500/10 text-amber-400'
+                : isSelected
+                ? 'bg-white/20 text-white'
                 : 'bg-[var(--surface-3)] text-[var(--text-primary)]'
             }`}
           >
@@ -76,11 +79,28 @@ const MoveSpan = React.memo(
   )
 );
 
+interface MoveRow {
+  moveNumber: number;
+  white?: {
+    node: PlyNode;
+    path: number[];
+    ply: number;
+  };
+  whiteVariations?: { node: PlyNode; path: number[] }[];
+  black?: {
+    node: PlyNode;
+    path: number[];
+    ply: number;
+  };
+  blackVariations?: { node: PlyNode; path: number[] }[];
+}
+
 export const MoveList: React.FC = () => {
-  const tree = useChessStore(s => s.tree);
-  const currentPath = useChessStore(s => s.currentPath);
-  const goToPath = useChessStore(s => s.goToPath);
-  const classifications = useChessStore(s => s.classification);
+  const tree = useChessStore((s) => s.tree);
+  const currentPath = useChessStore((s) => s.currentPath);
+  const goToPath = useChessStore((s) => s.goToPath);
+  const classifications = useChessStore((s) => s.classification);
+  const [showLegend, setShowLegend] = useState(false);
 
   const handleSelect = React.useCallback(
     (path: number[]) => {
@@ -89,6 +109,15 @@ export const MoveList: React.FC = () => {
     [goToPath]
   );
 
+  // Auto-scroll the currently selected move into view
+  useEffect(() => {
+    const selectedEl = document.querySelector('[data-testid="move-list"] .selected-move');
+    if (selectedEl && typeof selectedEl.scrollIntoView === 'function') {
+      selectedEl.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    }
+  }, [currentPath]);
+
+  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
@@ -140,92 +169,66 @@ export const MoveList: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [tree, currentPath, goToPath]);
 
-  const moveListContent = useMemo(() => {
-    const renderFromParent = (
-      parentNode: PlyNode,
-      parentPath: number[],
-      plyCounter: { count: number }
-    ): React.ReactNode => {
-      const elements: React.ReactNode[] = [];
-      let current = parentNode;
-      let currPath = [...parentPath];
+  // Transform game tree into paired move rows
+  const rows = useMemo(() => {
+    if (!tree || !tree.root || tree.root.children.length === 0) return [];
 
-      while (current.children.length > 0) {
-        const mainMove = current.children[0];
-        const mainPath = [...currPath, 0];
-        const mainPathKey = mainPath.join(',');
-        const label =
-          mainMove.color === 'w'
-            ? `${mainMove.moveNumber}. `
-            : current === parentNode
-            ? `${mainMove.moveNumber}... `
-            : '';
+    const result: MoveRow[] = [];
+    let current = tree.root;
+    let currPath: number[] = [];
+    let plyCounter = 0;
 
-        plyCounter.count++;
-        const currentPly = plyCounter.count;
-        const moveClassification = classifications?.find(c => c.ply === currentPly);
+    while (current.children.length > 0) {
+      const whiteChild = current.children[0];
+      const whitePath = [...currPath, 0];
+      plyCounter++;
+      const whitePly = plyCounter;
+      const whiteVariations = current.children.slice(1).map((v, i) => ({
+        node: v,
+        path: [...currPath, i + 1],
+      }));
 
-        elements.push(
-          <MoveSpan
-            key={mainPathKey}
-            testId={`move-${mainPath.join('-')}`}
-            label={label}
-            san={mainMove.san}
-            path={mainPath}
-            classification={moveClassification}
-            onSelect={handleSelect}
-          />
-        );
+      let blackData: { node: PlyNode; path: number[]; ply: number } | undefined;
+      let blackVariations: { node: PlyNode; path: number[] }[] | undefined;
 
-        if (current.children.length > 1) {
-          elements.push(
-            <div
-              key={`vars-${mainPathKey}`}
-              className="pl-3 border-l-2 border-[var(--surface-border)] my-1 text-xs text-[var(--text-muted)] italic flex flex-wrap gap-1"
-            >
-              {current.children.slice(1).map((variation, vIdx) => {
-                const varPath = [...currPath, vIdx + 1];
-                const varPathKey = varPath.join(',');
-                const varLabel =
-                  variation.color === 'w'
-                    ? `${variation.moveNumber}. `
-                    : `${variation.moveNumber}... `;
-                return (
-                  <span key={varPathKey} className="mr-2">
-                    ({' '}
-                    <MoveSpan
-                      testId={`move-${varPath.join('-')}`}
-                      label={varLabel}
-                      san={variation.san}
-                      path={varPath}
-                      onSelect={handleSelect}
-                    />
-                    {variation.children.length > 0 &&
-                      renderFromParent(variation, varPath, { count: currentPly })}
-                    )
-                  </span>
-                );
-              })}
-            </div>
-          );
-        }
+      current = whiteChild;
+      currPath = whitePath;
 
-        current = mainMove;
-        currPath = mainPath;
+      if (current.children.length > 0) {
+        const blackChild = current.children[0];
+        const blackPath = [...currPath, 0];
+        plyCounter++;
+        const blackPly = plyCounter;
+        blackVariations = current.children.slice(1).map((v, i) => ({
+          node: v,
+          path: [...currPath, i + 1],
+        }));
+
+        blackData = {
+          node: blackChild,
+          path: blackPath,
+          ply: blackPly,
+        };
+
+        current = blackChild;
+        currPath = blackPath;
       }
-      return <div className="flex flex-wrap gap-1 items-center font-medium font-sans">{elements}</div>;
-    };
 
-    if (!tree || !tree.root || tree.root.children.length === 0) {
-      return (
-        <div className="flex flex-col items-center justify-center p-6 text-center text-[var(--text-muted)]">
-          <p className="text-xs font-medium" data-testid="move-list-empty-state">No moves yet. Play a move or load a game.</p>
-        </div>
-      );
+      result.push({
+        moveNumber: whiteChild.moveNumber,
+        white: {
+          node: whiteChild,
+          path: whitePath,
+          ply: whitePly,
+        },
+        whiteVariations: whiteVariations.length > 0 ? whiteVariations : undefined,
+        black: blackData,
+        blackVariations: blackVariations && blackVariations.length > 0 ? blackVariations : undefined,
+      });
     }
 
-    return renderFromParent(tree.root, [], { count: 0 });
-  }, [tree, classifications, handleSelect]);
+    return result;
+  }, [tree]);
 
   const totalPlies = useMemo(() => {
     if (!tree || !tree.root) return 0;
@@ -240,18 +243,40 @@ export const MoveList: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl overflow-hidden shadow-md">
-      <div className="bg-[var(--surface-2)] px-3 py-2 border-b border-[var(--surface-border)] flex items-center justify-between">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Move History</h2>
-        <span data-testid="move-list-header-count" className="text-[11px] font-mono text-[var(--text-muted)]">
-          {totalPlies === 1 ? '1 ply' : `${totalPlies} plies`}
-        </span>
+      {/* Header */}
+      <div className="bg-[var(--surface-2)] px-3 py-2 border-b border-[var(--surface-border)] flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Move History</h2>
+          <span data-testid="move-list-header-count" className="text-[11px] font-mono text-[var(--text-muted)]">
+            {totalPlies === 1 ? '1 ply' : `${totalPlies} plies`}
+          </span>
+        </div>
+        <button
+          type="button"
+          data-testid="toggle-legend-btn"
+          aria-expanded={showLegend}
+          aria-controls="classification-legend"
+          onClick={() => setShowLegend((prev) => !prev)}
+          className={`px-2 py-0.5 rounded text-[11px] font-medium border transition cursor-pointer ${
+            showLegend
+              ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+              : 'bg-[var(--surface-3)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--surface-border)]'
+          }`}
+        >
+          Legend
+        </button>
       </div>
 
+      {/* Classification Legend (Collapsible disclosure, closed by default) */}
       <div
+        id="classification-legend"
         data-testid="classification-legend"
         role="region"
         aria-label="Classification legend"
-        className="px-3 py-1.5 border-b border-[var(--surface-border)] bg-[var(--surface-2)] text-[11px] text-[var(--text-secondary)] flex flex-wrap items-center gap-1.5"
+        className={`px-3 py-1.5 border-b border-[var(--surface-border)] bg-[var(--surface-2)] text-[11px] text-[var(--text-secondary)] flex flex-wrap items-center gap-1.5 shrink-0 ${
+          showLegend ? 'flex' : 'hidden'
+        }`}
+        style={{ display: showLegend ? 'flex' : 'none' }}
       >
         <span className="font-semibold text-[var(--text-primary)] mr-1">Legend:</span>
         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--surface-3)] text-emerald-800 dark:text-emerald-400 font-medium text-[11px]">★ Best</span>
@@ -267,44 +292,131 @@ export const MoveList: React.FC = () => {
         </span>
       </div>
 
+      {/* Move List Content */}
       <div
         data-testid="move-list"
         data-scroll-region="true"
         tabIndex={0}
         aria-label="Move list"
-        className="flex-1 overflow-y-auto p-3 leading-relaxed text-[var(--text-primary)] bg-[var(--surface-1)] outline-none"
+        className="flex-1 overflow-y-auto min-h-0 text-[var(--text-primary)] bg-[var(--surface-1)] outline-none"
       >
-        {moveListContent}
+        {rows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-6 text-center text-[var(--text-muted)]">
+            <p className="text-xs font-medium" data-testid="move-list-empty-state">
+              No moves yet. Play a move or load a game.
+            </p>
+          </div>
+        ) : (
+          <table data-testid="move-table" className="w-full text-xs text-left border-collapse table-fixed">
+            <thead className="sticky top-0 bg-[var(--surface-2)] text-[var(--text-secondary)] border-b border-[var(--surface-border)] select-none z-10 font-semibold text-[11px]">
+              <tr>
+                <th scope="col" className="w-10 py-1 px-2 text-center text-[var(--text-muted)]">#</th>
+                <th scope="col" className="w-[45%] py-1 px-2">White</th>
+                <th scope="col" className="w-[45%] py-1 px-2">Black</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--surface-border)]/40">
+              {rows.map((row) => (
+                <React.Fragment key={`row-${row.moveNumber}`}>
+                  <tr className="hover:bg-[var(--surface-hover)]/50 transition-colors">
+                    <td className="w-10 py-0.5 px-2 text-center font-mono text-[11px] text-[var(--text-muted)] select-none">
+                      {row.moveNumber}.
+                    </td>
+                    <td className="py-0.5 px-1 align-middle">
+                      {row.white && (
+                        <MoveSpan
+                          testId={`move-${row.white.path.join('-')}`}
+                          label={`${row.moveNumber}. `}
+                          san={row.white.node.san}
+                          path={row.white.path}
+                          classification={classifications?.find((c) => c.ply === row.white!.ply)}
+                          onSelect={handleSelect}
+                        />
+                      )}
+                    </td>
+                    <td className="py-0.5 px-1 align-middle">
+                      {row.black && (
+                        <MoveSpan
+                          testId={`move-${row.black.path.join('-')}`}
+                          label={`${row.moveNumber}... `}
+                          san={row.black.node.san}
+                          path={row.black.path}
+                          classification={classifications?.find((c) => c.ply === row.black!.ply)}
+                          onSelect={handleSelect}
+                        />
+                      )}
+                    </td>
+                  </tr>
+
+                  {/* White variations */}
+                  {row.whiteVariations?.map((v) => (
+                    <tr key={`wvar-${v.path.join('-')}`} className="bg-[var(--surface-2)]/40">
+                      <td colSpan={3} className="px-3 py-1 text-[11px] text-[var(--text-muted)] italic border-l-2 border-[var(--surface-border)]">
+                        <span className="mr-1">( {row.moveNumber}.</span>
+                        <MoveSpan
+                          testId={`move-${v.path.join('-')}`}
+                          label={`${row.moveNumber}. `}
+                          san={v.node.san}
+                          path={v.path}
+                          onSelect={handleSelect}
+                        />
+                        <span className="ml-1">)</span>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {/* Black variations */}
+                  {row.blackVariations?.map((v) => (
+                    <tr key={`bvar-${v.path.join('-')}`} className="bg-[var(--surface-2)]/40">
+                      <td colSpan={3} className="px-3 py-1 text-[11px] text-[var(--text-muted)] italic border-l-2 border-[var(--surface-border)]">
+                        <span className="mr-1">( {row.moveNumber}...</span>
+                        <MoveSpan
+                          testId={`move-${v.path.join('-')}`}
+                          label={`${row.moveNumber}... `}
+                          san={v.node.san}
+                          path={v.path}
+                          onSelect={handleSelect}
+                        />
+                        <span className="ml-1">)</span>
+                      </td>
+                    </tr>
+                  ))}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
-      <div className="bg-[var(--surface-2)] px-3 py-2 border-t border-[var(--surface-border)] flex items-center justify-between">
+      {/* Navigation Footer */}
+      <div className="bg-[var(--surface-2)] px-3 py-1.5 border-t border-[var(--surface-border)] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-1">
           <button
             data-testid="nav-first"
             aria-label="First move"
-            className="p-1.5 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+            className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
             onClick={() => goToPath([])}
             title="First move (Home)"
           >
-            <SkipBack size={16} />
+            <SkipBack size={15} />
           </button>
           <button
             data-testid="nav-prev"
             aria-label="Previous move"
-            className="p-1.5 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+            className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
             onClick={() => {
               if (currentPath.length > 0) goToPath(currentPath.slice(0, -1));
             }}
             title="Previous move (Left Arrow)"
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={15} />
           </button>
         </div>
 
-        <div 
+        <div
           data-testid="nav-counter"
           aria-label={`ply ${currentPath.length} / ${totalPlies}`}
-          className="flex items-center justify-center px-2.5 py-0.5 rounded-md bg-[var(--surface-3)] border border-[var(--surface-border)] shadow-xs text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums select-none"
+          className="flex items-center justify-center px-2 py-0.5 rounded-md bg-[var(--surface-3)] border border-[var(--surface-border)] shadow-xs text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums select-none"
         >
           <span>ply&nbsp;</span>
           <span
@@ -320,7 +432,7 @@ export const MoveList: React.FC = () => {
           <button
             data-testid="nav-next"
             aria-label="Next move"
-            className="p-1.5 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+            className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
             onClick={() => {
               let node = tree.root;
               for (const idx of currentPath) node = node.children[idx];
@@ -328,12 +440,12 @@ export const MoveList: React.FC = () => {
             }}
             title="Next move (Right Arrow)"
           >
-            <ChevronRight size={16} />
+            <ChevronRight size={15} />
           </button>
           <button
             data-testid="nav-last"
             aria-label="Last move"
-            className="p-1.5 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+            className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
             onClick={() => {
               let node = tree.root;
               const p: number[] = [];
@@ -345,7 +457,7 @@ export const MoveList: React.FC = () => {
             }}
             title="Last move (End)"
           >
-            <SkipForward size={16} />
+            <SkipForward size={15} />
           </button>
         </div>
       </div>

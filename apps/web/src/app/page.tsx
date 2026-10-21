@@ -141,7 +141,7 @@ export default function Page() {
   const tabsContainerRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!tabsContainerRef.current) return;
+    if (!tabsContainerRef.current || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         if (entry.contentRect.width > 0) {

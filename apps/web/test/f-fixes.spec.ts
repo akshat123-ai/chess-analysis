@@ -159,4 +159,78 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
     const activeInputs = page.locator('[data-testid="tab-inputs"]');
     await expect(activeInputs).toHaveAttribute('aria-selected', 'true');
   });
+
+  test('F3: Move list layout (min-height 240px at >=700px), collapsible legend, table rendering (>=8 visible rows at 1912x877 with 40-ply game, board jumping on click, arrow keys)', async ({ page }) => {
+    await page.setViewportSize({ width: 1912, height: 877 });
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="chess-board"]');
+
+    // 1. Move list card min-height >= 240px at height >= 700px
+    const moveListCard = page.locator('.side-panel-movelist');
+    await expect(moveListCard).toBeVisible();
+    const cardBox = await moveListCard.boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect(cardBox!.height).toBeGreaterThanOrEqual(240);
+
+    // 2. Legend disclosure is closed by default
+    const legendBtn = page.locator('[data-testid="toggle-legend-btn"]');
+    await expect(legendBtn).toBeVisible();
+    await expect(legendBtn).toHaveAttribute('aria-expanded', 'false');
+    const legendRegion = page.locator('[data-testid="classification-legend"]');
+    await expect(legendRegion).toBeHidden();
+
+    // Opening the legend discloses classification symbols with text names
+    await legendBtn.click();
+    await expect(legendBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(legendRegion).toBeVisible();
+    await expect(legendRegion).toContainText('★ Best');
+    await expect(legendRegion).toContainText('⁇ Blunder');
+
+    // Close legend again to ensure maximum move list room
+    await legendBtn.click();
+    await expect(legendRegion).toBeHidden();
+
+    // 3. Load a 40-ply game (Evergreen Game fixture: 47 plies)
+    const fixturePicker = page.locator('[data-testid="fixture-picker-select"]');
+    await fixturePicker.selectOption({ label: 'Evergreen Game' });
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[data-testid="move-list-header-count"]');
+      return el && el.textContent?.includes('47 plies');
+    });
+
+    // 4. Verify table structure: move table exists, headers: #, White, Black
+    const moveTable = page.locator('[data-testid="move-table"]');
+    await expect(moveTable).toBeVisible();
+    await expect(moveTable.locator('th').nth(0)).toHaveText('#');
+    await expect(moveTable.locator('th').nth(1)).toHaveText('White');
+    await expect(moveTable.locator('th').nth(2)).toHaveText('Black');
+
+    // 5. At least 8 move rows visible without scrolling in the move-list viewport
+    const visibleRowCount = await page.evaluate(() => {
+      const container = document.querySelector('[data-testid="move-list"]');
+      if (!container) return 0;
+      const cRect = container.getBoundingClientRect();
+      const rows = Array.from(document.querySelectorAll('[data-testid="move-table"] tbody tr'));
+      return rows.filter((r) => {
+        const rRect = r.getBoundingClientRect();
+        return rRect.top >= cRect.top - 2 && rRect.bottom <= cRect.bottom + 2;
+      }).length;
+    });
+    console.log('F3 visible move rows without scrolling at 1912x877:', visibleRowCount);
+    expect(visibleRowCount).toBeGreaterThanOrEqual(8);
+
+    // 6. Clicking a move jumps the board
+    const moveRow10 = page.locator('[data-testid="move-table"] tbody tr').nth(9);
+    const move10 = moveRow10.locator('.move-span').first();
+    await move10.click();
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('19');
+
+    // 7. Arrow keys keep working
+    await page.keyboard.press('ArrowRight'); // ply 20
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('20');
+    await page.keyboard.press('ArrowLeft'); // ply 19
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('19');
+    await page.keyboard.press('Home'); // ply 0
+    await expect(page.locator('[data-testid="current-ply"]')).toHaveText('0');
+  });
 });

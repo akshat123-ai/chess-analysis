@@ -90,3 +90,46 @@ Running 27 tests using 1 worker
 
   27 passed (50.2s)
 ```
+
+## F3: Move List Table Rendering, Collapsible Legend, and Layout Sizing
+
+### Automated Test Run: `test/f-fixes.spec.ts` (F3 test)
+```
+  ok 1 [chromium] › test\f-fixes.spec.ts:19:7 › Prompt E Defect Fixes Suite (F1 - F10) › F1: Active tab label is never truncated (scrollWidth <= clientWidth, no text-overflow: ellipsis) across panel widths 360, 420, 480, 525 px for all 8 tabs (3.3s)
+F2 Metrics at 1912 {
+  barWidth: 476,
+  tabsWidth: 478,
+  compactAttr: 'false',
+  linesDisplay: 'block'
+}
+F2 Metrics at 1366 {
+  barWidth: 442,
+  tabsWidth: 444,
+  compactAttr: 'false',
+  linesDisplay: 'block'
+}
+F2 Metrics at 1024 {
+  barWidth: 448.546875,
+  tabsWidth: 450.546875,
+  compactAttr: 'false',
+  linesDisplay: 'block'
+}
+  ok 2 [chromium] › test\f-fixes.spec.ts:76:7 › Prompt E Defect Fixes Suite (F1 - F10) › F2: Tab bar discoverability - icon+text on primary tabs at >= 440px, More menu contains engine/details/analysis, icon-only below 440px (3.1s)
+F3 visible move rows without scrolling at 1912x877: 8
+  ok 3 [chromium] › test\f-fixes.spec.ts:163:7 › Prompt E Defect Fixes Suite (F1 - F10) › F3: Move list layout (min-height 240px at >=700px), collapsible legend, table rendering (>=8 visible rows at 1912x877 with 40-ply game, board jumping on click, arrow keys) (562ms)
+
+  3 passed (14.9s)
+```
+
+### Move List Regression Tests: `test/d4-movelist.spec.ts` and `test/board.spec.ts`
+```
+  ok 1 [chromium] › test\board.spec.ts:261:7 › Board Performance & Interactions › Drag-and-drop: play a move by drag (537ms)
+  ok 2 [chromium] › test\board.spec.ts:274:7 › Board Performance & Interactions › Castling UI test (486ms)
+  ok 3 [chromium] › test\d4-movelist.spec.ts:4:7 › D4 Move List State & Empty State › empty game shows empty state and 0 moves (288ms)
+  ok 4 [chromium] › test\d4-movelist.spec.ts:22:7 › D4 Move List State & Empty State › after 3 moves shows 3 plies, matching count text (585ms)
+  ok 5 [chromium] › test\d4-movelist.spec.ts:48:7 › D4 Move List State & Empty State › after undo the list matches and returns to empty state (638ms)
+  ok 6 [chromium] › test\d4-movelist.spec.ts:77:7 › D4 Move List State & Empty State › loading a PGN then clicking New Game empties it (450ms)
+
+  6 passed (10.7s)
+```
+
