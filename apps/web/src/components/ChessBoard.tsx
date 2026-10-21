@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef, memo, useCallback, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
-import { getNodeAtPath, ChessPosition, CLASS_SYMBOLS, LegalTarget, PlyNode } from '@chess/core';
+import { getNodeAtPath, ChessPosition, CLASS_SYMBOLS, LegalTarget, PlyNode, calculateMaterial } from '@chess/core';
 import { PromotionDialog } from './PromotionDialog';
 import { EvalBar } from './EvalBar';
 import { MoveArrowsOverlay, MoveArrowsLegend } from './MoveArrows';
-import { calculateMaterial } from '../utils/chessMaterial';
 import { RotateCcw, Undo2, Redo2, PlusCircle, Flag, User, Bot } from 'lucide-react';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -556,13 +555,26 @@ export const ChessBoard: React.FC = () => {
   const canUndo = currentPath.length > 0;
   const canRedo = (node.children?.length ?? 0) > 0 || ((((node as PlyNode & { _undoneChildren?: PlyNode[] })._undoneChildren?.length) ?? 0) > 0);
 
-  // Material calculations for player strips
+  // Player names & material calculations for player strips
+  const whiteHeaderName = tree?.headers?.White && tree.headers.White.trim() !== '' && tree.headers.White !== '?' ? tree.headers.White.trim() : null;
+  const blackHeaderName = tree?.headers?.Black && tree.headers.Black.trim() !== '' && tree.headers.Black !== '?' ? tree.headers.Black.trim() : null;
+
+  const whiteName = playMode?.active
+    ? (playMode.userColor === 'w' ? 'You' : 'Stockfish')
+    : (whiteHeaderName || 'White');
+  const blackName = playMode?.active
+    ? (playMode.userColor === 'b' ? 'You' : 'Stockfish')
+    : (blackHeaderName || 'Black');
+
+  const topColor = flipped ? 'White' : 'Black';
+  const bottomColor = flipped ? 'Black' : 'White';
+  const topName = flipped ? whiteName : blackName;
+  const bottomName = flipped ? blackName : whiteName;
+
   const material = useMemo(() => calculateMaterial(currentFen), [currentFen]);
   const isTopTurn = flipped ? position.turn() === 'w' : position.turn() === 'b';
   const isBottomTurn = flipped ? position.turn() === 'b' : position.turn() === 'w';
 
-  const topColor = flipped ? 'White' : 'Black';
-  const bottomColor = flipped ? 'Black' : 'White';
   const topCaptured = flipped ? material.blackCaptured : material.whiteCaptured;
   const bottomCaptured = flipped ? material.whiteCaptured : material.blackCaptured;
   const topDiff = flipped ? material.blackDiff : material.whiteDiff;
@@ -584,23 +596,39 @@ export const ChessBoard: React.FC = () => {
         {/* Top Player Strip (Order 1) */}
         <div
           data-testid="player-strip-top"
-          className="order-1 player-strip flex items-center justify-between w-full h-9 min-h-[36px] max-h-[36px] px-2 py-1 select-none"
+          className="order-1 player-strip flex items-center justify-between w-full h-8 min-h-[32px] max-h-[32px] px-2 py-0.5 select-none"
         >
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[var(--text-secondary)]">
-              <Bot size={14} aria-hidden="true" />
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-5 h-5 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
+              {playMode?.active ? (
+                topName === 'Stockfish' ? <Bot size={13} aria-hidden="true" /> : <User size={13} aria-hidden="true" />
+              ) : (
+                <User size={13} aria-hidden="true" />
+              )}
             </div>
-            <span className="font-semibold text-xs text-[var(--text-primary)]">{topColor}</span>
+            <span
+              data-testid="player-name-top"
+              className="font-semibold text-xs text-[var(--text-primary)] truncate max-w-[150px] sm:max-w-[200px]"
+              title={topName}
+            >
+              {topName}
+            </span>
             {playMode?.active && (
-              <span className="text-[10px] bg-[var(--surface-2)] text-[var(--text-muted)] px-1.5 py-0.5 rounded font-mono">
+              <span className="text-[10px] bg-[var(--surface-2)] text-[var(--text-muted)] px-1.5 py-0.5 rounded font-mono shrink-0">
                 Elo {playMode.strength}
               </span>
             )}
             {isTopTurn && (
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="To move" />
+              <span
+                data-testid="turn-indicator-top"
+                role="status"
+                aria-label={`${topName} to move`}
+                className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"
+                title={`${topName} to move`}
+              />
             )}
           </div>
-          <div className="flex items-center gap-1">
+          <div data-testid="player-captured-top" className="flex items-center gap-1 shrink-0">
             <div className="flex items-center -space-x-1">
               {topCaptured.map((p, i) => (
                 <img
@@ -613,7 +641,7 @@ export const ChessBoard: React.FC = () => {
               ))}
             </div>
             {topDiff > 0 && (
-              <span className="text-[10px] font-bold text-[var(--text-secondary)] font-mono ml-1 px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--surface-border)]">
+              <span data-testid="material-diff-top" className="text-[10px] font-bold text-[var(--text-secondary)] font-mono ml-1 px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--surface-border)]">
                 +{topDiff}
               </span>
             )}
@@ -812,24 +840,40 @@ export const ChessBoard: React.FC = () => {
         {/* Bottom Player Strip & Game Status (Order 3) */}
         <div
           data-testid="player-strip-bottom"
-          className="order-3 player-strip flex items-center justify-between w-full h-9 min-h-[36px] max-h-[36px] px-2 py-1 select-none"
+          className="order-3 player-strip flex items-center justify-between w-full h-8 min-h-[32px] max-h-[32px] px-2 py-0.5 select-none"
         >
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[var(--text-secondary)]">
-              <User size={14} aria-hidden="true" />
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-5 h-5 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
+              {playMode?.active ? (
+                bottomName === 'Stockfish' ? <Bot size={13} aria-hidden="true" /> : <User size={13} aria-hidden="true" />
+              ) : (
+                <User size={13} aria-hidden="true" />
+              )}
             </div>
-            <span className="font-semibold text-xs text-[var(--text-primary)]">{bottomColor}</span>
+            <span
+              data-testid="player-name-bottom"
+              className="font-semibold text-xs text-[var(--text-primary)] truncate max-w-[150px] sm:max-w-[200px]"
+              title={bottomName}
+            >
+              {bottomName}
+            </span>
             {playMode?.active && (
-              <span className="text-[10px] bg-[var(--surface-2)] text-[var(--text-muted)] px-1.5 py-0.5 rounded font-mono">
+              <span className="text-[10px] bg-[var(--surface-2)] text-[var(--text-muted)] px-1.5 py-0.5 rounded font-mono shrink-0">
                 Elo 1500
               </span>
             )}
             {isBottomTurn && (
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="To move" />
+              <span
+                data-testid="turn-indicator-bottom"
+                role="status"
+                aria-label={`${bottomName} to move`}
+                className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"
+                title={`${bottomName} to move`}
+              />
             )}
 
             {(terminal !== 'none' || resigned) && (
-              <span data-testid="game-over" className="text-red-500 font-bold uppercase tracking-wider text-xs ml-2">
+              <span data-testid="game-over" className="text-red-500 font-bold uppercase tracking-wider text-xs ml-2 truncate">
                 {resigned
                   ? `${resigned === 'w' ? 'White' : 'Black'} Resigned — ${resigned === 'w' ? 'Black' : 'White'} wins`
                   : terminal === 'checkmate'
@@ -844,13 +888,13 @@ export const ChessBoard: React.FC = () => {
               </span>
             )}
             {claimableDraw && terminal === 'none' && !resigned && (
-              <span data-testid="claimable-draw" className="text-amber-500 font-semibold text-xs ml-2">
+              <span data-testid="claimable-draw" className="text-amber-500 font-semibold text-xs ml-2 truncate">
                 Draw can be claimed ({claimableDraw === 'threefold' ? 'threefold repetition' : '50-move rule'})
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-1">
+          <div data-testid="player-captured-bottom" className="flex items-center gap-1 shrink-0">
             <div className="flex items-center -space-x-1">
               {bottomCaptured.map((p, i) => (
                 <img
@@ -863,7 +907,7 @@ export const ChessBoard: React.FC = () => {
               ))}
             </div>
             {bottomDiff > 0 && (
-              <span className="text-[10px] font-bold text-[var(--text-secondary)] font-mono ml-1 px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--surface-border)]">
+              <span data-testid="material-diff-bottom" className="text-[10px] font-bold text-[var(--text-secondary)] font-mono ml-1 px-1.5 py-0.5 rounded bg-[var(--surface-2)] border border-[var(--surface-border)]">
                 +{bottomDiff}
               </span>
             )}

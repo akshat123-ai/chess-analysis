@@ -768,16 +768,16 @@
   line-height: 1;
 }
 
-/* Player Strips (E5: compact 36px row) */
+/* Player Strips (F5: compact 32px row) */
 .player-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   padding: 0 var(--space-2);
-  height: 36px;
-  min-height: 36px;
-  max-height: 36px;
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
   box-sizing: border-box;
   font-size: var(--font-xs);
   color: var(--text-secondary);

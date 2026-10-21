@@ -152,3 +152,30 @@ F4 Inputs primary button count: 1
   - Play tab: "Start Game" (`start-play-btn`).
   - Inputs tab: "Load" FEN (`load-fen-btn`), while PGN load is styled secondary.
 - Header controls share consistent `h-8` height, border, background, and hover transitions.
+
+## F5: Player Strips (32px Height, @chess/core Material Helper, PGN Headers, Accessible Turn Indicator)
+
+### Core Unit Tests: `packages/core/test/material.test.ts`
+```
+ RUN  v5.0.2 D:/app/chess engine/packages/core
+
+ ✓ test/material.test.ts (5 tests) 4ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+```
+
+### Automated E2E Test Run: `test/f-fixes.spec.ts` (F5 test)
+```
+F5 Player strip heights: { top: 32, bottom: 32 }
+F5 Opera Game player names: { top: 'Duke Karl / Count Isouard', bottom: 'Paul Morphy' }
+F5 Material diff badges count: 1
+  ok 5 [chromium] › test\f-fixes.spec.ts:308:7 › Prompt E Defect Fixes Suite (F1 - F10) › F5: Player strips - 32px height, captured pieces & material diff from @chess/core, PGN names, accessible turn indicator, rating hidden in analysis (883ms)
+
+  5 passed (18.3s)
+```
+- Player strip heights: exactly 32px (verified on `player-strip-top` and `player-strip-bottom`).
+- Captured pieces and material difference: computed by `@chess/core` `calculateMaterial` pure helper with full unit test coverage.
+- PGN headers: dynamically populated from `tree.headers.White` and `tree.headers.Black` (e.g., "Paul Morphy" and "Duke Karl / Count Isouard"), falling back to "White" and "Black".
+- Accessible turn indicator: pulsating indicator on active player's strip with `role="status"` and accessible `aria-label` ("White to move" / "Black to move").
+- Rating display: rating badge is hidden in Analysis mode and only shown in Play mode.

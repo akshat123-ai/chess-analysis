@@ -304,4 +304,69 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
     expect(inputsPrimaryCount).toBe(1);
     await expect(page.locator('[data-testid="load-fen-btn"]')).toBeVisible();
   });
+
+  test('F5: Player strips - 32px height, captured pieces & material diff from @chess/core, PGN names, accessible turn indicator, rating hidden in analysis', async ({ page }) => {
+    await page.setViewportSize({ width: 1912, height: 877 });
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="chess-board"]');
+
+    // 1. Strips height: 32px
+    const topStrip = page.locator('[data-testid="player-strip-top"]');
+    const bottomStrip = page.locator('[data-testid="player-strip-bottom"]');
+    await expect(topStrip).toBeVisible();
+    await expect(bottomStrip).toBeVisible();
+
+    const topBox = await topStrip.boundingBox();
+    const bottomBox = await bottomStrip.boundingBox();
+    expect(topBox).not.toBeNull();
+    expect(bottomBox).not.toBeNull();
+    console.log('F5 Player strip heights:', { top: topBox!.height, bottom: bottomBox!.height });
+    expect(topBox!.height).toBeCloseTo(32, 1);
+    expect(bottomBox!.height).toBeCloseTo(32, 1);
+
+    // 2. Default initial names: "Black" (top) and "White" (bottom)
+    await expect(page.locator('[data-testid="player-name-top"]')).toHaveText('Black');
+    await expect(page.locator('[data-testid="player-name-bottom"]')).toHaveText('White');
+
+    // 3. Turn indicator: White to move initially, accessible label
+    const bottomTurn = page.locator('[data-testid="turn-indicator-bottom"]');
+    await expect(bottomTurn).toBeVisible();
+    await expect(bottomTurn).toHaveAttribute('role', 'status');
+    await expect(bottomTurn).toHaveAttribute('aria-label', 'White to move');
+    await expect(page.locator('[data-testid="turn-indicator-top"]')).toHaveCount(0);
+
+    // 4. Rating is hidden in Analysis mode
+    await expect(topStrip.locator('text=Elo')).toHaveCount(0);
+    await expect(bottomStrip.locator('text=Elo')).toHaveCount(0);
+
+    // 5. Load Opera Game fixture to check PGN headers and captures/material diff
+    const fixturePicker = page.locator('[data-testid="fixture-picker-select"]');
+    await fixturePicker.selectOption({ label: 'Opera Game' });
+    await page.waitForTimeout(300);
+
+    // Names from PGN headers: Morphy vs Duke Karl / Isouard
+    const topNameEl = page.locator('[data-testid="player-name-top"]');
+    const bottomNameEl = page.locator('[data-testid="player-name-bottom"]');
+    const topNameText = await topNameEl.textContent();
+    const bottomNameText = await bottomNameEl.textContent();
+    console.log('F5 Opera Game player names:', { top: topNameText, bottom: bottomNameText });
+    expect(bottomNameText).toContain('Morphy');
+    expect(topNameText).toContain('Duke');
+
+    // 6. Navigate to end of Opera Game (move 17 White wins with Rd8#)
+    await page.keyboard.press('End');
+    await page.waitForTimeout(200);
+
+    // Check captured pieces and material diff are rendered
+    const topCaptured = page.locator('[data-testid="player-captured-top"]');
+    const bottomCaptured = page.locator('[data-testid="player-captured-bottom"]');
+    await expect(topCaptured).toBeVisible();
+    await expect(bottomCaptured).toBeVisible();
+
+    const materialDiffs = page.locator('[data-testid^="material-diff-"]');
+    const diffCount = await materialDiffs.count();
+    console.log('F5 Material diff badges count:', diffCount);
+    expect(diffCount).toBeGreaterThan(0);
+  });
 });
+

@@ -10,3 +10,4 @@ export * from './analysis';
 export * from './cache';
 export * from './classification';
 export * from './ui-helpers';
+export * from './material';
