@@ -1118,3 +1118,12 @@ button[data-variant="danger"]:hover {
   display: inline;
 }
 
+/* Footer (F8: max 28px height) */
+.app-footer {
+  height: 24px;
+  min-height: 24px;
+  max-height: 28px;
+  line-height: 24px;
+  box-sizing: border-box;
+}
+

@@ -233,3 +233,20 @@ F7 Piece set options: [
 - **NC/Proprietary sets rejection**: Verified against Lichess `COPYING.md` that popular sets like Alpha ("personal non-commercial use"), Staunty (CC BY-NC-SA 4.0), Maestro (CC BY-NC-SA 4.0), and California (CC BY-NC-SA 4.0) have Non-Commercial restrictions and were properly rejected per user instructions.
 - **Comparison Image**: Generated and verified at 64px and 78px board square size (`docs/ui/E/piece_comparison.png`).
 - **Default Set Choice**: Cburnett remains the default set because its Staunton silhouettes and balanced contour line weights offer superior legibility and contrast against both light and dark squares at the 78px board square size compared to lighter or geometric alternatives.
+
+## F8: Footer (Clean Attribution String Without Stray Spaces, Height <= 28px)
+
+### Automated Test Run: `test/f-fixes.spec.ts` (F8 test)
+```
+Running 1 test using 1 worker
+
+F8 Footer text content: "Pieces: Cburnett (CC BY-SA 3.0) · About & Licenses"
+F8 Footer bounding box height: 24
+  ok 1 [chromium] › test\f-fixes.spec.ts:496:7 › Prompt E Defect Fixes Suite (F1 - F10) › F8: Footer - attribution reads "Pieces: Cburnett (CC BY-SA 3.0) · About & Licenses" without stray spaces in parentheses, height <= 28px (353ms)
+
+  1 passed (8.1s)
+```
+- Footer text: `"Pieces: Cburnett (CC BY-SA 3.0) · About & Licenses"`.
+- Stray spaces inside parentheses: None (no `( ` or ` )`).
+- Footer height: 24px (<= 28px limit satisfied).
+- Footer styling: `.app-footer` with `height: 24px; min-height: 24px; max-height: 28px; line-height: 24px;` and `h-6 max-h-7` Tailwind classes.

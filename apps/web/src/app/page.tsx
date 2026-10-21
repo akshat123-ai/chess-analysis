@@ -653,22 +653,20 @@ export default function Page() {
         </div>
       )}
 
-      {/* Attribution Footer: Slim single line in grid row 3 */}
+      {/* Attribution Footer: Slim single line in grid row 3 (height <= 28px) */}
       <footer
-        className="app-footer w-full py-1 px-4 text-center text-[11px] text-[var(--text-muted)] shrink-0 flex items-center justify-center gap-1.5"
+        className="app-footer w-full h-6 max-h-7 px-4 text-center text-[11px] text-[var(--text-muted)] shrink-0 flex items-center justify-center gap-1.5 select-none"
         data-testid="attribution-footer"
       >
-        <span>Pieces: Cburnett (</span>
-        <a
-          href="https://creativecommons.org/licenses/by-sa/3.0/"
-          target="_blank"
-          rel="noreferrer"
-          className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline"
-        >
-          CC BY-SA 3.0
-        </a>
-        <span>)</span>
-        <span aria-hidden="true">·</span>
+        <span>
+          Pieces: Cburnett (<a
+            href="https://creativecommons.org/licenses/by-sa/3.0/"
+            target="_blank"
+            rel="noreferrer"
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline"
+          >CC BY-SA 3.0</a>)
+        </span>
+        <span aria-hidden="true"> · </span>
         <button
           type="button"
           onClick={() => setShowAbout(true)}

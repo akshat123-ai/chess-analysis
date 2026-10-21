@@ -492,6 +492,32 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
     await page.click('div[role="dialog"] button:has-text("Close")');
     await expect(aboutDialog).not.toBeVisible();
   });
+
+  test('F8: Footer - attribution reads "Pieces: Cburnett (CC BY-SA 3.0) · About & Licenses" without stray spaces in parentheses, height <= 28px', async ({ page }) => {
+    await page.setViewportSize({ width: 1912, height: 877 });
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="chess-board"]');
+
+    const footer = page.locator('[data-testid="attribution-footer"]');
+    await expect(footer).toBeVisible();
+
+    // 1. Text content: clean attribution string without stray spaces in parentheses
+    const footerText = (await footer.textContent())?.replace(/\s+/g, ' ').trim();
+    console.log('F8 Footer text content:', `"${footerText}"`);
+    expect(footerText).toBe('Pieces: Cburnett (CC BY-SA 3.0) · About & Licenses');
+
+    // Specifically verify no stray spaces inside parentheses:
+    expect(footerText).not.toContain('( ');
+    expect(footerText).not.toContain(' )');
+    expect(footerText).toContain('(CC BY-SA 3.0)');
+
+    // 2. Height at most 28px
+    const footerBox = await footer.boundingBox();
+    expect(footerBox).not.toBeNull();
+    console.log('F8 Footer bounding box height:', footerBox!.height);
+    expect(footerBox!.height).toBeLessThanOrEqual(28);
+  });
 });
+
 
 
