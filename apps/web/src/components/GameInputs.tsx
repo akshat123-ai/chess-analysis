@@ -313,7 +313,7 @@ export const GameInputs: React.FC = React.memo(() => {
           <button 
             type="button"
             data-testid="load-pgn-btn"
-            className="btn-primary px-3.5 py-1.5 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="btn-secondary px-3.5 py-1.5 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
             onClick={handleLoadPgn}
           >
             <Upload size={14} aria-hidden="true" />

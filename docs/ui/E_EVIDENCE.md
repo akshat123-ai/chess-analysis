@@ -133,3 +133,22 @@ F3 visible move rows without scrolling at 1912x877: 8
   6 passed (10.7s)
 ```
 
+## F4: Visual Hierarchy, Header Controls Consistency, and Exactly 1 Primary Button Per View
+
+### Automated Test Run: `test/f-fixes.spec.ts` (F4 test)
+```
+F4 Header height: 48
+F4 Summary primary button count: 1
+F4 Play primary button count: 1
+F4 Inputs primary button count: 1
+  ok 4 [chromium] › test\f-fixes.spec.ts:237:7 › Prompt E Defect Fixes Suite (F1 - F10) › F4: Visual hierarchy - header height <= 56px, Open Board Editor is secondary with icon, exactly 1 primary button per view (483ms)
+
+  4 passed (15.2s)
+```
+- Header height: 48px (<= 56px constraint satisfied).
+- Open Board Editor: styled as `btn-secondary` ghost/secondary button with Lucide `Pencil` icon and `shadow-none`.
+- Exactly 1 primary button (`btn-primary`) per view:
+  - Summary tab: "Start analysis" (`summary-start-analysis-btn`).
+  - Play tab: "Start Game" (`start-play-btn`).
+  - Inputs tab: "Load" FEN (`load-fen-btn`), while PGN load is styled secondary.
+- Header controls share consistent `h-8` height, border, background, and hover transitions.

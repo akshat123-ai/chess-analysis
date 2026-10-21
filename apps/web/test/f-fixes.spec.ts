@@ -233,4 +233,75 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
     await page.keyboard.press('Home'); // ply 0
     await expect(page.locator('[data-testid="current-ply"]')).toHaveText('0');
   });
+
+  test('F4: Visual hierarchy - header height <= 56px, Open Board Editor is secondary with icon, exactly 1 primary button per view', async ({ page }) => {
+    await page.setViewportSize({ width: 1912, height: 877 });
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="chess-board"]');
+
+    // 1. Header height at most 56px
+    const header = page.locator('.app-header');
+    await expect(header).toBeVisible();
+    const headerBox = await header.boundingBox();
+    expect(headerBox).not.toBeNull();
+    console.log('F4 Header height:', headerBox!.height);
+    expect(headerBox!.height).toBeLessThanOrEqual(56);
+
+    // 2. Open Board Editor is a secondary/ghost button with an icon
+    const editorBtn = page.locator('[data-testid="toggle-board-editor-btn"]');
+    await expect(editorBtn).toBeVisible();
+    await expect(editorBtn).toHaveClass(/btn-secondary/);
+    const editorIcon = editorBtn.locator('svg');
+    await expect(editorIcon).toBeVisible();
+
+    // Helper to count visible primary buttons (excluding role="tab" buttons)
+    const countPrimaryButtons = async () => {
+      return page.evaluate(() => {
+        const isVisible = (el: HTMLElement) => {
+          const rect = el.getBoundingClientRect();
+          const style = window.getComputedStyle(el);
+          return (
+            rect.width > 0 &&
+            rect.height > 0 &&
+            style.visibility !== 'hidden' &&
+            style.display !== 'none' &&
+            rect.top >= 0 &&
+            rect.bottom <= window.innerHeight &&
+            rect.left >= 0 &&
+            rect.right <= window.innerWidth
+          );
+        };
+
+        const buttons = Array.from(document.querySelectorAll('button:not([role="tab"])')) as HTMLElement[];
+        return buttons.filter((btn) => {
+          if (!isVisible(btn)) return false;
+          return btn.classList.contains('btn-primary') || btn.getAttribute('data-variant') === 'primary';
+        }).length;
+      });
+    };
+
+    // 3. View 1: Summary tab -> Exactly 1 primary button (Start analysis)
+    await page.click('[data-testid="tab-summary"]');
+    await page.waitForSelector('[data-testid="summary-panel"]');
+    const summaryPrimaryCount = await countPrimaryButtons();
+    console.log('F4 Summary primary button count:', summaryPrimaryCount);
+    expect(summaryPrimaryCount).toBe(1);
+    await expect(page.locator('[data-testid="summary-panel"] [data-testid="summary-start-analysis-btn"]')).toBeVisible();
+
+    // 4. View 2: Play tab -> Exactly 1 primary button (Start game)
+    await page.click('[data-testid="tab-play"]');
+    await page.waitForSelector('[data-testid="play-panel"]');
+    const playPrimaryCount = await countPrimaryButtons();
+    console.log('F4 Play primary button count:', playPrimaryCount);
+    expect(playPrimaryCount).toBe(1);
+    await expect(page.locator('[data-testid="start-play-btn"]')).toBeVisible();
+
+    // 5. View 3: Inputs tab -> Exactly 1 primary button (Load)
+    await page.click('[data-testid="tab-inputs"]');
+    await page.waitForSelector('input[data-testid="fen-input"]');
+    const inputsPrimaryCount = await countPrimaryButtons();
+    console.log('F4 Inputs primary button count:', inputsPrimaryCount);
+    expect(inputsPrimaryCount).toBe(1);
+    await expect(page.locator('[data-testid="load-fen-btn"]')).toBeVisible();
+  });
 });

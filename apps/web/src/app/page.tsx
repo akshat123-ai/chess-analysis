@@ -28,6 +28,7 @@ import {
   Upload,
   Swords,
   MoreHorizontal,
+  Pencil,
   X,
 } from 'lucide-react';
 
@@ -248,7 +249,7 @@ export default function Page() {
               data-testid="fixture-picker-select"
               value={selectedGame}
               onChange={handleSelect}
-              className="py-1 px-1 sm:px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs max-w-[65px] sm:max-w-[170px] truncate cursor-pointer hover:bg-[var(--surface-hover)] transition"
+              className="h-8 py-1 px-1 sm:px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs max-w-[65px] sm:max-w-[170px] truncate cursor-pointer hover:bg-[var(--surface-hover)] transition"
             >
               <option value="" disabled>
                 -- Load Fixture --
@@ -261,13 +262,15 @@ export default function Page() {
             </select>
           </div>
 
-          {/* Board Editor Toggle Button: Second focusable element in header */}
+          {/* Board Editor Toggle Button: Second focusable element in header (secondary with icon) */}
           <button
             data-testid="toggle-board-editor-btn"
             onClick={() => setShowEditor(!showEditor)}
-            className="bg-[var(--accent)] text-white px-2 sm:px-2.5 py-1 rounded-md font-semibold text-xs transition whitespace-nowrap hover:bg-[var(--accent-hover)] shadow-xs"
+            className="btn-secondary h-8 px-2 sm:px-2.5 rounded-md border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] font-medium text-xs transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer shadow-none"
+            title={showEditor ? 'Close Board Editor' : 'Open Board Editor'}
           >
-            {showEditor ? 'Close Board Editor' : 'Open Board Editor'}
+            <Pencil size={13} aria-hidden="true" />
+            <span>{showEditor ? 'Close Board Editor' : 'Open Board Editor'}</span>
           </button>
 
           {/* Piece Set Selector */}
@@ -282,7 +285,7 @@ export default function Page() {
               tabIndex={-1}
               value={pieceSet}
               onChange={(e) => setPieceSet(e.target.value as 'cburnett' | 'merida')}
-              className="py-1 px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs cursor-pointer hover:bg-[var(--surface-hover)] transition"
+              className="h-8 py-1 px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs cursor-pointer hover:bg-[var(--surface-hover)] transition"
               title="Piece Set"
             >
               <option value="cburnett">Pieces: Cburnett</option>
@@ -302,7 +305,7 @@ export default function Page() {
               tabIndex={-1}
               value={boardTheme}
               onChange={(e) => setBoardTheme(e.target.value as 'green' | 'brown' | 'blue')}
-              className="py-1 px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs cursor-pointer hover:bg-[var(--surface-hover)] transition"
+              className="h-8 py-1 px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs cursor-pointer hover:bg-[var(--surface-hover)] transition"
               title="Board Color"
             >
               <option value="green">Board: Green</option>
@@ -317,7 +320,7 @@ export default function Page() {
             tabIndex={-1}
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            className="p-1.5 rounded-md border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition"
+            className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition"
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           >
             {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
@@ -329,10 +332,11 @@ export default function Page() {
             tabIndex={-1}
             onClick={() => setShowAbout(true)}
             aria-label="About and Licenses"
-            className="p-1.5 rounded-md border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition"
+            className="h-8 px-2 sm:px-2.5 rounded-md border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition inline-flex items-center gap-1 text-xs font-medium cursor-pointer"
             title="About and Licenses"
           >
             <Info size={15} aria-hidden="true" />
+            <span className="hidden sm:inline">About</span>
           </button>
         </div>
       </header>
