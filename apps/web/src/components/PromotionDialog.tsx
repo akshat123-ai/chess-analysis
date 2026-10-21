@@ -83,7 +83,7 @@ export const PromotionDialog: React.FC<PromotionDialogProps> = ({ color, onSelec
       >
         {pieces.map((p, idx) => {
           const pieceCode = `${color}${p.toUpperCase()}`;
-          const pieceSrc = pieceSet === 'merida' ? `/pieces/merida/${pieceCode}.svg` : `/pieces/${pieceCode}.svg`;
+          const pieceSrc = `/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${pieceCode}.svg`;
           return (
             <button
               key={p}

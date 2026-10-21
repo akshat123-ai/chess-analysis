@@ -122,8 +122,8 @@ export interface ChessState {
   toggleTheme: () => void;
   boardTheme: 'green' | 'brown' | 'blue';
   setBoardTheme: (theme: 'green' | 'brown' | 'blue') => void;
-  pieceSet: 'cburnett' | 'merida';
-  setPieceSet: (pieceSet: 'cburnett' | 'merida') => void;
+  pieceSet: 'cburnett' | 'merida' | 'spatial' | 'chessnut';
+  setPieceSet: (pieceSet: 'cburnett' | 'merida' | 'spatial' | 'chessnut') => void;
   initPreferences: () => void;
 
   // Game Feel Actions
@@ -869,7 +869,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
         get().setBoardTheme(savedBoard);
       }
       const savedPiece = localStorage.getItem('chess-piece-set');
-      if (savedPiece === 'cburnett' || savedPiece === 'merida') {
+      if (savedPiece === 'cburnett' || savedPiece === 'merida' || savedPiece === 'spatial' || savedPiece === 'chessnut') {
         get().setPieceSet(savedPiece);
       }
     } catch (e) {
@@ -906,7 +906,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
     set({ boardTheme });
   },
 
-  setPieceSet: (pieceSet: 'cburnett' | 'merida') => {
+  setPieceSet: (pieceSet: 'cburnett' | 'merida' | 'spatial' | 'chessnut') => {
     try {
       localStorage.setItem('chess-piece-set', pieceSet);
     } catch (e) {

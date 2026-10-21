@@ -51,5 +51,28 @@ Decision on final project license is pending owner review regarding GPLv3 (Stock
 - **License**: GNU General Public License v2.0 or later (GPL-2.0-or-later) / Free Font License.
 - **Scope**: Used as an alternative high-detail vector piece set within the web application piece selector.
 - **Attribution**: "Chess piece images ("Merida" set) created by Armando Hernandez Marroquin, used under the GPLv2+ license."
+- **Byte-Identity Verification**: All 12 SVG files are 100% byte-identical to the official upstream files in `lichess-org/lila`.
+
+### Chess Pieces (Spatial Set)
+- **Source**: [Maurizio Monge chess-art repository](https://github.com/maurimo/chess-art) / [Lichess mirror](https://github.com/lichess-org/lila/tree/master/public/piece/spatial)
+- **Author**: Maurizio Monge
+- **License**: MIT License (https://github.com/maurimo/chess-art/blob/main/LICENSE).
+- **Scope**: Used as an alternative minimalist 3D-angled vector piece set within the web application piece selector.
+- **Attribution**: "Chess piece images ("Spatial" set) designed by Maurizio Monge, used under the MIT License."
+- **Byte-Identity Verification**: All 12 SVG files are 100% byte-identical to the official upstream files in `lichess-org/lila`.
+
+### Chess Pieces (Chessnut Set)
+- **Source**: [Alexis Luengas chessnut-pieces repository](https://github.com/LexLuengas/chessnut-pieces) / [Lichess mirror](https://github.com/lichess-org/lila/tree/master/public/piece/chessnut)
+- **Author**: Alexis Luengas
+- **License**: Apache License 2.0 (https://github.com/LexLuengas/chessnut-pieces/blob/master/LICENSE.txt).
+- **Scope**: Used as an alternative modern flat vector piece set within the web application piece selector.
+- **Attribution**: "Chess piece images ("Chessnut" set) designed by Alexis Luengas, used under the Apache 2.0 License."
+- **Byte-Identity Verification**: All 12 SVG files are 100% byte-identical to the official upstream files in `lichess-org/lila`.
+
+### SVG Byte-Identity Audit Summary
+- **Cburnett (`cburnett/`)**: The local SVG files are derived from Wikimedia Commons and contain differences in SVG XML formatting and precision compared to Lichess's minified mirror files (they are not byte-identical to Lichess's mirror).
+- **Merida (`merida/`)**: 12/12 files are byte-identical to `lichess-org/lila/public/piece/merida`.
+- **Spatial (`spatial/`)**: 12/12 files are byte-identical to `lichess-org/lila/public/piece/spatial`.
+- **Chessnut (`chessnut/`)**: 12/12 files are byte-identical to `lichess-org/lila/public/piece/chessnut`.
 
 

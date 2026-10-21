@@ -441,5 +441,57 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
     console.log('F6 Measured CLS during analysis start:', cls);
     expect(cls).toBeLessThanOrEqual(0.02);
   });
+
+  test('F7: Piece sets - at least 2 added permissive sets (Spatial, Chessnut), selector updates board pieces, About dialog records licensing', async ({ page }) => {
+    await page.setViewportSize({ width: 1912, height: 877 });
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="chess-board"]');
+
+    const pieceSelector = page.locator('[data-testid="piece-set-select"]');
+    await expect(pieceSelector).toBeVisible();
+
+    // Verify all 4 options are present
+    const options = await pieceSelector.locator('option').allTextContents();
+    console.log('F7 Piece set options:', options);
+    expect(options).toContain('Pieces: Cburnett');
+    expect(options).toContain('Pieces: Merida');
+    expect(options).toContain('Pieces: Spatial');
+    expect(options).toContain('Pieces: Chessnut');
+
+    const whiteKing = page.locator('[data-testid="piece-wk"]');
+    await expect(whiteKing).toBeVisible();
+
+    // 1. Switch to Merida
+    await pieceSelector.selectOption('merida');
+    await expect(whiteKing).toHaveAttribute('src', /\/pieces\/merida\/wK\.svg/);
+
+    // 2. Switch to Spatial (MIT)
+    await pieceSelector.selectOption('spatial');
+    await expect(whiteKing).toHaveAttribute('src', /\/pieces\/spatial\/wK\.svg/);
+
+    // 3. Switch to Chessnut (Apache 2.0)
+    await pieceSelector.selectOption('chessnut');
+    await expect(whiteKing).toHaveAttribute('src', /\/pieces\/chessnut\/wK\.svg/);
+
+    // 4. Switch back to Cburnett (default)
+    await pieceSelector.selectOption('cburnett');
+    await expect(whiteKing).toHaveAttribute('src', /\/pieces\/(cburnett\/)?wK\.svg/);
+
+    // 5. Check About dialog contains licensing for all 4 sets
+    await page.click('[data-testid="about-dialog-btn"]');
+    const aboutDialog = page.locator('div[role="dialog"]');
+    await expect(aboutDialog).toBeVisible();
+    await expect(aboutDialog.locator('text=Cburnett Set')).toBeVisible();
+    await expect(aboutDialog.locator('text=Merida Set')).toBeVisible();
+    await expect(aboutDialog.locator('text=Spatial Set')).toBeVisible();
+    await expect(aboutDialog.locator('text=Chessnut Set')).toBeVisible();
+    await expect(aboutDialog.locator('text=MIT License')).toBeVisible();
+    await expect(aboutDialog.locator('text=Apache License 2.0')).toBeVisible();
+
+    // Close about dialog
+    await page.click('div[role="dialog"] button:has-text("Close")');
+    await expect(aboutDialog).not.toBeVisible();
+  });
 });
+
 

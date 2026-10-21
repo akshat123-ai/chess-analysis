@@ -284,12 +284,14 @@ export default function Page() {
               data-testid="piece-set-select"
               tabIndex={-1}
               value={pieceSet}
-              onChange={(e) => setPieceSet(e.target.value as 'cburnett' | 'merida')}
+              onChange={(e) => setPieceSet(e.target.value as 'cburnett' | 'merida' | 'spatial' | 'chessnut')}
               className="h-8 py-1 px-2 border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-primary)] rounded-md outline-none text-xs cursor-pointer hover:bg-[var(--surface-hover)] transition"
               title="Piece Set"
             >
               <option value="cburnett">Pieces: Cburnett</option>
               <option value="merida">Pieces: Merida</option>
+              <option value="spatial">Pieces: Spatial</option>
+              <option value="chessnut">Pieces: Chessnut</option>
             </select>
           </div>
 
@@ -616,6 +618,12 @@ export default function Page() {
                   </li>
                   <li>
                     <strong className="text-[var(--text-primary)]">Merida Set:</strong> Vector pieces designed by Armando Hernandez Marroquin. Licensed under GNU General Public License v2.0+ (GPLv2+).
+                  </li>
+                  <li>
+                    <strong className="text-[var(--text-primary)]">Spatial Set:</strong> Vector pieces designed by Maurizio Monge. Licensed under MIT License (https://github.com/maurimo/chess-art).
+                  </li>
+                  <li>
+                    <strong className="text-[var(--text-primary)]">Chessnut Set:</strong> Vector pieces designed by Alexis Luengas. Licensed under Apache License 2.0 (https://github.com/LexLuengas/chessnut-pieces).
                   </li>
                 </ul>
               </div>

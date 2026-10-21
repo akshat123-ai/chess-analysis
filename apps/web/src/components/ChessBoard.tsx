@@ -12,7 +12,7 @@ const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 interface SquareProps {
   square: string;
   piece: { type: string; color: 'w' | 'b' } | undefined;
-  pieceSet: 'cburnett' | 'merida';
+  pieceSet: 'cburnett' | 'merida' | 'spatial' | 'chessnut';
   isLight: boolean;
   isSelected: boolean;
   isLastMove: boolean;
@@ -65,9 +65,7 @@ const Square = memo(
     const isCapture = !!targetInfo?.isCapture;
 
     const pieceSrc = piece
-      ? pieceSet === 'merida'
-        ? `/pieces/merida/${piece.color}${piece.type.toUpperCase()}.svg`
-        : `/pieces/${piece.color}${piece.type.toUpperCase()}.svg`
+      ? `/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${piece.color}${piece.type.toUpperCase()}.svg`
       : '';
 
     return (
@@ -633,7 +631,7 @@ export const ChessBoard: React.FC = () => {
               {topCaptured.map((p, i) => (
                 <img
                   key={i}
-                  src={pieceSet === 'merida' ? `/pieces/merida/${flipped ? 'w' : 'b'}${p.toUpperCase()}.svg` : `/pieces/${flipped ? 'w' : 'b'}${p.toUpperCase()}.svg`}
+                  src={`/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${flipped ? 'w' : 'b'}${p.toUpperCase()}.svg`}
                   alt=""
                   aria-hidden="true"
                   className="w-4 h-4 object-contain drop-shadow-xs"
@@ -821,9 +819,7 @@ export const ChessBoard: React.FC = () => {
                 {(() => {
                   const p = position.pieceAt(dragSquare);
                   if (!p) return null;
-                  const dragSrc = pieceSet === 'merida'
-                    ? `/pieces/merida/${p.color}${p.type.toUpperCase()}.svg`
-                    : `/pieces/${p.color}${p.type.toUpperCase()}.svg`;
+                  const dragSrc = `/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${p.color}${p.type.toUpperCase()}.svg`;
                   return (
                     <img
                       src={dragSrc}
@@ -899,7 +895,7 @@ export const ChessBoard: React.FC = () => {
               {bottomCaptured.map((p, i) => (
                 <img
                   key={i}
-                  src={pieceSet === 'merida' ? `/pieces/merida/${flipped ? 'b' : 'w'}${p.toUpperCase()}.svg` : `/pieces/${flipped ? 'b' : 'w'}${p.toUpperCase()}.svg`}
+                  src={`/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${flipped ? 'b' : 'w'}${p.toUpperCase()}.svg`}
                   alt=""
                   aria-hidden="true"
                   className="w-4 h-4 object-contain drop-shadow-xs"

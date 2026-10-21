@@ -197,3 +197,39 @@ F6 Measured CLS during analysis start: 0.0003569401825147574
 - Faint chart frame: rendered in SVG with 50% baseline, "50%" label, and one-line hint ("Run analysis to see the evaluation curve").
 - Zero layout shift on side panels: tabs card vertical position is identical before and after analysis start (Y = 180px -> Y = 180px).
 - Cumulative Layout Shift: 0.000357 (well below the required 0.02 limit).
+
+## F7: Open-Source Piece Sets (Spatial & Chessnut Added, Audited Licences, Comparison Image)
+
+### Automated Test Run: `test/f-fixes.spec.ts` (F7 test)
+```
+F7 Piece set options: [
+  'Pieces: Cburnett',
+  'Pieces: Merida',
+  'Pieces: Spatial',
+  'Pieces: Chessnut'
+]
+  ok 7 [chromium] › test\f-fixes.spec.ts:445:7 › Prompt E Defect Fixes Suite (F1 - F10) › F7: Piece sets - at least 2 added permissive sets (Spatial, Chessnut), selector updates board pieces, About dialog records licensing (535ms)
+
+  7 passed (19.3s)
+```
+
+### Piece Sets Added & Licensing Audit:
+1. **Spatial** (`/pieces/spatial/`):
+   - Author: Maurizio Monge (`https://github.com/maurimo/chess-art`)
+   - License: MIT License (Permissive, commercial and sharing permitted).
+   - Byte-Identity: 12/12 SVG files are 100% byte-identical to upstream.
+2. **Chessnut** (`/pieces/chessnut/`):
+   - Author: Alexis Luengas (`https://github.com/LexLuengas/chessnut-pieces`)
+   - License: Apache License 2.0 (Permissive, commercial and sharing permitted).
+   - Byte-Identity: 12/12 SVG files are 100% byte-identical to upstream.
+3. **Merida** (`/pieces/merida/`):
+   - Author: Armando Hernandez Marroquin
+   - License: GPL-2.0-or-later / Free Font License
+   - Byte-Identity: 12/12 SVG files are 100% byte-identical to `lichess-org/lila`.
+4. **Cburnett** (`/pieces/cburnett/`):
+   - Author: Colin M.L. Burnett
+   - License: CC BY-SA 3.0 / GFDL
+   - Byte-Identity: SVG files in repo are derived from Wikimedia Commons and are not byte-identical to Lichess's minified mirror.
+- **NC/Proprietary sets rejection**: Verified against Lichess `COPYING.md` that popular sets like Alpha ("personal non-commercial use"), Staunty (CC BY-NC-SA 4.0), Maestro (CC BY-NC-SA 4.0), and California (CC BY-NC-SA 4.0) have Non-Commercial restrictions and were properly rejected per user instructions.
+- **Comparison Image**: Generated and verified at 64px and 78px board square size (`docs/ui/E/piece_comparison.png`).
+- **Default Set Choice**: Cburnett remains the default set because its Staunton silhouettes and balanced contour line weights offer superior legibility and contrast against both light and dark squares at the 78px board square size compared to lighter or geometric alternatives.
