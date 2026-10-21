@@ -92,7 +92,7 @@
 @media (min-width: 1100px) and (min-height: 560px) {
   .main-content-group {
     display: grid;
-    grid-template-columns: auto clamp(420px, 24vw, 480px);
+    grid-template-columns: auto clamp(444px, 25vw, 480px);
     gap: 24px;
     width: fit-content;
     max-width: 1440px;
@@ -140,7 +140,7 @@
   }
 
   .side-panel-tabs {
-    flex: 1 1 55%;
+    flex: 1 1 50%;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -149,6 +149,8 @@
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
+    container-type: inline-size;
+    container-name: tab-panel;
   }
 
   .side-panel-tab-body {
@@ -159,7 +161,7 @@
   }
 
   .side-panel-movelist {
-    flex: 1 1 45%;
+    flex: 1 1 50%;
     min-height: 140px;
     display: flex;
     flex-direction: column;
@@ -171,13 +173,19 @@
   }
 }
 
+@media (min-width: 1100px) and (min-height: 700px) {
+  .side-panel-movelist {
+    min-height: 240px;
+  }
+}
+
 /* ==========================================================================
    COMPACT TWO-COLUMN (650px - 1099px, landscape)
    ========================================================================== */
-@media (min-width: 650px) and (max-width: 1099px) and (orientation: landscape) {
+@media (min-width: 1000px) and (max-width: 1099px) and (orientation: landscape) {
   .main-content-group {
     display: grid;
-    grid-template-columns: auto clamp(260px, 35vw, 380px);
+    grid-template-columns: auto clamp(444px, 44vw, 460px);
     gap: var(--space-3);
     width: fit-content;
     max-width: 1080px;
@@ -208,7 +216,7 @@
   }
 
   .side-panel-tabs {
-    flex: 1 1 55%;
+    flex: 1 1 50%;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -216,6 +224,8 @@
     background-color: var(--surface-1);
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
+    container-type: inline-size;
+    container-name: tab-panel;
   }
 
   .side-panel-tab-body {
@@ -226,7 +236,72 @@
   }
 
   .side-panel-movelist {
-    flex: 1 1 45%;
+    flex: 1 1 50%;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--surface-1);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+  }
+}
+
+@media (min-width: 650px) and (max-width: 999px) and (orientation: landscape) {
+  .main-content-group {
+    display: grid;
+    grid-template-columns: auto clamp(260px, 35vw, 380px);
+    gap: var(--space-3);
+    width: fit-content;
+    max-width: 980px;
+    margin-inline: auto;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  .board-section {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .side-panels-section {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    gap: var(--space-2);
+    overflow: hidden;
+  }
+
+  .side-panel-tabs {
+    flex: 1 1 50%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--surface-1);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+    container-type: inline-size;
+    container-name: tab-panel;
+  }
+
+  .side-panel-tab-body {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    background-color: var(--surface-1);
+  }
+
+  .side-panel-movelist {
+    flex: 1 1 50%;
     min-height: 120px;
     display: flex;
     flex-direction: column;
@@ -450,6 +525,8 @@
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
     overflow: hidden;
+    container-type: inline-size;
+    container-name: tab-panel;
   }
 
   .side-panel-tab-bar {
@@ -913,5 +990,115 @@ button[data-variant="danger"]:hover {
     align-items: center;
     justify-content: center;
   }
+}
+
+/* Tab Bar & Label Sizing System (F1 & F2)
+   - Zero text truncation on tab labels
+   - Active tab slot fits full label
+   - Container-query responsiveness at 440px
+*/
+.side-panel-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--surface-border);
+  background-color: var(--surface-2);
+  padding: 4px 6px;
+  gap: 4px;
+  flex-shrink: 0;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.side-panel-tab-bar [role="tablist"] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.side-panel-tab-bar .tab-btn {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius-md, 6px);
+  cursor: pointer;
+  outline: none;
+  box-sizing: border-box;
+  text-decoration: none;
+  flex: 1 1 0px;
+  min-width: 0;
+}
+
+.side-panel-tab-bar .tab-btn[aria-selected="true"] {
+  flex: 1 1 auto;
+  min-width: fit-content;
+}
+
+.side-panel-tab-bar .tab-more-btn {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius-md, 6px);
+  cursor: pointer;
+  outline: none;
+  box-sizing: border-box;
+  text-decoration: none;
+  flex-shrink: 0;
+  min-width: fit-content;
+}
+
+.side-panel-tab-bar .tab-label {
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  max-width: none;
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* Below 440px container query: inactive tabs are icon-only with tooltips/aria-label */
+@container tab-panel (max-width: 439px) {
+  .side-panel-tab-bar .tab-btn:not([aria-selected="true"]) .tab-label {
+    display: none;
+  }
+  .side-panel-tab-bar .tab-more-btn:not([aria-selected="true"]) .tab-more-label {
+    display: none;
+  }
+}
+
+.side-panel-tab-bar[data-compact-tabs="true"] .tab-btn:not([aria-selected="true"]) .tab-label {
+  display: none;
+}
+.side-panel-tab-bar[data-compact-tabs="true"] .tab-more-btn:not([aria-selected="true"]) .tab-more-label {
+  display: none;
+}
+
+/* At >= 440px: primary tabs show icon + text label */
+@container tab-panel (min-width: 440px) {
+  .side-panel-tab-bar .tab-btn .tab-label {
+    display: inline;
+  }
+  .side-panel-tab-bar .tab-more-btn .tab-more-label {
+    display: inline;
+  }
+}
+
+.side-panel-tab-bar[data-compact-tabs="false"] .tab-btn .tab-label {
+  display: inline;
+}
+.side-panel-tab-bar[data-compact-tabs="false"] .tab-more-btn .tab-more-label {
+  display: inline;
 }
 

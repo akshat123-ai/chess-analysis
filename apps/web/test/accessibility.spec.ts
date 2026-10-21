@@ -81,7 +81,12 @@ const STATES = [
       await page.goto('http://localhost:3000');
       await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-engine"]');
-      if (await tab.isVisible()) await tab.click();
+      if (await tab.isVisible()) {
+        await tab.click();
+      } else {
+        await page.click('[data-testid="tab-more-btn"]');
+        await page.click('[data-testid="tab-engine"]');
+      }
       await page.waitForSelector('[data-testid="engine-source-wasm"]', { state: 'visible', timeout: 5000 });
     },
   },
@@ -92,7 +97,12 @@ const STATES = [
       await page.goto('http://localhost:3000');
       await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-details"]');
-      if (await tab.isVisible()) await tab.click();
+      if (await tab.isVisible()) {
+        await tab.click();
+      } else {
+        await page.click('[data-testid="tab-more-btn"]');
+        await page.click('[data-testid="tab-details"]');
+      }
       await page.waitForSelector('[data-testid="pos-details-material"]', { state: 'visible', timeout: 5000 });
     },
   },
@@ -114,7 +124,12 @@ const STATES = [
       await page.goto('http://localhost:3000');
       await page.waitForLoadState('networkidle');
       const tab = page.locator('[data-testid="tab-analysis"]');
-      if (await tab.isVisible()) await tab.click();
+      if (await tab.isVisible()) {
+        await tab.click();
+      } else {
+        await page.click('[data-testid="tab-more-btn"]');
+        await page.click('[data-testid="tab-analysis"]');
+      }
       await page.waitForSelector('[data-testid="start-full-analysis-btn"]', { state: 'visible', timeout: 5000 });
     },
   },

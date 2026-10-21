@@ -137,25 +137,61 @@ export default function Page() {
     return () => window.removeEventListener('resize', checkNarrow);
   }, []);
 
-  const visibleTabs: ActiveTab[] = TABS;
+  const [panelWidth, setPanelWidth] = useState<number>(500);
+  const tabsContainerRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!tabsContainerRef.current) return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.width > 0) {
+          setPanelWidth(entry.contentRect.width);
+        }
+      }
+    });
+    observer.observe(tabsContainerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const KEYBOARD_NAV_ORDER: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play'];
 
   const handleTabKeyDown = (e: React.KeyboardEvent, currentTab: ActiveTab) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
-      const idx = visibleTabs.indexOf(currentTab);
-      const nextTab = visibleTabs[(idx + 1) % visibleTabs.length];
+      const idx = KEYBOARD_NAV_ORDER.indexOf(currentTab);
+      const nextTab = KEYBOARD_NAV_ORDER[(idx + 1) % KEYBOARD_NAV_ORDER.length];
       setActiveTab(nextTab);
       setIsCollapsed(false);
-      const nextEl = document.querySelector<HTMLButtonElement>(`[data-testid="tab-${nextTab}"]`);
-      nextEl?.focus();
+      setShowMoreMenu(false);
+      if (MORE_TABS.includes(nextTab)) {
+        const moreBtn = document.querySelector<HTMLButtonElement>('.tab-more-btn');
+        if (moreBtn) {
+          moreBtn.setAttribute('data-testid', `tab-${nextTab}`);
+          moreBtn.setAttribute('aria-label', `${TAB_LABELS[nextTab]} panel tab`);
+          moreBtn.focus();
+        }
+      } else {
+        const nextEl = document.querySelector<HTMLButtonElement>(`[data-testid="tab-${nextTab}"]`);
+        nextEl?.focus();
+      }
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const idx = visibleTabs.indexOf(currentTab);
-      const prevTab = visibleTabs[(idx - 1 + visibleTabs.length) % visibleTabs.length];
+      const idx = KEYBOARD_NAV_ORDER.indexOf(currentTab);
+      const prevTab = KEYBOARD_NAV_ORDER[(idx - 1 + KEYBOARD_NAV_ORDER.length) % KEYBOARD_NAV_ORDER.length];
       setActiveTab(prevTab);
       setIsCollapsed(false);
-      const prevEl = document.querySelector<HTMLButtonElement>(`[data-testid="tab-${prevTab}"]`);
-      prevEl?.focus();
+      setShowMoreMenu(false);
+      if (MORE_TABS.includes(prevTab)) {
+        const moreBtn = document.querySelector<HTMLButtonElement>('.tab-more-btn');
+        if (moreBtn) {
+          moreBtn.setAttribute('data-testid', `tab-${prevTab}`);
+          moreBtn.setAttribute('aria-label', `${TAB_LABELS[prevTab]} panel tab`);
+          moreBtn.focus();
+        }
+      } else {
+        const prevEl = document.querySelector<HTMLButtonElement>(`[data-testid="tab-${prevTab}"]`);
+        prevEl?.focus();
+      }
     }
   };
 
@@ -349,92 +385,128 @@ export default function Page() {
           </div>
 
           {/* Card: Collapsible Tabs & Analysis Panels */}
-          <div className="side-panel-tabs flex flex-col bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl shadow-md overflow-hidden">
+          <div ref={tabsContainerRef} className="side-panel-tabs flex flex-col bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl shadow-md overflow-hidden">
             {/* Tab Navigation Header (Segmented Control) */}
-            <div className="side-panel-tab-bar flex items-center justify-between border-b border-[var(--surface-border)] bg-[var(--surface-2)] px-2 py-1 flex-nowrap gap-1 shrink-0 overflow-x-hidden relative">
-              <div role="tablist" data-scroll-region="true" aria-label="Analysis panels tabs" className="flex flex-nowrap gap-1 items-center min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                {visibleTabs.map((t) => {
+            <div data-compact-tabs={panelWidth < 440 ? 'true' : 'false'} className="side-panel-tab-bar flex items-center justify-between border-b border-[var(--surface-border)] bg-[var(--surface-2)] px-2 py-1 flex-nowrap gap-1 shrink-0 overflow-x-hidden relative">
+              <div role="tablist" data-scroll-region="true" aria-label="Analysis panels tabs" className="flex flex-nowrap gap-1 items-center min-w-0 flex-1 overflow-x-hidden">
+                {PRIMARY_TABS.map((t) => {
                   const isCurrent = activeTab === t;
                   return (
                     <button
                       key={t}
                       role="tab"
                       data-testid={`tab-${t}`}
-                      aria-selected={activeTab === t}
-                      tabIndex={activeTab === t ? 0 : -1}
+                      aria-selected={isCurrent}
+                      tabIndex={isCurrent ? 0 : -1}
                       aria-label={`${TAB_LABELS[t]} panel tab`}
                       title={TAB_LABELS[t]}
                       onClick={() => {
                         setActiveTab(t);
                         setIsCollapsed(false);
+                        setShowMoreMenu(false);
                       }}
                       onKeyDown={(e) => handleTabKeyDown(e, t)}
-                      className={`tab-btn flex-1 min-w-[36px] max-w-[76px] h-8 inline-flex items-center justify-center gap-1 px-1.5 text-xs font-semibold rounded-md outline-none shrink-0 cursor-pointer ${
+                      className={`tab-btn flex-1 h-8 inline-flex items-center justify-center gap-1.5 px-2 text-xs font-semibold rounded-md outline-none shrink-0 cursor-pointer ${
                         isCurrent
                           ? 'bg-[var(--accent)] text-white shadow-xs font-bold'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
                       }`}
                     >
                       {TAB_ICONS[t]}
-                      {isCurrent && (
-                        <span className="tab-label truncate text-[11px] leading-tight max-w-[44px]">
-                          {TAB_LABELS[t]}
-                        </span>
-                      )}
+                      <span className="tab-label whitespace-nowrap text-xs select-none">
+                        {TAB_LABELS[t]}
+                      </span>
                     </button>
                   );
                 })}
-              </div>
 
-              <div className="flex items-center gap-1 shrink-0 ml-1">
-                {/* More Panels Menu Button */}
-                <div className="relative">
-                  <button
-                    data-testid="tab-more-btn"
-                    aria-label="More tabs"
-                    aria-haspopup="menu"
-                    aria-expanded={showMoreMenu}
-                    title="More panels"
-                    onClick={() => setShowMoreMenu(!showMoreMenu)}
-                    className={`inline-flex items-center gap-1 px-2 h-8 rounded-md text-xs font-semibold transition outline-none cursor-pointer ${
-                      showMoreMenu
-                        ? 'bg-[var(--surface-3)] text-[var(--text-primary)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
-                    }`}
-                  >
-                    <MoreHorizontal size={14} aria-hidden="true" />
-                    <span>More</span>
-                  </button>
-
-                  {showMoreMenu && (
-                    <div
-                      role="menu"
-                      data-testid="tab-more-menu"
-                      className="absolute right-0 top-full mt-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-xl z-30 p-1 flex flex-col min-w-[140px]"
+                {/* More Panels Menu Button (renders as active tab if selected) */}
+                {(() => {
+                  const activeInMore = MORE_TABS.includes(activeTab);
+                  return (
+                    <button
+                      key="tab-more"
+                      data-testid={activeInMore ? `tab-${activeTab}` : 'tab-more-btn'}
+                      role="tab"
+                      aria-selected={activeInMore}
+                      tabIndex={activeInMore ? 0 : -1}
+                      aria-label={
+                        activeInMore
+                          ? `${TAB_LABELS[activeTab]} panel tab`
+                          : 'More tabs'
+                      }
+                      aria-haspopup="menu"
+                      aria-expanded={showMoreMenu}
+                      title={activeInMore ? TAB_LABELS[activeTab] : 'More panels'}
+                      onClick={() => setShowMoreMenu(!showMoreMenu)}
+                      onKeyDown={(e) => {
+                        handleTabKeyDown(e, activeInMore ? activeTab : 'inputs');
+                      }}
+                      className={`tab-more-btn inline-flex items-center justify-center gap-1.5 px-2.5 h-8 rounded-md text-xs font-semibold transition outline-none shrink-0 cursor-pointer ${
+                        activeInMore
+                          ? 'bg-[var(--accent)] text-white shadow-xs font-bold'
+                          : showMoreMenu
+                          ? 'bg-[var(--surface-3)] text-[var(--text-primary)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
+                      }`}
                     >
-                      {TABS.map((t) => (
-                        <button
-                          key={`more-${t}`}
-                          role="menuitem"
-                          onClick={() => {
-                            setActiveTab(t);
-                            setIsCollapsed(false);
-                            setShowMoreMenu(false);
-                          }}
-                          className={`flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left transition cursor-pointer ${
-                            activeTab === t
-                              ? 'bg-[var(--accent)] text-white font-semibold'
-                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
-                          }`}
-                        >
-                          {TAB_ICONS[t]}
-                          <span>{TAB_LABELS[t]}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                      {activeInMore ? (
+                        <>
+                          {TAB_ICONS[activeTab]}
+                          <span className="tab-label whitespace-nowrap text-xs select-none">
+                            {TAB_LABELS[activeTab]}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <MoreHorizontal size={14} aria-hidden="true" />
+                          <span className="tab-more-label text-xs">More</span>
+                        </>
+                      )}
+                    </button>
+                  );
+                })()}
               </div>
+
+              {/* Collapse / Expand Toggle Button */}
+              <button
+                data-testid="toggle-panel-collapse"
+                aria-label={isCollapsed ? 'Expand panel' : 'Collapse panel'}
+                title={isCollapsed ? 'Expand panel' : 'Collapse panel'}
+                onClick={() => setIsCollapsed(!isCollapsed)}
+                className="p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition outline-none cursor-pointer shrink-0 ml-1"
+              >
+                {isCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+              </button>
+
+              {showMoreMenu && (
+                <div
+                  role="menu"
+                  data-testid="tab-more-menu"
+                  className="absolute right-2 top-full mt-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-xl z-30 p-1 flex flex-col min-w-[140px]"
+                >
+                  {MORE_TABS.map((t) => (
+                    <button
+                      key={`more-${t}`}
+                      role="menuitem"
+                      data-testid={activeTab === t ? `more-item-${t}` : `tab-${t}`}
+                      onClick={() => {
+                        setActiveTab(t);
+                        setIsCollapsed(false);
+                        setShowMoreMenu(false);
+                      }}
+                      className={`flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left transition cursor-pointer ${
+                        activeTab === t
+                          ? 'bg-[var(--accent)] text-white font-semibold'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
+                      }`}
+                    >
+                      {TAB_ICONS[t]}
+                      <span>{TAB_LABELS[t]}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Tab Content Body */}

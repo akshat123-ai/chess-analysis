@@ -151,7 +151,13 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
     await analyzeGame1Btn.click();
 
     // Switch to Engine tab to observe live server evaluation
-    await page.click('[data-testid="tab-engine"]');
+    const engineTabBtn = page.locator('[data-testid="tab-engine"]');
+    if (await engineTabBtn.isVisible()) {
+      await engineTabBtn.click();
+    } else {
+      await page.click('[data-testid="tab-more-btn"]');
+      await page.click('[data-testid="tab-engine"]');
+    }
 
     // Expect status line to show analysis running or done
     await expect(page.locator('[data-testid="engine-status-line"]')).toBeVisible({ timeout: 15000 });
@@ -164,7 +170,13 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
     await expect(page.locator('[data-testid="eval-bar-label"]')).not.toHaveText('0.0', { timeout: 30000 });
     await expect(page.locator('[data-testid="eval-bar-label"]')).toHaveText(/^[+-]?[0-9]/, { timeout: 30000 });
 
-    await page.click('[data-testid="tab-analysis"]');
+    const analysisTabBtn = page.locator('[data-testid="tab-analysis"]');
+    if (await analysisTabBtn.isVisible()) {
+      await analysisTabBtn.click();
+    } else {
+      await page.click('[data-testid="tab-more-btn"]');
+      await page.click('[data-testid="tab-analysis"]');
+    }
     await expect(page.locator('[data-testid="analysis-row-1"]')).toBeVisible({ timeout: 15000 });
 
     // 6. Trigger rate-limit state and see the countdown

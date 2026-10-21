@@ -1,0 +1,92 @@
+# Evidence Packet: Prompt E Implementation (F1 - F11)
+
+## F1 & F2: Tab Bar Discoverability and Zero Tab Label Truncation
+
+### Automated Test Run: `test/f-fixes.spec.ts`
+```
+Running 2 tests using 1 worker
+
+  ok 1 [chromium] › test\f-fixes.spec.ts:19:7 › Prompt E Defect Fixes Suite (F1 - F10) › F1: Active tab label is never truncated (scrollWidth <= clientWidth, no text-overflow: ellipsis) across panel widths 360, 420, 480, 525 px for all 8 tabs (3.1s)
+F2 Metrics at 1912 {
+  barWidth: 476,
+  tabsWidth: 478,
+  compactAttr: 'false',
+  linesDisplay: 'block'
+}
+F2 Metrics at 1366 {
+  barWidth: 442,
+  tabsWidth: 444,
+  compactAttr: 'false',
+  linesDisplay: 'block'
+}
+F2 Metrics at 1024 {
+  barWidth: 448.546875,
+  tabsWidth: 450.546875,
+  compactAttr: 'false',
+  linesDisplay: 'block'
+}
+  ok 2 [chromium] › test\f-fixes.spec.ts:76:7 › Prompt E Defect Fixes Suite (F1 - F10) › F2: Tab bar discoverability - icon+text on primary tabs at >= 440px, More menu contains engine/details/analysis, icon-only below 440px (3.1s)
+
+  2 passed (14.3s)
+```
+
+### Full Accessibility Suite with Axe Scans: `test/accessibility.spec.ts`
+```
+Running 27 tests using 1 worker
+
+[AXE_RESULT] tab-summary @ 1280px: total=0 serious_or_critical=0
+  ok  1 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: tab-summary @ 1280px (1.8s)
+[AXE_RESULT] tab-lines @ 1280px: total=0 serious_or_critical=0
+  ok  2 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: tab-lines @ 1280px (1.7s)
+[AXE_RESULT] tab-engine @ 1280px: total=0 serious_or_critical=0
+  ok  3 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: tab-engine @ 1280px (1.8s)
+[AXE_RESULT] tab-details @ 1280px: total=0 serious_or_critical=0
+  ok  4 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: tab-details @ 1280px (1.8s)
+[AXE_RESULT] tab-inputs @ 1280px: total=0 serious_or_critical=0
+  ok  5 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: tab-inputs @ 1280px (1.8s)
+[AXE_RESULT] tab-analysis @ 1280px: total=0 serious_or_critical=0
+  ok  6 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: tab-analysis @ 1280px (1.7s)
+[AXE_RESULT] tab-import @ 1280px: total=0 serious_or_critical=0
+  ok  7 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: tab-import @ 1280px (1.8s)
+[AXE_RESULT] state-analyzed-opera-game @ 1280px: total=0 serious_or_critical=0
+  ok  8 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: state-analyzed-opera-game @ 1280px (2.0s)
+[AXE_RESULT] state-import-unsupported @ 1280px: total=0 serious_or_critical=0
+  ok  9 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: state-import-unsupported @ 1280px (1.9s)
+[AXE_RESULT] state-promotion-dialog @ 1280px: total=0 serious_or_critical=0
+  ok 10 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: state-promotion-dialog @ 1280px (1.7s)
+[AXE_RESULT] state-error-banners @ 1280px: total=0 serious_or_critical=0
+  ok 11 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: state-error-banners @ 1280px (1.8s)
+[AXE_RESULT] state-rate-limit-banner @ 1280px: total=0 serious_or_critical=0
+  ok 12 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: state-rate-limit-banner @ 1280px (1.8s)
+[AXE_RESULT] state-dialog-board-editor @ 1280px: total=0 serious_or_critical=0
+  ok 13 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 1280px › axe scan: state-dialog-board-editor @ 1280px (1.7s)
+  ok 14 [chromium] › test\accessibility.spec.ts:345:11 › Accessibility @ 1280px › keyboard-only navigation @ 1280px (1.5s)
+[AXE_RESULT] tab-summary @ 360px: total=0 serious_or_critical=0
+  ok 15 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: tab-summary @ 360px (1.6s)
+[AXE_RESULT] tab-lines @ 360px: total=0 serious_or_critical=0
+  ok 16 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: tab-lines @ 360px (1.7s)
+[AXE_RESULT] tab-engine @ 360px: total=0 serious_or_critical=0
+  ok 17 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: tab-engine @ 360px (1.7s)
+[AXE_RESULT] tab-details @ 360px: total=0 serious_or_critical=0
+  ok 18 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: tab-details @ 360px (1.7s)
+[AXE_RESULT] tab-inputs @ 360px: total=0 serious_or_critical=0
+  ok 19 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: tab-inputs @ 360px (1.7s)
+[AXE_RESULT] tab-analysis @ 360px: total=0 serious_or_critical=0
+  ok 20 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: tab-analysis @ 360px (1.7s)
+[AXE_RESULT] tab-import @ 360px: total=0 serious_or_critical=0
+  ok 21 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: tab-import @ 360px (1.7s)
+[AXE_RESULT] state-analyzed-opera-game @ 360px: total=0 serious_or_critical=0
+  ok 22 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: state-analyzed-opera-game @ 360px (1.9s)
+[AXE_RESULT] state-import-unsupported @ 360px: total=0 serious_or_critical=0
+  ok 23 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: state-import-unsupported @ 360px (1.8s)
+[AXE_RESULT] state-promotion-dialog @ 360px: total=0 serious_or_critical=0
+  ok 24 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: state-promotion-dialog @ 360px (1.7s)
+[AXE_RESULT] state-error-banners @ 360px: total=0 serious_or_critical=0
+  ok 25 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: state-error-banners @ 360px (1.8s)
+[AXE_RESULT] state-rate-limit-banner @ 360px: total=0 serious_or_critical=0
+  ok 26 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: state-rate-limit-banner @ 360px (1.8s)
+[AXE_RESULT] state-dialog-board-editor @ 360px: total=0 serious_or_critical=0
+  ok 27 [chromium] › test\accessibility.spec.ts:309:11 › Accessibility @ 360px › axe scan: state-dialog-board-editor @ 360px (1.6s)
+
+  27 passed (50.2s)
+```
