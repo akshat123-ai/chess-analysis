@@ -179,3 +179,21 @@ F5 Material diff badges count: 1
 - PGN headers: dynamically populated from `tree.headers.White` and `tree.headers.Black` (e.g., "Paul Morphy" and "Duke Karl / Count Isouard"), falling back to "White" and "Black".
 - Accessible turn indicator: pulsating indicator on active player's strip with `role="status"` and accessible `aria-label` ("White to move" / "Black to move").
 - Rating display: rating badge is hidden in Analysis mode and only shown in Play mode.
+
+## F6: Eval Graph Card (Constant 120px Height, Zero Layout Shift, Stable Tabs Card)
+
+### Automated Test Run: `test/f-fixes.spec.ts` (F6 test)
+```
+F6 Empty state eval graph height: 120
+F6 Loaded moves eval graph height: 120
+F6 Analysed eval graph height: 120
+F6 Tabs card Y position before vs after: { before: 180, after: 180 }
+F6 Measured CLS during analysis start: 0.0003569401825147574
+  ok 6 [chromium] › test\f-fixes.spec.ts:372:7 › Prompt E Defect Fixes Suite (F1 - F10) › F6: Eval graph card - constant 120px height in empty and analysed states, CLS < 0.02, tabs card does not move vertically (1.6s)
+
+  6 passed (17.7s)
+```
+- Constant height: 120px in empty state, 120px when moves are loaded, and 120px when analysis starts.
+- Faint chart frame: rendered in SVG with 50% baseline, "50%" label, and one-line hint ("Run analysis to see the evaluation curve").
+- Zero layout shift on side panels: tabs card vertical position is identical before and after analysis start (Y = 180px -> Y = 180px).
+- Cumulative Layout Shift: 0.000357 (well below the required 0.02 limit).

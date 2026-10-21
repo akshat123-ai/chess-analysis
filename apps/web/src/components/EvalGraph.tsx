@@ -27,6 +27,9 @@ export interface EvalGraphProps {
 
 interface StaticEvalSvgProps {
   paddingX: number;
+  paddingTop: number;
+  plotWidth: number;
+  plotHeight: number;
   midY: number;
   viewWidth: number;
   areaD: string;
@@ -41,6 +44,9 @@ interface StaticEvalSvgProps {
 
 const StaticEvalSvg = React.memo<StaticEvalSvgProps>(({
   paddingX,
+  paddingTop,
+  plotWidth,
+  plotHeight,
   midY,
   viewWidth,
   areaD,
@@ -67,6 +73,19 @@ const StaticEvalSvg = React.memo<StaticEvalSvgProps>(({
 
   return (
     <>
+      {/* Faint chart frame around plot area (F6) */}
+      <rect
+        x={paddingX}
+        y={paddingTop}
+        width={plotWidth}
+        height={plotHeight}
+        fill="none"
+        stroke="var(--surface-border)"
+        strokeWidth={1}
+        rx={3}
+        opacity={0.7}
+      />
+
       {/* Baseline 50% dashed line (contrast >= 3:1 in both themes) */}
       <line
         x1={paddingX}
@@ -382,32 +401,9 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     return points.some(p => p.winPercent !== null && p.winPercent !== undefined);
   }, [points]);
 
-  const hasMoves = points.length > 1;
-  const showEmptyState = !hasData && !hasMoves;
-
   const activeHoverPly = hoveredIndex !== null ? points[hoveredIndex] : null;
   const markerIndex = focusedIndex !== null && focusedIndex !== undefined ? focusedIndex : currentPly;
   const currentPlyX = getX(Math.min(markerIndex, maxPly));
-
-  if (showEmptyState) {
-    return (
-      <div
-        data-testid="eval-graph"
-        tabIndex={0}
-        role="region"
-        aria-label="Evaluation graph"
-        onKeyDown={handleKeyDown}
-        className="relative w-full h-[72px] min-h-[72px] max-h-[72px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-center gap-1"
-      >
-        <div className="flex justify-between items-center text-xs text-[var(--text-secondary)]">
-          <span className="font-semibold text-[var(--text-primary)]">White Win Chance</span>
-        </div>
-        <p className="text-xs text-[var(--text-muted)] font-medium truncate m-0">
-          Run analysis to see the evaluation curve
-        </p>
-      </div>
-    );
-  }
 
   return (
     <div
@@ -416,20 +412,23 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       role="region"
       aria-label="Evaluation graph"
       onKeyDown={handleKeyDown}
-      className="relative w-full h-[140px] min-h-[140px] max-h-[140px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-between"
+      className="eval-graph-card relative w-full h-[120px] min-h-[120px] max-h-[120px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-between box-border"
     >
-      <div className="flex justify-between items-center text-xs text-[var(--text-secondary)] mb-1 px-1">
+      <div className="flex justify-between items-center text-xs text-[var(--text-secondary)] mb-0.5 px-1 shrink-0">
         <span className="font-semibold text-[var(--text-primary)]">White Win Chance</span>
       </div>
 
       <svg
         ref={svgRef}
         viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-        className="w-full h-24 overflow-visible cursor-pointer flex-1"
+        className="w-full h-[85px] overflow-visible cursor-pointer flex-1"
         onPointerDown={handlePointerDown}
       >
         <StaticEvalSvg
           paddingX={paddingX}
+          paddingTop={paddingTop}
+          plotWidth={plotWidth}
+          plotHeight={plotHeight}
           midY={midY}
           viewWidth={viewWidth}
           areaD={areaD}

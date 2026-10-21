@@ -368,5 +368,78 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
     console.log('F5 Material diff badges count:', diffCount);
     expect(diffCount).toBeGreaterThan(0);
   });
+
+  test('F6: Eval graph card - constant 120px height in empty and analysed states, CLS < 0.02, tabs card does not move vertically', async ({ page }) => {
+    await page.setViewportSize({ width: 1912, height: 877 });
+    await page.goto('/');
+    await page.waitForSelector('[data-testid="chess-board"]');
+
+    const evalGraph = page.locator('[data-testid="eval-graph"]');
+    const tabsCard = page.locator('.side-panel-tabs');
+    await expect(evalGraph).toBeVisible();
+    await expect(tabsCard).toBeVisible();
+
+    // 1. In empty state: height is 120px
+    const emptyBox = await evalGraph.boundingBox();
+    expect(emptyBox).not.toBeNull();
+    console.log('F6 Empty state eval graph height:', emptyBox!.height);
+    expect(emptyBox!.height).toBeCloseTo(120, 1);
+
+    // Empty state shows faint chart frame with 50 percent baseline and one-line hint
+    await expect(evalGraph.locator('text=Run analysis to see the evaluation curve')).toBeVisible();
+    await expect(evalGraph.locator('text=50%')).toBeVisible();
+    await expect(evalGraph.locator('rect')).toBeVisible();
+
+    const tabsBoxBefore = await tabsCard.boundingBox();
+    expect(tabsBoxBefore).not.toBeNull();
+    const tabsYBefore = tabsBoxBefore!.y;
+
+    // Attach PerformanceObserver to record LayoutShift entries
+    await page.evaluate(() => {
+      (window as any).__clsScore = 0;
+      const observer = new PerformanceObserver((entryList) => {
+        for (const entry of entryList.getEntries()) {
+          if (!(entry as any).hadRecentInput) {
+            (window as any).__clsScore += (entry as any).value;
+          }
+        }
+      });
+      observer.observe({ type: 'layout-shift', buffered: true });
+    });
+
+    // 2. Load Opera Game fixture
+    const fixturePicker = page.locator('[data-testid="fixture-picker-select"]');
+    await fixturePicker.selectOption({ label: 'Opera Game' });
+    await page.waitForTimeout(200);
+
+    // Verify eval graph height with moves loaded
+    const loadedBox = await evalGraph.boundingBox();
+    expect(loadedBox).not.toBeNull();
+    console.log('F6 Loaded moves eval graph height:', loadedBox!.height);
+    expect(loadedBox!.height).toBeCloseTo(120, 1);
+
+    // Start analysis
+    await page.click('[data-testid="tab-summary"]');
+    const startAnalysisBtn = page.locator('[data-testid="summary-start-analysis-btn"]');
+    await startAnalysisBtn.click();
+    await page.waitForTimeout(1000);
+
+    // 3. Verify in analysed/analyzing state: height remains 120px
+    const analysedBox = await evalGraph.boundingBox();
+    expect(analysedBox).not.toBeNull();
+    console.log('F6 Analysed eval graph height:', analysedBox!.height);
+    expect(analysedBox!.height).toBeCloseTo(120, 1);
+
+    // 4. Assert tabs card does not move vertically
+    const tabsBoxAfter = await tabsCard.boundingBox();
+    expect(tabsBoxAfter).not.toBeNull();
+    console.log('F6 Tabs card Y position before vs after:', { before: tabsYBefore, after: tabsBoxAfter!.y });
+    expect(tabsBoxAfter!.y).toBeCloseTo(tabsYBefore, 1);
+
+    // 5. Measure Cumulative Layout Shift (CLS must stay under 0.02)
+    const cls = await page.evaluate(() => (window as any).__clsScore || 0);
+    console.log('F6 Measured CLS during analysis start:', cls);
+    expect(cls).toBeLessThanOrEqual(0.02);
+  });
 });
 
