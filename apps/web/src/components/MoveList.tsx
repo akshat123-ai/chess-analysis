@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { PlyNode, MoveClassification, CLASS_SYMBOLS } from '@chess/core';
 import { ChevronRight, ChevronLeft, SkipBack, SkipForward } from 'lucide-react';
@@ -100,6 +100,22 @@ export const MoveList: React.FC = () => {
   const goToPath = useChessStore((s) => s.goToPath);
   const classifications = useChessStore((s) => s.classification);
   const [showLegend, setShowLegend] = useState(false);
+  const legendBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Escape key closes the legend disclosure and restores focus to the toggle button
+  useEffect(() => {
+    if (!showLegend) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setShowLegend(false);
+        legendBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showLegend]);
 
   const handleSelect = React.useCallback(
     (path: number[]) => {
@@ -110,16 +126,27 @@ export const MoveList: React.FC = () => {
 
   // Auto-scroll the currently selected move into view
   useEffect(() => {
-    const container = document.querySelector('[data-testid="move-list"]');
-    const selectedEl = container?.querySelector('.selected-move') as HTMLElement | null;
-    if (container && selectedEl && typeof selectedEl.scrollIntoView === 'function') {
-      const cRect = container.getBoundingClientRect();
-      const eRect = selectedEl.getBoundingClientRect();
-      if (eRect.top < cRect.top || eRect.bottom > cRect.bottom) {
-        selectedEl.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    let frameId: number;
+    frameId = requestAnimationFrame(() => {
+      const container = document.querySelector('[data-testid="move-list"]');
+      const selectedEl = container?.querySelector('.selected-move') as HTMLElement | null;
+      if (container && selectedEl && typeof selectedEl.scrollIntoView === 'function') {
+        const cRect = container.getBoundingClientRect();
+        const eRect = selectedEl.getBoundingClientRect();
+        if (eRect.top < cRect.top || eRect.bottom > cRect.bottom) {
+          selectedEl.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+        }
       }
-    }
+    });
+    return () => cancelAnimationFrame(frameId);
   }, [currentPath]);
+
+  const treeRef = useRef(tree);
+  treeRef.current = tree;
+  const currentPathRef = useRef(currentPath);
+  currentPathRef.current = currentPath;
+  const goToPathRef = useRef(goToPath);
+  goToPathRef.current = goToPath;
 
   // Keyboard navigation
   useEffect(() => {
@@ -135,43 +162,51 @@ export const MoveList: React.FC = () => {
         return;
       }
 
+      const cp = currentPathRef.current;
+      const tr = treeRef.current;
+      const gtp = goToPathRef.current;
+
       if (e.key === 'ArrowLeft') {
-        if (currentPath.length > 0) goToPath(currentPath.slice(0, -1));
+        e.preventDefault();
+        if (cp.length > 0) gtp(cp.slice(0, -1));
       } else if (e.key === 'ArrowRight') {
-        let node = tree.root;
-        for (const idx of currentPath) node = node.children[idx];
-        if (node.children.length > 0) goToPath([...currentPath, 0]);
+        e.preventDefault();
+        let node = tr.root;
+        for (const idx of cp) node = node.children[idx];
+        if (node.children.length > 0) gtp([...cp, 0]);
       } else if (e.key === 'Home') {
-        goToPath([]);
+        e.preventDefault();
+        gtp([]);
       } else if (e.key === 'End') {
-        let node = tree.root;
+        e.preventDefault();
+        let node = tr.root;
         const p: number[] = [];
         while (node.children.length > 0) {
           p.push(0);
           node = node.children[0];
         }
-        goToPath(p);
+        gtp(p);
       } else if (e.key === 'ArrowUp') {
-        if (currentPath.length > 0) {
-          const lastIdx = currentPath[currentPath.length - 1];
+        if (cp.length > 0) {
+          const lastIdx = cp[cp.length - 1];
           if (lastIdx > 0) {
-            goToPath([...currentPath.slice(0, -1), lastIdx - 1]);
+            gtp([...cp.slice(0, -1), lastIdx - 1]);
           }
         }
       } else if (e.key === 'ArrowDown') {
-        if (currentPath.length > 0) {
-          let node = tree.root;
-          for (let i = 0; i < currentPath.length - 1; i++) node = node.children[currentPath[i]];
-          const lastIdx = currentPath[currentPath.length - 1];
+        if (cp.length > 0) {
+          let node = tr.root;
+          for (let i = 0; i < cp.length - 1; i++) node = node.children[cp[i]];
+          const lastIdx = cp[cp.length - 1];
           if (lastIdx + 1 < node.children.length) {
-            goToPath([...currentPath.slice(0, -1), lastIdx + 1]);
+            gtp([...cp.slice(0, -1), lastIdx + 1]);
           }
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [tree, currentPath, goToPath]);
+  }, []);
 
   // Transform game tree into paired move rows
   const rows = useMemo(() => {
@@ -256,13 +291,14 @@ export const MoveList: React.FC = () => {
           </span>
         </div>
         <button
+          ref={legendBtnRef}
           type="button"
           data-testid="toggle-legend-btn"
-          tabIndex={-1}
+          tabIndex={0}
           aria-expanded={showLegend}
           aria-controls="classification-legend"
           onClick={() => setShowLegend((prev) => !prev)}
-          className={`px-2 py-0.5 rounded text-[11px] font-medium border transition cursor-pointer ${
+          className={`px-2 py-0.5 rounded text-[11px] font-medium border transition cursor-pointer focus:outline-2 focus:outline-[var(--accent)] focus:outline-offset-1 focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
             showLegend
               ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
               : 'bg-[var(--surface-3)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--surface-border)]'

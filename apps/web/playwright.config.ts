@@ -25,6 +25,7 @@ export default defineConfig({
         launchOptions: {
           args: [
             '--disable-gpu-vsync',
+            '--disable-frame-rate-limit',
             '--disable-background-timer-throttling',
             '--disable-backgrounding-occluded-windows',
             '--disable-renderer-backgrounding',

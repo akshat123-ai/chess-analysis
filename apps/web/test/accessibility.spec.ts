@@ -475,6 +475,10 @@ for (const vp of VIEWPORTS) {
         await assertFocusIndicator(page, 'load-pgn-btn');
 
         await page.keyboard.press('Tab'); // picker-preset-select
+        await page.keyboard.press('Tab'); // toggle-legend-btn
+        expect(await getActiveTestId()).toBe('toggle-legend-btn');
+        await assertFocusIndicator(page, 'toggle-legend-btn');
+
         await page.keyboard.press('Tab'); // move-list
         expect(await getActiveTestId()).toBe('move-list');
         await assertFocusIndicator(page, 'move-list');
@@ -482,6 +486,7 @@ for (const vp of VIEWPORTS) {
         // 12. Promotion by keyboard from a FEN with a pawn on the 7th rank
         // Navigate back to fen-input via Shift+Tab
         await page.keyboard.down('Shift');
+        await page.keyboard.press('Tab'); // toggle-legend-btn
         await page.keyboard.press('Tab'); // picker-preset-select
         await page.keyboard.press('Tab'); // load-pgn-btn
         await page.keyboard.press('Tab'); // pgn-input
@@ -545,6 +550,78 @@ for (const vp of VIEWPORTS) {
         await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(
           '4Q3/8/8/8/8/8/8/k6K b - - 0 1'
         );
+      });
+
+      test(`keyboard navigation: legend toggle disclosure, escape restore focus, arrow navigation without trap @ ${vp.label}`, async ({ page }) => {
+        await page.goto('http://localhost:3000');
+        await page.waitForLoadState('networkidle');
+
+        // Load a game so plies exist to navigate with arrow keys
+        await page.evaluate(({ pgn, classifications, summary, evals }) => {
+          const store = (window as any).useChessStore?.getState();
+          if (store) {
+            store.loadPgn(pgn);
+            store.setAnalysisResults(classifications, summary);
+            (window as any).useChessStore.setState({ evaluationsByPly: evals });
+          }
+        }, {
+          pgn: OPERA_PGN,
+          classifications: SAMPLE_CLASSIFICATIONS,
+          summary: SAMPLE_SUMMARY,
+          evals: SAMPLE_EVALS_BY_PLY,
+        });
+
+        // Using only the keyboard, tab to the legend toggle
+        const legendToggle = page.locator('[data-testid="toggle-legend-btn"]');
+        await expect(legendToggle).toBeVisible();
+
+        let focusedTestId: string | null | undefined = null;
+        for (let i = 0; i < 40; i++) {
+          await page.keyboard.press('Tab');
+          focusedTestId = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+          if (focusedTestId === 'toggle-legend-btn') break;
+        }
+        expect(focusedTestId).toBe('toggle-legend-btn');
+        await expect(legendToggle).toBeFocused();
+        await expect(legendToggle).toHaveAttribute('aria-expanded', 'false');
+
+        // Opens it with Enter
+        await page.keyboard.press('Enter');
+        await expect(legendToggle).toHaveAttribute('aria-expanded', 'true');
+        const legendRegion = page.locator('[data-testid="classification-legend"]');
+        await expect(legendRegion).toBeVisible();
+
+        // Sees the classification names with text
+        await expect(legendRegion).toContainText('★ Best');
+        await expect(legendRegion).toContainText('! Great');
+        await expect(legendRegion).toContainText('✓ Excellent');
+        await expect(legendRegion).toContainText('+ Good');
+        await expect(legendRegion).toContainText('⁈ Inaccuracy');
+        await expect(legendRegion).toContainText('? Mistake');
+        await expect(legendRegion).toContainText('⁇ Blunder');
+        await expect(legendRegion).toContainText('✕ Missed Win');
+
+        // Closes it with Escape (focus returns to the toggle)
+        await page.keyboard.press('Escape');
+        await expect(legendRegion).toBeHidden();
+        await expect(legendToggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(legendToggle).toBeFocused();
+
+        // Navigates plies with arrow keys (no keyboard trap)
+        const currentPly = page.locator('[data-testid="current-ply"]');
+        await expect(currentPly).toHaveText('0');
+
+        await page.keyboard.press('ArrowRight');
+        await expect(currentPly).toHaveText('1');
+
+        await page.keyboard.press('ArrowRight');
+        await expect(currentPly).toHaveText('2');
+
+        await page.keyboard.press('ArrowLeft');
+        await expect(currentPly).toHaveText('1');
+
+        await page.keyboard.press('Home');
+        await expect(currentPly).toHaveText('0');
       });
     }
   });
