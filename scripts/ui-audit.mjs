@@ -10,6 +10,7 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
 const VIEWPORTS = [
+  { width: 1912, height: 877, name: '1912x877' },
   { width: 1920, height: 876, name: '1920x876' },
   { width: 1916, height: 877, name: '1916x877' },
   { width: 1536, height: 700, name: '1536x700' },
@@ -134,6 +135,14 @@ async function runAudit() {
         deviceScaleFactor: 1,
       });
 
+      await context.addInitScript(() => {
+        try {
+          window.localStorage.setItem('chess-theme', 'dark');
+        } catch (e) {
+          void e;
+        }
+      });
+
       const page = await context.newPage();
 
       page.on('console', (msg) => {
@@ -151,11 +160,17 @@ async function runAudit() {
 
       for (const theme of THEMES) {
         await page.evaluate((th) => {
+          try {
+            window.localStorage.setItem('chess-theme', th);
+          } catch (e) {
+            void e;
+          }
           document.documentElement.setAttribute('data-theme', th);
           if (window.useChessStore) {
             window.useChessStore.getState().setTheme(th);
           }
         }, theme);
+        await page.waitForTimeout(100);
 
         for (const state of STATES) {
           // Teardown any modals / reset before state transition
@@ -517,6 +532,37 @@ async function runAudit() {
                     }
                   }
                 }
+              }
+            }
+
+            // Prompt E Regression Guard: Tab label truncation check (F1)
+            const allTabs = Array.from(document.querySelectorAll('[role="tab"], .tab-item, [data-testid^="tab-"]'));
+            for (const t of allTabs) {
+              const label = t.querySelector('span, .tab-label') || t;
+              if (label && label.textContent?.trim() && t.offsetParent !== null) {
+                const lStyle = window.getComputedStyle(label);
+                const hasEllipsis = lStyle.textOverflow === 'ellipsis';
+                const isTruncated = label.scrollWidth > label.clientWidth + 1;
+                if (hasEllipsis || isTruncated) {
+                  findings.push({
+                    severity: 'blocking',
+                    check: 'tab_label_truncation',
+                    message: `Tab label "${label.textContent?.trim()}" has truncation (scrollWidth: ${label.scrollWidth} > clientWidth: ${label.clientWidth}, ellipsis: ${hasEllipsis}) at ${winW}x${winH}`
+                  });
+                }
+              }
+            }
+
+            // Prompt E Regression Guard: Eval card constant height & layout shift guard (F6)
+            const evalGraphCard = document.querySelector('[data-testid="eval-graph"], .eval-graph-card');
+            if (evalGraphCard && evalGraphCard.offsetParent !== null) {
+              const egRect = evalGraphCard.getBoundingClientRect();
+              if (Math.round(egRect.height) !== 120) {
+                findings.push({
+                  severity: 'blocking',
+                  check: 'eval_graph_height',
+                  message: `Eval graph card must have constant 120px height (found ${Math.round(egRect.height)}px) at ${winW}x${winH}`
+                });
               }
             }
 

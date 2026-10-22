@@ -29,15 +29,14 @@ const MoveSpan = React.memo(
       <span
         data-testid={testId}
         aria-label={ariaLabel}
-        aria-selected={isSelected}
         onClick={() => onSelect(path)}
-        className={`move-span cursor-pointer inline-flex items-center justify-between w-full px-2 py-0.5 rounded transition-colors ${
+        className={`relative move-span cursor-pointer inline-flex items-center justify-between w-full px-2 py-0.5 rounded transition-colors ${
           isSelected
             ? 'selected-move bg-[var(--accent)] text-white font-semibold shadow-xs'
             : 'hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <span className="font-mono text-xs">
+        <span className="relative font-mono text-xs">
           <span className="sr-only">{label}</span>
           {san}
         </span>
@@ -50,7 +49,7 @@ const MoveSpan = React.memo(
               classification.provisional
                 ? 'border border-dashed border-amber-400 bg-amber-500/10 text-amber-400'
                 : isSelected
-                ? 'bg-white/20 text-white'
+                ? 'bg-white text-slate-900 font-bold'
                 : 'bg-[var(--surface-3)] text-[var(--text-primary)]'
             }`}
           >
@@ -111,9 +110,14 @@ export const MoveList: React.FC = () => {
 
   // Auto-scroll the currently selected move into view
   useEffect(() => {
-    const selectedEl = document.querySelector('[data-testid="move-list"] .selected-move');
-    if (selectedEl && typeof selectedEl.scrollIntoView === 'function') {
-      selectedEl.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    const container = document.querySelector('[data-testid="move-list"]');
+    const selectedEl = container?.querySelector('.selected-move') as HTMLElement | null;
+    if (container && selectedEl && typeof selectedEl.scrollIntoView === 'function') {
+      const cRect = container.getBoundingClientRect();
+      const eRect = selectedEl.getBoundingClientRect();
+      if (eRect.top < cRect.top || eRect.bottom > cRect.bottom) {
+        selectedEl.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      }
     }
   }, [currentPath]);
 
@@ -242,7 +246,7 @@ export const MoveList: React.FC = () => {
   }, [tree]);
 
   return (
-    <div className="flex flex-col h-full bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl overflow-hidden shadow-md">
+    <div className="flex flex-col h-full min-h-0 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl overflow-hidden shadow-md">
       {/* Header */}
       <div className="bg-[var(--surface-2)] px-3 py-2 border-b border-[var(--surface-border)] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
@@ -254,6 +258,7 @@ export const MoveList: React.FC = () => {
         <button
           type="button"
           data-testid="toggle-legend-btn"
+          tabIndex={-1}
           aria-expanded={showLegend}
           aria-controls="classification-legend"
           onClick={() => setShowLegend((prev) => !prev)}
@@ -307,7 +312,7 @@ export const MoveList: React.FC = () => {
             </p>
           </div>
         ) : (
-          <table data-testid="move-table" className="w-full text-xs text-left border-collapse table-fixed">
+          <table data-testid="move-table" className="relative w-full text-xs text-left border-collapse table-fixed">
             <thead className="sticky top-0 bg-[var(--surface-2)] text-[var(--text-secondary)] border-b border-[var(--surface-border)] select-none z-10 font-semibold text-[11px]">
               <tr>
                 <th scope="col" className="w-10 py-1 px-2 text-center text-[var(--text-muted)]">#</th>

@@ -573,7 +573,7 @@ export default function Page() {
           </div>
 
           {/* Card: Move List */}
-          <aside className="side-panel-movelist w-full max-w-full">
+          <aside className="side-panel-movelist w-full max-w-full min-h-0 flex-1">
             <Profiler id="MoveList" onRender={onProfilerRender}>
               <MoveList />
             </Profiler>

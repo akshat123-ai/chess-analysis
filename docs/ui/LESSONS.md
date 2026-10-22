@@ -200,3 +200,94 @@ This document records architectural, styling, and design rules learned from regr
 - **Fix**: Defined crisp `--board-last-move-light`, `--board-last-move-dark`, `--board-last-move-from`, `--board-last-move-to` tokens per board theme with contrast >= 1.5:1 against both light and dark squares, plus a 3px solid outline for selected square.
 - **General Rule**: Board highlights must provide at least 1.5:1 contrast against both light and dark square colors for every supported board theme.
 - **Automated Check**: `apps/web/test/d-fixes.spec.ts` board theme highlight test and visual screenshot capture.
+
+---
+
+### Lesson 6.1: REPEAT - Active Tab Labels Must Fit In Full Without Text Truncation (F1)
+- **Iteration**: 6 (Prompt E, F1)
+- **Symptom**: Active tab label truncated to "S..." instead of "Summary" when active.
+- **Root Cause**: Rigid max-width caps and `text-overflow: ellipsis` on tab labels clipped text even when adjacent horizontal space was available.
+- **Fix**: Removed `text-overflow: ellipsis` from tab buttons; applied CSS container queries on `.side-panel-tab-bar` with flex expansion so the active tab slot always accommodates its full text and icon without clipping. Enforced panel width >= 440px on desktop.
+- **General Rule**: Never truncate active tab labels with ellipsis. The active segmented control slot must fit its full label at all supported container widths.
+- **Automated Check**: `apps/web/test/f-fixes.spec.ts` test 1 (`scrollWidth <= clientWidth`, zero ellipsis across all 8 tabs at 360, 420, 480, 525 px) & `scripts/ui-audit.mjs`.
+
+---
+
+### Lesson 6.2: Desktop Tab Bar Must Not Hide Labels Behind Mystery-Meat Icons (F2)
+- **Iteration**: 6 (Prompt E, F2)
+- **Symptom**: At 1912px desktop width, eight small icon-only tab buttons required hovering over each to discover their purpose.
+- **Root Cause**: Desktop tab bar design collapsed all tabs to icon-only buttons to fit 8 tabs on one row.
+- **Fix**: At panel widths >= 440px, display full icon + text labels for primary tabs (Summary, Lines, Play, Import, Inputs) and group secondary tabs (Engine, Details, Full Analysis) in an accessible "... More" dropdown with keyboard navigation. Below 440px, fall back to icon-only buttons with accessible `aria-label`s.
+- **General Rule**: Desktop interfaces must prioritize discoverability with clear text labels on primary navigation controls; never present a long row of indistinguishable icon-only buttons.
+- **Automated Check**: `apps/web/test/f-fixes.spec.ts` test 2 (verifies primary tab labels visible at 1912, 1366, 1024 px and More menu accessibility).
+
+---
+
+### Lesson 6.3: Move History Must Render as an Accessible Structured Table (F3)
+- **Iteration**: 6 (Prompt E, F3)
+- **Symptom**: Moves rendered as an unaligned inline flow of text with a permanently expanded legend that consumed vertical height, resulting in fewer than 4 visible rows.
+- **Root Cause**: Unstructured DOM layout without semantic table hierarchy; legend lacked collapsible disclosure.
+- **Fix**: Implemented semantic `<table>` rendering with headers (`#`, White, Black), alternating row styles, active move highlighting with auto-scroll into view, and moved the legend behind a collapsible "Legend" popover button. Enforced min-height 240px and >= 8 visible rows on viewports >= 700px.
+- **General Rule**: Move notations should render as structured tables for tabular comparison and readability; secondary legends must be collapsible by default.
+- **Automated Check**: `apps/web/test/f-fixes.spec.ts` test 3 (verifies >= 8 visible rows without scrolling at 1912x877, move jumping, and arrow key operation).
+
+---
+
+### Lesson 6.4: Exactly One Primary Action Button Per View (F4)
+- **Iteration**: 6 (Prompt E, F4)
+- **Symptom**: Multiple filled blue primary buttons ("Open Board Editor" in header and "Start analysis" in Summary tab) competed for user attention.
+- **Root Cause**: Header toggle button was styled with `btn-primary` rather than secondary/ghost styling.
+- **Fix**: Restyled "Open Board Editor" to a secondary/ghost button with a Lucide `Pencil` icon and `shadow-none`; constrained header height to 48px (<= 56px); established exactly 1 primary button per tab view ("Start analysis" in Summary, "Start Game" in Play, "Load" in Inputs).
+- **General Rule**: Every view must have a clear visual hierarchy with exactly one primary call-to-action button; header navigation utilities must use secondary or ghost styling.
+- **Automated Check**: `apps/web/test/f-fixes.spec.ts` test 4 (verifies viewport primary button count == 1 and header height <= 56px).
+
+---
+
+### Lesson 6.5: Pure Chess Logic Belongs in @chess/core, Not Ad-Hoc UI Handlers (F5)
+- **Iteration**: 6 (Prompt E, F5)
+- **Symptom**: Inconsistent material piece counts across components; player strips showed generic "White"/"Black" even when PGN metadata was loaded; turn indicator was not screen-reader accessible.
+- **Root Cause**: Material difference calculations were duplicated in React components; PGN headers were not referenced in player strip display.
+- **Fix**: Extracted pure `calculateMaterial` and `getMaterialDifference` into `@chess/core` (`packages/core/src/material.ts`) with unit tests; rendered player names from `tree.headers.White`/`Black`; added accessible pulsating turn indicator with `role="status"` and `aria-label="<Name> to move"`; locked player strip height to 32px.
+- **General Rule**: All chess calculations must live as pure, tested functions in `@chess/core`; UI components only render computed data.
+- **Automated Check**: `packages/core/test/material.test.ts` (100% pass) and `apps/web/test/f-fixes.spec.ts` test 5.
+
+---
+
+### Lesson 6.6: REPEAT - Eval Graph Card Constant Sizing Eliminates Cumulative Layout Shift (F6)
+- **Iteration**: 6 (Prompt E, F6)
+- **Symptom**: Eval graph card expanded vertically from 0px or small height when analysis started, shifting tabs and move list downward.
+- **Root Cause**: Dynamic rendering conditionally inserted height upon evaluation arrival.
+- **Fix**: Fixed eval graph card to an invariant 120px height (`h-[120px] min-h-[120px] max-h-[120px]`) in both empty and analysed states, showing a faint SVG chart frame with 50% baseline and hint in empty state. Tabs card vertical position remains completely stable (delta 0px) and CLS is 0.000357 (< 0.02).
+- **General Rule**: Any asynchronous chart or data visualization container must maintain invariant dimensions between empty, loading, and populated states to prevent layout shift.
+- **Automated Check**: `apps/web/test/f-fixes.spec.ts` test 6 (measures CLS < 0.02 and tabs card Y position invariance).
+
+---
+
+### Lesson 6.7: Audit Piece Set Licences at the Source and Reject NC Sets (F7)
+- **Iteration**: 6 (Prompt E, F7)
+- **Symptom**: Popular piece sets in chess ecosystems often carry Non-Commercial (NC) restrictions (e.g. Alpha, Staunty, Maestro under CC BY-NC-SA 4.0), preventing commercial distribution and use.
+- **Root Cause**: Relying on bundled asset collections without checking original upstream license files.
+- **Fix**: Audited piece licenses at upstream repositories; rejected all NC sets; added Spatial (MIT, Maurizio Monge) and Chessnut (Apache 2.0, Alexis Luengas); confirmed 100% byte-identity to upstream; documented attribution in `docs/LICENSING.md` and About dialog.
+- **General Rule**: Never include assets with Non-Commercial restrictions in production applications. Always audit upstream repository licenses directly.
+- **Automated Check**: `apps/web/test/f-fixes.spec.ts` test 7 & `docs/LICENSING.md`.
+
+---
+
+### Lesson 6.8: REPEAT - Zero Stray Spaces in Legal Attribution Strings (F8)
+- **Iteration**: 6 (Prompt E, F8)
+- **Symptom**: Footer legal attribution had extraneous spaces inside parentheses: `( CC BY-SA 3.0 )`.
+- **Root Cause**: Separate JSX sibling tags with implicit whitespace formatting.
+- **Fix**: Structured JSX text directly: `Pieces: Cburnett (<a ...>CC BY-SA 3.0</a>)` without whitespace inside parentheses, styled footer height to 24px (<= 28px).
+- **General Rule**: Legal attribution text must be formatted cleanly without stray whitespace or awkward line breaks.
+- **Automated Check**: `apps/web/test/f-fixes.spec.ts` test 8 (regex assertion on exact attribution string and height <= 28px).
+
+---
+
+### Lesson 6.9: Container Query Breakpoints Must Account for Container Content-Box Padding
+- **Iteration**: 6 (Prompt E, F10 / Regression Guard)
+- **Symptom**: Board non-squareness at 1024x768 (width 493px vs height 574px, difference 80.14px failing `Math.abs(width - height) <= 1.5px`).
+- **Root Cause**: `@media (min-width: 1000px) and (max-width: 1099px)` used viewport width, setting the right panel to `clamp(444px, 44vw, 460px)`, while the board sizing container query used `@container main-area (max-width: 1099px)` with `--panel-w: clamp(260px, 35vw, 380px)`. Furthermore, CSS container queries evaluate against the container's content-box (`100cqw` = `viewport - 32px` padding), meaning a 1000px viewport has a container width of 968px.
+- **Fix**: Aligned container query breakpoints to match container content-box width (`@container main-area (min-width: 968px) and (max-width: 1067px)`) with the matching `--panel-w: clamp(444px, 44vw, 460px)` and `--layout-gap: 12px`, making `--calc-side` 489.4px x 489.4px (strictly square, delta = 0px).
+- **General Rule**: When coupling media query layouts with container query sizing, container query breakpoints must account for container padding (content-box dimensions), and both systems must share consistent panel width formulas.
+- **Automated Check**: `ux-responsive.spec.ts` test 2 & test 16 (`Math.abs(width - height) <= 1.5px` at 1024x768 and continuous live resize sequence).
+

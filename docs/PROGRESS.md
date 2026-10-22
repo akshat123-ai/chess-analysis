@@ -284,6 +284,57 @@
     - Verified all clean clone checks: `pnpm install`, `pnpm engine:download` (SHA256 verified), `pnpm lint` (0 errors), `pnpm typecheck` (0 errors), `pnpm test` (559/559 passed, count guard satisfied), `pnpm test:ref` (2.95s < 3s), `pnpm --filter web build`.
     - Regenerated platform snapshot baselines for dark, light, and board themes (green, brown, blue).
     - Verified zero orphan Node or Stockfish processes.
+- Stage 17: UI Defect Fixes & Evidence Gate (Prompt E) - **Completed**:
+  - **F1 (Active Tab Label Sizing & Zero Truncation)**:
+    - Removed `text-overflow: ellipsis` and rigid min/max widths from tab buttons.
+    - Used CSS container queries on `.side-panel-tab-bar` with flex expansion so the active tab slot always fits its full label and icon (`scrollWidth <= clientWidth`) across panel widths 360, 420, 480, and 525 px for all 8 tabs.
+  - **F2 (Tab Bar Discoverability & Desktop Text Labels)**:
+    - At panel widths >= 440px, primary tabs (Summary, Lines, Play, Import, Inputs) display full icon + text labels.
+    - Secondary tabs (Engine, Details, Full Analysis) are grouped in an accessible "... More" dropdown with roving keyboard navigation.
+    - When an item in the More menu is active, the More button reflects the active tab's name.
+    - Below 440px, tabs transition to icon-only buttons with accessible `aria-label`s and tooltips.
+  - **F3 (Move List Room, Structured Table & Collapsible Legend)**:
+    - Sized right column cards: invariant 120px eval card, tabs card (`flex: 1 1 50%`), and move list card (`flex: 1 1 50%`, min-height 240px at viewport heights >= 700px).
+    - Rendered moves as a semantic 3-column table (`#`, White, Black) with class badges, active move highlighting, and bounded auto-scroll into view.
+    - Hidden verbose classification descriptions behind a collapsible "Legend" popover button.
+    - Verified >= 8 visible rows without scrolling at 1912x877 with a 40-ply game, board click-to-move, and keyboard navigation.
+  - **F4 (Visual Hierarchy & Header Consistency)**:
+    - Standardized top header to 48px height (<= 56px).
+    - Restyled "Open Board Editor" as a secondary ghost button with Lucide `Pencil` icon and `shadow-none`.
+    - Established exactly one primary blue button per view ("Start analysis" in Summary, "Start Game" in Play, "Load" in Inputs).
+  - **F5 (Player Strips - 32px Height, @chess/core Material Helper & PGN Headers)**:
+    - Fixed player strips to 32px height.
+    - Extracted pure `calculateMaterial` and `getMaterialDifference` helpers into `@chess/core` with unit tests.
+    - Rendered captured pieces and material difference badge (+N) on player strips.
+    - Dynamically extracted player names from PGN `White`/`Black` headers.
+    - Added accessible pulsating turn indicator with `role="status"` and `aria-label`. Rating badge hidden in analysis mode.
+  - **F6 (Eval Graph Card - Constant 120px Height & Zero Layout Shift)**:
+    - Locked eval graph container to invariant 120px height in empty, loading, and analysed states.
+    - Rendered faint SVG frame with 50% baseline and guidance text in empty state.
+    - Measured CLS during analysis start: 0.00036 (well below 0.02); verified tabs card vertical position is 100% stable (delta 0px).
+  - **F7 (Permissive Piece Sets - Spatial & Chessnut Added)**:
+    - Audited piece set licenses at source; rejected all Non-Commercial (NC) sets.
+    - Added Spatial (MIT, Maurizio Monge) and Chessnut (Apache 2.0, Alexis Luengas); confirmed 12/12 SVG files byte-identical to upstream.
+    - Recorded author, URL, license, and attribution in `docs/LICENSING.md` and About dialog.
+    - Produced comparison image of all 4 sets at 64px and 78px board size (`docs/ui/E/piece_comparison.png`). Cburnett retained as default for superior silhouette contrast.
+  - **F8 (Footer Attribution & Height Guard)**:
+    - Cleaned attribution string to `"Pieces: Cburnett (CC BY-SA 3.0) · About & Licenses"` with zero stray spaces.
+    - Fixed footer height to 24px (<= 28px).
+  - **F9 (Visual Review Pass Without Self-Scoring)**:
+    - Captured 144 screenshots across 6 viewports and 12 states into `docs/ui/E/`.
+    - Documented 10 detailed visual observations with measured pass conditions.
+    - Generated before/after comparisons and closeups for F1 through F8.
+  - **F10 (Regression Guards & Baseline Regeneration)**:
+    - Automated UI audit across 13 viewports: 208 screenshots, 0 blocking, 0 major findings.
+    - Aligned container query content-box breakpoints to resolve 1024x768 board squareness (`Math.abs(width - height) <= 1.5px`).
+    - Added Lesson 6.9 to `docs/ui/LESSONS.md`.
+    - Regenerated screenshot baselines for dark, light, and board themes.
+  - **F11 (Gate Verification & Clean State)**:
+    - All 5 packages verified against `test-baseline.json` count guards: 572 total tests passing.
+    - `pnpm test:ref`: 14/14 tests passing.
+    - `pnpm lint` and `pnpm typecheck`: 0 errors.
+    - Confirmed 0 background Node or Stockfish processes.
+
 
 
 

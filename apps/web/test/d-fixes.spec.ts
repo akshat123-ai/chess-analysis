@@ -67,7 +67,7 @@ test.describe('Prompt D Defect Fixes Suite (E1 - E9)', () => {
       if (await tabBtn.isVisible()) {
         await tabBtn.click();
       } else {
-        await page.click('[data-testid="tab-more-btn"]');
+        await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
         await page.click(`[data-testid="tab-more-menu"] button:has-text("${tab}")`);
       }
 
@@ -209,12 +209,12 @@ test.describe('Prompt D Defect Fixes Suite (E1 - E9)', () => {
     expect(bsBox?.height).toBeCloseTo(36, -1);
   });
 
-  test('E6: Eval graph empty state (72px) and analyzed state (140px) with high contrast baseline', async ({ page }) => {
+  test('E6: Eval graph empty state and analyzed state constant height (120px) with high contrast baseline', async ({ page }) => {
     // Empty state
     const evalGraph = page.locator('[data-testid="eval-graph"]');
     await expect(evalGraph).toBeVisible();
     const emptyBox = await evalGraph.boundingBox();
-    expect(emptyBox?.height).toBeCloseTo(72, -1);
+    expect(emptyBox?.height).toBeCloseTo(120, -1);
 
     // Load analysed game
     await page.evaluate(() => {
@@ -233,19 +233,21 @@ test.describe('Prompt D Defect Fixes Suite (E1 - E9)', () => {
     });
 
     const analyzedBox = await evalGraph.boundingBox();
-    expect(analyzedBox?.height).toBeCloseTo(140, -1);
+    expect(analyzedBox?.height).toBeCloseTo(120, -1);
   });
 
-  test('E7: Tab bar uniform widths, active label in slot, no double chevrons', async ({ page }) => {
+  test('E7: Tab bar inactive widths uniform, active label in slot, no double chevrons', async ({ page }) => {
     // Verify visible tab buttons
     const tabButtons = page.locator('.side-panel-tab-bar [role="tab"]');
     const count = await tabButtons.count();
     expect(count).toBeGreaterThanOrEqual(4);
 
-    // Verify widths are uniform
-    const firstBox = await tabButtons.first().boundingBox();
-    for (let i = 1; i < count; i++) {
-      const box = await tabButtons.nth(i).boundingBox();
+    // Verify inactive tab widths are uniform
+    const inactiveTabs = page.locator('.side-panel-tab-bar .tab-btn:not([aria-selected="true"])');
+    const inactiveCount = await inactiveTabs.count();
+    const firstBox = await inactiveTabs.first().boundingBox();
+    for (let i = 1; i < inactiveCount; i++) {
+      const box = await inactiveTabs.nth(i).boundingBox();
       if (firstBox && box) {
         expect(Math.abs(box.width - firstBox.width)).toBeLessThanOrEqual(2);
       }

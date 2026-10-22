@@ -67,7 +67,13 @@ test.describe('Analysis E2E', () => {
     await expect(page.locator('[data-testid="chess-board"]')).toBeVisible();
 
     // Switch to Analysis tab
-    await page.click('[data-testid="tab-analysis"]');
+    const analysisTabBtn = page.locator('[data-testid="tab-analysis"]');
+    if (await analysisTabBtn.isVisible()) {
+      await analysisTabBtn.click();
+    } else {
+      await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
+      await page.click('[data-testid="tab-analysis"]');
+    }
 
     // The analysis panel should be visible
     await expect(page.getByRole('heading', { name: 'Analysis', exact: true })).toBeVisible();
@@ -139,7 +145,13 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     await expect(page.locator('[data-testid="chess-board"]')).toBeVisible();
 
     // Switch to Engine tab and set deep pass depth to 14
-    await page.click('[data-testid="tab-engine"]');
+    const engineTabBtn = page.locator('[data-testid="tab-engine"]');
+    if (await engineTabBtn.isVisible()) {
+      await engineTabBtn.click();
+    } else {
+      await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
+      await page.click('[data-testid="tab-engine"]');
+    }
     await page.fill('[data-testid="deep-depth-input"]', '14');
 
     // Start full analysis
@@ -282,7 +294,13 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     await page.click('[data-testid="load-fen-btn"]');
 
     // Switch to Engine tab and start live browser (WASM) analysis
-    await page.click('[data-testid="tab-engine"]');
+    const engineTabBtn2 = page.locator('[data-testid="tab-engine"]');
+    if (await engineTabBtn2.isVisible()) {
+      await engineTabBtn2.click();
+    } else {
+      await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
+      await page.click('[data-testid="tab-engine"]');
+    }
     await expect(page.locator('[data-testid="start-live-wasm-btn"]')).toBeVisible();
     await page.click('[data-testid="start-live-wasm-btn"]');
 
@@ -317,7 +335,13 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     await expect(firstMove).toHaveText(/^Qh6\+/);
 
     // 4. Assert: Stop halts updates (Q7)
-    await page.click('[data-testid="tab-engine"]');
+    const engineTabBtn3 = page.locator('[data-testid="tab-engine"]');
+    if (await engineTabBtn3.isVisible()) {
+      await engineTabBtn3.click();
+    } else {
+      await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
+      await page.click('[data-testid="tab-engine"]');
+    }
 
     // Assert __liveWasmMsgCount is a number and greater than 0 before pressing Stop
     const msgCountBeforeStop = await page.evaluate(() => (window as any).__liveWasmMsgCount);
@@ -362,7 +386,13 @@ test.describe('Opera Game Real Server Analysis (D7b)', () => {
     await expect(page.locator('[data-testid="chess-board"]')).toBeVisible();
 
     // Switch to Engine tab and set deep pass depth to 14
-    await page.click('[data-testid="tab-engine"]');
+    const engineTabBtn4 = page.locator('[data-testid="tab-engine"]');
+    if (await engineTabBtn4.isVisible()) {
+      await engineTabBtn4.click();
+    } else {
+      await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
+      await page.click('[data-testid="tab-engine"]');
+    }
     await page.fill('[data-testid="deep-depth-input"]', '14');
 
     const startBtn = page.locator('[data-testid="start-analysis-btn"], button:has-text("Start Full Analysis")').first();

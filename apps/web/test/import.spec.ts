@@ -155,7 +155,7 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
     if (await engineTabBtn.isVisible()) {
       await engineTabBtn.click();
     } else {
-      await page.click('[data-testid="tab-more-btn"]');
+      await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
       await page.click('[data-testid="tab-engine"]');
     }
 
@@ -174,7 +174,7 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     } else {
-      await page.click('[data-testid="tab-more-btn"]');
+      await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
       await page.click('[data-testid="tab-analysis"]');
     }
     await expect(page.locator('[data-testid="analysis-row-1"]')).toBeVisible({ timeout: 15000 });

@@ -30,6 +30,8 @@ docker compose up -d
 - `ui:audit`: Run the real-window Playwright Chromium audit tool (`node scripts/ui-audit.mjs <iteration>`)
 
 ## Documentation
+- [UI Defect Fixes Report (Prompt E)](docs/ui/E_FINAL.md): F1–F11 defect fixes, evidence packet, piece set licenses, and verification results.
+- [UI Evidence Packet (Prompt E)](docs/ui/E_EVIDENCE.md): Raw automated test outputs, visual observations, and before/after comparisons.
 - [UI Defect Fixes Report (Prompt D)](docs/ui/D_FINAL.md): E1–E12 defect fixes, contrast triage, and before/after verification evidence.
 - [UI Final Audit Report](docs/ui/FINAL_REPORT.md): Visual redesign audit, iteration rubric scores, before/after evidence, and verification checklist.
 - [UI Lessons Learned](docs/ui/LESSONS.md): Architectural, styling, and layout lessons with permanent automated checks.
@@ -67,6 +69,8 @@ Defined in [`apps/web/src/styles/breakpoints.css`](file:///d:/app/chess%20engine
 - **Piece Sets**: Switchable via header dropdown:
   - **Cburnett** (Default): Genuine Wikimedia Commons vector piece art by Colin M. Burnett (CC BY-SA 3.0 / GFDL). Verified against official Wikimedia Commons release.
   - **Merida**: Authentic high-detail vector piece art by Armando Hernandez Marroquin (GPL-2.0-or-later).
+  - **Spatial**: Permissive modern vector piece art by Maurizio Monge (MIT License). 100% byte-identical to upstream.
+  - **Chessnut**: Clean high-contrast vector piece art by Alexis Luengas (Apache 2.0). 100% byte-identical to upstream.
   Full licensing and provenance recorded in [`docs/LICENSING.md`](file:///d:/app/chess%20engine/docs/LICENSING.md) and the in-app About dialog.
 
 ## Features
