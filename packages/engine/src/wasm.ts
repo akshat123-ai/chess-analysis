@@ -186,6 +186,7 @@ export class WasmStockfishEngine implements ChessEngine {
   public async stop(): Promise<void> {
     if (this.client && this.client.isAnalyzing()) {
       this.client.sendCommand('stop');
+      this.client.resetAnalyzingState();
     }
   }
 

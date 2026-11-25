@@ -87,18 +87,21 @@ export class AnalysisOrchestrator {
     // Read multipv from limits (now part of AnalysisLimits) with fallback to options for backward compat
     const multipv = Math.min(5, Math.max(1, limits.multipv || parseInt(options?.MultiPV || options?.multipv || '1', 10) || 1));
 
+    // Pass clamped multipv in limits for downstream consumers (pool, engine)
+    const limitsWithMpv = { ...limits, multipv };
+
     // Ensure multipv is passed in options for the engine (UCI option)
     const optionsWithMpv = { ...options, MultiPV: multipv.toString() };
 
     const processPosition = async (pos: AnalysisPosition, retries = 1) => {
-      const cached = this.cache.get(pos.fen, limits.depth || 1, options?.engineId, multipv);
+      const cached = this.cache.get(pos.fen, limitsWithMpv.depth || 1, options?.engineId, multipv);
       if (cached) {
         pushResult({ position: pos, result: cached, cached: true });
         return;
       }
 
       // Check true terminal states (claimable draws return null and proceed to engine)
-      const termResult = this.getTerminalResult(pos, limits);
+      const termResult = this.getTerminalResult(pos, limitsWithMpv);
       if (termResult) {
         pushResult({ position: pos, result: termResult, cached: false });
         return;
@@ -109,7 +112,7 @@ export class AnalysisOrchestrator {
           pushResult({ position: pos, error: 'Job cancelled', cached: false });
           return;
         }
-        const result = await this.pool.analyze(pos.fen, limits, optionsWithMpv, signal);
+        const result = await this.pool.analyze(pos.fen, limitsWithMpv, optionsWithMpv, signal);
 
         // ensure engineId is set if passed
         if (options?.engineId && !result.engineId) {

@@ -238,6 +238,7 @@ export class NativeStockfishEngine implements ChessEngine {
   public async stop(): Promise<void> {
     if (this.client && this.client.isAnalyzing()) {
       this.client.sendCommand('stop');
+      this.client.resetAnalyzingState();
       if (this.currentAnalysisReject) {
         this.currentAnalysisReject(new Error('Job cancelled'));
         this.currentAnalysisResolve = null;

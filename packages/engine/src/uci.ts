@@ -124,4 +124,8 @@ export class UciClient {
   public isAnalyzing(): boolean {
     return this.analyzingState;
   }
+
+  public resetAnalyzingState(): void {
+    this.analyzingState = false;
+  }
 }

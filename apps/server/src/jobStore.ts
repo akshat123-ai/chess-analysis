@@ -179,8 +179,10 @@ export class JobStore {
       let eventCounter = 1;
       let generator;
 
-      // Clamp multipv to 1..5 per spec
-      const multipv = Math.min(5, Math.max(1, config.multipv || 1));
+      // Clamp multipv to 1..5 per spec. Game jobs default to 2 when the client
+      // doesn't request a value: classification rules inspect the second-best
+      // line (Great move, eval disagreement), so a single line degrades them.
+      const multipv = Math.min(5, Math.max(1, config.multipv ?? 2));
 
       if (config.quickDepth && config.deepDepth) {
         generator = this.orchestrator.analyzePositionsTwoPass(
