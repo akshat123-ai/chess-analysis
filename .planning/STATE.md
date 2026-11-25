@@ -2,7 +2,8 @@
 
 ## Current Phase
 **Phase 0: Map & Spec** ✅ **COMPLETE**  
-**Phase 1: Discuss** ✅ **COMPLETE** — CONTEXT.md locked
+**Phase 1: Discuss** ✅ **COMPLETE** — CONTEXT.md locked  
+**Phase 1: Plan 01 (Multi-PV Core)** ✅ **COMPLETE** — Multi-PV end-to-end flow wired, all test suites green
 
 ## Completed Work
 - [x] Codebase exploration: README.md, ARCHITECTURE.md, package.json, test-baseline.json
@@ -21,6 +22,10 @@
   - CONCERNS.md
 - [x] **Phase 1 SPEC.md created and committed** (4 requirements, ambiguity 0.0825, 6 edges resolved, 10 prohibitions locked)
 - [x] **Phase 1 CONTEXT.md created and committed** (implementation decisions for R1-R4 locked)
+- [x] **Phase 1 Plan 01 executed** — 3 commits (9c00d11, 8bd6ea7, 696b41a):
+  - Tracer: Multi-PV through types → native → pool → orchestrator → server SSE
+  - Unit tests: native + orchestrator (6 + 3 new tests, engine: 40→51)
+  - Integration test: analyze-position + analyze-game SSE with mocked pool (11 tests, server: 131→142)
 
 ## Decisions Made
 - Target repository: `D:\app\Chess App\chess engine` (main monorepo)
@@ -28,6 +33,12 @@
 - Architecture invariants are non-negotiable (zero chess rules in web, White-perspective evals, design tokens, test suite green)
 - Two parallel tracks: Track A (engine), Track B (interactivity)
 - Inspiration: WintrChess, Lichess, Chess.com
+- **multipv?: number on AnalysisLimits clamped 1..5 default 1** (CONTEXT.md D-01)
+- **Backward compat: response uses existing AnalysisResult.variations[] — no new fields**
+- **UCI allowlist only: MultiPV, Hash, Threads, UCI_LimitStrength, UCI_Elo, Skill Level**
+- **Explicit setoption MultiPV per job + reset after completion (correctness)**
+- **Cache key includes multipv: `${normalizedFen}|${engineId}|${multipv}`**
+- **Game jobs default multipv=2 for classification rules (Great move, eval disagreement)**
 
 ## Blockers
 - None currently
@@ -35,8 +46,11 @@
 ## Next Actions
 1. ~~Complete Phase 0 Spec via `gsd-spec-phase`~~ ✅ DONE
 2. ~~Run `gsd-discuss-phase 1` to plan Phase 1 implementation approach~~ ✅ DONE
-3. Run `gsd-plan-phase 1` to create detailed PLAN.md
-4. Execute Phase 1 via `gsd-execute-phase 1`
+3. ~~Run `gsd-plan-phase 1` to create detailed PLAN.md~~ ✅ DONE
+4. ~~Execute Phase 1 Plan 01 via `gsd-execute-phase 1`~~ ✅ DONE
+5. Execute Phase 1 Plan 02: Persistent Cache (SQLite + IndexedDB)
+6. Execute Phase 1 Plan 03: ECO Opening Book
+7. Execute Phase 1 Plan 04: Request Deduplication
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -44,7 +58,7 @@
 - **Analysis streaming**: SSE endpoint in `@chess/server` with quick/deep passes
 - **Frontend state**: Zustand store in `@chess/web/src/store/chessStore.ts`
 - **Board rendering**: React + CSS container queries, responsive down to 360px
-- **Test baseline**: core:174, engine:40, server:131, web-unit:79, web-e2e:149
+- **Test baseline**: core:174, engine:51, server:142, web-unit:79, web-e2e:149
 
 ## Open Questions (Resolved in Phase 1 SPEC)
 - ~~Cloud engine provider selection~~ → Phase 2 (Cloud Engine Fallback)
