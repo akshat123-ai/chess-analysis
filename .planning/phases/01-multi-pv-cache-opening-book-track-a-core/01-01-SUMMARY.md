@@ -48,9 +48,9 @@ status: complete
 actuals:
   tokens: 89000
   tasks: 3
-  commits: 3
+  commits: 4
   plan_head_before: "9c00d11d"
-  plan_head_after: "696b41a0"
+  plan_head_after: "70dee0d0"
 ---
 
 # Phase 1 Plan 01: Multi-PV + Cache + Opening Book (Track A Core) Summary
