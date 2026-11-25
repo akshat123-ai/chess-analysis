@@ -127,7 +127,11 @@ describe('POST /api/analyze-position', () => {
     });
 
     expect(res.statusCode).toBe(200);
-    expect(analyzeSpy).toHaveBeenCalledWith(halfmove100MateIn1, expect.objectContaining({ depth: 10 }), expect.anything());
+    expect(analyzeSpy).toHaveBeenCalledWith(
+      halfmove100MateIn1,
+      expect.objectContaining({ depth: 10 }),
+      expect.objectContaining({ MultiPV: '1' })
+    );
     expect(res.json().evaluation).toMatchObject({
       kind: 'mate',
       value: 1
@@ -150,7 +154,11 @@ describe('POST /api/analyze-position', () => {
     });
 
     expect(res.statusCode).toBe(200);
-    expect(analyzeSpy).toHaveBeenCalledWith(repetitionFen, expect.objectContaining({ depth: 10 }), expect.anything());
+    expect(analyzeSpy).toHaveBeenCalledWith(
+      repetitionFen,
+      expect.objectContaining({ depth: 10 }),
+      expect.objectContaining({ MultiPV: '1' })
+    );
     expect(res.json().evaluation).toMatchObject({
       kind: 'cp',
       value: 25

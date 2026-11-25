@@ -224,7 +224,12 @@ describe('AnalysisOrchestrator', () => {
     }
 
     expect(results.length).toBe(1);
-    expect(mockPool.analyze).toHaveBeenCalledWith(halfmove100Fen, expect.objectContaining({ depth: 10 }), undefined, undefined);
+    expect(mockPool.analyze).toHaveBeenCalledWith(
+      halfmove100Fen,
+      expect.objectContaining({ depth: 10 }),
+      expect.objectContaining({ MultiPV: '1' }),
+      undefined
+    );
     expect(results[0].result?.evaluation.kind).toBe('mate');
   });
 });

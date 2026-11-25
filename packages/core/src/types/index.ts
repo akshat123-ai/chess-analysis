@@ -17,6 +17,7 @@ export interface AnalysisLimits {
   depth?: number;
   movetime?: number;
   nodes?: number;
+  multipv?: number;
 }
 
 export interface AnalysisRequest {

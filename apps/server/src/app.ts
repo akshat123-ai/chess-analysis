@@ -508,7 +508,7 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
     }
 
     try {
-      const analysis = await pool!.analyze(fen, { depth, movetime }, { MultiPV: (multipv || 1).toString() });
+      const analysis = await pool!.analyze(fen, { depth, movetime, multipv }, { MultiPV: String(multipv || 1) });
       return reply.send(analysis);
     } catch (error: unknown) {
       const err = error as Error;
@@ -566,6 +566,7 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
         depth: singleDepth,
         quickDepth,
         deepDepth,
+        multipv: parsed.data.multipv,
         ip
       });
       

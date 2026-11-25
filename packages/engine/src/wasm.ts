@@ -1,4 +1,4 @@
-import { ChessEngine, AnalysisResult, AnalysisLimits, ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
+import { ChessEngine, AnalysisResult, AnalysisVariation, AnalysisLimits, ChessPosition, terminalEvalWhitePerspective } from '@chess/core';
 import { UciClient, UciInfo } from './uci';
 
 declare global {
@@ -7,11 +7,22 @@ declare global {
   }
 }
 
+// UCI options allowed to be set per-job (allowlist)
+const UCI_ALLOWLIST = new Set([
+  'MultiPV',
+  'Hash',
+  'Threads',
+  'UCI_LimitStrength',
+  'UCI_Elo',
+  'Skill Level',
+]);
+
 export class WasmStockfishEngine implements ChessEngine {
   private worker: Worker | null = null;
   private client: UciClient | null = null;
   private currentAnalysisResolve: ((info: AnalysisResult) => void) | null = null;
   private currentInfo: UciInfo | null = null;
+  private currentInfosByMultipv: Map<number, UciInfo> = new Map();
   private currentTurn: 'w' | 'b' = 'w';
 
   public async init(): Promise<void> {
@@ -43,7 +54,11 @@ export class WasmStockfishEngine implements ChessEngine {
 
   private handleInfo(info: UciInfo) {
     if (!this.currentAnalysisResolve) return;
-    this.currentInfo = info;
+    const mp = info.multipv || 1;
+    this.currentInfosByMultipv.set(mp, info);
+    if (mp === 1) {
+      this.currentInfo = info;
+    }
   }
 
   private handleBestMove(bestMove: string, ponder?: string) {
@@ -52,20 +67,36 @@ export class WasmStockfishEngine implements ChessEngine {
       let value = 0;
       let depth = 0;
       let pv: string[] = [];
-      let multipv = 1;
       
-      if (this.currentInfo) {
-        depth = this.currentInfo.depth || 0;
-        pv = this.currentInfo.pv || [];
-        multipv = this.currentInfo.multipv || 1;
+      const topInfo = this.currentInfosByMultipv.get(1) || this.currentInfo;
+      if (topInfo) {
+        depth = topInfo.depth || 0;
+        pv = topInfo.pv || [];
         
-        if (this.currentInfo.scoreCp !== undefined) {
+        if (topInfo.scoreCp !== undefined) {
           kind = 'cp';
-          value = this.currentInfo.scoreCp;
-        } else if (this.currentInfo.scoreMate !== undefined) {
+          value = topInfo.scoreCp;
+        } else if (topInfo.scoreMate !== undefined) {
           kind = 'mate';
-          value = this.currentInfo.scoreMate;
+          value = topInfo.scoreMate;
         }
+      }
+
+      const variations: AnalysisVariation[] = Array.from(this.currentInfosByMultipv.values())
+        .sort((a, b) => (a.multipv || 1) - (b.multipv || 1))
+        .map(inf => ({
+          multipv: inf.multipv || 1,
+          depth: inf.depth || depth,
+          score: {
+            kind: (inf.scoreCp !== undefined ? 'cp' : 'mate') as 'cp' | 'mate',
+            value: inf.scoreCp !== undefined ? inf.scoreCp : (inf.scoreMate || 0),
+            matedSide: (inf.scoreMate !== undefined ? (inf.scoreMate < 0 ? 'w' : (inf.scoreMate > 0 ? 'b' : undefined)) : undefined) as 'w' | 'b' | undefined,
+          },
+          pv: inf.pv || [],
+        }));
+
+      if (pv.length === 0 && bestMove && bestMove !== '(none)') {
+        pv = [bestMove];
       }
 
       const result: AnalysisResult = {
@@ -74,13 +105,21 @@ export class WasmStockfishEngine implements ChessEngine {
           value,
           depth,
           pv,
-          multipv
-        }
+          multipv: 1
+        },
+        bestMove: bestMove && bestMove !== '(none)' ? bestMove : pv[0],
+        variations,
+        depth,
+        multipv: variations.length || 1,
       };
       
       this.currentAnalysisResolve(result);
       this.currentAnalysisResolve = null;
       this.currentInfo = null;
+      this.currentInfosByMultipv.clear();
+
+      // Reset MultiPV to 1 after every job per UCI allowlist contract
+      this.client?.sendCommand('setoption name MultiPV value 1');
     }
   }
 
@@ -102,9 +141,37 @@ export class WasmStockfishEngine implements ChessEngine {
     this.currentTurn = (parts[1] as 'w' | 'b') || 'w';
     this.client.setTurn(this.currentTurn === 'w');
 
+    // Clamp multipv to 1..5 per spec
+    const multipv = Math.min(5, Math.max(1, limits.multipv || 1));
+
     return new Promise((resolve) => {
       this.currentAnalysisResolve = resolve;
       this.currentInfo = null;
+      
+      // Set UCI options from allowlist only
+      if (options) {
+        for (const [key, value] of Object.entries(options)) {
+          if (UCI_ALLOWLIST.has(key)) {
+            this.client!.sendCommand(`setoption name ${key} value ${value}`);
+          }
+        }
+      }
+
+      // Always set MultiPV explicitly before every job
+      this.client!.sendCommand(`setoption name MultiPV value ${multipv}`);
+
+      // Handle UCI_LimitStrength and UCI_Elo (in allowlist)
+      if (options?.UCI_LimitStrength === 'true' || options?.UCI_LimitStrength === '1') {
+        this.client!.sendCommand('setoption name UCI_LimitStrength value true');
+        if (options.UCI_Elo) {
+          this.client!.sendCommand(`setoption name UCI_Elo value ${options.UCI_Elo}`);
+        }
+      } else {
+        this.client!.sendCommand('setoption name UCI_LimitStrength value false');
+      }
+
+      this.client!.sendCommand('ucinewgame');
+      this.client!.sendCommand('isready');
       
       this.client!.sendCommand(`position fen ${fen}`);
       let goCmd = 'go';

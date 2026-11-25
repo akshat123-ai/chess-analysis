@@ -84,7 +84,11 @@ export class AnalysisOrchestrator {
       }
     };
 
-    const multipv = parseInt(options?.MultiPV || options?.multipv || '1', 10) || 1;
+    // Read multipv from limits (now part of AnalysisLimits) with fallback to options for backward compat
+    const multipv = Math.min(5, Math.max(1, limits.multipv || parseInt(options?.MultiPV || options?.multipv || '1', 10) || 1));
+
+    // Ensure multipv is passed in options for the engine (UCI option)
+    const optionsWithMpv = { ...options, MultiPV: multipv.toString() };
 
     const processPosition = async (pos: AnalysisPosition, retries = 1) => {
       const cached = this.cache.get(pos.fen, limits.depth || 1, options?.engineId, multipv);
@@ -105,7 +109,7 @@ export class AnalysisOrchestrator {
           pushResult({ position: pos, error: 'Job cancelled', cached: false });
           return;
         }
-        const result = await this.pool.analyze(pos.fen, limits, options, signal);
+        const result = await this.pool.analyze(pos.fen, limits, optionsWithMpv, signal);
 
         // ensure engineId is set if passed
         if (options?.engineId && !result.engineId) {

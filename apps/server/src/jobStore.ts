@@ -23,6 +23,7 @@ export interface JobConfig {
   depth?: number;
   quickDepth?: number;
   deepDepth?: number;
+  multipv?: number;
   ip?: string;
 }
 
@@ -178,20 +179,23 @@ export class JobStore {
       let eventCounter = 1;
       let generator;
 
+      // Clamp multipv to 1..5 per spec
+      const multipv = Math.min(5, Math.max(1, config.multipv || 1));
+
       if (config.quickDepth && config.deepDepth) {
         generator = this.orchestrator.analyzePositionsTwoPass(
           config.positions,
-          { depth: config.quickDepth },
-          { depth: config.deepDepth },
-          { MultiPV: '2' },
+          { depth: config.quickDepth, multipv },
+          { depth: config.deepDepth, multipv },
+          { MultiPV: multipv.toString() },
           job.abortController.signal
         );
       } else {
         const depth = config.depth || 12;
         generator = this.orchestrator.analyzePositions(
           config.positions,
-          { depth },
-          { MultiPV: '2' },
+          { depth, multipv },
+          { MultiPV: multipv.toString() },
           job.abortController.signal
         );
       }

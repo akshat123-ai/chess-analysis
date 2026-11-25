@@ -10,6 +10,16 @@ export interface NativeEngineOptions {
   onGoCommand?: () => void;
 }
 
+// UCI options allowed to be set per-job (allowlist)
+const UCI_ALLOWLIST = new Set([
+  'MultiPV',
+  'Hash',
+  'Threads',
+  'UCI_LimitStrength',
+  'UCI_Elo',
+  'Skill Level',
+]);
+
 export class NativeStockfishEngine implements ChessEngine {
   private client: UciClient | null = null;
   private process: ChildProcess | null = null;
@@ -153,6 +163,9 @@ export class NativeStockfishEngine implements ChessEngine {
       this.currentInfo = null;
       this.currentInfosByMultipv.clear();
       this.currentJobId = null;
+
+      // Reset MultiPV to 1 after every job per UCI allowlist contract
+      this.client?.sendCommand('setoption name MultiPV value 1');
     }
   }
 
@@ -175,19 +188,29 @@ export class NativeStockfishEngine implements ChessEngine {
     this.client!.setTurn(this.currentTurn === 'w');
     this.currentJobId = options?.jobId || null;
 
+    // Clamp multipv to 1..5 per spec (limits.multipv is source of truth; options.MultiPV is legacy fallback)
+    const requested = limits.multipv ?? (options?.MultiPV !== undefined ? parseInt(options.MultiPV, 10) : undefined);
+    const multipv = Math.min(5, Math.max(1, requested || 1));
+
     return new Promise((resolve, reject) => {
       this.currentAnalysisResolve = resolve;
       this.currentAnalysisReject = reject;
       this.currentInfo = null;
-      
+      this.currentInfosByMultipv.clear();
+
+      // Set UCI options from allowlist only (skip MultiPV — handled explicitly below)
       if (options) {
         for (const [key, value] of Object.entries(options)) {
-          if (key !== 'jobId' && key !== 'retries' && key !== 'pass' && key !== 'UCI_LimitStrength' && key !== 'UCI_Elo') {
+          if (UCI_ALLOWLIST.has(key) && key !== 'MultiPV') {
             this.client!.sendCommand(`setoption name ${key} value ${value}`);
           }
         }
       }
 
+      // Always set MultiPV explicitly before every job
+      this.client!.sendCommand(`setoption name MultiPV value ${multipv}`);
+
+      // Handle UCI_LimitStrength and UCI_Elo (in allowlist)
       if (options?.UCI_LimitStrength === 'true' || options?.UCI_LimitStrength === '1') {
         this.client!.sendCommand('setoption name UCI_LimitStrength value true');
         if (options.UCI_Elo) {
@@ -197,8 +220,7 @@ export class NativeStockfishEngine implements ChessEngine {
         this.client!.sendCommand('setoption name UCI_LimitStrength value false');
       }
 
-      // Clear hash (isready is a good way to wait, but sendCommand just writes)
-      // Actually, standard way is ucinewgame
+      // Clear hash via ucinewgame
       this.client!.sendCommand('ucinewgame');
       this.client!.sendCommand('isready');
       
@@ -221,6 +243,7 @@ export class NativeStockfishEngine implements ChessEngine {
         this.currentAnalysisResolve = null;
         this.currentAnalysisReject = null;
       }
+      this.currentInfosByMultipv.clear();
     }
   }
 
@@ -236,5 +259,6 @@ export class NativeStockfishEngine implements ChessEngine {
       this.currentAnalysisResolve = null;
       this.currentAnalysisReject = null;
     }
+    this.currentInfosByMultipv.clear();
   }
 }
