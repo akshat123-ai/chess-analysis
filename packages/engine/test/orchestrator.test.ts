@@ -232,4 +232,215 @@ describe('AnalysisOrchestrator', () => {
     );
     expect(results[0].result?.evaluation.kind).toBe('mate');
   });
+
+  // ===== Multi-PV tests =====
+
+  it('cache key includes multipv - different multipv values are cached separately', async () => {
+    const resultsMpv1 = {
+      evaluation: { kind: 'cp', value: 50, depth: 10, pv: [], multipv: 1 },
+      variations: [{ multipv: 1, depth: 10, score: { kind: 'cp', value: 50 }, pv: [] }],
+      multipv: 1
+    };
+    const resultsMpv3 = {
+      evaluation: { kind: 'cp', value: 45, depth: 10, pv: [], multipv: 1 },
+      variations: [
+        { multipv: 1, depth: 10, score: { kind: 'cp', value: 45 }, pv: [] },
+        { multipv: 2, depth: 10, score: { kind: 'cp', value: 40 }, pv: [] },
+        { multipv: 3, depth: 10, score: { kind: 'cp', value: 35 }, pv: [] }
+      ],
+      multipv: 3
+    };
+
+    let callCount = 0;
+    const mockPool = {
+      analyze: vi.fn().mockImplementation(async (fen, limits, options) => {
+        callCount++;
+        return options?.MultiPV === '3' ? resultsMpv3 : resultsMpv1;
+      })
+    } as unknown as EnginePool;
+    const cache = new AnalysisCache();
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+
+    const positions: AnalysisPosition[] = [
+      { fen: 'fen1', ply: 0, moveNumber: 1, colorToMove: 'w' }
+    ];
+
+    // First call with multipv=1
+    const results1 = [];
+    for await (const res of orchestrator.analyzePositions(positions, { depth: 10, multipv: 1 })) {
+      results1.push(res);
+    }
+    expect(results1[0].result?.multipv).toBe(1);
+    expect(results1[0].cached).toBe(false);
+
+    // Second call with same position but multipv=3 - should NOT hit cache (different key)
+    const results3 = [];
+    for await (const res of orchestrator.analyzePositions(positions, { depth: 10, multipv: 3 })) {
+      results3.push(res);
+    }
+    expect(results3[0].result?.multipv).toBe(3);
+    expect(results3[0].cached).toBe(false);
+    expect(callCount).toBe(2); // Both calls went to pool
+
+    // Third call with multipv=1 again - should hit cache
+    const results1Again = [];
+    for await (const res of orchestrator.analyzePositions(positions, { depth: 10, multipv: 1 })) {
+      results1Again.push(res);
+    }
+    expect(results1Again[0].cached).toBe(true);
+    expect(callCount).toBe(2); // No new pool call
+  });
+
+  it('passes multipv in options to pool and limits', async () => {
+    const mockPool = {
+      analyze: vi.fn().mockResolvedValue({
+        evaluation: { kind: 'cp', value: 50, depth: 10, pv: [], multipv: 1 },
+        variations: [{ multipv: 1, depth: 10, score: { kind: 'cp', value: 50 }, pv: [] }],
+        multipv: 1
+      })
+    } as unknown as EnginePool;
+    const cache = new AnalysisCache();
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+
+    const positions: AnalysisPosition[] = [
+      { fen: 'fen1', ply: 0, moveNumber: 1, colorToMove: 'w' }
+    ];
+
+    await (async () => {
+      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 4 })) {}
+    })();
+
+    // Pool should receive both limits.multipv and options.MultiPV
+    expect(mockPool.analyze).toHaveBeenCalledWith(
+      'fen1',
+      expect.objectContaining({ depth: 10, multipv: 4 }),
+      expect.objectContaining({ MultiPV: '4' }),
+      undefined
+    );
+  });
+
+  it('returns variations array in result when multipv > 1', async () => {
+    const mockPool = {
+      analyze: vi.fn().mockResolvedValue({
+        evaluation: { kind: 'cp', value: 50, depth: 10, pv: ['e2e4'], multipv: 1 },
+        variations: [
+          { multipv: 1, depth: 10, score: { kind: 'cp', value: 50 }, pv: ['e2e4'] },
+          { multipv: 2, depth: 10, score: { kind: 'cp', value: 40 }, pv: ['d2d4'] }
+        ],
+        multipv: 2
+      })
+    } as unknown as EnginePool;
+    const cache = new AnalysisCache();
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+
+    const positions: AnalysisPosition[] = [
+      { fen: 'fen1', ply: 0, moveNumber: 1, colorToMove: 'w' }
+    ];
+
+    const results = [];
+    for await (const res of orchestrator.analyzePositions(positions, { depth: 10, multipv: 2 })) {
+      results.push(res);
+    }
+
+    expect(results[0].result?.variations).toBeDefined();
+    expect(results[0].result?.variations.length).toBe(2);
+    expect(results[0].result?.variations[0].multipv).toBe(1);
+    expect(results[0].result?.variations[1].multipv).toBe(2);
+  });
+
+  it('two-pass analysis propagates multipv to both passes', async () => {
+    const quickResult = {
+      evaluation: { kind: 'cp', value: 50, depth: 10, pv: [], multipv: 1 },
+      variations: [
+        { multipv: 1, depth: 10, score: { kind: 'cp', value: 50 }, pv: [] },
+        { multipv: 2, depth: 10, score: { kind: 'cp', value: 45 }, pv: [] }
+      ],
+      multipv: 2
+    };
+    const deepResult = {
+      evaluation: { kind: 'cp', value: 48, depth: 18, pv: [], multipv: 1 },
+      variations: [
+        { multipv: 1, depth: 18, score: { kind: 'cp', value: 48 }, pv: [] },
+        { multipv: 2, depth: 18, score: { kind: 'cp', value: 44 }, pv: [] }
+      ],
+      multipv: 2
+    };
+
+    let callOrder = 0;
+    const mockPool = {
+      analyze: vi.fn().mockImplementation(async (fen, limits, options) => {
+        callOrder++;
+        // quick pass has depth 10, deep pass has depth 18
+        return limits.depth === 10 ? quickResult : deepResult;
+      })
+    } as unknown as EnginePool;
+    const cache = new AnalysisCache();
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+
+    const positions: AnalysisPosition[] = [
+      { fen: 'fen1', ply: 0, moveNumber: 1, colorToMove: 'w' }
+    ];
+
+    const results = [];
+    for await (const res of orchestrator.analyzePositionsTwoPass(positions, { depth: 10, multipv: 2 }, { depth: 18, multipv: 2 })) {
+      results.push(res);
+    }
+
+    // 2 results (1 quick + 1 deep)
+    expect(results.length).toBe(2);
+    expect(results[0].pass).toBe('quick');
+    expect(results[1].pass).toBe('deep');
+
+    // Both passes should have been called with multipv=2
+    expect(mockPool.analyze).toHaveBeenCalledTimes(2);
+    expect(mockPool.analyze.mock.calls[0][1]).toEqual(expect.objectContaining({ depth: 10, multipv: 2 }));
+    expect(mockPool.analyze.mock.calls[0][2]).toEqual(expect.objectContaining({ MultiPV: '2' }));
+    expect(mockPool.analyze.mock.calls[1][1]).toEqual(expect.objectContaining({ depth: 18, multipv: 2 }));
+    expect(mockPool.analyze.mock.calls[1][2]).toEqual(expect.objectContaining({ MultiPV: '2' }));
+
+    // Results should contain variations
+    expect(results[0].result?.variations.length).toBe(2);
+    expect(results[1].result?.variations.length).toBe(2);
+  });
+
+  it('clamps multipv to 1..5 range in options passed to pool', async () => {
+    const mockPool = {
+      analyze: vi.fn().mockResolvedValue({
+        evaluation: { kind: 'cp', value: 50, depth: 10, pv: [], multipv: 1 },
+        variations: [{ multipv: 1, depth: 10, score: { kind: 'cp', value: 50 }, pv: [] }],
+        multipv: 1
+      })
+    } as unknown as EnginePool;
+    const cache = new AnalysisCache();
+    const orchestrator = new AnalysisOrchestrator(mockPool, cache);
+
+    const positions: AnalysisPosition[] = [
+      { fen: 'fen1', ply: 0, moveNumber: 1, colorToMove: 'w' }
+    ];
+
+    // multipv = 0 -> should clamp to 1 in options.MultiPV
+    await (async () => {
+      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 0 })) {}
+    })();
+    // limits.multipv stays as passed (0), but options.MultiPV is clamped
+    expect(mockPool.analyze.mock.calls[mockPool.analyze.mock.calls.length - 1][2]).toEqual(
+      expect.objectContaining({ MultiPV: '1' })
+    );
+
+    // multipv = 10 -> should clamp to 5 in options.MultiPV
+    await (async () => {
+      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 10 })) {}
+    })();
+    expect(mockPool.analyze.mock.calls[mockPool.analyze.mock.calls.length - 1][2]).toEqual(
+      expect.objectContaining({ MultiPV: '5' })
+    );
+
+    // multipv = 3 -> should pass through as 3
+    await (async () => {
+      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 3 })) {}
+    })();
+    expect(mockPool.analyze.mock.calls[mockPool.analyze.mock.calls.length - 1][2]).toEqual(
+      expect.objectContaining({ MultiPV: '3' })
+    );
+  });
 });
