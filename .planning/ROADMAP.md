@@ -1,0 +1,103 @@
+# Chess Analysis Web App Upgrade - Roadmap
+
+## Milestone 1: Core Engine & Analysis Foundation (Phases 1-3)
+
+### Phase 1: Multi-PV + Cache + Opening Book (Track A Core)
+**Goal**: Enable rich multi-line engine analysis (configurable MultiPV 1..5) with persistent SQLite/IndexedDB caching and offline ECO opening classification, all while preserving 100% backward compatibility and the architecture invariant of zero chess logic in `@chess/web`.
+**Requirements**: [R1, R2, R4]
+**Depends on:** (none - first phase)
+**Plans:** 4 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Tracer: End-to-end Multi-PV analysis flow (API → types → pool → native engine → SSE response with variations[])
+- [ ] 01-02-PLAN.md — Persistent Cache: SQLite backend (server, node:sqlite + WAL + async queue 5k cap) + IndexedDB backend (web) with unified PersistentCacheBackend interface; AnalysisCache hydration on startup
+- [ ] 01-03-PLAN.md — ECO Opening Book: Build-time script (Lichess TSV → generated TS prefix tree), lazy-loaded subpath export @chess/core/eco, getEcoForFen/detectGameOpening with tie-break (fewer plies → first sorted ECO code)
+- [ ] 01-04-PLAN.md — Request Deduplication: In AnalysisOrchestrator keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job, last caller cancel aborts job
+
+### Phase 2: Cloud Engine Fallback + Profiles (Track A Advanced)
+**Goal**: Configurable engine profiles and optional cloud delegation for deeper analysis
+**Canonical Refs**: REQUIREMENTS.md R3, R5
+**Description**:
+- Named engine profiles (bullet, blitz, rapid, classical, analysis) with persisted settings
+- Cloud engine adapter with auth + fallback logic
+- Profile selector in UI; analysis mode defaults to "analysis" profile
+
+### Phase 3: Analysis API Hardening & Streaming UX
+**Goal**: Robust SSE streaming with progress, cancellation, and error recovery
+**Canonical Refs**: REQUIREMENTS.md R1, R3 (streaming aspects)
+**Description**:
+- SSE endpoint with heartbeat, progress events, graceful cancellation
+- Client-side streaming state machine with retry/backoff
+- Visual progress indicator during deep analysis
+
+## Milestone 2: Interactive Review Experience (Phases 4-6)
+
+### Phase 4: Interactive Eval Graph + Tooltips (Track B Core)
+**Goal**: Transform static eval graph into explorable analysis surface
+**Canonical Refs**: REQUIREMENTS.md R6, R7
+**Description**:
+- Pan/zoom SVG/Canvas graph with pointer events
+- Hover tooltips on graph points and move list entries
+- Click-to-navigate from graph to board position
+- White-perspective eval display with win% conversion
+
+### Phase 5: Annotation Layer + Side-by-Side Layout (Track B Layout)
+**Goal**: Persistent drawing tools and responsive split-view layout
+**Canonical Refs**: REQUIREMENTS.md R8, R9
+**Description**:
+- Arrow/circle/square drawing layer with right-drag UX
+- Annotations saved to analysis session, exportable to PGN
+- Desktop: board 70% | analysis panel 30%; Mobile: tabbed views
+- Zero vertical scroll at 1280px+; container-query responsive
+
+### Phase 6: Game Review Mode + Sharing (Track B Polish)
+**Goal**: Structured review workflow with shareable URLs
+**Canonical Refs**: REQUIREMENTS.md R10, R11
+**Description**:
+- "Review" mode: step-through with classification summary, key moments
+- Accuracy %, blunder/mistake/inaccuracy counts, critical moments list
+- Compressed shareable URLs (lz-string) encoding full analysis state
+- URL < 2000 chars; loads in < 2s on 3G
+
+## Milestone 3: Cross-Cutting Polish (Phases 7-8)
+
+### Phase 7: Theme Parity + Accessibility + Performance
+**Goal**: Full dark/light theme support, WCAG 2.1 AA, performance budgets met
+**Canonical Refs**: REQUIREMENTS.md NFR1, NFR2, NFR3, R12
+**Description**:
+- Visual regression tests for all new components in both themes
+- Keyboard navigation for graph, drawing tools, review mode
+- Screen reader announcements for dynamic content
+- Bundle size audit; frame time profiling; 3G throttle testing
+
+### Phase 8: Integration Testing + Documentation + Release
+**Goal**: End-to-end verification, docs, production readiness
+**Canonical Refs**: All requirements
+**Description**:
+- Full Playwright E2E suite covering both tracks
+- User-facing documentation (analysis guide, keyboard shortcuts)
+- Performance benchmark report
+- Release notes and migration guide
+
+## Phase Dependencies
+```
+Phase 1 ──► Phase 2 ──► Phase 3
+   │                    │
+   ▼                    ▼
+Phase 4 ◄──────────────┘
+   │
+   ▼
+Phase 5 ──► Phase 6
+   │
+   ▼
+Phase 7 ──► Phase 8
+```
+
+## Success Criteria Per Phase
+Each phase must pass:
+- `pnpm typecheck` (zero errors)
+- `pnpm lint` (zero warnings)
+- `pnpm test` (all packages green)
+- Playwright E2E + visual inspection (desktop 1280px+/mobile 360px, dark/light themes)
+
+
