@@ -12,3 +12,4 @@ export * from './cache-backend-web';
 export * from './classification';
 export * from './ui-helpers';
 export * from './material';
+// Note: eco is exported via package.json "exports" subpath "./eco"
