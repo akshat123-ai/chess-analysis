@@ -23,6 +23,14 @@ Plans:
 - **Multi-threaded WASM**: Evaluate COOP/COEP headers for SharedArrayBuffer (multi-threaded Stockfish WASM) with single-thread fallback
 - **Interactive Board & Review**: On-board classification badges on destination squares (best/mistake/blunder); right-click arrows & square highlights (persisted to IndexedDB); "Retry Mistake" drill mode (play from mistake position vs engine); deterministic tactical Coach explanations (rule-based, no LLM); Web Audio move/capture/check sounds + smooth piece animations (Framer Motion / CSS transitions)
 
+**Plans:** 4 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Tracer + Foundation: engine profiles in `@chess/core`, COOP/COEP + CORP headers, pthread WASM with single-thread fallback, server env-floor Threads/Hash override + reset, coach.ts core module (PLANNER NOTE 1: multipv=1 degradation check)
+- [ ] 02-02-PLAN.md — Web wiring: MultiPV 1–5 selector (EngineControls + LinesPanel), lazy ECO badge, IndexedDB game-analysis store (PLANNER NOTE 2: bundle budget ≤ 610,092)
+- [ ] 02-03-PLAN.md — Interactivity: right-click annotations persisted to IndexedDB, Web Audio synthesis (gesture-gated), CSS piece animations with prefers-reduced-motion
+- [ ] 02-04-PLAN.md — Drill + integration: Retry Mistake drill mode, coach surfaces + on-board badges, Playwright full-flow E2E, bundle-budget gate
+
 ### Phase 3: Cloud Engine Fallback + Streaming UX (Track A Advanced)
 **Goal**: Optional cloud engine delegation with auth/fallback + robust SSE streaming
 **Canonical Refs**: REQUIREMENTS.md R1, R3, R5
