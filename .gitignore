@@ -19,3 +19,8 @@ web_vitest_output.txt
 playwright_output.txt
 .temp_*
 apps/web/next-env.d.ts
+
+# Cache and temp files
+apps/server/.cache/
+edge-probe-reqs.json
+write_verification.js
