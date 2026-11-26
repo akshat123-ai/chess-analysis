@@ -11,8 +11,8 @@
 Plans:
 - [x] 01-01-PLAN.md — Tracer: End-to-end Multi-PV analysis flow (API → types → pool → native engine → SSE response with variations[])
 - [x] 01-02-PLAN.md — Persistent Cache: SQLite backend (server, node:sqlite + WAL + async queue 5k cap) + IndexedDB backend (web) with unified PersistentCacheBackend interface; AnalysisCache hydration on startup
-- [ ] 01-03-PLAN.md — ECO Opening Book: Build-time script (Lichess TSV → generated TS prefix tree), lazy-loaded subpath export @chess/core/eco, getEcoForFen/detectGameOpening with tie-break (fewer plies → first sorted ECO code)
-- [ ] 01-04-PLAN.md — Request Deduplication: In AnalysisOrchestrator keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job, last caller cancel aborts job
+- [x] 01-03-PLAN.md — ECO Opening Book: Build-time script (Lichess TSV → generated TS prefix tree), lazy-loaded subpath export @chess/core/eco, getOpening/detectGameOpening with tie-break (fewer plies → first sorted ECO code)
+- [x] 01-04-PLAN.md — Request Deduplication: In AnalysisOrchestrator keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job, last caller cancel aborts job
 
 ### Phase 2: Cloud Engine Fallback + Profiles (Track A Advanced)
 **Goal**: Configurable engine profiles and optional cloud delegation for deeper analysis

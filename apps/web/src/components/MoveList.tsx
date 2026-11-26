@@ -126,8 +126,7 @@ export const MoveList: React.FC = () => {
 
   // Auto-scroll the currently selected move into view
   useEffect(() => {
-    let frameId: number;
-    frameId = requestAnimationFrame(() => {
+    const frameId = requestAnimationFrame(() => {
       const container = document.querySelector('[data-testid="move-list"]');
       const selectedEl = container?.querySelector('.selected-move') as HTMLElement | null;
       if (container && selectedEl && typeof selectedEl.scrollIntoView === 'function') {

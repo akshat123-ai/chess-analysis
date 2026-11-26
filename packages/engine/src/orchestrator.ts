@@ -26,9 +26,40 @@ export function evalToCentipawns(evaluation?: AnalysisResult['evaluation']): num
   return evaluation.value;
 }
 
+/**
+ * Normalize FEN for cache/key purposes (same as AnalysisCache.normalizeFenKey).
+ * Does not validate - just splits by whitespace and takes first 4 parts.
+ */
+function normalizeFenKey(fen: string): string {
+  const parts = fen.trim().split(/\s+/);
+  if (parts.length >= 4) {
+    return parts.slice(0, 4).join(' ');
+  }
+  return fen;
+}
+
+/**
+ * In-flight request entry for deduplication.
+ * Tracks a single engine job with multiple subscribers via ref-counted AbortSignal.
+ */
+interface InFlightEntry {
+  /** AbortController for the underlying engine job */
+  abortController: AbortController;
+  /** Subscriber signals — one per caller. When all abort, underlying job is aborted. */
+  subscribers: Set<AbortSignal>;
+  /** Depth of the in-flight analysis (for depth-based reuse) */
+  depth: number;
+  /** Promise resolving to the analysis result */
+  promise: Promise<AnalysisResult>;
+  /** Options passed to pool.analyze (for retry/engineId tracking) */
+  options: Record<string, string>;
+}
+
 export class AnalysisOrchestrator {
   private cache: AnalysisCache;
   private pool: EnginePool;
+  /** Map of in-flight requests keyed by `${normFen}|${engineId}|${multipv}` */
+  private inFlight = new Map<string, InFlightEntry>();
 
   constructor(pool: EnginePool, cache?: AnalysisCache) {
     this.pool = pool;
@@ -63,6 +94,144 @@ export class AnalysisOrchestrator {
       // ignore invalid fen
     }
     return null;
+  }
+
+  /**
+   * Generate deduplication key matching cache key format: ${normFen}|${engineId}|${multipv}
+   */
+  private makeInFlightKey(fen: string, engineId: string, multipv: number): string {
+    const normFen = normalizeFenKey(fen);
+    return `${normFen}|${engineId}|${multipv}`;
+  }
+
+  /**
+   * Subscribe to an existing in-flight job.
+   * Returns a promise that resolves when the job completes.
+   * If the caller's signal aborts, only this subscription is removed.
+   * The underlying job is aborted only when all subscribers are gone.
+   */
+  private subscribeToInFlight(
+    entry: InFlightEntry,
+    key: string,
+    callerSignal?: AbortSignal
+  ): Promise<AnalysisResult> {
+    const controller = new AbortController();
+    const subscriberSignal = callerSignal
+      ? AbortSignal.any([callerSignal, controller.signal])
+      : controller.signal;
+
+    entry.subscribers.add(subscriberSignal);
+
+    const cleanup = () => {
+      entry.subscribers.delete(subscriberSignal);
+      if (entry.subscribers.size === 0) {
+        entry.abortController.abort();
+        this.inFlight.delete(key);
+      }
+    };
+
+    // Subscriber abort → cleanup only this subscription
+    subscriberSignal.addEventListener('abort', cleanup, { once: true });
+
+    // Job completion → resolve all subscribers, cleanup entry
+    entry.promise.finally(() => {
+      this.inFlight.delete(key);
+    });
+
+    return entry.promise;
+  }
+
+  /**
+   * Start a new in-flight job and track it.
+   */
+  private startInFlightJob(
+    key: string,
+    fen: string,
+    limits: AnalysisLimits,
+    options: Record<string, string>,
+    callerSignal?: AbortSignal
+  ): Promise<AnalysisResult> {
+    const abortController = new AbortController();
+    const jobSignal = callerSignal
+      ? AbortSignal.any([callerSignal, abortController.signal])
+      : abortController.signal;
+
+    const depth = limits.depth || 1;
+
+    const promise = this.pool
+      .analyze(fen, limits, options, jobSignal)
+      .catch((err: unknown) => {
+        // Clean up on error
+        this.inFlight.delete(key);
+        throw err;
+      });
+
+    const entry: InFlightEntry = {
+      abortController,
+      subscribers: new Set(),
+      depth,
+      promise,
+      options,
+    };
+
+    this.inFlight.set(key, entry);
+
+    // If caller aborts and no other subscribers, abort the job
+    if (callerSignal) {
+      callerSignal.addEventListener('abort', () => {
+        const currentEntry = this.inFlight.get(key);
+        if (currentEntry === entry && currentEntry.subscribers.size === 0) {
+          abortController.abort();
+          this.inFlight.delete(key);
+        }
+      }, { once: true });
+    }
+
+    // On completion (success or error), clean up
+    promise.finally(() => {
+      // If entry was already replaced or deleted, skip
+      if (!this.inFlight.has(key) || this.inFlight.get(key) !== entry) {
+        return;
+      }
+      // No subscribers = abort and delete
+      if (entry.subscribers.size === 0) {
+        abortController.abort();
+        this.inFlight.delete(key);
+      }
+      // If there are subscribers, they will be resolved via the shared promise
+      // and the entry will be cleaned up by subscribeToInFlight's finally
+    });
+
+    return promise;
+  }
+
+  /**
+   * Get or create an in-flight job for the given position.
+   * Reuses existing job if depth >= requestedDepth, otherwise starts new job.
+   */
+  private async getOrCreateInFlightJob(
+    fen: string,
+    limits: AnalysisLimits,
+    options: Record<string, string>,
+    callerSignal?: AbortSignal
+  ): Promise<AnalysisResult> {
+    const engineId = options.engineId || 'default';
+    const multipv = limits.multipv || 1;
+    const key = this.makeInFlightKey(fen, engineId, multipv);
+    const requestedDepth = limits.depth || 1;
+
+    const existing = this.inFlight.get(key);
+    if (existing) {
+      // Reuse if in-flight job depth >= requested depth
+      if (existing.depth >= requestedDepth) {
+        return this.subscribeToInFlight(existing, key, callerSignal);
+      }
+      // In-flight job is shallower — start a new deeper job
+      // The old job continues for its subscribers
+    }
+
+    // Start new job
+    return this.startInFlightJob(key, fen, limits, options, callerSignal);
   }
 
   public async *analyzePositions(
@@ -117,7 +286,14 @@ export class AnalysisOrchestrator {
           pushResult({ position: pos, error: 'Job cancelled', cached: false });
           return;
         }
-        const result = await this.pool.analyze(pos.fen, limitsWithMpv, optionsWithMpv, signal);
+
+        // Use deduplication for engine analysis
+        const result = await this.getOrCreateInFlightJob(
+          pos.fen,
+          limitsWithMpv,
+          optionsWithMpv,
+          signal
+        );
 
         // ensure engineId is set if passed
         if (options?.engineId && !result.engineId) {

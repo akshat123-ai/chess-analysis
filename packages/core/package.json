@@ -17,7 +17,6 @@
   "scripts": {
     "build": "tsc",
     "build:eco": "tsx scripts/build-eco.ts",
-    "prebuild": "npm run build:eco",
     "dev": "tsc --watch --preserveWatchOutput",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

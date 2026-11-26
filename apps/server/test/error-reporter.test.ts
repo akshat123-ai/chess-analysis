@@ -36,7 +36,7 @@ describe('Error Reporting Hook', () => {
       },
     };
 
-    const app = await buildApp(failingPool);
+    const app = await buildApp({ customPool: failingPool });
     try {
       const res = await app.inject({
         method: 'POST',

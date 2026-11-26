@@ -13,6 +13,103 @@ describe('AnalysisOrchestrator', () => {
     { fen: 'fen2', ply: 1, moveNumber: 1, colorToMove: 'b' }
   ];
 
+  it('deduplicates concurrent requests for the same position and depth', async () => {
+    const mockPool = {
+      analyze: vi.fn().mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(dummyResult), 50)))
+    } as unknown as EnginePool;
+    const orchestrator = new AnalysisOrchestrator(mockPool);
+    const pos = { fen: 'fen1', ply: 0, moveNumber: 1, colorToMove: 'w' };
+
+    const p1 = orchestrator.analyzePositions([pos], { depth: 10 });
+    const p2 = orchestrator.analyzePositions([pos], { depth: 10 });
+
+    const results = await Promise.all([
+      (async () => { const res = []; for await (const r of p1) res.push(r); return res; })(),
+      (async () => { const res = []; for await (const r of p2) res.push(r); return res; })()
+    ]);
+
+    expect(mockPool.analyze).toHaveBeenCalledTimes(1);
+    expect(results[0][0].result).toEqual(dummyResult);
+    expect(results[1][0].result).toEqual(dummyResult);
+  });
+
+  it('reuses in-flight job if requested depth <= in-flight depth', async () => {
+    const mockPool = {
+      analyze: vi.fn().mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(dummyResult), 50)))
+    } as unknown as EnginePool;
+    const orchestrator = new AnalysisOrchestrator(mockPool);
+    const pos = { fen: 'fen1', ply: 0, moveNumber: 1, colorToMove: 'w' };
+
+    // Start deep analysis
+    const gen1 = orchestrator.analyzePositions([pos], { depth: 20 });
+    // Concurrent shallower analysis
+    const gen2 = orchestrator.analyzePositions([pos], { depth: 10 });
+
+    // Consume both generators to trigger processing
+    await Promise.all([
+      (async () => { for await (const _ of gen1) { void 0; } })(),
+      (async () => { for await (const _ of gen2) { void 0; } })()
+    ]);
+
+    expect(mockPool.analyze).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts new job if requested depth > in-flight depth', async () => {
+    const mockPool = {
+      analyze: vi.fn().mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(dummyResult), 50)))
+    } as unknown as EnginePool;
+    const orchestrator = new AnalysisOrchestrator(mockPool);
+    const pos = { fen: 'fen1', ply: 0, moveNumber: 1, colorToMove: 'w' };
+
+    // Start shallow analysis
+    const gen1 = orchestrator.analyzePositions([pos], { depth: 10 });
+    // Concurrent deeper analysis
+    const gen2 = orchestrator.analyzePositions([pos], { depth: 20 });
+
+    // Consume both generators to trigger processing
+    await Promise.all([
+      (async () => { for await (const _ of gen1) { void 0; } })(),
+      (async () => { for await (const _ of gen2) { void 0; } })()
+    ]);
+
+    // Should have started 2 jobs because the first one couldn't satisfy the second request's depth
+    expect(mockPool.analyze).toHaveBeenCalledTimes(2);
+  });
+
+  it('aborts underlying job only when all subscribers abort', async () => {
+    const jobReject = vi.fn();
+    const mockPool = {
+      analyze: vi.fn().mockImplementation((_fen, _lim, _opt, signal) => {
+        return new Promise((resolve, reject) => {
+          jobReject.mockImplementation(reject);
+          signal.addEventListener('abort', () => jobReject(new Error('Job cancelled')));
+        });
+      })
+    } as unknown as EnginePool;
+    const orchestrator = new AnalysisOrchestrator(mockPool);
+    const pos = { fen: 'fen1', ply: 0, moveNumber: 1, colorToMove: 'w' };
+    const ac1 = new AbortController();
+    const ac2 = new AbortController();
+
+    const gen1 = orchestrator.analyzePositions([pos], { depth: 10 }, {}, ac1.signal);
+    const gen2 = orchestrator.analyzePositions([pos], { depth: 10 }, {}, ac2.signal);
+
+    // Start consuming to trigger the job
+    const p1 = (async () => { for await (const _ of gen1) { void 0; } })();
+    const p2 = (async () => { for await (const _ of gen2) { void 0; } })();
+
+    await new Promise(r => setTimeout(r, 10));
+    ac1.abort(); // Unsubscribe 1st
+    await new Promise(r => setTimeout(r, 10));
+    expect(mockPool.analyze).toHaveBeenCalledTimes(1); // Still running
+
+    ac2.abort(); // Unsubscribe 2nd - this should abort the underlying job
+    // Wait for the job to be aborted and promises to settle
+    await Promise.all([p1, p2].map(p => p.catch(() => {})));
+    // Job should have been aborted (jobReject called)
+    expect(jobReject).toHaveBeenCalled();
+  });
+
   it('yields cached results immediately without calling pool', async () => {
     const mockPool = { analyze: vi.fn() } as unknown as EnginePool;
     const cache = new AnalysisCache();
@@ -228,7 +325,7 @@ describe('AnalysisOrchestrator', () => {
       halfmove100Fen,
       expect.objectContaining({ depth: 10 }),
       expect.objectContaining({ MultiPV: '1' }),
-      undefined
+      expect.any(AbortSignal)
     );
     expect(results[0].result?.evaluation.kind).toBe('mate');
   });
@@ -307,15 +404,15 @@ describe('AnalysisOrchestrator', () => {
     ];
 
     await (async () => {
-      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 4 })) {}
+      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 4 })) { void 0; }
     })();
 
-    // Pool should receive both limits.multipv and options.MultiPV
+    // Pool should receive both limits.multipv and options.MultiPV, and an AbortSignal for cancellation
     expect(mockPool.analyze).toHaveBeenCalledWith(
       'fen1',
       expect.objectContaining({ depth: 10, multipv: 4 }),
       expect.objectContaining({ MultiPV: '4' }),
-      undefined
+      expect.any(AbortSignal)
     );
   });
 
@@ -420,7 +517,7 @@ describe('AnalysisOrchestrator', () => {
 
     // multipv = 0 -> should clamp to 1 in options.MultiPV
     await (async () => {
-      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 0 })) {}
+      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 0 })) { void 0; }
     })();
     // limits.multipv stays as passed (0), but options.MultiPV is clamped
     expect(mockPool.analyze.mock.calls[mockPool.analyze.mock.calls.length - 1][2]).toEqual(
@@ -429,7 +526,7 @@ describe('AnalysisOrchestrator', () => {
 
     // multipv = 10 -> should clamp to 5 in options.MultiPV
     await (async () => {
-      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 10 })) {}
+      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 10 })) { void 0; }
     })();
     expect(mockPool.analyze.mock.calls[mockPool.analyze.mock.calls.length - 1][2]).toEqual(
       expect.objectContaining({ MultiPV: '5' })
@@ -437,7 +534,7 @@ describe('AnalysisOrchestrator', () => {
 
     // multipv = 3 -> should pass through as 3
     await (async () => {
-      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 3 })) {}
+      for await (const _ of orchestrator.analyzePositions(positions, { depth: 10, multipv: 3 })) { void 0; }
     })();
     expect(mockPool.analyze.mock.calls[mockPool.analyze.mock.calls.length - 1][2]).toEqual(
       expect.objectContaining({ MultiPV: '3' })

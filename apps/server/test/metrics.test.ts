@@ -19,7 +19,7 @@ describe('Prometheus Metrics Exporter', () => {
       totalRestarts: 0,
       totalCrashes: 0,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       const res = await app.inject({
         method: 'GET',
@@ -71,7 +71,7 @@ describe('Prometheus Metrics Exporter', () => {
         multipv: 1,
       }),
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       // 1. Run a job
       const postRes = await app.inject({
@@ -116,7 +116,7 @@ describe('Prometheus Metrics Exporter', () => {
       availableCount: 1,
       queueLength: 0,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       // 1. Request without auth fails with 401
       const resUnauth = await app.inject({
@@ -159,7 +159,7 @@ describe('Prometheus Metrics Exporter', () => {
       availableCount: 1,
       queueLength: 0,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       // 1. Loopback request (127.0.0.1) succeeds
       const resLoopback = await app.inject({
@@ -193,7 +193,7 @@ describe('Prometheus Metrics Exporter', () => {
       availableCount: 1,
       queueLength: 0,
     };
-    const app = await buildApp(fakePool, { trustProxy: false });
+    const app = await buildApp({ customPool: fakePool, customOptions: { trustProxy: false } });
     try {
       const resSpoofed = await app.inject({
         method: 'GET',
@@ -235,7 +235,7 @@ describe('Prometheus Metrics Exporter', () => {
       availableCount: 1,
       queueLength: 0,
     };
-    const app = await buildApp(fakePool, { trustProxy: false });
+    const app = await buildApp({ customPool: fakePool, customOptions: { trustProxy: false } });
     await app.listen({ port: 0, host: '0.0.0.0' });
     const address = app.server.address() as net.AddressInfo;
     const port = address.port;
@@ -294,7 +294,7 @@ describe('Prometheus Metrics Exporter', () => {
       },
     };
 
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       // 1. Initial job run (triggers quick and deep calls)
       const post1 = await app.inject({
@@ -369,7 +369,7 @@ describe('Prometheus Metrics Exporter', () => {
     });
     await realPool.init();
 
-    const app = await buildApp(realPool);
+    const app = await buildApp({ customPool: realPool });
     try {
       // 1. Initial job run (2 plies: e4, e5) -> triggers quick and deep passes
       const post1 = await app.inject({

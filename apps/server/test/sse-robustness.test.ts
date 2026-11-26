@@ -22,7 +22,7 @@ describe('SSE Robustness & Connection Management', () => {
       analyze: () => new Promise(() => {}), // stays pending
     };
 
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     await app.listen({ port: 0, host: '127.0.0.1' });
     const port = (app.server.address() as any).port;
 
@@ -87,7 +87,7 @@ describe('SSE Robustness & Connection Management', () => {
       analyze: () => new Promise(() => {}),
     };
 
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     await app.listen({ port: 0, host: '127.0.0.1' });
     const port = (app.server.address() as any).port;
 

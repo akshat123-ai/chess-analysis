@@ -22,7 +22,7 @@ describe('Production Health and Readiness Endpoints', () => {
       totalEngines: 2,
       availableCount: 2,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       const res = await app.inject({ method: 'GET', url: '/health' });
       expect(res.statusCode).toBe(200);
@@ -43,7 +43,7 @@ describe('Production Health and Readiness Endpoints', () => {
       totalEngines: 2,
       availableCount: 2,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       const res = await app.inject({ method: 'GET', url: '/ready' });
       expect(res.statusCode).toBe(200);
@@ -64,7 +64,7 @@ describe('Production Health and Readiness Endpoints', () => {
       totalEngines: 1,
       availableCount: 0,
     };
-    const app = await buildApp(notReadyPool);
+    const app = await buildApp({ customPool: notReadyPool });
     try {
       const res = await app.inject({ method: 'GET', url: '/ready' });
       expect(res.statusCode).toBe(503);
@@ -84,7 +84,7 @@ describe('Production Health and Readiness Endpoints', () => {
       totalEngines: 1,
       availableCount: 1,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       for (let i = 0; i < 15; i++) {
         const resHealth = await app.inject({ method: 'GET', url: '/health' });
@@ -105,7 +105,7 @@ describe('Production Health and Readiness Endpoints', () => {
       totalEngines: 1,
       availableCount: 1,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       // 404 Not Found
       const res404 = await app.inject({ method: 'GET', url: '/non-existent-route' });
@@ -150,7 +150,7 @@ describe('Production Health and Readiness Endpoints', () => {
       totalEngines: 1,
       availableCount: 1,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       const res = await app.inject({ method: 'GET', url: '/api/test-error' });
       expect(res.statusCode).toBe(404);
@@ -178,7 +178,7 @@ describe('Production Health and Readiness Endpoints', () => {
       totalEngines: 1,
       availableCount: 1,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     await app.listen({ port: 0, host: '127.0.0.1' });
     const address = app.server.address() as net.AddressInfo;
     const port = address.port;

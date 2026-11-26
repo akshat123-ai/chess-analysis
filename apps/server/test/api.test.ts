@@ -674,7 +674,7 @@ describe('POST /api/analyze-game and Orchestration', () => {
       queue: [],
     };
 
-    const stubApp = await buildApp(stubPool as any);
+    const stubApp = await buildApp({ customPool: stubPool as any });
 
     try {
       const pgn = '1. e4 e5';
@@ -871,7 +871,7 @@ describe('Two-pass analysis and provisional classification (P0.5)', () => {
       cancelJob: vi.fn(),
     };
 
-    const stubApp = await buildApp(stubPool);
+    const stubApp = await buildApp({ customPool: stubPool });
     try {
       const res = await stubApp.inject({
         method: 'POST',

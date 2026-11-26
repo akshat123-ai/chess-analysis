@@ -4,7 +4,9 @@
 **Phase 0: Map & Spec** ✅ **COMPLETE**  
 **Phase 1: Discuss** ✅ **COMPLETE** — CONTEXT.md locked  
 **Phase 1: Plan 01 (Multi-PV Core)** ✅ **COMPLETE** — Multi-PV end-to-end flow wired, all test suites green  
-**Phase 1: Plan 02 (Persistent Cache)** ✅ **COMPLETE** — SQLite + IndexedDB backends, write-through, hydration, graceful shutdown
+**Phase 1: Plan 02 (Persistent Cache)** ✅ **COMPLETE** — SQLite + IndexedDB backends, write-through, hydration, graceful shutdown  
+**Phase 1: Plan 03 (ECO Opening Book)** ✅ **COMPLETE** — Lichess TSV → generated TS tree, lazy subpath export, getOpening/detectGameOpening with tie-break  
+**Phase 1: Plan 04 (Request Deduplication)** ✅ **COMPLETE** — In-flight deduplication keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job
 
 ## Completed Work
 - [x] Codebase exploration: README.md, ARCHITECTURE.md, package.json, test-baseline.json
@@ -35,6 +37,24 @@
   - Graceful shutdown: write-queue flush + `db.close()` on SIGINT/SIGTERM
   - Tests: 10 new persistent cache tests (core: 174→184)
   - Bundle budget: 541.63 KB / 595.79 KB (under budget)
+- [x] **Phase 1 Plan 03 executed** — ECO Opening Book (commit 4f27f89):
+  - Build script: `scripts/build-eco.ts` downloads Lichess a–e TSV, PGN→UCI, prefix trie (3865 openings, 8802 nodes, max depth 36)
+  - Generated tree: `src/eco/eco.ts` (committed source, 42k+ lines)
+  - Public API: `src/eco/index.ts` — `getOpening(fen)`, `detectGameOpening(moves)` with lazy tree + FEN map cache
+  - Subpath export: `package.json` `"exports": { "./eco": "./dist/eco/index.js" }` (lazy-loaded)
+  - Tests: 28 tests in `eco.test.ts` (all passing)
+  - Core suite: 212 tests green, typecheck clean
+- [x] **Phase 1 Plan 04 executed** — Request Deduplication:
+  - `AnalysisOrchestrator` deduplicates in-flight requests keyed by `${normFen}|${engineId}|${multipv}`
+  - Ref-counted `AbortSignal` — last unsubscriber cancels underlying engine job
+  - 11 server Multi-PV cache behavior tests pass (`analysis-multipv.test.ts`)
+  - All orchestrator deduplication tests pass
+  - Build script: `scripts/build-eco.ts` downloads Lichess a–e TSV, PGN→UCI, prefix trie (3865 openings, 8802 nodes, max depth 36)
+  - Generated tree: `src/eco/eco.ts` (committed source, 42k+ lines)
+  - Public API: `src/eco/index.ts` — `getOpening(fen)`, `detectGameOpening(moves)` with lazy tree + FEN map cache
+  - Subpath export: `package.json` `"exports": { "./eco": "./dist/eco/index.js" }` (lazy-loaded)
+  - Tests: 28 tests in `eco.test.ts` (all passing)
+  - Core suite: 212 tests green, typecheck clean
 
 ## Decisions Made
 - Target repository: `D:\app\Chess App\chess engine` (main monorepo)
@@ -48,6 +68,11 @@
 - **Explicit setoption MultiPV per job + reset after completion (correctness)**
 - **Cache key includes multipv: `${normalizedFen}|${engineId}|${multipv}`**
 - **Game jobs default multipv=2 for classification rules (Great move, eval disagreement)**
+- **ECO source: Lichess `chess-openings` (CC0), build-time TSV → generated TS prefix tree**
+- **ECO subpath export: `@chess/core/eco` lazy-loaded via `exports` → `dist/eco/index.js`**
+- **ECO tie-break (D-03): fewer plies → first sorted ECO code**
+- **exports resolution: core `package.json` `"exports"` must point at `dist` (not `src`) — server vitest breaks otherwise**
+- **ECO laziness: `dist/eco/index.js` treePromise is acceptable — subpath is lazily imported by consumers**
 
 ## Blockers
 - None currently
@@ -58,8 +83,9 @@
 3. ~~Run `gsd-plan-phase 1` to create detailed PLAN.md~~ ✅ DONE
 4. ~~Execute Phase 1 Plan 01 via `gsd-execute-phase 1`~~ ✅ DONE
 5. ~~Execute Phase 1 Plan 02: Persistent Cache (SQLite + IndexedDB)~~ ✅ DONE
-6. Execute Phase 1 Plan 03: ECO Opening Book
-7. Execute Phase 1 Plan 04: Request Deduplication
+6. ~~Execute Phase 1 Plan 03: ECO Opening Book~~ ✅ DONE
+7. ~~Execute Phase 1 Plan 04: Request Deduplication~~ ✅ DONE
+8. **Phase 1 CLOSEOUT**: Commit all changes, update ROADMAP.md, run `/gsd-verify-work 1`
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`

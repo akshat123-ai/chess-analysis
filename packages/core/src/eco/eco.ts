@@ -1,5 +1,5 @@
 // GENERATED — DO NOT EDIT
-// Built from Lichess chess-openings (CC0) on 2026-11-26T09:18:50.568Z
+// Built from Lichess chess-openings (CC0) on 2026-11-26T09:32:23.882Z
 // Source: https://raw.githubusercontent.com/lichess-org/chess-openings/master/{a,b,c,d,e}.tsv
 // Tree nodes: 8802, Openings: 3865, Max depth: 36
 

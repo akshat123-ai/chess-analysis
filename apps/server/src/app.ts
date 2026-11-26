@@ -125,8 +125,17 @@ export function ensureSecurityHeaders(reply: FastifyReply, requestId?: string) {
   }
 }
 
-export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyServerOptions): Promise<FastifyInstance> => {
+export interface BuildAppOptions {
+  customPool?: EnginePool;
+  customOptions?: FastifyServerOptions;
+  /** Override cache directory for testing (use ':memory:' for in-memory SQLite) */
+  cacheDir?: string;
+}
+
+export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstance> => {
   const config = getServerConfig();
+  const customPool = options?.customPool;
+  const customOptions = options?.customOptions;
   if (!process.env.STOCKFISH_PATH) {
     process.env.STOCKFISH_PATH = config.STOCKFISH_PATH;
   }
@@ -258,7 +267,9 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
     await pool.init();
     
     // Initialize persistent cache backend
-    cacheBackend = new SqlitePersistentCache(config.CACHE_DIR || '.cache');
+    // In test mode without explicit CACHE_DIR, use in-memory SQLite for isolation
+    const cacheDir = options?.cacheDir ?? (config.NODE_ENV === 'test' && !process.env.CACHE_DIR ? ':memory:' : config.CACHE_DIR || '.cache');
+    cacheBackend = new SqlitePersistentCache(cacheDir);
     await cacheBackend.init();
     cache = new AnalysisCache(config.CACHE_SIZE, cacheBackend);
     await cache.hydrate();

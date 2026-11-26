@@ -11,7 +11,7 @@ describe('Structured Logging and Request IDs', () => {
       totalEngines: 1,
       availableCount: 1,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       const customId = 'req-client-trace-12345';
       const res = await app.inject({
@@ -34,7 +34,7 @@ describe('Structured Logging and Request IDs', () => {
       totalEngines: 1,
       availableCount: 1,
     };
-    const app = await buildApp(fakePool);
+    const app = await buildApp({ customPool: fakePool });
     try {
       // 1. Missing header
       const res1 = await app.inject({ method: 'GET', url: '/health' });
@@ -83,10 +83,13 @@ describe('Structured Logging and Request IDs', () => {
       })),
     };
 
-    const app = await buildApp(fakePool, {
-      logger: {
-        stream: logWritable,
-        level: 'info',
+    const app = await buildApp({
+      customPool: fakePool,
+      customOptions: {
+        logger: {
+          stream: logWritable,
+          level: 'info',
+        },
       },
     });
 

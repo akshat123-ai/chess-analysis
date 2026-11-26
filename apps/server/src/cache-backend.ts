@@ -1,9 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { PersistentCacheBackend, AnalysisResult } from '@chess/core';
+import * as fs from 'node:fs';
 
 /**
  * SQLite persistent cache backend with WAL mode and async write queue.
  * Uses node:sqlite (built-in, no npm dependencies).
+ * Supports ':memory:' for in-memory database (testing).
  */
 export class SqlitePersistentCache implements PersistentCacheBackend {
   private db: DatabaseSync | null = null;
@@ -13,14 +15,19 @@ export class SqlitePersistentCache implements PersistentCacheBackend {
   private readonly flushIntervalMs = 100;
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly dbPath: string;
+  private readonly isMemory: boolean;
 
   constructor(cacheDir: string) {
-    // Ensure directory exists
-    const fs = require('fs');
-    if (!fs.existsSync(cacheDir)) {
-      fs.mkdirSync(cacheDir, { recursive: true });
+    this.isMemory = cacheDir === ':memory:';
+    if (this.isMemory) {
+      this.dbPath = ':memory:';
+    } else {
+      // Ensure directory exists
+      if (!fs.existsSync(cacheDir)) {
+        fs.mkdirSync(cacheDir, { recursive: true });
+      }
+      this.dbPath = `${cacheDir}/chess-cache.sqlite`;
     }
-    this.dbPath = `${cacheDir}/chess-cache.sqlite`;
   }
 
   async init(): Promise<void> {

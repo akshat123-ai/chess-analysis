@@ -451,10 +451,12 @@ describe('Importers with local fake upstream', () => {
     });
 
     // Build the app with production logger configuration, overriding ONLY output stream and level 'debug'
-    const tokenApp = await buildApp(undefined, {
-      logger: {
-        stream: logWritable,
-        level: 'debug',
+    const tokenApp = await buildApp({
+      customOptions: {
+        logger: {
+          stream: logWritable,
+          level: 'debug',
+        },
       },
     });
 

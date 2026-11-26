@@ -51,7 +51,7 @@ describe('Memory and Resource Leak Test (200 Cycles)', () => {
   beforeEach(async () => {
     metricsRegistry.reset();
     customPool = new FakeEnginePool();
-    app = await buildApp(customPool);
+    app = await buildApp({ customPool });
   });
 
   afterEach(async () => {

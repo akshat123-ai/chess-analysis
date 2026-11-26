@@ -1,4 +1,4 @@
-import { monitorEventLoopDelay, type IntervalHistogram } from 'perf_hooks';
+import { monitorEventLoopDelay } from 'perf_hooks';
 import type { EnginePool } from '@chess/engine';
 import type { AnalysisCache } from '@chess/core';
 
@@ -13,6 +13,19 @@ interface HistogramData {
 }
 
 const HISTOGRAM_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+
+// EventLoopDelayMonitor type (Node 18+ API) - has mean, percentile, etc. directly
+interface EventLoopDelayMonitor {
+  enable(): void;
+  disable(): void;
+  reset(): void;
+  mean: number;
+  percentile(p: number): number;
+  min: number;
+  max: number;
+  stddev: number;
+  count: number;
+}
 
 export class MetricsRegistry {
   private jobStore: JobMetricsSource | null = null;
@@ -30,7 +43,7 @@ export class MetricsRegistry {
   private importUpstreamCounts = new Map<string, number>(); // key: upstream:status
   private httpHistograms = new Map<string, HistogramData>(); // key: route:status_class
 
-  private eventLoopHistogram: IntervalHistogram | null = null;
+  private eventLoopMonitor: EventLoopDelayMonitor | null = null;
   private startTime = Date.now();
   private lastPositionCheckTime = Date.now();
   private lastPositionCheckCount = 0;
@@ -38,8 +51,8 @@ export class MetricsRegistry {
 
   constructor() {
     try {
-      this.eventLoopHistogram = monitorEventLoopDelay({ resolution: 20 });
-      this.eventLoopHistogram.enable();
+      this.eventLoopMonitor = monitorEventLoopDelay({ resolution: 20 }) as EventLoopDelayMonitor;
+      this.eventLoopMonitor.enable();
     } catch {
       // Fallback if not supported
     }
@@ -118,8 +131,8 @@ export class MetricsRegistry {
     this.lastPositionCheckTime = Date.now();
     this.lastPositionCheckCount = 0;
     this.positionsPerSecondGauge = 0;
-    if (this.eventLoopHistogram) {
-      this.eventLoopHistogram.reset();
+    if (this.eventLoopMonitor) {
+      this.eventLoopMonitor.reset();
     }
   }
 
@@ -238,12 +251,13 @@ export class MetricsRegistry {
     // 11. Event-loop lag
     let lagSeconds = 0;
     let lagP95Seconds = 0;
-    if (this.eventLoopHistogram) {
-      if (typeof this.eventLoopHistogram.mean === 'number') {
-        lagSeconds = (this.eventLoopHistogram.mean || 0) / 1e9;
+    if (this.eventLoopMonitor) {
+      const monitor = this.eventLoopMonitor;
+      if (typeof monitor.mean === 'number') {
+        lagSeconds = (monitor.mean || 0) / 1e9;
       }
-      if (typeof this.eventLoopHistogram.percentile === 'function') {
-        lagP95Seconds = (this.eventLoopHistogram.percentile(95) || 0) / 1e9;
+      if (typeof monitor.percentile === 'function') {
+        lagP95Seconds = (monitor.percentile(95) || 0) / 1e9;
       }
     }
     lines.push('# HELP nodejs_eventloop_lag_seconds Current Node.js event-loop lag mean in seconds');

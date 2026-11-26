@@ -33,6 +33,9 @@ const LICHESS_BASE_URL = 'https://raw.githubusercontent.com/lichess-org/chess-op
 const ECO_FILES = ['a.tsv', 'b.tsv', 'c.tsv', 'd.tsv', 'e.tsv'];
 const OUTPUT_PATH = `${__dirname}/../src/eco/eco.ts`;
 
+// Check if --force flag is passed
+const FORCE_REBUILD = process.argv.includes('--force');
+
 /**
  * Normalize FEN to 4 fields (piece placement, active color, castling, en passant)
  * Drops halfmove clock and fullmove number
@@ -222,6 +225,19 @@ function getMaxDepth(node: EcoNode, currentDepth: number = 0): number {
 
 async function main(): Promise<void> {
   console.log('Building ECO opening book...\n');
+
+  // Check if output already exists and we're not forcing a rebuild
+  if (!FORCE_REBUILD) {
+    try {
+      const { statSync } = await import('fs');
+      statSync(OUTPUT_PATH);
+      console.log(`ECO file already exists at ${OUTPUT_PATH}. Use --force to rebuild.`);
+      console.log('Skipping download and build.\n');
+      return;
+    } catch {
+      // File doesn't exist, continue with build
+    }
+  }
 
   // Download and parse all TSV files
   let allRawOpenings: RawOpening[] = [];

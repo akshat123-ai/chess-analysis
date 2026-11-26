@@ -119,7 +119,7 @@ describe('Multi-PV Analysis - /api/analyze-game with mocked pool', () => {
       queue: [],
     };
 
-    stubApp = await buildApp(stubPool as any);
+    stubApp = await buildApp({ customPool: stubPool as any });
   });
 
   afterEach(async () => {
@@ -284,7 +284,7 @@ describe('Multi-PV two-pass analysis with mocked pool', () => {
       queue: [],
     };
 
-    stubApp = await buildApp(stubPool as any);
+    stubApp = await buildApp({ customPool: stubPool as any });
   });
 
   afterEach(async () => {
@@ -413,7 +413,7 @@ describe('Multi-PV cache behavior with mocked pool', () => {
       queue: [],
     };
 
-    stubApp = await buildApp(stubPool as any);
+    stubApp = await buildApp({ customPool: stubPool as any });
   });
 
   afterEach(async () => {
