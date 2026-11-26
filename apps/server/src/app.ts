@@ -13,6 +13,7 @@ import { playRoutes } from './routes/play';
 import { getServerConfig, ServerConfig } from './config';
 import { metricsRegistry } from './metrics';
 import { getErrorReporter } from './errorReporter';
+import { SqlitePersistentCache } from './cache-backend';
 
 interface ClientErrorWithCode extends Error {
   code?: string;
@@ -22,6 +23,7 @@ let pool: EnginePool | null = null;
 let orchestrator: AnalysisOrchestrator | null = null;
 let jobStore: JobStore | null = null;
 let cache: AnalysisCache | null = null;
+let cacheBackend: SqlitePersistentCache | null = null;
 
 const sseIpCounts = new Map<string, number>();
 const activeSseResponses = new Set<ServerResponse>();
@@ -254,7 +256,13 @@ export const buildApp = async (customPool?: EnginePool, customOptions?: FastifyS
       },
     });
     await pool.init();
-    cache = new AnalysisCache(config.CACHE_SIZE);
+    
+    // Initialize persistent cache backend
+    cacheBackend = new SqlitePersistentCache(config.CACHE_DIR || '.cache');
+    await cacheBackend.init();
+    cache = new AnalysisCache(config.CACHE_SIZE, cacheBackend);
+    await cache.hydrate();
+    
     orchestrator = new AnalysisOrchestrator(pool, cache);
   }
 
@@ -839,6 +847,10 @@ export const disposePool = async () => {
   if (pool) {
     await pool.dispose();
     pool = null;
+  }
+  if (cacheBackend) {
+    await cacheBackend.close();
+    cacheBackend = null;
   }
   orchestrator = null;
   cache = null;

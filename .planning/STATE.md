@@ -3,7 +3,8 @@
 ## Current Phase
 **Phase 0: Map & Spec** ✅ **COMPLETE**  
 **Phase 1: Discuss** ✅ **COMPLETE** — CONTEXT.md locked  
-**Phase 1: Plan 01 (Multi-PV Core)** ✅ **COMPLETE** — Multi-PV end-to-end flow wired, all test suites green
+**Phase 1: Plan 01 (Multi-PV Core)** ✅ **COMPLETE** — Multi-PV end-to-end flow wired, all test suites green  
+**Phase 1: Plan 02 (Persistent Cache)** ✅ **COMPLETE** — SQLite + IndexedDB backends, write-through, hydration, graceful shutdown
 
 ## Completed Work
 - [x] Codebase exploration: README.md, ARCHITECTURE.md, package.json, test-baseline.json
@@ -26,6 +27,14 @@
   - Tracer: Multi-PV through types → native → pool → orchestrator → server SSE
   - Unit tests: native + orchestrator (6 + 3 new tests, engine: 40→51)
   - Integration test: analyze-position + analyze-game SSE with mocked pool (11 tests, server: 131→142)
+- [x] **Phase 1 Plan 02 executed** — Persistent Cache (SQLite + IndexedDB):
+  - Core: `PersistentCacheBackend` interface, `hydrate()`, write-through `set()`, hydration guard
+  - Server: `SqlitePersistentCache` (node:sqlite, WAL, 5k write queue, batch ~100ms)
+  - Web: `IndexedDBPersistentCache` + `NoopPersistentCache` fallback
+  - Orchestrator: hydration guard before processing
+  - Graceful shutdown: write-queue flush + `db.close()` on SIGINT/SIGTERM
+  - Tests: 10 new persistent cache tests (core: 174→184)
+  - Bundle budget: 541.63 KB / 595.79 KB (under budget)
 
 ## Decisions Made
 - Target repository: `D:\app\Chess App\chess engine` (main monorepo)
@@ -48,7 +57,7 @@
 2. ~~Run `gsd-discuss-phase 1` to plan Phase 1 implementation approach~~ ✅ DONE
 3. ~~Run `gsd-plan-phase 1` to create detailed PLAN.md~~ ✅ DONE
 4. ~~Execute Phase 1 Plan 01 via `gsd-execute-phase 1`~~ ✅ DONE
-5. Execute Phase 1 Plan 02: Persistent Cache (SQLite + IndexedDB)
+5. ~~Execute Phase 1 Plan 02: Persistent Cache (SQLite + IndexedDB)~~ ✅ DONE
 6. Execute Phase 1 Plan 03: ECO Opening Book
 7. Execute Phase 1 Plan 04: Request Deduplication
 

@@ -93,6 +93,11 @@ export class AnalysisOrchestrator {
     // Ensure multipv is passed in options for the engine (UCI option)
     const optionsWithMpv = { ...options, MultiPV: multipv.toString() };
 
+    // Ensure cache is hydrated before checking
+    if (!this.cache.isHydrated) {
+      await this.cache.hydrate();
+    }
+
     const processPosition = async (pos: AnalysisPosition, retries = 1) => {
       const cached = this.cache.get(pos.fen, limitsWithMpv.depth || 1, options?.engineId, multipv);
       if (cached) {

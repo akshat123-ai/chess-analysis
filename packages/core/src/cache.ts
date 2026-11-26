@@ -8,16 +8,36 @@ function normalizeFenKey(fen: string): string {
   return fen;
 }
 
+/**
+ * Interface for persistent cache backends (SQLite, IndexedDB, etc.)
+ * Implementations must be async and handle their own serialization.
+ */
+export interface PersistentCacheBackend {
+  /** Initialize the backend (open DB, create tables/stores) */
+  init(): Promise<void>;
+  /** Get a cached result by key */
+  get(key: string): Promise<AnalysisResult | undefined>;
+  /** Set a cached result by key (fire-and-forget write-through) */
+  set(key: string, value: AnalysisResult): Promise<void>;
+  /** Get all entries for hydration (key, value pairs) */
+  entries(): Promise<Array<{ key: string; value: AnalysisResult }>>;
+  /** Close the backend, flushing any pending writes */
+  close(): Promise<void>;
+}
+
 export class AnalysisCache {
   private cache: Map<string, AnalysisResult>;
   private maxItems: number;
+  private backend?: PersistentCacheBackend;
+  private hydrated: boolean = false;
   public hits: number = 0;
   public misses: number = 0;
   public evictions: number = 0;
 
-  constructor(maxItems: number = 1000) {
+  constructor(maxItems: number = 1000, backend?: PersistentCacheBackend) {
     this.cache = new Map();
     this.maxItems = maxItems;
+    this.backend = backend;
   }
 
   get(
@@ -74,6 +94,43 @@ export class AnalysisCache {
       }
     }
     this.cache.set(key, result);
+    
+    // Write-through to persistent backend (fire-and-forget)
+    if (this.backend) {
+      this.backend.set(key, result).catch(() => {
+        // Silently ignore backend write errors — in-memory cache remains authoritative
+      });
+    }
+  }
+
+  /** Hydrate in-memory LRU from persistent backend (called once on startup) */
+  async hydrate(): Promise<void> {
+    if (this.hydrated || !this.backend) return;
+    
+    try {
+      const allEntries = await this.backend.entries();
+      // Load entries respecting LRU capacity (most recent first)
+      for (const { key, value } of allEntries) {
+        this.setFromHydration(key, value);
+      }
+    } catch {
+      // Ignore hydration errors — in-memory cache starts empty
+    } finally {
+      this.hydrated = true;
+    }
+  }
+
+  /** Internal: set entry directly from hydration (no write-through, no depth check) */
+  setFromHydration(key: string, result: AnalysisResult): void {
+    if (this.cache.has(key)) return; // Don't overwrite newer in-memory entries
+    if (this.cache.size >= this.maxItems) {
+      const firstKey = this.cache.keys().next().value;
+      if (firstKey !== undefined) {
+        this.cache.delete(firstKey);
+        this.evictions++;
+      }
+    }
+    this.cache.set(key, result);
   }
 
   clear(): void {
@@ -96,5 +153,9 @@ export class AnalysisCache {
 
   get size(): number {
     return this.cache.size;
+  }
+
+  get isHydrated(): boolean {
+    return this.hydrated;
   }
 }

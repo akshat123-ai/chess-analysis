@@ -25,6 +25,7 @@ const rawConfigSchema = z.object({
   MAX_BODY_LIMIT: z.coerce.number().int().min(1024, 'Must be >= 1024').max(52428800, 'Must be <= 52428800').default(5242880),
   JOB_TTL_MS: z.coerce.number().int().min(1000, 'Must be >= 1000').max(3600000, 'Must be <= 3600000').default(300000),
   CACHE_SIZE: z.coerce.number().int().min(10, 'Must be >= 10').max(50000, 'Must be <= 50000').default(1000),
+  CACHE_DIR: z.string().default('.cache'),
   RATE_LIMIT_GLOBAL_MAX: z.coerce.number().int().min(1, 'Must be >= 1').max(100000, 'Must be <= 100000').default(1000),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000, 'Must be >= 1000').max(3600000, 'Must be <= 3600000').default(60000),
   SSE_HEARTBEAT_MS: z.coerce.number().int().min(1000, 'Must be >= 1000').max(60000, 'Must be <= 60000').default(15000),

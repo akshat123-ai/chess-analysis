@@ -8,6 +8,7 @@ export * from './tree-utils';
 export * from './evaluation';
 export * from './analysis';
 export * from './cache';
+export * from './cache-backend-web';
 export * from './classification';
 export * from './ui-helpers';
 export * from './material';
