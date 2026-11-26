@@ -1,3 +1,18 @@
+---
+gsd_state_version: "1.0"
+status: unknown
+last_updated: "2026-11-26T14:56:34.797Z"
+state_head: 854b82eac18ceb1c0161c34260f31aabe0718ec8
+progress:
+  total_phases: 8
+  completed_phases: 0
+  total_plans: 4
+  completed_plans: 3
+  percent: 0
+---
+
+Total Phases: 1
+
 # Chess Analysis Web App Upgrade - Project State
 
 ## Current Phase
@@ -85,7 +100,10 @@
 5. ~~Execute Phase 1 Plan 02: Persistent Cache (SQLite + IndexedDB)~~ ✅ DONE
 6. ~~Execute Phase 1 Plan 03: ECO Opening Book~~ ✅ DONE
 7. ~~Execute Phase 1 Plan 04: Request Deduplication~~ ✅ DONE
-8. **Phase 1 CLOSEOUT**: Commit all changes, update ROADMAP.md, run `/gsd-verify-work 1`
+8. ~~Phase 1 CLOSEOUT: Commit all changes, update ROADMAP.md, run `/gsd-verify-work 1`~~ ✅ DONE
+9. ~~Run `/gsd-discuss-phase 2` for "Engine Power + Interactive UI" scope~~ ✅ DONE — `02-CONTEXT.md` locked
+10. Run `gsd-plan-phase 2` to create detailed PLAN.md
+11. Execute Phase 2 plans
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -96,7 +114,22 @@
 - **Test baseline**: core:174, engine:51, server:142, web-unit:79, web-e2e:149
 
 ## Open Questions (Resolved in Phase 1 SPEC)
-- ~~Cloud engine provider selection~~ → Phase 2 (Cloud Engine Fallback)
+- ~~Cloud engine provider selection~~ → Phase 3 (Cloud Engine Fallback)
 - ~~ECO opening book source~~ → **Resolved**: Bundled Lichess `chess-openings` dataset (CC0) in `@chess/core`
 - Annotation persistence: localStorage vs server-side vs URL-only? → Phase 5 (Annotation Layer)
 - Review mode: separate route or modal overlay? → Phase 6 (Game Review Mode)
+
+## Open Questions (Phase 2 — Engine Power + Interactive UI) ✅ **ALL RESOLVED (discuss-phase, 2026-11-26)**
+- ~~Multi-PV selector UX~~ → MultiPV 1–5 selector in `EngineControls` **and** `LinesPanel`; wired into server request param
+- ~~ECO badge placement~~ → live `ECO code — Opening name` badge in the game header, via lazy `@chess/core/eco` `detectGameOpening`
+- ~~IndexedDB game-analysis schema~~ → separate `game-analysis` DB / `games` store keyed by PGN hash; cap 200 games / 50 MB / 30-day TTL; autosave on completion + annotation changes
+- ~~Engine profile defaults~~ → `Quick/Standard/Deep/Max` in `@chess/core` (R5 updated as source of truth): Quick d12/mpv1/H16/T1, Standard d16/mpv2/H32/T2, Deep d20/mpv3/H64/T4, Max d24/mpv5/H128/T4; `localStorage`-persisted; Standard = analysis default
+- ~~COOP/COEP~~ → `credentialless` COEP + `same-origin` COOP in `next.config.ts` (cross-origin `:3000→:3001` fetch/SSE stays unblocked); pthread Stockfish build + runtime `SharedArrayBuffer` detect, single-thread fallback; E2E-verified; `Cross-Origin-Resource-Policy: cross-origin` on server responses
+- ~~On-board badges~~ → classification badge on the moved piece's **destination square** on `ChessBoard` (generalizes existing `classBadge`)
+- ~~Right-click arrows~~ → persisted to the `game-analysis` store (theme-token colors); circles/PGN/URL deferred to Ph5/6
+- ~~Retry Mistake~~ → snappy move-drill: `fenBefore` sandbox (no `GameTree` mutation); Solved = Best/Excellent/Good or ≤30cp/≤5win%; else snap-back + **Hint** (`bestMove.from`) + **Show Solution**; optional **Play out from here** → `PlayModeState` vs Stockfish
+- ~~Coach explanations~~ → deterministic rule-based `coach.ts` in `@chess/core` (blunder/inaccuracy/missed-book/tactical-motif), surfaced in R7 tooltips, Summary, drill feedback
+- ~~Web Audio~~ → synthesized (zero files, bundle-safe), **enabled by default** (user-gesture start), header Mute persisted in `localStorage`
+- ~~Piece animations~~ → CSS transform slide, `prefers-reduced-motion` respected, <17 ms ply-step budget; layout unchanged (R9 stays Phase 5)
+
+→ **`02-CONTEXT.md` locked — ready for `/gsd-plan-phase 2`**

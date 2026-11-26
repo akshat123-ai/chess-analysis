@@ -14,18 +14,21 @@ Plans:
 - [x] 01-03-PLAN.md — ECO Opening Book: Build-time script (Lichess TSV → generated TS prefix tree), lazy-loaded subpath export @chess/core/eco, getOpening/detectGameOpening with tie-break (fewer plies → first sorted ECO code)
 - [x] 01-04-PLAN.md — Request Deduplication: In AnalysisOrchestrator keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job, last caller cancel aborts job
 
-### Phase 2: Cloud Engine Fallback + Profiles (Track A Advanced)
-**Goal**: Configurable engine profiles and optional cloud delegation for deeper analysis
-**Canonical Refs**: REQUIREMENTS.md R3, R5
+### Phase 2: Engine Power + Interactive UI (Track A Advanced + Track B Core)
+**Goal**: Wire Phase 1 Multi-PV/Cache/ECO into the web UI with engine profiles, interactive board annotations, and review features — no cloud auth required.
+**Canonical Refs**: REQUIREMENTS.md R3, R5, R6, R7, R8, R9
 **Description**:
-- Named engine profiles (bullet, blitz, rapid, classical, analysis) with persisted settings
-- Cloud engine adapter with auth + fallback logic
-- Profile selector in UI; analysis mode defaults to "analysis" profile
+- **Web Integration (Phase 1 → Web)**: Multi-PV (1..5) selector in EngineControls & LinesPanel; live ECO opening code/name badge in game header; IndexedDB game-analysis persistence (full analysis state saved/restored per game)
+- **Engine Profiles**: Named profiles (Quick / Standard / Deep / Max) with configurable depth, MultiPV, Hash, Threads; persisted settings; profile selector in UI defaulting to "Standard" for analysis
+- **Multi-threaded WASM**: Evaluate COOP/COEP headers for SharedArrayBuffer (multi-threaded Stockfish WASM) with single-thread fallback
+- **Interactive Board & Review**: On-board classification badges on destination squares (best/mistake/blunder); right-click arrows & square highlights (persisted to IndexedDB); "Retry Mistake" drill mode (play from mistake position vs engine); deterministic tactical Coach explanations (rule-based, no LLM); Web Audio move/capture/check sounds + smooth piece animations (Framer Motion / CSS transitions)
 
-### Phase 3: Analysis API Hardening & Streaming UX
-**Goal**: Robust SSE streaming with progress, cancellation, and error recovery
-**Canonical Refs**: REQUIREMENTS.md R1, R3 (streaming aspects)
+### Phase 3: Cloud Engine Fallback + Streaming UX (Track A Advanced)
+**Goal**: Optional cloud engine delegation with auth/fallback + robust SSE streaming
+**Canonical Refs**: REQUIREMENTS.md R1, R3, R5
 **Description**:
+- Cloud engine adapter with auth + fallback logic (local → cloud on depth/time budget)
+- Named engine profiles persist cloud preferences
 - SSE endpoint with heartbeat, progress events, graceful cancellation
 - Client-side streaming state machine with retry/backoff
 - Visual progress indicator during deep analysis
@@ -82,9 +85,9 @@ Plans:
 ## Phase Dependencies
 ```
 Phase 1 ──► Phase 2 ──► Phase 3
-   │                    │
-   ▼                    ▼
-Phase 4 ◄──────────────┘
+   │          │          │
+   ▼          ▼          ▼
+Phase 4 ◄────────────────┘
    │
    ▼
 Phase 5 ──► Phase 6
@@ -99,5 +102,3 @@ Each phase must pass:
 - `pnpm lint` (zero warnings)
 - `pnpm test` (all packages green)
 - Playwright E2E + visual inspection (desktop 1280px+/mobile 360px, dark/light themes)
-
-
