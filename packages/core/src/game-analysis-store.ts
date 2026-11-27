@@ -25,7 +25,7 @@ export interface SquareHighlight {
 }
 
 export interface GameAnalysisRecord {
-  key: string;                    // SHA-1/xxHash of normalized PGN
+  id: string;                     // SHA-1/xxHash of normalized PGN
   pgn: string;
   analysis?: {
     results: AnalysisResult[];
@@ -39,7 +39,7 @@ export interface GameAnalysisRecord {
 }
 
 const DB_NAME = 'chess-game-analysis';
-const STORE_NAME = 'games';
+const STORE_NAME = 'analyses';
 const DB_VERSION = 1;
 
 // Cap constants per CONTEXT.md Item 4
@@ -68,6 +68,11 @@ export class GameAnalysisStore {
   private db: IDBDatabase | null = null;
   private isAvailable: boolean = true;
 
+  // Debounce timer for autosave
+  private autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingRecord: GameAnalysisRecord | null = null;
+  private readonly AUTOSAVE_DEBOUNCE_MS = 1000; // ~1 second debounce
+
   async init(): Promise<void> {
     if (typeof indexedDB === 'undefined') {
       this.isAvailable = false;
@@ -89,7 +94,7 @@ export class GameAnalysisStore {
       request.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
-          const store = db.createObjectStore(STORE_NAME, { keyPath: 'key' });
+          const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
           store.createIndex('savedAt', 'savedAt', { unique: false });
         }
       };
@@ -114,7 +119,7 @@ export class GameAnalysisStore {
   /**
    * Get a game analysis record by PGN hash key
    */
-  async get(key: string): Promise<GameAnalysisRecord | undefined> {
+  async get(id: string): Promise<GameAnalysisRecord | undefined> {
     if (!this.isAvailable) return undefined;
 
     try {
@@ -122,7 +127,7 @@ export class GameAnalysisStore {
       return new Promise((resolve, reject) => {
         const transaction = db.transaction(STORE_NAME, 'readonly');
         const store = transaction.objectStore(STORE_NAME);
-        const request = store.get(key);
+        const request = store.get(id);
 
         request.onsuccess = () => {
           const result = request.result as StoredRecord | undefined;
@@ -132,7 +137,7 @@ export class GameAnalysisStore {
           }
           if (isExpired(result.savedAt)) {
             // Expired - delete and return undefined
-            this.delete(key).catch(() => {});
+            this.delete(id).catch(() => {});
             resolve(undefined);
             return;
           }
@@ -171,6 +176,40 @@ export class GameAnalysisStore {
     }
   }
 
+  /**
+   * Autosave with debounce (~1s). Call this when analysis/annotations change.
+   * Only the latest record within the debounce window will be saved.
+   */
+  async autosave(record: GameAnalysisRecord): Promise<void> {
+    if (!this.isAvailable) return;
+
+    this.pendingRecord = record;
+
+    if (this.autosaveTimer) {
+      clearTimeout(this.autosaveTimer);
+    }
+
+    this.autosaveTimer = setTimeout(() => {
+      if (this.pendingRecord) {
+        this.set(this.pendingRecord).catch(() => {});
+        this.pendingRecord = null;
+      }
+      this.autosaveTimer = null;
+    }, this.AUTOSAVE_DEBOUNCE_MS);
+  }
+
+  /**
+   * Flush any pending autosave immediately.
+   */
+  async flushAutosave(): Promise<void> {
+    if (this.autosaveTimer && this.pendingRecord) {
+      clearTimeout(this.autosaveTimer);
+      await this.set(this.pendingRecord);
+      this.pendingRecord = null;
+      this.autosaveTimer = null;
+    }
+  }
+
   private async putWithEviction(db: IDBDatabase, record: StoredRecord): Promise<void> {
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(STORE_NAME, 'readwrite');
@@ -205,7 +244,7 @@ export class GameAnalysisStore {
         if (totalSize + newRecordSize <= MAX_BYTES && sortedEntries.length < MAX_GAMES) {
           break;
         }
-        await this.deleteEntry(db, entry.key);
+        await this.deleteEntry(db, entry.id);
         totalSize -= entry.size;
       }
       
@@ -217,7 +256,7 @@ export class GameAnalysisStore {
           .slice(0, Math.max(1, Math.floor(remaining.length * 0.2))); // Evict 20% oldest
         
         for (const entry of toEvict) {
-          await this.deleteEntry(db, entry.key);
+          await this.deleteEntry(db, entry.id);
         }
       }
       
@@ -243,11 +282,11 @@ export class GameAnalysisStore {
     });
   }
 
-  private async deleteEntry(db: IDBDatabase, key: string): Promise<void> {
+  private async deleteEntry(db: IDBDatabase, id: string): Promise<void> {
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(STORE_NAME, 'readwrite');
       const store = transaction.objectStore(STORE_NAME);
-      const request = store.delete(key);
+      const request = store.delete(id);
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error);
     });
@@ -256,12 +295,12 @@ export class GameAnalysisStore {
   /**
    * Delete a specific game record
    */
-  async delete(key: string): Promise<void> {
+  async delete(id: string): Promise<void> {
     if (!this.isAvailable) return;
 
     try {
       const db = this.ensureDB();
-      await this.deleteEntry(db, key);
+      await this.deleteEntry(db, id);
     } catch {
       // Silent failure
     }
@@ -306,6 +345,9 @@ export class GameAnalysisStore {
   }
 
   async close(): Promise<void> {
+    // Flush any pending autosave before closing
+    await this.flushAutosave();
+    
     if (this.db) {
       this.db.close();
       this.db = null;
@@ -320,9 +362,11 @@ export class GameAnalysisStore {
  */
 export class NoopGameAnalysisStore {
   async init(): Promise<void> {}
-  async get(_key: string): Promise<GameAnalysisRecord | undefined> { return undefined; }
+  async get(_id: string): Promise<GameAnalysisRecord | undefined> { return undefined; }
   async set(_record: GameAnalysisRecord): Promise<void> {}
-  async delete(_key: string): Promise<void> {}
+  async autosave(_record: GameAnalysisRecord): Promise<void> {}
+  async flushAutosave(): Promise<void> {}
+  async delete(_id: string): Promise<void> {}
   async getAll(): Promise<GameAnalysisRecord[]> { return []; }
   async clear(): Promise<void> {}
   async close(): Promise<void> {}
@@ -353,18 +397,29 @@ export async function createGameAnalysisStore(): Promise<GameAnalysisStore | Noo
  * Normalizes PGN by removing variable headers (Date, Event, etc.) and keeping only moves.
  */
 export function computePgnHash(pgn: string): string {
-  // Normalize: keep only the moves section (after blank line)
+  // Normalize: keep only the moves section (after blank line) or entire PGN if no headers
   const lines = pgn.split('\n');
   let inMoves = false;
   const moveLines: string[] = [];
   
   for (const line of lines) {
-    if (line.trim() === '') {
+    const trimmed = line.trim();
+    if (trimmed === '') {
       inMoves = true;
       continue;
     }
-    if (inMoves && !line.startsWith('[')) {
-      moveLines.push(line.trim());
+    if (inMoves && !trimmed.startsWith('[')) {
+      moveLines.push(trimmed);
+    }
+  }
+  
+  // If no blank line found (no headers), treat entire PGN as moves
+  if (moveLines.length === 0) {
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed && !trimmed.startsWith('[')) {
+        moveLines.push(trimmed);
+      }
     }
   }
   
@@ -379,4 +434,17 @@ export function computePgnHash(pgn: string): string {
   
   // Return as hex string
   return Math.abs(hash).toString(16).padStart(8, '0');
+}
+
+/**
+ * Hydrate in-memory state from the game-analysis store.
+ * Call this on app startup with the current PGN to restore analysis/annotations.
+ * Returns the stored record if found and not expired, otherwise undefined.
+ */
+export async function hydrateGameAnalysis(
+  store: GameAnalysisStore | NoopGameAnalysisStore,
+  pgn: string
+): Promise<GameAnalysisRecord | undefined> {
+  const id = computePgnHash(pgn);
+  return store.get(id);
 }
