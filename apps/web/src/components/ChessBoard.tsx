@@ -4,6 +4,8 @@ import { getNodeAtPath, ChessPosition, CLASS_SYMBOLS, LegalTarget, PlyNode, calc
 import { PromotionDialog } from './PromotionDialog';
 import { EvalBar } from './EvalBar';
 import { MoveArrowsOverlay, MoveArrowsLegend } from './MoveArrows';
+import { AnnotationLayer } from '../features/annotations/AnnotationLayer';
+import { AnnotationControls } from '../features/annotations/AnnotationLayer';
 import { RotateCcw, Undo2, Redo2, PlusCircle, Flag, User, Bot } from 'lucide-react';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -364,8 +366,26 @@ export const ChessBoard: React.FC = () => {
     return `${file}${rank}`;
   };
 
+  // State for right-click annotation drag
+  const [annotationDragStart, setAnnotationDragStart] = useState<{ square: string; clientX: number; clientY: number } | null>(null);
+  const annotationDragStartRef = useRef<{ square: string; clientX: number; clientY: number } | null>(null);
+  annotationDragStartRef.current = annotationDragStart;
+
+  const addArrow = useChessStore((s) => s.addArrow);
+  const addHighlight = useChessStore((s) => s.addHighlight);
+  const activeColor = useChessStore((s) => s.annotations.activeColor);
+
   const handleSquareDown = (e: React.PointerEvent, sq: string) => {
     if (promotionPendingRef.current) return;
+
+    // Right-click (button 2) for annotations
+    if (e.button === 2 && e.pointerType === 'mouse') {
+      e.preventDefault(); // Prevent context menu
+      setAnnotationDragStart({ square: sq, clientX: e.clientX, clientY: e.clientY });
+      return;
+    }
+
+    // Left-click (button 0) for normal piece interaction
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
     wasSelectedBeforeDown.current = selectedSquareRef.current === sq;
@@ -398,6 +418,29 @@ export const ChessBoard: React.FC = () => {
 
   const handleSquareUp = (e: React.PointerEvent, sq: string) => {
     if (promotionPendingRef.current) return;
+
+    // Handle right-click release for annotations
+    if (e.button === 2 && annotationDragStartRef.current) {
+      const start = annotationDragStartRef.current;
+      const dx = e.clientX - start.clientX;
+      const dy = e.clientY - start.clientY;
+      const distance = Math.hypot(dx, dy);
+
+      // Threshold: if drag distance < 10px, treat as click (highlight), else as drag (arrow)
+      if (distance < 10) {
+        // Right-click without drag -> toggle highlight
+        addHighlight({ square: start.square, color: activeColor });
+      } else {
+        // Right-click drag -> draw arrow
+        const endSquare = getSquareFromCoords(e.clientX, e.clientY);
+        if (endSquare && endSquare !== start.square) {
+          addArrow({ from: start.square, to: endSquare, color: activeColor });
+        }
+      }
+      setAnnotationDragStart(null);
+      return;
+    }
+
     const currentDrag = dragSquareRef.current;
     const currentSelected = selectedSquareRef.current;
     const releaseSquare = currentDrag && hoveredSquareRef.current ? hoveredSquareRef.current : sq;
@@ -720,6 +763,7 @@ export const ChessBoard: React.FC = () => {
             onToggleBest={() => setShowBestMoveArrow(!showBestMoveArrow)}
             onTogglePlayed={() => setShowPlayedMoveArrow(!showPlayedMoveArrow)}
           />
+          <AnnotationControls />
         </div>
 
         {/* Board row: EvalBar + ChessBoard (Order 2) */}
@@ -741,6 +785,7 @@ export const ChessBoard: React.FC = () => {
               showBest={showBestMoveArrow}
               showPlayed={showPlayedMoveArrow}
             />
+            <AnnotationLayer flipped={flipped} />
             {ranks.map((rank, rIdx) =>
               files.map((file, fIdx) => {
                 const square = `${file}${rank}`;

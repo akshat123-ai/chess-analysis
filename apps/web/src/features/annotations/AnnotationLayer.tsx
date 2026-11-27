@@ -1,0 +1,281 @@
+import React from 'react';
+import { useChessStore } from '../../store/chessStore';
+
+const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
+
+function getSquareCenter(sq: string, flipped: boolean): { x: number; y: number } | null {
+  if (!sq || sq.length < 2) return null;
+  const file = sq[0].toLowerCase();
+  const rank = sq[1];
+  const fileIdx = FILES.indexOf(file);
+  const rankIdx = RANKS.indexOf(rank);
+  if (fileIdx === -1 || rankIdx === -1) return null;
+
+  const col = flipped ? 7 - fileIdx : fileIdx;
+  const row = flipped ? 7 - rankIdx : rankIdx;
+
+  return {
+    x: (col + 0.5) * 100,
+    y: (row + 0.5) * 100,
+  };
+}
+
+interface ArrowMarkerProps {
+  color: string;
+  markerId: string;
+}
+
+function ArrowMarker({ color, markerId }: ArrowMarkerProps) {
+  return (
+    <marker
+      id={markerId}
+      markerWidth="6"
+      markerHeight="6"
+      refX="3.5"
+      refY="3"
+      orient="auto"
+    >
+      <path d="M 0 0 L 6 3 L 0 6 z" fill={color} />
+    </marker>
+  );
+}
+
+function renderArrow(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  color: string,
+  markerId: string,
+  testId: string,
+  fromSq: string,
+  toSq: string
+) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy);
+  if (len === 0) return null;
+
+  // Shorten end point so arrowhead doesn't overshoot
+  const shorten = 28;
+  const endX = to.x - (dx / len) * shorten;
+  const endY = to.y - (dy / len) * shorten;
+
+  return (
+    <g key={testId} data-testid={testId} data-from={fromSq} data-to={toSq}>
+      <line
+        x1={from.x}
+        y1={from.y}
+        x2={endX}
+        y2={endY}
+        stroke={color}
+        strokeWidth="14"
+        strokeLinecap="round"
+        markerEnd={`url(#${markerId})`}
+        opacity="0.85"
+      />
+      <circle cx={from.x} cy={from.y} r="12" fill={color} opacity="0.85" />
+    </g>
+  );
+}
+
+function renderHighlight(
+  center: { x: number; y: number },
+  color: string,
+  testId: string,
+  square: string
+) {
+  return (
+    <g key={testId} data-testid={testId} data-square={square}>
+      <circle
+        cx={center.x}
+        cy={center.y}
+        r="28"
+        fill={color}
+        opacity="0.35"
+        stroke={color}
+        strokeWidth="2"
+      />
+      <circle
+        cx={center.x}
+        cy={center.y}
+        r="14"
+        fill={color}
+        opacity="0.55"
+      />
+    </g>
+  );
+}
+
+/**
+ * AnnotationLayer renders user-drawn arrows and square highlights.
+ * Uses theme token colors (CSS custom properties) for consistency.
+ */
+export const AnnotationLayer: React.FC<{
+  flipped?: boolean;
+}> = ({ flipped = false }) => {
+  const { annotations } = useChessStore();
+
+  // Get computed style values for CSS custom properties
+  // We use a map from CSS variable names to actual colors
+  const resolveColor = (colorVar: string): string => {
+    // Default fallback colors matching theme tokens
+    const fallbackMap: Record<string, string> = {
+      '--accent': '#2563eb',       // blue-600
+      '--success': '#22c55e',      // green-500
+      '--warning': '#f59e0b',      // amber-500
+      '--danger': '#ef4444',       // red-500
+      '--board-dot': 'rgba(15, 23, 42, 0.76)',
+      '--board-ring': 'rgba(15, 23, 42, 0.78)',
+    };
+    // In browser, we could use getComputedStyle, but for SSR safety use fallbacks
+    if (typeof window !== 'undefined') {
+      const computed = getComputedStyle(document.documentElement).getPropertyValue(colorVar).trim();
+      if (computed) return computed;
+    }
+    return fallbackMap[colorVar] || fallbackMap['--accent'];
+  };
+
+  // Group arrows by color for efficient marker defs
+  const arrowsByColor = annotations.arrows.reduce((acc, arrow) => {
+    const color = resolveColor(arrow.color);
+    if (!acc[color]) acc[color] = [];
+    acc[color].push(arrow);
+    return acc;
+  }, {} as Record<string, typeof annotations.arrows>);
+
+  // Group highlights by color
+  const highlightsByColor = annotations.highlights.reduce((acc, highlight) => {
+    const color = resolveColor(highlight.color);
+    if (!acc[color]) acc[color] = [];
+    acc[color].push(highlight);
+    return acc;
+  }, {} as Record<string, typeof annotations.highlights>);
+
+  const markerIds = Object.keys(arrowsByColor).map((_, i) => `arrowhead-annotation-${i}`);
+  const markerIdMap = Object.fromEntries(
+    Object.keys(arrowsByColor).map((color, i) => [color, markerIds[i]])
+  );
+
+  return (
+    <svg
+      viewBox="0 0 800 800"
+      className="absolute inset-0 w-full h-full pointer-events-none z-20"
+      data-testid="annotation-layer-svg"
+    >
+      <defs>
+        {Object.entries(arrowsByColor).map(([color, _arrows], i) => (
+          <ArrowMarker key={markerIds[i]} color={color} markerId={markerIds[i]} />
+        ))}
+      </defs>
+
+      {/* Render Arrows */}
+      {Object.entries(arrowsByColor).map(([color, arrows], colorIdx) => (
+        <g key={`arrows-${colorIdx}`}>
+          {arrows.map((arrow) => {
+            const from = getSquareCenter(arrow.from, flipped);
+            const to = getSquareCenter(arrow.to, flipped);
+            if (!from || !to) return null;
+            return renderArrow(
+              from,
+              to,
+              color,
+              markerIdMap[color],
+              `annotation-arrow-${arrow.id}`,
+              arrow.from,
+              arrow.to
+            );
+          })}
+        </g>
+      ))}
+
+      {/* Render Highlights */}
+      {Object.entries(highlightsByColor).map(([color, highlights], colorIdx) => (
+        <g key={`highlights-${colorIdx}`}>
+          {highlights.map((highlight) => {
+            const center = getSquareCenter(highlight.square, flipped);
+            if (!center) return null;
+            return renderHighlight(
+              center,
+              color,
+              `annotation-highlight-${highlight.id}`,
+              highlight.square
+            );
+          })}
+        </g>
+      ))}
+    </svg>
+  );
+};
+
+/**
+ * AnnotationControls provides UI for managing annotations:
+ * - Color picker for active annotation color
+ * - Clear all button with confirmation
+ * - Display of current annotation counts
+ */
+export const AnnotationControls: React.FC = () => {
+  const annotations = useChessStore((s) => s.annotations);
+  const setActiveColor = useChessStore((s) => s.setActiveColor);
+  const clearAllAnnotations = useChessStore((s) => s.clearAllAnnotations);
+
+  const annotationColors = [
+    { name: 'Blue', var: '--accent' },
+    { name: 'Green', var: '--success' },
+    { name: 'Amber', var: '--warning' },
+    { name: 'Red', var: '--danger' },
+  ];
+
+  const handleClearAll = () => {
+    if (window.confirm('Clear all arrows and highlights? This cannot be undone.')) {
+      clearAllAnnotations();
+    }
+  };
+
+  return (
+    <div
+      data-testid="annotation-controls"
+      className="flex flex-wrap items-center gap-2 p-2 bg-[var(--surface-1)] border-[var(--surface-border)] rounded-lg"
+      role="group"
+      aria-label="Annotation Controls"
+    >
+      <span className="text-xs text-[var(--text-secondary)]">Color:</span>
+      <div className="flex items-center gap-1" role="radiogroup" aria-label="Annotation color">
+        {annotationColors.map(({ name, var: colorVar }) => (
+          <button
+            key={colorVar}
+            type="button"
+            role="radio"
+            aria-checked={annotations.activeColor === colorVar}
+            aria-label={name}
+            onClick={() => setActiveColor(colorVar)}
+            className={`w-6 h-6 rounded border-2 transition-all ${
+              annotations.activeColor === colorVar
+                ? 'border-[var(--text-primary)] scale-110 shadow-md'
+                : 'border-transparent hover:border-[var(--surface-border)]'
+            }`}
+            style={{
+              backgroundColor: `var(${colorVar})`,
+            }}
+            data-testid={`annotation-color-${name.toLowerCase()}`}
+          />
+        ))}
+      </div>
+
+      <div className="w-px h-6 bg-[var(--surface-border)] mx-1" />
+
+      <span className="text-xs text-[var(--text-secondary)]">
+        Arrows: {annotations.arrows.length}/{annotations.maxArrows} | Highlights: {annotations.highlights.length}
+      </span>
+
+      <button
+        type="button"
+        onClick={handleClearAll}
+        className="px-2 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--danger-subtle)] rounded transition-colors"
+        data-testid="clear-annotations-btn"
+        aria-label="Clear all annotations"
+      >
+        Clear All
+      </button>
+    </div>
+  );
+};
