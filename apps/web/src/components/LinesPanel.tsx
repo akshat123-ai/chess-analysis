@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { useChessStore } from '../store/chessStore';
 import {
   Evaluation,
@@ -41,6 +41,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
   const storeEvaluationsByFen = useChessStore(s => s.evaluationsByFen);
   const storeEvaluationsByPly = useChessStore(s => s.evaluationsByPly);
   const storeLiveWasm = useChessStore(s => s.liveWasm);
+  const storeMultipv = useChessStore(s => s.multipv);
 
   const baseFen = useMemo(() => {
     if (!isActive) return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -106,6 +107,11 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
     return [];
   }, [propLines, storeLiveWasm, storeEvaluationsByFen, storeEvaluationsByPly, baseFen, storeCurrentPath]);
 
+  // Filter lines by multipv setting (Task 1)
+  const displayedLines = useMemo(() => {
+    return candidateLines.filter(line => line.multipv <= storeMultipv);
+  }, [candidateLines, storeMultipv]);
+
   const isPreviewing = Boolean(storePreviewPath && storePreviewPath.length > 0);
 
   return (
@@ -156,7 +162,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
         </div>
       )}
 
-      {candidateLines.length === 0 ? (
+      {displayedLines.length === 0 ? (
         <div className="flex flex-col items-start gap-2 py-2">
           <div className="text-xs text-[var(--text-secondary)] italic">
             No engine candidate moves available for this position.
@@ -171,8 +177,8 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
-          {candidateLines.map(line => {
+        <div className="flex flex-col gap-2" role="list" aria-label="Candidate lines">
+          {displayedLines.map((line, index) => {
             const evalStr = formatEvalLabel(line.score);
             const first8Uci = line.pv.slice(0, 8);
             const sanMoves = pvToSan(baseFen, first8Uci);
@@ -181,7 +187,12 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
               <div
                 key={`line-${line.multipv}`}
                 data-testid={`candidate-line-${line.multipv}`}
-                className="bg-[var(--surface-2)] border border-[var(--surface-border)] rounded p-2 text-xs flex flex-col gap-1.5"
+                data-multipv-index={index + 1}
+                role="listitem"
+                className="bg-[var(--surface-2)] border border-[var(--surface-border)] rounded p-2 text-xs flex flex-col gap-1.5 animate-slide-in"
+                style={{
+                  animationDelay: `${index * 80}ms`,
+                } as React.CSSProperties}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">

@@ -35,6 +35,8 @@ describe('LinesPanel Component (Step 4)', () => {
           variations: mockLines as any,
         },
       },
+      // Set multipv to 2 so both test lines are displayed
+      multipv: 2,
     });
   });
 

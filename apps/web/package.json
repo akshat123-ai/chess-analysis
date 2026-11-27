@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "pnpm run test:unit && pnpm run test:e2e",
     "test:unit": "vitest run --reporter=default --reporter=json --outputFile=../../.test-results/web-unit.json",
+    "test:bundle-budget": "vitest run test/bundle-budget.test.ts --reporter=default --reporter=json --outputFile=../../.test-results/web-bundle.json",
     "test:e2e": "playwright test"
   },
   "dependencies": {
