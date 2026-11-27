@@ -2,7 +2,7 @@ import Fastify, { FastifyInstance, FastifyReply, FastifyBaseLogger, FastifyError
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { z } from 'zod';
-import { ChessPosition, terminalEvalWhitePerspective, AnalysisCache, getPositionsToAnalyze, AnalysisPosition } from '@chess/core';
+import { ChessPosition, terminalEvalWhitePerspective, AnalysisCache, getPositionsToAnalyze, AnalysisPosition, ENGINE_PROFILES } from '@chess/core';
 import { EnginePool, AnalysisOrchestrator } from '@chess/engine';
 import { randomUUID } from 'crypto';
 import type { ServerResponse } from 'http';
@@ -34,6 +34,7 @@ const analyzePositionSchema = z.object({
   depth: z.number().int().min(1).max(30),
   multipv: z.number().int().min(1).max(5).optional(),
   movetime: z.number().int().min(100).max(10000).optional(),
+  profile: z.enum(['quick', 'standard', 'deep', 'max']).optional(),
 }).strict();
 
 export function getDefaultDeepDepth(): number {
@@ -54,6 +55,7 @@ const analyzeGameSchema = z.object({
   quickDepth: z.number().int().min(1).max(30).optional(),
   deepDepth: z.number().int().min(1).max(30).optional(),
   multipv: z.number().int().min(1).max(5).optional(),
+  profile: z.enum(['quick', 'standard', 'deep', 'max']).optional(),
 }).strict();
 
 export const getJobStore = () => jobStore;
@@ -102,7 +104,10 @@ export function getProductionLoggerConfig(overrides: Record<string, unknown> = {
 
 export const HELMET_SECURITY_HEADERS: Record<string, string> = {
   'cross-origin-opener-policy': 'same-origin',
-  'cross-origin-resource-policy': 'same-origin',
+  // cross-origin: the whole backend is consumed cross-origin by the COI web app
+  // (COOP same-origin + COEP credentialless), so every response must be loadable
+  // cross-origin or it will be blocked by the embedder policy.
+  'cross-origin-resource-policy': 'cross-origin',
   'origin-agent-cluster': '?1',
   'referrer-policy': 'no-referrer',
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -220,6 +225,9 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
 
   await fastify.register(helmet, {
     contentSecurityPolicy: false,
+    // CORP must be cross-origin for COI web app (COOP same-origin + COEP credentialless)
+    // to embed the server responses cross-origin without being blocked by embedder policy.
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
   });
 
   await fastify.register(rateLimit, {
@@ -358,6 +366,10 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
 
   fastify.addHook('onSend', async (request, reply) => {
     ensureSecurityHeaders(reply, request.id);
+    // Add CORP: cross-origin for API routes to support credentialless COEP on web app
+    if (request.url.startsWith('/api/')) {
+      reply.header('Cross-Origin-Resource-Policy', 'cross-origin');
+    }
   });
 
   fastify.addHook('onResponse', async (request, reply) => {
@@ -512,7 +524,7 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
       return reply.status(400).send({ error: 'INVALID_REQUEST' });
     }
 
-    const { fen, depth, multipv, movetime } = parsed.data;
+    const { fen, depth, multipv, movetime, profile } = parsed.data;
 
     let pos: ChessPosition;
     try {
@@ -526,8 +538,20 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
       return reply.send({ evaluation: termEval });
     }
 
+    // Apply profile settings if provided
+    const profileConfig = profile ? ENGINE_PROFILES[profile] : undefined;
+    const finalDepth = depth ?? profileConfig?.depth;
+    const finalMultipv = multipv ?? profileConfig?.multipv;
+    const finalMovetime = movetime ?? profileConfig?.movetimeMs;
+    const finalHash = profileConfig?.hashMb;
+    const finalThreads = profileConfig?.threads;
+
+    const options: Record<string, string> = { MultiPV: String(finalMultipv || 1) };
+    if (finalHash) options.Hash = String(finalHash);
+    if (finalThreads) options.Threads = String(finalThreads);
+
     try {
-      const analysis = await pool!.analyze(fen, { depth, movetime, multipv }, { MultiPV: String(multipv || 1) });
+      const analysis = await pool!.analyze(fen, { depth: finalDepth, movetime: finalMovetime, multipv: finalMultipv }, options);
       return reply.send(analysis);
     } catch (error: unknown) {
       const err = error as Error;
@@ -565,6 +589,9 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
 
     try {
       const ip = request.ip;
+      const profile = parsed.data.profile;
+      const profileConfig = profile ? ENGINE_PROFILES[profile] : undefined;
+      
       const defaultDeep = getDefaultDeepDepth();
       const hasQuickOrDeep = parsed.data.quickDepth !== undefined || parsed.data.deepDepth !== undefined;
       const isTwoPassByDefault = !parsed.data.depth && !hasQuickOrDeep;
@@ -579,13 +606,18 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
         singleDepth = undefined;
       }
 
+      // Override with profile settings if provided
+      const finalQuickDepth = quickDepth ?? profileConfig?.depth;
+      const finalDeepDepth = deepDepth ?? profileConfig?.depth;
+      const finalMultipv = parsed.data.multipv ?? profileConfig?.multipv;
+
       const job = jobStore!.createJob({
         positions,
         pgn: parsed.data.pgn,
-        depth: singleDepth,
-        quickDepth,
-        deepDepth,
-        multipv: parsed.data.multipv,
+        depth: singleDepth ?? profileConfig?.depth,
+        quickDepth: finalQuickDepth,
+        deepDepth: finalDeepDepth,
+        multipv: finalMultipv,
         ip
       });
       

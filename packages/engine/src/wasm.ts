@@ -7,6 +7,44 @@ declare global {
   }
 }
 
+/**
+ * Detects if the current environment supports pthreads (SharedArrayBuffer + cross-origin isolation).
+ * Returns true if pthreads are available, false otherwise.
+ */
+export function detectPthreadSupport(): boolean {
+  if (typeof SharedArrayBuffer === 'undefined') {
+    return false;
+  }
+  if (typeof Atomics === 'undefined') {
+    return false;
+  }
+  if (typeof performance === 'undefined' || !performance.now) {
+    // Atomics.wait requires high-res timer
+    return false;
+  }
+  try {
+    // Quick sanity check: try creating a small SharedArrayBuffer and using Atomics
+    const sab = new SharedArrayBuffer(4);
+    const view = new Int32Array(sab);
+    Atomics.store(view, 0, 0);
+    Atomics.wait(view, 0, 0, 1); // Should timeout immediately
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Clamps the requested thread count to the profile's thread limit.
+ * If pthreads are not supported, forces single-thread (1).
+ */
+export function clampThreads(requestedThreads: number, profileMaxThreads: number, pthreadsSupported: boolean): number {
+  if (!pthreadsSupported) {
+    return 1;
+  }
+  return Math.min(Math.max(requestedThreads, 1), profileMaxThreads);
+}
+
 // UCI options allowed to be set per-job (allowlist)
 const UCI_ALLOWLIST = new Set([
   'MultiPV',
@@ -144,6 +182,16 @@ export class WasmStockfishEngine implements ChessEngine {
     // Clamp multipv to 1..5 per spec
     const multipv = Math.min(5, Math.max(1, limits.multipv || 1));
 
+    // Detect pthread support and clamp threads if provided
+    const pthreadsSupported = detectPthreadSupport();
+    let threadsToUse: number | undefined;
+    if (options && options.Threads) {
+      const requestedThreads = parseInt(options.Threads, 10);
+      // Default profile max threads is 4 (Max profile)
+      const profileMaxThreads = 4;
+      threadsToUse = clampThreads(requestedThreads, profileMaxThreads, pthreadsSupported);
+    }
+
     return new Promise((resolve) => {
       this.currentAnalysisResolve = resolve;
       this.currentInfo = null;
@@ -152,7 +200,12 @@ export class WasmStockfishEngine implements ChessEngine {
       if (options) {
         for (const [key, value] of Object.entries(options)) {
           if (UCI_ALLOWLIST.has(key)) {
-            this.client!.sendCommand(`setoption name ${key} value ${value}`);
+            // Use clamped thread value for Threads option
+            if (key === 'Threads' && threadsToUse !== undefined) {
+              this.client!.sendCommand(`setoption name Threads value ${threadsToUse}`);
+            } else {
+              this.client!.sendCommand(`setoption name ${key} value ${value}`);
+            }
           }
         }
       }

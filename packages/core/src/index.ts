@@ -12,4 +12,6 @@ export * from './cache-backend-web';
 export * from './classification';
 export * from './ui-helpers';
 export * from './material';
+export * from './profiles';
+export * from './coach';
 // Note: eco is exported via package.json "exports" subpath "./eco"

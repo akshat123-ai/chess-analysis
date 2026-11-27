@@ -8,6 +8,12 @@ export interface NativeEngineOptions {
   hash?: number;
   numaPolicy?: string;
   onGoCommand?: () => void;
+  /** Env floor for Threads (STOCKFISH_THREADS), default 1 */
+  envFloorThreads?: number;
+  /** Env floor for Hash (STOCKFISH_HASH), default 16 */
+  envFloorHash?: number;
+  /** Profile max threads for per-job clamping (default 4) */
+  profileMaxThreads?: number;
 }
 
 // UCI options allowed to be set per-job (allowlist)
@@ -192,6 +198,15 @@ export class NativeStockfishEngine implements ChessEngine {
     const requested = limits.multipv ?? (options?.MultiPV !== undefined ? parseInt(options.MultiPV, 10) : undefined);
     const multipv = Math.min(5, Math.max(1, requested || 1));
 
+    // Clamp threads if provided and profileMaxThreads is set
+    const profileMaxThreads = this.engineOptions.profileMaxThreads ?? 4;
+    let threadsToUse: number | undefined;
+    if (options && options.Threads) {
+      const requestedThreads = parseInt(options.Threads, 10);
+      // For native engine, we clamp to profileMaxThreads (pthreads are always available in native)
+      threadsToUse = Math.min(Math.max(requestedThreads, 1), profileMaxThreads);
+    }
+
     return new Promise((resolve, reject) => {
       this.currentAnalysisResolve = resolve;
       this.currentAnalysisReject = reject;
@@ -202,7 +217,12 @@ export class NativeStockfishEngine implements ChessEngine {
       if (options) {
         for (const [key, value] of Object.entries(options)) {
           if (UCI_ALLOWLIST.has(key) && key !== 'MultiPV') {
-            this.client!.sendCommand(`setoption name ${key} value ${value}`);
+            // Use clamped thread value for Threads option
+            if (key === 'Threads' && threadsToUse !== undefined) {
+              this.client!.sendCommand(`setoption name Threads value ${threadsToUse}`);
+            } else {
+              this.client!.sendCommand(`setoption name ${key} value ${value}`);
+            }
           }
         }
       }
