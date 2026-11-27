@@ -1,17 +1,17 @@
 ---
 gsd_state_version: "1.0"
-status: unknown
-last_updated: "2026-11-26T14:56:34.797Z"
-state_head: 854b82eac18ceb1c0161c34260f31aabe0718ec8
+status: in_progress
+last_updated: "2026-11-27T11:53:00.000Z"
+state_head: 55f7288
 progress:
   total_phases: 8
-  completed_phases: 0
-  total_plans: 4
-  completed_plans: 3
-  percent: 0
+  completed_phases: 1
+  total_plans: 8
+  completed_plans: 4
+  percent: 50
 ---
 
-Total Phases: 1
+Total Phases: 2
 
 # Chess Analysis Web App Upgrade - Project State
 
@@ -21,7 +21,8 @@ Total Phases: 1
 **Phase 1: Plan 01 (Multi-PV Core)** ✅ **COMPLETE** — Multi-PV end-to-end flow wired, all test suites green  
 **Phase 1: Plan 02 (Persistent Cache)** ✅ **COMPLETE** — SQLite + IndexedDB backends, write-through, hydration, graceful shutdown  
 **Phase 1: Plan 03 (ECO Opening Book)** ✅ **COMPLETE** — Lichess TSV → generated TS tree, lazy subpath export, getOpening/detectGameOpening with tie-break  
-**Phase 1: Plan 04 (Request Deduplication)** ✅ **COMPLETE** — In-flight deduplication keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job
+**Phase 1: Plan 04 (Request Deduplication)** ✅ **COMPLETE** — In-flight deduplication keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job  
+**Phase 2: Plan 01 (Engine Profiles + Coach + COOP/COEP/CORP + pthread WASM)** ✅ **COMPLETE** — Profile presets, deterministic coach, security headers, WASM thread detection + fallback, env floor override + reset
 
 ## Completed Work
 - [x] Codebase exploration: README.md, ARCHITECTURE.md, package.json, test-baseline.json
@@ -70,6 +71,16 @@ Total Phases: 1
   - Subpath export: `package.json` `"exports": { "./eco": "./dist/eco/index.js" }` (lazy-loaded)
   - Tests: 28 tests in `eco.test.ts` (all passing)
   - Core suite: 212 tests green, typecheck clean
+- [x] **Phase 2 Plan 01 executed** — Engine Profiles + Coach + COOP/COEP/CORP + pthread WASM (commits c2ef7c0, 55f7288):
+  - EngineProfile types with 4 presets (Quick/Standard/Deep/Max) + localStorage persistence
+  - Deterministic rule-based coach (blunder/inaccuracy/missed-book/tactical-motif) with 15 fixture tests
+  - COOP: same-origin + COEP: credentialless headers in next.config.ts (5 tests)
+  - CORP: cross-origin header on server API responses (6 tests)
+  - pthread Stockfish detection + single-thread fallback + thread clamping to profile T (9 tests)
+  - Server env floor (STOCKFISH_THREADS=1, STOCKFISH_HASH=16) with per-job override + reset (7 tests)
+  - multipv=1 (Quick profile) handled gracefully in coach/classification
+  - Bundle budget: 541.66 KB / 595.79 KB (under budget)
+  - All tests pass: core 246, engine 64, server 155, web 92
 
 ## Decisions Made
 - Target repository: `D:\app\Chess App\chess engine` (main monorepo)
@@ -102,8 +113,9 @@ Total Phases: 1
 7. ~~Execute Phase 1 Plan 04: Request Deduplication~~ ✅ DONE
 8. ~~Phase 1 CLOSEOUT: Commit all changes, update ROADMAP.md, run `/gsd-verify-work 1`~~ ✅ DONE
 9. ~~Run `/gsd-discuss-phase 2` for "Engine Power + Interactive UI" scope~~ ✅ DONE — `02-CONTEXT.md` locked
-10. Run `gsd-plan-phase 2` to create detailed PLAN.md
-11. Execute Phase 2 plans
+10. ~~Run `gsd-plan-phase 2` to create detailed PLAN.md~~ ✅ DONE
+11. ~~Execute Phase 2 Plan 01~~ ✅ DONE
+12. Execute Phase 2 Plan 02
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`

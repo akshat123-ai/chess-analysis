@@ -30,12 +30,13 @@ Upgrade the chess analysis web app and engine with two parallel tracks:
 - **Target**: ECO codes + names from local SQLite DB; shows in move list and review
 - **Acceptance**: First 15 moves classified with ECO code + variation name; works offline
 
-#### R5: Configurable Engine Profiles
+#### R5: Configurable Engine Profiles ✅ **COMPLETE** (Phase 2 Plan 01)
 - **Current**: Single UCI_LimitStrength for play mode
 - **Target**: Named profiles (**Quick / Standard / Deep / Max**) with depth/multipv/Hash/Threads/movetime — single source of truth in `@chess/core`, persisted in `localStorage`
 - **Acceptance**: Profile switchable via UI; persists per user; analysis defaults to **Standard** profile; profiles drive `depth`/`multipv` on server analysis requests and `Hash`/`Threads`/`movetime` on live WASM
 - **Profile defaults (locked)**: Quick `depth 12 / MultiPV 1 / Hash 16 / Threads 1`; Standard `depth 16 / MultiPV 2 / Hash 32 / Threads 2`; Deep `depth 20 / MultiPV 3 / Hash 64 / Threads 4`; Max `depth 24 / MultiPV 5 / Hash 128 / Threads 4`
 - **Note**: Supersedes original R5 time-control naming (bullet/blitz/rapid/classical/analysis); naming updated 2026-11-26 during Phase 2 discuss
+- **Delivered**: EngineProfile types in `packages/core/src/profiles.ts` with clampProfile(); localStorage persistence via `chess.engineProfile` key; COOP/COEP headers enable pthread WASM; CORP cross-origin on server; server env floor (STOCKFISH_THREADS=1, STOCKFISH_HASH=16) with per-job override + reset; deterministic coach with 4 rule categories; all tests pass (core 246, engine 64, server 155, web 92)
 
 ### Track B: Board/Review Interactivity
 
