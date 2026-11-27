@@ -28,7 +28,7 @@ Plans:
 Plans:
 - [x] 02-01-PLAN.md — Tracer + Foundation: engine profiles in `@chess/core`, COOP/COEP + CORP headers, pthread WASM with single-thread fallback, server env-floor Threads/Hash override + reset, coach.ts core module (PLANNER NOTE 1: multipv=1 degradation check)
 - [ ] 02-02-PLAN.md — Web wiring: MultiPV 1–5 selector (EngineControls + LinesPanel), lazy ECO badge, IndexedDB game-analysis store (PLANNER NOTE 2: bundle budget ≤ 610,092)
-- [ ] 02-03-PLAN.md — Interactivity: right-click annotations persisted to IndexedDB, Web Audio synthesis (gesture-gated), CSS piece animations with prefers-reduced-motion
+- [x] 02-03-PLAN.md — Interactivity: right-click annotations persisted to IndexedDB, Web Audio synthesis (gesture-gated), CSS piece animations with prefers-reduced-motion
 - [ ] 02-04-PLAN.md — Drill + integration: Retry Mistake drill mode, coach surfaces + on-board badges, Playwright full-flow E2E, bundle-budget gate
 
 ### Phase 3: Cloud Engine Fallback + Streaming UX (Track A Advanced)

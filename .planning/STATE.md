@@ -1,14 +1,14 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-last_updated: "2026-11-27T11:53:00.000Z"
-state_head: 55f7288
+last_updated: "2026-11-27T13:15:00.000Z"
+state_head: 80a20d5
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 8
-  completed_plans: 4
-  percent: 50
+  completed_plans: 6
+  percent: 75
 ---
 
 Total Phases: 2
@@ -22,7 +22,8 @@ Total Phases: 2
 **Phase 1: Plan 02 (Persistent Cache)** ✅ **COMPLETE** — SQLite + IndexedDB backends, write-through, hydration, graceful shutdown  
 **Phase 1: Plan 03 (ECO Opening Book)** ✅ **COMPLETE** — Lichess TSV → generated TS tree, lazy subpath export, getOpening/detectGameOpening with tie-break  
 **Phase 1: Plan 04 (Request Deduplication)** ✅ **COMPLETE** — In-flight deduplication keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job  
-**Phase 2: Plan 01 (Engine Profiles + Coach + COOP/COEP/CORP + pthread WASM)** ✅ **COMPLETE** — Profile presets, deterministic coach, security headers, WASM thread detection + fallback, env floor override + reset
+**Phase 2: Plan 01 (Engine Profiles + Coach + COOP/COEP/CORP + pthread WASM)** ✅ **COMPLETE** — Profile presets, deterministic coach, security headers, WASM thread detection + fallback, env floor override + reset  
+**Phase 2: Plan 03 (Interactivity: Annotations + Web Audio + CSS Animations)** ✅ **COMPLETE** — Right-click arrows/highlights persisted to IndexedDB, 5 synthesized Web Audio sounds with gesture gate, CSS transform piece animations with prefers-reduced-motion, bundle budget maintained
 
 ## Completed Work
 - [x] Codebase exploration: README.md, ARCHITECTURE.md, package.json, test-baseline.json
@@ -81,6 +82,15 @@ Total Phases: 2
   - multipv=1 (Quick profile) handled gracefully in coach/classification
   - Bundle budget: 541.66 KB / 595.79 KB (under budget)
   - All tests pass: core 246, engine 64, server 155, web 92
+- [x] **Phase 2 Plan 03 executed** — Interactivity: Annotations + Web Audio + CSS Animations (commits 9b8fd2c, 0cd5d09, 80a20d5):
+  - Right-click + drag draws arrows (SVG paths with arrowhead); right-click toggles square highlights (circles/rings)
+  - 4 theme-token colors (--accent, --success, --warning, --danger); max 20 arrows + 20 highlights with auto-prune
+  - Annotations persist to IndexedDB via gameAnalysisStore (200 games / 50 MB / 30-day TTL), hydrate on game load (PGN hash match)
+  - AudioEngine singleton: gesture-gated AudioContext, 5 synthesized oscillator sounds (move 440Hz sine, capture 220Hz triangle, check 880Hz square, win 660→880Hz sweep, blunder-buzz 110Hz sawtooth)
+  - AudioToggle header button with localStorage-persisted mute (chess.audioMuted); AudioContext blocked handled gracefully
+  - CSS transform piece animations: .chess-piece transition 200ms cubic-bezier(0.4,0,0.2,1); FLIP technique using % translates; prefers-reduced-motion disables
+  - Bundle budget: 541.66 KB / 595.79 KB (under budget)
+  - Tests: 7 annotations + 12 audio-engine = 19 passing; bundle-budget test green
 
 ## Decisions Made
 - Target repository: `D:\app\Chess App\chess engine` (main monorepo)
@@ -99,6 +109,10 @@ Total Phases: 2
 - **ECO tie-break (D-03): fewer plies → first sorted ECO code**
 - **exports resolution: core `package.json` `"exports"` must point at `dist` (not `src`) — server vitest breaks otherwise**
 - **ECO laziness: `dist/eco/index.js` treePromise is acceptable — subpath is lazily imported by consumers**
+- **AnnotationLayer + AnnotationControls co-located in single AnnotationLayer.tsx** (reduces import complexity)
+- **AudioEngine as module-level singleton** — store audio slice delegates to it (single source of truth for mute state)
+- **FLIP animation uses % translates** (from-square offset relative to current square) for responsive board sizing
+- **CSS animations in layout.css (global classes)** not CSS modules — consistent with existing ChessBoard.tsx
 
 ## Blockers
 - None currently
@@ -115,7 +129,8 @@ Total Phases: 2
 9. ~~Run `/gsd-discuss-phase 2` for "Engine Power + Interactive UI" scope~~ ✅ DONE — `02-CONTEXT.md` locked
 10. ~~Run `gsd-plan-phase 2` to create detailed PLAN.md~~ ✅ DONE
 11. ~~Execute Phase 2 Plan 01~~ ✅ DONE
-12. Execute Phase 2 Plan 02
+12. ~~Execute Phase 2 Plan 03~~ ✅ DONE
+13. Execute Phase 2 Plan 04
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
