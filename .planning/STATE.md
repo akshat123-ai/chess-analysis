@@ -1,14 +1,14 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-last_updated: "2026-11-27T13:15:00.000Z"
-state_head: 80a20d5
+last_updated: "2026-11-27T17:00:00.000Z"
+state_head: 903a0b3
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 8
-  completed_plans: 6
-  percent: 75
+  completed_plans: 7
+  percent: 87
 ---
 
 Total Phases: 2
@@ -23,6 +23,7 @@ Total Phases: 2
 **Phase 1: Plan 03 (ECO Opening Book)** ✅ **COMPLETE** — Lichess TSV → generated TS tree, lazy subpath export, getOpening/detectGameOpening with tie-break  
 **Phase 1: Plan 04 (Request Deduplication)** ✅ **COMPLETE** — In-flight deduplication keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job  
 **Phase 2: Plan 01 (Engine Profiles + Coach + COOP/COEP/CORP + pthread WASM)** ✅ **COMPLETE** — Profile presets, deterministic coach, security headers, WASM thread detection + fallback, env floor override + reset  
+**Phase 2: Plan 02 (MultiPV Selector + ECO Badge + Game-Analysis Store)** ✅ **COMPLETE** — EngineControls chips + keyboard, LinesPanel mirror/animation, EcoBadge lazy-loaded, IndexedDB store with caps/eviction/noop/hydrate  
 **Phase 2: Plan 03 (Interactivity: Annotations + Web Audio + CSS Animations)** ✅ **COMPLETE** — Right-click arrows/highlights persisted to IndexedDB, 5 synthesized Web Audio sounds with gesture gate, CSS transform piece animations with prefers-reduced-motion, bundle budget maintained
 
 ## Completed Work
@@ -129,8 +130,9 @@ Total Phases: 2
 9. ~~Run `/gsd-discuss-phase 2` for "Engine Power + Interactive UI" scope~~ ✅ DONE — `02-CONTEXT.md` locked
 10. ~~Run `gsd-plan-phase 2` to create detailed PLAN.md~~ ✅ DONE
 11. ~~Execute Phase 2 Plan 01~~ ✅ DONE
-12. ~~Execute Phase 2 Plan 03~~ ✅ DONE
-13. Execute Phase 2 Plan 04
+12. ~~Execute Phase 2 Plan 02~~ ✅ DONE
+13. ~~Execute Phase 2 Plan 03~~ ✅ DONE
+14. Execute Phase 2 Plan 04
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
