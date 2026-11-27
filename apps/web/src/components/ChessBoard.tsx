@@ -6,6 +6,7 @@ import { EvalBar } from './EvalBar';
 import { MoveArrowsOverlay, MoveArrowsLegend } from './MoveArrows';
 import { AnnotationLayer } from '../features/annotations/AnnotationLayer';
 import { AnnotationControls } from '../features/annotations/AnnotationLayer';
+import { audioEngine } from '../features/audio/AudioEngine';
 import { RotateCcw, Undo2, Redo2, PlusCircle, Flag, User, Bot } from 'lucide-react';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -21,6 +22,8 @@ interface SquareProps {
   isLastMoveFrom?: boolean;
   isLastMoveTo?: boolean;
   isKingInCheck: boolean;
+  lastMoveFrom?: string;
+  lastMoveTo?: string;
   targetInfo?: LegalTarget | null;
   isDragged: boolean;
   isHovered: boolean;
@@ -53,6 +56,8 @@ const Square = memo(
     rankText,
     fileText,
     classBadge,
+    lastMoveFrom,
+    lastMoveTo,
     onPointerDown,
     onPointerUp,
     onPointerEnter,
@@ -69,6 +74,22 @@ const Square = memo(
     const pieceSrc = piece
       ? `/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${piece.color}${piece.type.toUpperCase()}.svg`
       : '';
+
+    // Calculate transform for piece move animation (FLIP technique)
+    // Piece renders at new position (toSquare) but transforms to old position (fromSquare) initially
+    let pieceStyle: React.CSSProperties = {};
+    if (piece && lastMoveFrom && lastMoveTo && square === lastMoveTo) {
+      const fromFile = FILES.indexOf(lastMoveFrom[0]);
+      const fromRank = RANKS.indexOf(lastMoveFrom[1]);
+      const toFile = FILES.indexOf(lastMoveTo[0]);
+      const toRank = RANKS.indexOf(lastMoveTo[1]);
+      // Each square = 12.5% of board (1/8). Positive = right/down in CSS.
+      const tx = (fromFile - toFile) * 12.5; // %
+      const ty = (fromRank - toRank) * 12.5; // %
+      pieceStyle = {
+        transform: `translate(${tx}%, ${ty}%)`,
+      };
+    }
 
     return (
       <div
@@ -134,6 +155,7 @@ const Square = memo(
             className={`chess-piece chess-piece-animated ${
               isDragged ? 'opacity-30' : 'opacity-100'
             }`}
+            style={pieceStyle}
           />
         )}
 
@@ -274,11 +296,35 @@ export const ChessBoard: React.FC = () => {
 
   const executeMove = useCallback(
     (uciOrSan: string) => {
+      // Get position BEFORE move to check for capture
+      const posBefore = positionRef.current;
+      const toSquare = uciOrSan.slice(2, 4); // UCI format: e2e4 -> e4
+      const isCapture = !!posBefore.pieceAt(toSquare);
+      
       setSelectedSquareSync(null);
       setDragSquareSync(null);
       setPromotionPending(null);
       try {
         makeMove(uciOrSan);
+        
+        // After move, get the NEW position from store to check for check/checkmate
+        const state = useChessStore.getState();
+        const newNode = getNodeAtPath(state.tree, state.currentPath);
+        const newFen = newNode.fenAfter || newNode.fenBefore || posBefore.fenStr;
+        const newPos = ChessPosition.fromFen(newFen);
+        
+        const isCheck = newPos.isCheck();
+        const isCheckmate = newPos.isCheckmate();
+        
+        if (isCheckmate) {
+          audioEngine.playSound('win');
+        } else if (isCheck) {
+          audioEngine.playSound('check');
+        } else if (isCapture) {
+          audioEngine.playSound('capture');
+        } else {
+          audioEngine.playSound('move');
+        }
       } catch (err) {
         console.error('Failed to make move:', err);
       }
@@ -819,6 +865,8 @@ export const ChessBoard: React.FC = () => {
                     isLastMove={isLastMove}
                     isLastMoveFrom={lastMoveFrom === square}
                     isLastMoveTo={lastMoveTo === square}
+                    lastMoveFrom={lastMoveFrom}
+                    lastMoveTo={lastMoveTo}
                     isKingInCheck={isCheck && piece?.type === 'k' && piece?.color === position.turn()}
                     targetInfo={targetInfo}
                     isDragged={dragSquare === square}

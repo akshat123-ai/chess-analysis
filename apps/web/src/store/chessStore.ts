@@ -15,9 +15,16 @@ import {
   AnalysisResult,
   Evaluation,
   pvToSan,
+  Arrow,
+  SquareHighlight,
+  GameAnalysisRecord,
+  createGameAnalysisStore,
+  computePgnHash,
 } from '@chess/core';
 import type { WasmStockfishEngine } from '@chess/engine/wasm';
 import { getApiBaseUrl } from '../utils/apiUrl';
+import { judgeDrillMove, DrillResult, CoachOutput } from '@chess/core';
+import { audioEngine } from '../features/audio/AudioEngine';
 
 export interface PlayModeState {
   active: boolean;
@@ -28,12 +35,65 @@ export interface PlayModeState {
   gameResult: string | null;
 }
 
+export interface DrillState {
+  active: boolean;
+  fenBefore: string;
+  bestMoveUci: string;
+  classification: MoveClassification;
+  attempt: number;
+  status: 'idle' | 'solving' | 'solved' | 'failed';
+  hintSquare: string | null;
+  coachAdvice?: CoachOutput;
+  enterDrill: (params: { fenBefore: string; bestMoveUci: string; classification: MoveClassification }) => void;
+  submitMove: (uci: string) => DrillResult;
+  requestHint: () => string;
+  showSolution: () => void;
+  playOut: () => void;
+  exitDrill: () => void;
+}
+
 export interface LiveWasmState {
   isRunning: boolean;
   depth: number;
   eval: Evaluation | null;
   pv: string[];
   pvSan: string[];
+}
+
+// MultiPV State (Task 1)
+export interface MultiPVState {
+  multipv: 1 | 2 | 3 | 4 | 5;
+  setMultiPV: (n: 1 | 2 | 3 | 4 | 5) => void;
+}
+
+// ECO State (Task 2)
+export interface ECOState {
+  code: string | null;
+  name: string | null;
+  loading: boolean;
+  detect: (moves: string[]) => Promise<void>;
+}
+
+// Annotation State (Wave 3 - Task 1)
+export interface AnnotationState {
+  arrows: Arrow[];
+  highlights: SquareHighlight[];
+  activeColor: string; // CSS custom property name e.g., '--accent'
+  maxArrows: 20;
+  addArrow: (arrow: Omit<Arrow, 'id'>) => void;
+  removeArrow: (id: string) => void;
+  addHighlight: (highlight: Omit<SquareHighlight, 'id'>) => void;
+  removeHighlight: (id: string) => void;
+  clearAllAnnotations: () => void;
+  setActiveColor: (color: string) => void;
+  loadAnnotations: (record: GameAnalysisRecord | undefined) => void;
+}
+
+// Audio State (Wave 3 - Task 2)
+export interface AudioState {
+  muted: boolean;
+  toggleMute: () => boolean;
+  initAudio: () => void;
 }
 
 export interface ChessState {
@@ -62,6 +122,16 @@ export interface ChessState {
   engineSource: 'server' | 'wasm';
   deepPassDepth: number;
 
+  // MultiPV State (Task 1)
+  multipv: 1 | 2 | 3 | 4 | 5;
+  setMultiPV: (n: 1 | 2 | 3 | 4 | 5) => void;
+
+  // ECO State (Task 2)
+  ecoCode: string | null;
+  ecoName: string | null;
+  ecoLoading: boolean;
+  detectECO: (moves: string[]) => Promise<void>;
+
   // Server Analysis state
   isAnalyzing: boolean;
   jobId: string | null;
@@ -76,6 +146,15 @@ export interface ChessState {
 
   // Live Browser WASM Analysis state (Step 7)
   liveWasm: LiveWasmState | null;
+
+  // Drill State (Wave 4)
+  drill: DrillState;
+
+  // Annotation State (Wave 3 - Task 1)
+  annotations: AnnotationState;
+
+  // Audio State (Wave 3 - Task 2)
+  audio: AudioState;
 
   // Actions
   loadPgn: (pgn: string) => void;
@@ -115,6 +194,28 @@ export interface ChessState {
   stopPlayGame: () => void;
   undoPlayMovePair: () => void;
   requestEnginePlayMove: () => Promise<void>;
+
+  // Drill Actions (Wave 4)
+  enterDrill: (params: { fenBefore: string; bestMoveUci: string; classification: MoveClassification }) => void;
+  submitMove: (uci: string) => DrillResult;
+  requestHint: () => string;
+  showSolution: () => void;
+  playOut: () => void;
+  exitDrill: () => void;
+
+  // Annotation Actions (Wave 3 - Task 1)
+  addArrow: (arrow: Omit<Arrow, 'id'>) => void;
+  removeArrow: (id: string) => void;
+  addHighlight: (highlight: Omit<SquareHighlight, 'id'>) => void;
+  removeHighlight: (id: string) => void;
+  clearAllAnnotations: () => void;
+  setActiveColor: (color: string) => void;
+  loadAnnotations: (record: GameAnalysisRecord | undefined) => void;
+  saveAnnotationsToStore: () => Promise<void>;
+
+  // Audio Actions (Wave 3 - Task 2)
+  initAudio: () => void;
+  toggleMute: () => boolean;
 
   // Theme & Appearance Preferences (A1, A4)
   theme: 'dark' | 'light';
@@ -181,6 +282,87 @@ export const useChessStore = create<ChessState>((set, get) => ({
   currentAnalysis: null,
 
   liveWasm: null,
+
+  // MultiPV State (Task 1) - default 1, loaded from localStorage
+  multipv: 1,
+  setMultiPV: (n: 1 | 2 | 3 | 4 | 5) => {
+    set({ multipv: n });
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('chess.multipv', String(n));
+      } catch (e) {
+        void e;
+      }
+    }
+  },
+
+  // ECO State (Task 2)
+  ecoCode: null,
+  ecoName: null,
+  ecoLoading: false,
+  detectECO: async (moves: string[]) => {
+    set({ ecoLoading: true });
+    try {
+      // Dynamic import to keep ECO lazy-loaded
+      const { detectGameOpening } = await import('@chess/core/eco');
+      // Convert UCI moves to FENs by replaying the game
+      const { ChessPosition } = await import('@chess/core');
+      const chess = ChessPosition.fromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+      const fens: string[] = [];
+      for (const uci of moves) {
+        const result = chess.applyMove(uci);
+        fens.push(result.position.fenStr);
+        // Update chess to new position
+      }
+      const opening = await detectGameOpening(fens);
+      if (opening) {
+        set({ ecoCode: opening.eco, ecoName: opening.name, ecoLoading: false });
+      } else {
+        set({ ecoCode: null, ecoName: null, ecoLoading: false });
+      }
+    } catch (e) {
+      set({ ecoCode: null, ecoName: null, ecoLoading: false });
+    }
+  },
+
+  drill: {
+    active: false,
+    fenBefore: '',
+    bestMoveUci: '',
+    classification: null as any,
+    attempt: 0,
+    status: 'idle' as const,
+    hintSquare: null,
+    coachAdvice: undefined,
+    enterDrill: () => {},
+    submitMove: () => ({ solved: false, cpLoss: 0, winPercentDrop: 0 }),
+    requestHint: () => '',
+    showSolution: () => {},
+    playOut: () => {},
+    exitDrill: () => {},
+  },
+
+  // Annotation State initial (Wave 3 - Task 1)
+  annotations: {
+    arrows: [],
+    highlights: [],
+    activeColor: '--accent',
+    maxArrows: 20,
+    addArrow: () => {},
+    removeArrow: () => {},
+    addHighlight: () => {},
+    removeHighlight: () => {},
+    clearAllAnnotations: () => {},
+    setActiveColor: () => {},
+    loadAnnotations: () => {},
+  },
+
+  // Audio State initial (Wave 3 - Task 2)
+  audio: {
+    muted: false,
+    toggleMute: () => false,
+    initAudio: () => {},
+  },
 
   setFlipped: (valOrFn) => {
     set(s => ({ flipped: typeof valOrFn === 'function' ? valOrFn(s.flipped) : valOrFn }));
@@ -430,6 +612,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
           quickDepth,
           deepDepth,
           pgn: state.pgn || undefined,
+          multipv: state.multipv,
         }),
       });
 
@@ -569,7 +752,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const response = await fetch(`${serverUrl}/api/analyze-position`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fen, depth }),
+        body: JSON.stringify({ fen, depth, multipv: state.multipv }),
       });
 
       if (!response.ok) {
@@ -851,6 +1034,139 @@ export const useChessStore = create<ChessState>((set, get) => ({
     }
   },
 
+  // Drill Actions (Wave 4)
+  enterDrill: (params: { fenBefore: string; bestMoveUci: string; classification: MoveClassification }) => {
+    set({
+      drill: {
+        active: true,
+        fenBefore: params.fenBefore,
+        bestMoveUci: params.bestMoveUci,
+        classification: params.classification,
+        attempt: 1,
+        status: 'solving',
+        hintSquare: null,
+        coachAdvice: undefined,
+        enterDrill: get().drill.enterDrill,
+        submitMove: get().drill.submitMove,
+        requestHint: get().drill.requestHint,
+        showSolution: get().drill.showSolution,
+        playOut: get().drill.playOut,
+        exitDrill: get().drill.exitDrill,
+      },
+    });
+  },
+
+  submitMove: (uci: string) => {
+    const state = get();
+    const { fenBefore, bestMoveUci, classification } = state.drill;
+    
+    if (!fenBefore || !bestMoveUci || !classification) {
+      return { solved: false, cpLoss: 0, winPercentDrop: 0 };
+    }
+
+    // Get the current analysis variations for judgment
+    const evaluations = state.evaluationsByFen[fenBefore];
+    const variations = evaluations?.variations || [];
+
+    // Create position from fenBefore for coach advice
+    const position = ChessPosition.fromFen(fenBefore);
+
+    const result = judgeDrillMove({
+      userMove: uci,
+      bestMove: bestMoveUci,
+      variations,
+      classification,
+      position,
+    });
+
+    const nextAttempt = state.drill.attempt + 1;
+    const nextStatus = result.solved ? 'solved' : 'failed';
+
+    set({
+      drill: {
+        ...state.drill,
+        attempt: nextAttempt,
+        status: nextStatus,
+        hintSquare: result.solved ? null : null, // Clear hint on new attempt
+        coachAdvice: result.coachAdvice,
+      },
+    });
+
+    return result;
+  },
+
+  requestHint: () => {
+    const state = get();
+    const { bestMoveUci } = state.drill;
+    
+    // Extract from-square from bestMove UCI (first 2 chars)
+    const hintSquare = bestMoveUci.length >= 2 ? bestMoveUci.substring(0, 2) : '';
+    
+    set({
+      drill: {
+        ...state.drill,
+        hintSquare,
+      },
+    });
+    
+    return hintSquare;
+  },
+
+  showSolution: () => {
+    const state = get();
+    // The solution animation is handled by the UI component
+    // This just marks that solution was shown
+    set({
+      drill: {
+        ...state.drill,
+        status: 'solved', // Mark as solved after showing solution
+      },
+    });
+  },
+
+  playOut: () => {
+    const state = get();
+    const { fenBefore } = state.drill;
+    
+    // Exit drill and start play mode from the drill position
+    state.exitDrill();
+    
+    // Use the current play mode settings to play from this position
+    // The play mode will use the current position
+    if (state.playMode.active) {
+      // Already in play mode, just ensure we're at the right position
+      // The position is already set via fenBefore
+    } else {
+      // Start play mode from the drill position
+      state.startPlayGame({
+        userColor: state.flipped ? 'b' : 'w', // Use board orientation as user color hint
+        strength: state.playMode.strength || 1500,
+        movetime: state.playMode.movetime || 0.5,
+      });
+    }
+  },
+
+  exitDrill: () => {
+    set({
+      drill: {
+        active: false,
+        fenBefore: '',
+        bestMoveUci: '',
+        classification: null as any,
+        attempt: 0,
+        status: 'idle',
+        hintSquare: null,
+        coachAdvice: undefined,
+        enterDrill: get().drill.enterDrill,
+        submitMove: get().drill.submitMove,
+        requestHint: get().drill.requestHint,
+        showSolution: get().drill.showSolution,
+        playOut: get().drill.playOut,
+        exitDrill: get().drill.exitDrill,
+      },
+    });
+  },
+
   theme: 'dark',
   boardTheme: 'green',
   pieceSet: 'cburnett',
@@ -872,6 +1188,16 @@ export const useChessStore = create<ChessState>((set, get) => ({
       if (savedPiece === 'cburnett' || savedPiece === 'merida' || savedPiece === 'spatial' || savedPiece === 'chessnut') {
         get().setPieceSet(savedPiece);
       }
+      // MultiPV initialization from localStorage (Task 1)
+      const savedMultipv = localStorage.getItem('chess.multipv');
+      if (savedMultipv) {
+        const mpv = Number(savedMultipv);
+        if (mpv >= 1 && mpv <= 5) {
+          get().setMultiPV(mpv as 1 | 2 | 3 | 4 | 5);
+        }
+      }
+      // Audio mute initialization (Wave 3 - Task 2)
+      get().initAudio();
     } catch (e) {
       void e;
     }
@@ -913,6 +1239,94 @@ export const useChessStore = create<ChessState>((set, get) => ({
       void e;
     }
     set({ pieceSet });
+  },
+
+  // Annotation Actions (Wave 3 - Task 1)
+  addArrow: (arrow: Omit<Arrow, 'id'>) => {
+    set(s => {
+      const newArrows = [...s.annotations.arrows];
+      // Prune oldest if at max
+      if (newArrows.length >= s.annotations.maxArrows) {
+        newArrows.shift();
+      }
+      newArrows.push({ ...arrow, id: `arrow-${Date.now()}-${Math.random().toString(36).substring(2, 9)}` });
+      return { annotations: { ...s.annotations, arrows: newArrows } };
+    });
+    // Persist to IndexedDB
+    get().saveAnnotationsToStore();
+  },
+  removeArrow: (id: string) => {
+    set(s => ({
+      annotations: { ...s.annotations, arrows: s.annotations.arrows.filter(a => a.id !== id) }
+    }));
+    get().saveAnnotationsToStore();
+  },
+  addHighlight: (highlight: Omit<SquareHighlight, 'id'>) => {
+    set(s => {
+      const newHighlights = [...s.annotations.highlights];
+      // Allow max 32 highlights (one per square essentially)
+      if (newHighlights.length >= 32) {
+        newHighlights.shift();
+      }
+      newHighlights.push({ ...highlight, id: `highlight-${Date.now()}-${Math.random().toString(36).substring(2, 9)}` });
+      return { annotations: { ...s.annotations, highlights: newHighlights } };
+    });
+    get().saveAnnotationsToStore();
+  },
+  removeHighlight: (id: string) => {
+    set(s => ({
+      annotations: { ...s.annotations, highlights: s.annotations.highlights.filter(h => h.id !== id) }
+    }));
+    get().saveAnnotationsToStore();
+  },
+  clearAllAnnotations: () => {
+    set(s => ({
+      annotations: { ...s.annotations, arrows: [], highlights: [] }
+    }));
+    get().saveAnnotationsToStore();
+  },
+  setActiveColor: (color: string) => {
+    set(s => ({ annotations: { ...s.annotations, activeColor: color } }));
+  },
+  loadAnnotations: (record: GameAnalysisRecord | undefined) => {
+    if (record) {
+      set(s => ({
+        annotations: { ...s.annotations, arrows: record.annotations.arrows || [], highlights: record.annotations.highlights || [] }
+      }));
+    }
+  },
+  saveAnnotationsToStore: async () => {
+    const state = get();
+    const pgn = state.pgn;
+    if (!pgn) return;
+    
+    const key = computePgnHash(pgn);
+    const store = await createGameAnalysisStore();
+    const existing = await store.get(key);
+    
+    const record: GameAnalysisRecord = {
+      key,
+      pgn,
+      annotations: {
+        arrows: state.annotations.arrows,
+        highlights: state.annotations.highlights,
+      },
+      savedAt: Date.now(),
+    };
+    
+    await store.set(record);
+  },
+
+  // Audio Actions (Wave 3 - Task 2) - delegate to audioEngine singleton
+  initAudio: () => {
+    audioEngine.initFromStorage();
+    const muted = audioEngine.isMuted();
+    set(s => ({ audio: { ...s.audio, muted } }));
+  },
+  toggleMute: () => {
+    const nextMuted = audioEngine.toggleMute();
+    set(s => ({ audio: { ...s.audio, muted: nextMuted } }));
+    return nextMuted;
   },
 
   clearError: () => set({ error: null }),

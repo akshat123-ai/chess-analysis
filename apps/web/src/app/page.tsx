@@ -11,6 +11,7 @@ import { GameInputs } from '../components/GameInputs';
 import { MoveList } from '../components/MoveList';
 import dynamic from 'next/dynamic';
 import { MultiGamePicker } from '../components/MultiGamePicker';
+import { AudioToggle } from '../features/audio/AudioToggle';
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
 import {
@@ -30,6 +31,8 @@ import {
   MoreHorizontal,
   Pencil,
   X,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 
 const BoardEditor = dynamic(() => import('../components/BoardEditor').then((m) => m.BoardEditor), { ssr: false });
@@ -117,6 +120,7 @@ export default function Page() {
   // Initialize preferences on client mount to prevent SSR hydration mismatch
   useEffect(() => {
     useChessStore.getState().initPreferences();
+    useChessStore.getState().loadAnnotations(undefined);
   }, []);
 
   // Sync theme attributes to root element
@@ -327,6 +331,9 @@ export default function Page() {
           >
             {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
           </button>
+
+          {/* Audio Mute Toggle */}
+          <AudioToggle />
 
           {/* About & Licenses Dialog Button */}
           <button
