@@ -134,9 +134,11 @@ export class AnalysisOrchestrator {
     subscriberSignal.addEventListener('abort', cleanup, { once: true });
 
     // Job completion → resolve all subscribers, cleanup entry
-    entry.promise.finally(() => {
-      this.inFlight.delete(key);
-    });
+    // Use .then with both handlers to avoid unhandled rejection from finally
+    entry.promise.then(
+      () => { this.inFlight.delete(key); },
+      () => { this.inFlight.delete(key); }
+    );
 
     return entry.promise;
   }
@@ -201,19 +203,35 @@ export class AnalysisOrchestrator {
     }
 
     // On completion (success or error), clean up
-    promise.finally(() => {
-      // If entry was already replaced or deleted, skip
-      if (!this.inFlight.has(key) || this.inFlight.get(key) !== entry) {
-        return;
+    // Use .then with both handlers to avoid unhandled rejection from finally
+    promise.then(
+      () => {
+        // If entry was already replaced or deleted, skip
+        if (!this.inFlight.has(key) || this.inFlight.get(key) !== entry) {
+          return;
+        }
+        // No subscribers = abort and delete
+        if (entry.subscribers.size === 0) {
+          abortController.abort();
+          this.inFlight.delete(key);
+        }
+        // If there are subscribers, they will be resolved via the shared promise
+        // and the entry will be cleaned up by subscribeToInFlight's finally
+      },
+      () => {
+        // If entry was already replaced or deleted, skip
+        if (!this.inFlight.has(key) || this.inFlight.get(key) !== entry) {
+          return;
+        }
+        // No subscribers = abort and delete
+        if (entry.subscribers.size === 0) {
+          abortController.abort();
+          this.inFlight.delete(key);
+        }
+        // If there are subscribers, they will be resolved via the shared promise
+        // and the entry will be cleaned up by subscribeToInFlight's finally
       }
-      // No subscribers = abort and delete
-      if (entry.subscribers.size === 0) {
-        abortController.abort();
-        this.inFlight.delete(key);
-      }
-      // If there are subscribers, they will be resolved via the shared promise
-      // and the entry will be cleaned up by subscribeToInFlight's finally
-    });
+    );
 
     return promise;
   }
