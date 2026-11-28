@@ -7,6 +7,8 @@ export interface EnginePoolOptions extends NativeEngineOptions {
   onEngineCrash?: (err: unknown) => void;
   onEngineRestart?: () => void;
   engineFactory?: (options: NativeEngineOptions) => NativeStockfishEngine;
+  /** Profile max threads for per-job clamping (default 4) */
+  profileMaxThreads?: number;
 }
 
 export class EnginePool implements ChessEngine {
@@ -51,6 +53,7 @@ export class EnginePool implements ChessEngine {
       threads: this.options.threads,
       hash: this.options.hash,
       numaPolicy: this.options.numaPolicy,
+      profileMaxThreads: this.options.profileMaxThreads ?? 4,
       onGoCommand: () => {
         this._totalInvocations++;
       },

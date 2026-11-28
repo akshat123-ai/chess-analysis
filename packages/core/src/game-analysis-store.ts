@@ -325,6 +325,27 @@ export class GameAnalysisStore {
   }
 
   /**
+   * Get the most recently saved game record
+   */
+  async getMostRecent(): Promise<GameAnalysisRecord | undefined> {
+    if (!this.isAvailable) return undefined;
+
+    try {
+      const db = this.ensureDB();
+      const entries = await this.getAllEntries(db);
+      const validEntries = entries.filter(e => !isExpired(e.savedAt));
+      if (validEntries.length === 0) return undefined;
+
+      // Sort by savedAt descending (most recent first)
+      const sorted = [...validEntries].sort((a, b) => b.savedAt - a.savedAt);
+      const { size, ...record } = sorted[0];
+      return record;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
    * Clear all game analysis data
    */
   async clear(): Promise<void> {
@@ -368,6 +389,7 @@ export class NoopGameAnalysisStore {
   async flushAutosave(): Promise<void> {}
   async delete(_id: string): Promise<void> {}
   async getAll(): Promise<GameAnalysisRecord[]> { return []; }
+  async getMostRecent(): Promise<GameAnalysisRecord | undefined> { return undefined; }
   async clear(): Promise<void> {}
   async close(): Promise<void> {}
 }

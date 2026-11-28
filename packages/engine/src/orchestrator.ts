@@ -158,10 +158,23 @@ export class AnalysisOrchestrator {
 
     const depth = limits.depth || 1;
 
-    const promise = this.pool
-      .analyze(fen, limits, options, jobSignal)
+    // Wrap pool.analyze in Promise.resolve().then() to ensure the call executes
+    // in a subsequent microtask. This guarantees our .catch(() => {}) handler
+    // is attached BEFORE any synchronous rejection from test mocks that throw
+    // inside an async function (which schedules rejection on the microtask queue).
+    const poolPromise = Promise.resolve().then(() =>
+      this.pool.analyze(fen, limits, options, jobSignal)
+    );
+    // Attach handler to the wrapper promise to mark as handled
+    poolPromise.catch(() => {});
+
+    const promise = poolPromise
+      .then((result) => {
+        // Success - keep the entry for subscribers
+        return result;
+      })
       .catch((err: unknown) => {
-        // Clean up on error
+        // Error - clean up entry and rethrow
         this.inFlight.delete(key);
         throw err;
       });

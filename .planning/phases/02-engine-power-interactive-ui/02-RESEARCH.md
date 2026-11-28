@@ -260,12 +260,12 @@ export const ENGINE_PROFILES: Record<string, EngineProfile> = {
 |---|-------|---------|---------------|
 | A1 | Browser supports `SharedArrayBuffer` under `credentialless` COEP | Architecture Patterns | Fallback to single-threaded worker if COEP is unsupported in specific enterprise environments. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Exact thread count on low-core mobile devices**
+1. **Exact thread count on low-core mobile devices** — **RESOLVED**
    - What we know: `navigator.hardwareConcurrency` provides core count.
    - What's unclear: Performance characteristics on low-end mobile devices when requesting 4 threads.
-   - Recommendation: Cap worker threads at `Math.min(4, navigator.hardwareConcurrency || 1)`.
+   - Recommendation: Cap worker threads at `Math.min(4, navigator.hardwareConcurrency || 1)` — **adopted** (see 02-01-PLAN.md Task 1 step 4 and T-02-03 mitigation).
 
 ## Environment Availability
 

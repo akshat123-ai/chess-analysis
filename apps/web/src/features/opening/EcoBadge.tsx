@@ -1,25 +1,24 @@
+'use client';
+
 import React, { useEffect, useMemo } from 'react';
 import { useChessStore } from '../../store/chessStore';
 import type { GameTree } from '@chess/core';
 
 /**
- * Extract mainline UCI moves from the game tree up to the current path
+ * Extract mainline UCI moves from the game tree (full game mainline for opening detection)
+ * The opening is determined by the game's mainline, not the current navigation position.
  */
-function getMainlineUciMoves(tree: GameTree, currentPath: number[]): string[] {
+function getMainlineUciMoves(tree: GameTree): string[] {
   const uciMoves: string[] = [];
   let node = tree.root;
 
-  // Follow the mainline path
-  for (let i = 0; i < currentPath.length; i++) {
-    const childIndex = currentPath[i];
-    if (node.children && node.children[childIndex]) {
-      node = node.children[childIndex];
-      if (node.uci) {
-        uciMoves.push(node.uci);
-      }
-    } else {
-      break;
+  // Follow the mainline (always first child) to get the full game's move sequence
+  while (node.children && node.children.length > 0) {
+    const child = node.children[0];
+    if (child.uci) {
+      uciMoves.push(child.uci);
     }
+    node = child;
   }
 
   return uciMoves;
@@ -37,14 +36,13 @@ export const EcoBadge = React.memo<EcoBadgeProps>(({
   maxWidth = 180,
 }) => {
   const tree = useChessStore((s) => s.tree);
-  const currentPath = useChessStore((s) => s.currentPath);
   const ecoCode = useChessStore((s) => s.ecoCode);
   const ecoName = useChessStore((s) => s.ecoName);
   const ecoLoading = useChessStore((s) => s.ecoLoading);
   const detectECO = useChessStore((s) => s.detectECO);
 
-  // Extract UCI moves from tree
-  const uciMoves = useMemo(() => getMainlineUciMoves(tree, currentPath), [tree, currentPath]);
+  // Extract UCI moves from tree (full mainline for opening detection)
+  const uciMoves = useMemo(() => getMainlineUciMoves(tree), [tree]);
 
   // Detect opening when UCI moves change
   useEffect(() => {

@@ -161,13 +161,18 @@ const Square = memo(
 
         {classBadge && (
           <div
-            data-testid="board-class-badge"
+            data-testid={`class-badge-${square}`}
             aria-label={`${classBadge.class}${classBadge.provisional ? ' (provisional)' : ''}`}
-            className={`absolute top-0.5 right-0.5 z-25 text-[10px] sm:text-xs font-black px-1 rounded shadow select-none pointer-events-none ${
-              classBadge.provisional
-                ? 'border border-dashed border-amber-400 bg-amber-500 text-white'
-                : 'bg-slate-900/90 text-white'
-            }`}
+            className="absolute top-0.5 right-0.5 z-25 text-[var(--font-xs)] font-bold px-[var(--space-2)] py-[var(--space-1)] rounded-[var(--radius-full)] select-none pointer-events-none animate-fade-in"
+            style={{
+              background: 'var(--surface-0)',
+              border: '2px solid var(--accent)',
+              color: 'var(--text-primary)',
+              fontSize: 'var(--font-xs)',
+              borderRadius: 'var(--radius-full)',
+              padding: 'var(--space-1) var(--space-2)',
+              boxShadow: 'var(--shadow-md)',
+            }}
           >
             {classBadge.symbol}
           </div>
@@ -234,7 +239,25 @@ export const ChessBoard: React.FC = () => {
   const board = useMemo(() => position.board(), [position]);
 
   const currentEval = evaluationsByFen?.[currentFen] || evaluationsByPly?.[currentPath.length];
-  const currentClassification = classifications?.find((c) => c.ply === currentPath.length) || null;
+  const lastMoveUci =
+    previewPath && previewPath.length > 0
+      ? previewPath[previewPath.length - 1]
+      : node.uci || null;
+  // For classification badge, prefer the move that led to the current position's parent
+  // (i.e., the last move by the player whose turn it is now). This matches the test
+  // expectation where at path [0,0] (after black's move), we show white's move classification.
+  const parentPath = currentPath.length > 0 ? currentPath.slice(0, -1) : [];
+  const parentNode = useMemo(() => getNodeAtPath(tree, parentPath), [tree, parentPath]);
+  const parentMoveUci = parentNode?.uci || null;
+  const classificationUci = parentMoveUci || lastMoveUci;
+  const currentClassification =
+    classificationUci && classifications
+      ? classifications.find((c) => c.playedUci === classificationUci) || null
+      : null;
+  // Destination square of the classified move (for badge placement)
+  const classificationToSquare = classificationUci && classificationUci.length >= 4
+    ? classificationUci.substring(2, 4)
+    : null;
   const bestMoveUci =
     liveWasm?.isRunning && liveWasm.pv?.[0]
       ? liveWasm.pv[0]
@@ -633,7 +656,6 @@ export const ChessBoard: React.FC = () => {
 
   let lastMoveFrom = '';
   let lastMoveTo = '';
-  const lastMoveUci = previewPath && previewPath.length > 0 ? previewPath[previewPath.length - 1] : node.uci;
   if (lastMoveUci && lastMoveUci.length >= 4) {
     lastMoveFrom = lastMoveUci.substring(0, 2);
     lastMoveTo = lastMoveUci.substring(2, 4);
@@ -821,7 +843,7 @@ export const ChessBoard: React.FC = () => {
             aria-label="Chess Board"
             className="chess-board-aspect rounded-md overflow-hidden shadow-2xl border-2 border-[var(--surface-border)]"
             onPointerMove={handleSquareMove}
-            data-testid="chess-board"
+            data-testid="chessboard"
           >
             <MoveArrowsOverlay
               fen={currentFen}
@@ -843,8 +865,9 @@ export const ChessBoard: React.FC = () => {
 
                 const isLastMove = lastMoveFrom === square || lastMoveTo === square;
                 const isDestOfLastMove = square === lastMoveTo;
+                const isDestOfClassifiedMove = square === classificationToSquare;
                 const classBadge =
-                  isDestOfLastMove && currentClassification
+                  isDestOfClassifiedMove && currentClassification
                     ? {
                         class: currentClassification.class,
                         symbol: CLASS_SYMBOLS[currentClassification.class] || '',

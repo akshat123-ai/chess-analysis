@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useChessStore } from '../store/chessStore';
-import { PlyNode, MoveClassification, CLASS_SYMBOLS } from '@chess/core';
+import { PlyNode, MoveClassification, CLASS_SYMBOLS, getCoachAdvice, CoachOutput, AnalysisVariation, ChessPosition, GameTree } from '@chess/core';
 import { ChevronRight, ChevronLeft, SkipBack, SkipForward } from 'lucide-react';
 
 interface MoveSpanProps {
@@ -10,12 +10,47 @@ interface MoveSpanProps {
   path: number[];
   classification?: MoveClassification | null;
   onSelect: (path: number[]) => void;
+  variations?: AnalysisVariation[];
+  position?: ChessPosition;
+  ecoCode?: string;
 }
 
+// Helper to get FEN for a given path
+const getFenForPath = (tree: GameTree, path: number[]): string => {
+  if (!tree || !tree.root) return '';
+  let node = tree.root;
+  for (const idx of path) {
+    if (!node.children || !node.children[idx]) return '';
+    node = node.children[idx];
+  }
+  return node.fenBefore || node.fenAfter || '';
+};
+
 const MoveSpan = React.memo(
-  ({ testId, label, san, path, classification, onSelect }: MoveSpanProps) => {
+  ({ testId, label, san, path, classification, onSelect, variations, position, ecoCode }: MoveSpanProps) => {
     const pathKey = useMemo(() => path.join(','), [path]);
     const isSelected = useChessStore((s) => s.currentPath.length === path.length && s.currentPath.join(',') === pathKey);
+
+    // Coach tooltip state
+    const [showTooltip, setShowTooltip] = useState(false);
+    const [coachAdvice, setCoachAdvice] = useState<CoachOutput | null>(null);
+    const tooltipRef = useRef<HTMLDivElement>(null);
+
+    // Compute coach advice when classification exists
+    useEffect(() => {
+      if (classification && position && variations && variations.length > 0) {
+        const advice = getCoachAdvice({
+          move: classification.playedUci,
+          classification,
+          position,
+          variations,
+          ecoCode,
+        });
+        setCoachAdvice(advice);
+      } else {
+        setCoachAdvice(null);
+      }
+    }, [classification, position, variations, ecoCode]);
 
     if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
       window.__renderedMoveSpans = ((window.__renderedMoveSpans || 0) + 1);
@@ -25,11 +60,23 @@ const MoveSpan = React.memo(
       ? `${label}${san} ${classification.class}${classification.provisional ? ' (provisional)' : ''}`
       : `${label}${san}`;
 
+    const handleMouseEnter = () => {
+      if (coachAdvice) {
+        setShowTooltip(true);
+      }
+    };
+
+    const handleMouseLeave = () => {
+      setShowTooltip(false);
+    };
+
     return (
       <span
         data-testid={testId}
         aria-label={ariaLabel}
         onClick={() => onSelect(path)}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
         className={`relative move-span cursor-pointer inline-flex items-center justify-between w-full px-2 py-0.5 rounded transition-colors ${
           isSelected
             ? 'selected-move bg-[var(--accent)] text-white font-semibold shadow-xs'
@@ -65,6 +112,38 @@ const MoveSpan = React.memo(
             )}
           </span>
         )}
+        {showTooltip && coachAdvice && (
+          <div
+            ref={tooltipRef}
+            role="tooltip"
+            aria-live="polite"
+            data-testid="coach-tooltip"
+            className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 max-w-[280px] text-xs leading-snug"
+            style={{
+              background: 'var(--surface-2)',
+              border: '1px solid var(--accent)',
+              borderLeft: '3px solid var(--accent)',
+              boxShadow: 'var(--shadow-md)',
+              padding: 'var(--space-2) var(--space-3)',
+              borderRadius: 'var(--radius-md)',
+              color: 'var(--text-primary)',
+              whiteSpace: 'pre-wrap',
+              wordBreak: 'break-word',
+            }}
+          >
+            {coachAdvice.text}
+            {coachAdvice.refutation && (
+              <div className="mt-1 text-[11px] opacity-80 font-mono">
+                {coachAdvice.refutation}
+              </div>
+            )}
+            {coachAdvice.motif && (
+              <div className="mt-1 text-[11px] opacity-70">
+                Motif: {coachAdvice.motif}
+              </div>
+            )}
+          </div>
+        )}
       </span>
     );
   },
@@ -99,6 +178,8 @@ export const MoveList: React.FC = () => {
   const currentPath = useChessStore((s) => s.currentPath);
   const goToPath = useChessStore((s) => s.goToPath);
   const classifications = useChessStore((s) => s.classification);
+  const evaluationsByFen = useChessStore((s) => s.evaluationsByFen);
+  const ecoCode = useChessStore((s) => s.ecoCode);
   const [showLegend, setShowLegend] = useState(false);
   const legendBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -371,6 +452,9 @@ export const MoveList: React.FC = () => {
                           path={row.white.path}
                           classification={classifications?.find((c) => c.ply === row.white!.ply)}
                           onSelect={handleSelect}
+                          variations={evaluationsByFen[getFenForPath(tree, row.white.path)]?.variations}
+                          position={getFenForPath(tree, row.white.path) ? ChessPosition.fromFen(getFenForPath(tree, row.white.path)) : undefined}
+                          ecoCode={ecoCode || undefined}
                         />
                       )}
                     </td>
@@ -383,6 +467,9 @@ export const MoveList: React.FC = () => {
                           path={row.black.path}
                           classification={classifications?.find((c) => c.ply === row.black!.ply)}
                           onSelect={handleSelect}
+                          variations={evaluationsByFen[getFenForPath(tree, row.black.path)]?.variations}
+                          position={getFenForPath(tree, row.black.path) ? ChessPosition.fromFen(getFenForPath(tree, row.black.path)) : undefined}
+                          ecoCode={ecoCode || undefined}
                         />
                       )}
                     </td>

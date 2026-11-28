@@ -19,7 +19,7 @@ This validation strategy maps each Phase 2 requirement to automated verification
 | Check | Description | Automated Command | Frequency |
 |-------|-------------|-------------------|-----------|
 | Profile selector renders | `EngineControls` shows Quick/Standard/Deep/Max, selection persists in `localStorage` | `pnpm --filter @chess/web test:unit --run -t "EngineControls"` | Per task commit |
-| Profile drives WASM config | Active profile's `hash`/`threads`/`movetime` applied to `WasmStockfishEngine` | `pnpm --filter @chess/engine test:unit --run -t "WasmStockfishEngine"` | Per task commit |
+| Profile drives WASM config | Active profile's `hash`/`threads`/`movetime` applied to `WasmStockfishEngine` | `pnpm --filter @chess/engine test --run -t "WasmStockfishEngine"` | Per task commit |
 | Multi-threaded WASM loads | Pthread worker initializes with `SharedArrayBuffer` when COOP/COEP present; falls back single-thread otherwise | `pnpm --filter @chess/web test:unit --run -t "multi-thread"` | Per task commit |
 | COOP/COEP headers served | Next.js responds with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` | `pnpm --filter @chess/web test:e2e --run -t "headers"` | Per wave merge |
 | SSE works under COEP | Cross-origin `EventSource` to `:3001` connects and streams analysis events | `pnpm --filter @chess/server test:unit --run -t "SSE"` | Per wave merge |

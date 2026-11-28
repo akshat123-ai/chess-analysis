@@ -684,6 +684,8 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
     reply.raw.setHeader('Cache-Control', 'no-cache, no-transform');
     reply.raw.setHeader('Connection', 'keep-alive');
     reply.raw.setHeader('X-Accel-Buffering', 'no');
+    // CORP: cross-origin for COI web app (COOP same-origin + COEP credentialless)
+    reply.raw.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 
     const corsOrigin = resolveCorsOrigin(request.headers.origin as string | undefined);
     if (corsOrigin) {
@@ -692,6 +694,8 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
     }
     reply.raw.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     reply.raw.setHeader('Access-Control-Allow-Headers', 'Content-Type, Last-Event-ID, X-Request-Id');
+    // Expose CORP header for cross-origin fetch from COI web app
+    reply.raw.setHeader('Access-Control-Expose-Headers', 'Cross-Origin-Resource-Policy');
 
     const lastEventId = request.headers['last-event-id'] || request.query.lastEventId;
     let startIndex = 0;
@@ -760,7 +764,11 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
       clearInterval(heartbeatTimer);
       cleanupSse();
       if (jobStore && (job.status === 'running' || job.status === 'pending')) {
-        jobStore.cancelJob(job.id);
+        try {
+          jobStore.cancelJob(job.id);
+        } catch {
+          // Ignore errors from cancellation (e.g., engine already stopped)
+        }
       }
     });
 

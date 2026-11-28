@@ -9,9 +9,11 @@ import { EngineControls } from '../components/EngineControls';
 import { PositionDetailsPanel } from '../components/PositionDetailsPanel';
 import { GameInputs } from '../components/GameInputs';
 import { MoveList } from '../components/MoveList';
+import { EcoBadge } from '../features/opening/EcoBadge';
 import dynamic from 'next/dynamic';
 import { MultiGamePicker } from '../components/MultiGamePicker';
 import { AudioToggle } from '../features/audio/AudioToggle';
+import { DrillMode } from '../features/drill/DrillMode';
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
 import {
@@ -103,6 +105,8 @@ export default function Page() {
   const loadPgn = useChessStore((s) => s.loadPgn);
   const error = useChessStore((s) => s.error);
   const clearError = useChessStore((s) => s.clearError);
+  const drillActive = useChessStore((s) => s.drill.active);
+  const drill = useChessStore((s) => s.drill);
   const theme = useChessStore((s) => s.theme);
   const toggleTheme = useChessStore((s) => s.toggleTheme);
   const boardTheme = useChessStore((s) => s.boardTheme);
@@ -113,15 +117,21 @@ export default function Page() {
   const [selectedGame, setSelectedGame] = useState('');
   const [showEditor, setShowEditor] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('summary');
+  const activeTab = useChessStore((s) => s.activeTab);
+  const setActiveTab = useChessStore((s) => s.setActiveTab);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   // Initialize preferences on client mount to prevent SSR hydration mismatch
   useEffect(() => {
     useChessStore.getState().initPreferences();
-    useChessStore.getState().loadAnnotations(undefined);
+    useChessStore.getState().initializeFromStore();
   }, []);
+
+  // Expose store for E2E tests (run on client only)
+  if (typeof window !== 'undefined') {
+    window.useChessStore = useChessStore;
+  }
 
   // Sync theme attributes to root element
   useEffect(() => {
@@ -386,10 +396,22 @@ export default function Page() {
                 </Profiler>
               </div>
             )}
+            
+            {/* Drill Mode Overlay - renders when drill is active */}
+            {drillActive && (
+              <div key="drill-dialog" className="absolute inset-0 z-40 flex items-center justify-center bg-[var(--surface-0)]/95 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Retry Mistake Drill">
+                <DrillMode />
+              </div>
+            )}
           </section>
 
           {/* Right Column: Side Panels (Eval Graph + Tabs + Move List) */}
           <section className={`side-panels-section flex-col h-full min-h-0 overflow-hidden ${showEditor ? 'editor-open' : 'flex'}`} aria-hidden={showEditor ? 'true' : undefined}>
+          {/* ECO Badge - shows opening name when game loaded */}
+          <div className="px-4 py-2 flex items-center justify-center w-full shrink-0">
+            <EcoBadge maxWidth={300} />
+          </div>
+
           {/* Eval Graph (tabIndex=0 for keyboard test) */}
           <div className="eval-graph-wrapper w-full shrink-0">
             <Profiler id="EvalGraph" onRender={onProfilerRender}>

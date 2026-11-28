@@ -6,7 +6,13 @@ import {
   CLASS_SYMBOLS,
   MoveClass,
   findCriticalPlies,
+  getCoachAdvice,
+  CoachOutput,
+  AnalysisVariation,
+  ChessPosition,
 } from '@chess/core';
+import { DrillMode } from '../features/drill/DrillMode';
+import { getNodeAtPath } from '@chess/core';
 import { BarChart2 } from 'lucide-react';
 
 export interface SummaryPanelProps {
@@ -26,6 +32,10 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
   const storeSummary = useChessStore(s => s.summary);
   const storeClassification = useChessStore(s => s.classification);
   const storeGoToPath = useChessStore(s => s.goToPath);
+  const evaluationsByFen = useChessStore(s => s.evaluationsByFen);
+  const ecoCode = useChessStore(s => s.ecoCode);
+  const enterDrill = useChessStore(s => s.enterDrill);
+  const tree = useChessStore(s => s.tree);
 
   const summary = propSummary !== undefined ? propSummary : storeSummary;
   const classification =
@@ -99,6 +109,18 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [goToNextMistake, goToPrevMistake]);
 
+  // Helper: get FEN before a given ply (main line)
+  const getFenBeforePly = useCallback((ply: number): string => {
+    if (!tree || !tree.root || ply <= 0) return '';
+    try {
+      const path = Array(ply).fill(0);
+      const node = getNodeAtPath(tree, path);
+      return node?.fenBefore || '';
+    } catch {
+      return '';
+    }
+  }, [tree]);
+
   // Top 10 critical moments by win-percent swing
   const criticalMoments = useMemo(() => {
     if (!summary?.criticalMoments || summary.criticalMoments.length === 0) {
@@ -111,6 +133,34 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
       .sort((a, b) => b.winPctLoss - a.winPctLoss)
       .slice(0, 10);
   }, [summary, classification]);
+
+  // Compute coach advice for each critical moment
+  const criticalMomentsWithAdvice = useMemo(() => {
+    return criticalMoments.map(m => {
+      // Find the classification for this ply
+      const cls = classification?.find(c => c.ply === m.ply);
+      if (!cls) return { moment: m, advice: null };
+
+      // Get FEN before this move from tree
+      const fen = getFenBeforePly(m.ply);
+      if (!fen) return { moment: m, advice: null };
+
+      const position = ChessPosition.fromFen(fen);
+      const variations = evaluationsByFen[fen]?.variations || [];
+
+      if (variations.length === 0) return { moment: m, advice: null };
+
+      const advice = getCoachAdvice({
+        move: cls.playedUci,
+        classification: cls,
+        position,
+        variations,
+        ecoCode: ecoCode || undefined,
+      });
+
+      return { moment: m, advice, fen };
+    });
+  }, [criticalMoments, classification, evaluationsByFen, ecoCode, getFenBeforePly]);
 
   const jumpToFirstClassMove = (color: 'w' | 'b', cls: string) => {
     const firstMove = classification.find(c => c.color === color && c.class === cls);
@@ -274,7 +324,7 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
             Top Critical Moments
           </h3>
           <div className="max-h-48 overflow-y-auto border border-[var(--surface-border)] rounded bg-[var(--surface-2)] divide-y divide-[var(--surface-border)]">
-            {criticalMoments.map((m, idx) => {
+            {criticalMomentsWithAdvice.map(({ moment: m, advice, fen }, idx) => {
               const symbol = CLASS_SYMBOLS[m.class] || '';
               return (
                 <div
@@ -287,23 +337,66 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
                   onKeyDown={e => {
                     if (e.key === 'Enter') onSelect(m.ply);
                   }}
-                  className="p-2 flex items-center justify-between text-xs hover:bg-[var(--surface-3)] cursor-pointer transition"
+                  className="p-2 flex flex-col gap-1 hover:bg-[var(--surface-3)] cursor-pointer transition"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="text-[var(--text-muted)] font-mono text-[11px]">#{idx + 1}</span>
-                    <span className="font-bold text-[var(--text-primary)]">
-                      Ply {m.ply} ({m.color === 'w' ? 'White' : 'Black'})
-                    </span>
-                    <span className="font-mono text-[var(--text-secondary)]">{m.playedUci}</span>
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[var(--text-muted)] font-mono text-[11px]">#{idx + 1}</span>
+                      <span className="font-bold text-[var(--text-primary)]">
+                        Ply {m.ply} ({m.color === 'w' ? 'White' : 'Black'})
+                      </span>
+                      <span className="font-mono text-[var(--text-secondary)]">{m.playedUci}</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-medium text-amber-500 dark:text-amber-300">
+                        {m.class} {symbol}
+                      </span>
+                      <span className="text-rose-500 dark:text-rose-400 font-semibold font-mono">
+                        -{m.winPctLoss}% win chance
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-medium text-amber-500 dark:text-amber-300">
-                      {m.class} {symbol}
-                    </span>
-                    <span className="text-rose-500 dark:text-rose-400 font-semibold font-mono">
-                      -{m.winPctLoss}% win chance
-                    </span>
-                  </div>
+                  {advice && (
+                    <div
+                      className="text-xs text-[var(--text-secondary)] pl-6 border-l-2 border-[var(--accent)] ml-1"
+                      style={{
+                        fontSize: 'var(--font-sm)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {advice.text}
+                      {advice.refutation && (
+                        <span className="ml-2 text-[11px] opacity-70 font-mono">
+                          {advice.refutation}
+                        </span>
+                      )}
+                      {advice.motif && (
+                        <span className="ml-2 text-[11px] opacity-60">
+                          Motif: {advice.motif}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {/* Retry Mistake button for bad moves */}
+                  {['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win'].includes(m.class) && fen && (
+                    <button
+                      data-testid={`retry-mistake-${m.ply}`}
+                      onClick={() => {
+                        const cls = classification?.find(c => c.ply === m.ply);
+                        if (cls) {
+                          enterDrill({
+                            fenBefore: fen,
+                            bestMoveUci: m.bestUci || '',
+                            classification: cls,
+                          });
+                        }
+                      }}
+                      className="mt-1.5 w-full btn-primary text-xs px-3 py-1.5 rounded font-semibold transition"
+                      aria-label={`Retry ply ${m.ply} ${m.class} in Drill Mode`}
+                    >
+                      Retry Mistake
+                    </button>
+                  )}
                 </div>
               );
             })}

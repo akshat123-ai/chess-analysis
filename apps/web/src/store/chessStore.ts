@@ -39,7 +39,7 @@ export interface DrillState {
   active: boolean;
   fenBefore: string;
   bestMoveUci: string;
-  classification: MoveClassification;
+  classification: MoveClassification | null;
   attempt: number;
   status: 'idle' | 'solving' | 'solved' | 'failed';
   hintSquare: string | null;
@@ -106,6 +106,10 @@ export interface ChessState {
   pgn: string | null;
   flipped: boolean;
   resigned: 'w' | 'b' | null;
+
+  // UI State
+  activeTab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play';
+  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play') => void;
 
   // Play Mode State (Part 3)
   playMode: PlayModeState;
@@ -212,6 +216,7 @@ export interface ChessState {
   setActiveColor: (color: string) => void;
   loadAnnotations: (record: GameAnalysisRecord | undefined) => void;
   saveAnnotationsToStore: () => Promise<void>;
+  initializeFromStore: () => Promise<void>;
 
   // Audio Actions (Wave 3 - Task 2)
   initAudio: () => void;
@@ -251,6 +256,9 @@ export const useChessStore = create<ChessState>((set, get) => ({
   pgn: null,
   flipped: false,
   resigned: null,
+
+  activeTab: 'summary' as const,
+  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play') => set({ activeTab: tab }),
 
   playMode: {
     active: false,
@@ -303,16 +311,16 @@ export const useChessStore = create<ChessState>((set, get) => ({
   detectECO: async (moves: string[]) => {
     set({ ecoLoading: true });
     try {
-      // Dynamic import to keep ECO lazy-loaded
-      const { detectGameOpening } = await import('@chess/core/eco');
+      // Dynamic import via wrapper to ensure proper code-splitting in Next.js standalone build
+      const { detectGameOpening } = await import('../features/opening/eco-wrapper').then(m => m.loadEcoModule());
       // Convert UCI moves to FENs by replaying the game
       const { ChessPosition } = await import('@chess/core');
-      const chess = ChessPosition.fromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+      let chess = ChessPosition.fromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
       const fens: string[] = [];
       for (const uci of moves) {
         const result = chess.applyMove(uci);
         fens.push(result.position.fenStr);
-        // Update chess to new position
+        chess = result.position; // Update chess to new position
       }
       const opening = await detectGameOpening(fens);
       if (opening) {
@@ -329,7 +337,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
     active: false,
     fenBefore: '',
     bestMoveUci: '',
-    classification: null as any,
+    classification: null as MoveClassification | null,
     attempt: 0,
     status: 'idle' as const,
     hintSquare: null,
@@ -411,6 +419,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
     try {
       const trees = parsePgn(pgn);
       if (trees.length === 0) throw new InvalidPgnError('No games found in PGN');
+
+      // Synchronously update Zustand state first (tests depend on this)
       set({
         trees,
         tree: trees[0],
@@ -427,6 +437,38 @@ export const useChessStore = create<ChessState>((set, get) => ({
         evaluationsByFen: {},
         evaluationsByPly: {},
       });
+
+      // Asynchronously hydrate saved IndexedDB analysis/annotations in background
+      // Guard with pgn check to prevent race conditions if loadPgn called again
+      const currentPgn = pgn;
+      (async () => {
+        try {
+          const store = await createGameAnalysisStore();
+          const id = computePgnHash(currentPgn);
+          const record = await store.get(id);
+          // Only hydrate if this PGN is still the current one
+          if (get().pgn === currentPgn && record) {
+            get().loadAnnotations(record);
+            // Also restore full analysis data if available
+            if (record.analysis) {
+              const evaluationsByFen: Record<string, AnalysisResult> = {};
+              const evaluationsByPly: Record<number, AnalysisResult> = {};
+              record.analysis.results.forEach((result, idx) => {
+                if (result.fen) evaluationsByFen[result.fen] = result;
+                evaluationsByPly[idx] = result;
+              });
+              set({
+                classification: record.analysis.classifications || [],
+                summary: null, // Summary can be recomputed from classification
+                evaluationsByFen,
+                evaluationsByPly,
+              });
+            }
+          }
+        } catch {
+          // Silent failure — in-memory state is authoritative
+        }
+      })();
     } catch (e: unknown) {
       const err = e as Error;
       set({ error: err?.message || 'Failed to parse PGN' });
@@ -1036,7 +1078,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
   // Drill Actions (Wave 4)
   enterDrill: (params: { fenBefore: string; bestMoveUci: string; classification: MoveClassification }) => {
-    set({
+    set((state) => ({
       drill: {
         active: true,
         fenBefore: params.fenBefore,
@@ -1046,14 +1088,15 @@ export const useChessStore = create<ChessState>((set, get) => ({
         status: 'solving',
         hintSquare: null,
         coachAdvice: undefined,
-        enterDrill: get().drill.enterDrill,
-        submitMove: get().drill.submitMove,
-        requestHint: get().drill.requestHint,
-        showSolution: get().drill.showSolution,
-        playOut: get().drill.playOut,
-        exitDrill: get().drill.exitDrill,
+        // Use root store actions (stable references) instead of drill state functions
+        enterDrill: state.enterDrill,
+        submitMove: state.submitMove,
+        requestHint: state.requestHint,
+        showSolution: state.showSolution,
+        playOut: state.playOut,
+        exitDrill: state.exitDrill,
       },
-    });
+    }));
   },
 
   submitMove: (uci: string) => {
@@ -1152,7 +1195,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
         active: false,
         fenBefore: '',
         bestMoveUci: '',
-        classification: null as any,
+        classification: null as MoveClassification | null,
         attempt: 0,
         status: 'idle',
         hintSquare: null,
@@ -1293,28 +1336,77 @@ export const useChessStore = create<ChessState>((set, get) => ({
       set(s => ({
         annotations: { ...s.annotations, arrows: record.annotations.arrows || [], highlights: record.annotations.highlights || [] }
       }));
+      // Also restore full analysis data if available
+      if (record.analysis) {
+        const evaluationsByFen: Record<string, AnalysisResult> = {};
+        const evaluationsByPly: Record<number, AnalysisResult> = {};
+        record.analysis.results.forEach((result, idx) => {
+          if (result.fen) evaluationsByFen[result.fen] = result;
+          evaluationsByPly[idx] = result;
+        });
+        set({
+          classification: record.analysis.classifications || [],
+          summary: null,
+          evaluationsByFen,
+          evaluationsByPly,
+        });
+      }
     }
   },
   saveAnnotationsToStore: async () => {
     const state = get();
     const pgn = state.pgn;
     if (!pgn) return;
-    
-    const key = computePgnHash(pgn);
+
+    const id = computePgnHash(pgn);
     const store = await createGameAnalysisStore();
-    const existing = await store.get(key);
-    
+    const existing = await store.get(id);
+
     const record: GameAnalysisRecord = {
-      key,
+      id,
       pgn,
+      analysis: {
+        results: Object.values(state.evaluationsByFen),
+        classifications: state.classification,
+      },
       annotations: {
         arrows: state.annotations.arrows,
         highlights: state.annotations.highlights,
       },
       savedAt: Date.now(),
     };
-    
+
     await store.set(record);
+  },
+
+  // Initialize store from IndexedDB (most recent game)
+  initializeFromStore: async () => {
+    const store = await createGameAnalysisStore();
+    const record = await store.getMostRecent();
+    if (record) {
+      // Load the PGN which will set up the game tree
+      const trees = parsePgn(record.pgn);
+      if (trees.length > 0) {
+        set({
+          trees,
+          tree: trees[0],
+          activeTreeIndex: 0,
+          currentPath: [],
+          positionCounts: positionCountsForPath(trees[0], []),
+          error: null,
+          pgn: record.pgn,
+          resigned: null,
+          previewPath: null,
+          previewFen: null,
+          classification: [],
+          summary: null,
+          evaluationsByFen: {},
+          evaluationsByPly: {},
+        });
+        // Load annotations and full analysis data
+        get().loadAnnotations(record);
+      }
+    }
   },
 
   // Audio Actions (Wave 3 - Task 2) - delegate to audioEngine singleton
@@ -1333,6 +1425,6 @@ export const useChessStore = create<ChessState>((set, get) => ({
   reset: () => get().newGame(),
 }));
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
   (window as unknown as Record<string, unknown>).useChessStore = useChessStore;
 }

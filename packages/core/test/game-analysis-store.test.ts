@@ -159,12 +159,12 @@ function setupMockIDB() {
     }),
   };
   
-  // @ts-ignore
+  // @ts-expect-error - mocking global indexedDB for tests
   global.indexedDB = mockIndexedDB;
 }
 
 function teardownMockIDB() {
-  // @ts-ignore
+  // @ts-expect-error - cleaning up global indexedDB mock
   delete global.indexedDB;
   mockIndexedDB = null;
   Object.keys(mockIDB).forEach(key => delete mockIDB[key]);

@@ -35,12 +35,13 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm run build && pnpm run start',
+    command: 'node .next/standalone/apps/web/server.js',
     url: 'http://localhost:3000',
     timeout: 120000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: true,
     env: {
       NEXT_PUBLIC_E2E: '1',
+      NODE_ENV: 'production',
     },
   }
 });
