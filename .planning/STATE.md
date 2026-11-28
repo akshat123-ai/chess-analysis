@@ -1,8 +1,8 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-last_updated: "2026-11-28T17:00:00.000Z"
-state_head: d334ca7
+last_updated: "2026-11-28T23:00:00.000Z"
+state_head: f0e0b03
 progress:
   total_phases: 8
   completed_phases: 2
@@ -119,6 +119,7 @@ Total Phases: 2
 - Architecture invariants are non-negotiable (zero chess rules in web, White-perspective evals, design tokens, test suite green)
 - Two parallel tracks: Track A (engine), Track B (interactivity)
 - Inspiration: WintrChess, Lichess, Chess.com
+- **Unhandled rejection fix (2026-11-28)**: Replace `.finally()` with `.then(onFulfilled, onRejected)` in `orchestrator.ts` (lines 137, 204) — `.finally()` creates a new Promise that inherits rejection without a catch handler, causing 110 unhandled errors in server tests when mock pools abort. Now all 4 packages exit clean.
 - **multipv?: number on AnalysisLimits clamped 1..5 default 1** (CONTEXT.md D-01)
 - **Backward compat: response uses existing AnalysisResult.variations[] — no new fields**
 - **UCI allowlist only: MultiPV, Hash, Threads, UCI_LimitStrength, UCI_Elo, Skill Level**
