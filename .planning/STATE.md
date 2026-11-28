@@ -1,14 +1,14 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-last_updated: "2026-11-27T17:00:00.000Z"
-state_head: 903a0b3
+last_updated: "2026-11-28T17:00:00.000Z"
+state_head: d334ca7
 progress:
   total_phases: 8
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 8
-  completed_plans: 7
-  percent: 87
+  completed_plans: 8
+  percent: 100
 ---
 
 Total Phases: 2
@@ -16,15 +16,16 @@ Total Phases: 2
 # Chess Analysis Web App Upgrade - Project State
 
 ## Current Phase
-**Phase 0: Map & Spec** ✅ **COMPLETE**  
-**Phase 1: Discuss** ✅ **COMPLETE** — CONTEXT.md locked  
-**Phase 1: Plan 01 (Multi-PV Core)** ✅ **COMPLETE** — Multi-PV end-to-end flow wired, all test suites green  
-**Phase 1: Plan 02 (Persistent Cache)** ✅ **COMPLETE** — SQLite + IndexedDB backends, write-through, hydration, graceful shutdown  
-**Phase 1: Plan 03 (ECO Opening Book)** ✅ **COMPLETE** — Lichess TSV → generated TS tree, lazy subpath export, getOpening/detectGameOpening with tie-break  
-**Phase 1: Plan 04 (Request Deduplication)** ✅ **COMPLETE** — In-flight deduplication keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job  
+**Phase 0: Map & Spec** ✅ **COMPLETE**
+**Phase 1: Discuss** ✅ **COMPLETE** — CONTEXT.md locked
+**Phase 1: Plan 01 (Multi-PV Core)** ✅ **COMPLETE** — Multi-PV end-to-end flow wired, all test suites green
+**Phase 1: Plan 02 (Persistent Cache)** ✅ **COMPLETE** — SQLite + IndexedDB backends, write-through, hydration, graceful shutdown
+**Phase 1: Plan 03 (ECO Opening Book)** ✅ **COMPLETE** — Lichess TSV → generated TS tree, lazy subpath export, getOpening/detectGameOpening with tie-break
+**Phase 1: Plan 04 (Request Deduplication)** ✅ **COMPLETE** — In-flight deduplication keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job
 **Phase 2: Plan 01 (Engine Profiles + Coach + COOP/COEP/CORP + pthread WASM)** ✅ **COMPLETE** — Profile presets, deterministic coach, security headers, WASM thread detection + fallback, env floor override + reset  
-**Phase 2: Plan 02 (MultiPV Selector + ECO Badge + Game-Analysis Store)** ✅ **COMPLETE** — EngineControls chips + keyboard, LinesPanel mirror/animation, EcoBadge lazy-loaded, IndexedDB store with caps/eviction/noop/hydrate  
+**Phase 2: Plan 02 (MultiPV Selector + ECO Badge + Game-Analysis Store)** ✅ **COMPLETE** — EngineControls chips + keyboard, LinesPanel mirror/animation, EcoBadge lazy-loaded, IndexedDB store with caps/eviction/noop/hydrate
 **Phase 2: Plan 03 (Interactivity: Annotations + Web Audio + CSS Animations)** ✅ **COMPLETE** — Right-click arrows/highlights persisted to IndexedDB, 5 synthesized Web Audio sounds with gesture gate, CSS transform piece animations with prefers-reduced-motion, bundle budget maintained
+**Phase 2: Plan 04 (Retry Mistake Drill + Coach UI + ChessBoard TestIDs + Full Persistence)** ✅ **COMPLETE** — Drill mode with sandbox/judgment/hint/solution/play-out, Coach surfaces (MoveList tooltip, SummaryPanel inline, ClassificationMarks badges), ChessBoard destination-square badges, loadPgn sync-first + async hydration, full analysis data IndexedDB persistence, Cross-origin SSE verified, EcoBadge 'use client', standalone build copy script
 
 ## Completed Work
 - [x] Codebase exploration: README.md, ARCHITECTURE.md, package.json, test-baseline.json
@@ -83,6 +84,11 @@ Total Phases: 2
   - multipv=1 (Quick profile) handled gracefully in coach/classification
   - Bundle budget: 541.66 KB / 595.79 KB (under budget)
   - All tests pass: core 246, engine 64, server 155, web 92
+- [x] **Phase 2 Plan 02 executed** — MultiPV Selector + ECO Badge + Game-Analysis Store:
+  - EngineControls: MultiPV 1-5 chip selector + keyboard shortcuts, LinesPanel mirror with animation
+  - EcoBadge: lazy-loaded via `@chess/core/eco` detectGameOpening, displays opening name in header
+  - IndexedDB GameAnalysisStore: separate DB keyed by PGN hash, cap 200 games/50MB/30d, LRU eviction, noop fallback
+  - Bundle budget: 541.66 KB / 595.79 KB (under budget)
 - [x] **Phase 2 Plan 03 executed** — Interactivity: Annotations + Web Audio + CSS Animations (commits 9b8fd2c, 0cd5d09, 80a20d5):
   - Right-click + drag draws arrows (SVG paths with arrowhead); right-click toggles square highlights (circles/rings)
   - 4 theme-token colors (--accent, --success, --warning, --danger); max 20 arrows + 20 highlights with auto-prune
@@ -92,6 +98,20 @@ Total Phases: 2
   - CSS transform piece animations: .chess-piece transition 200ms cubic-bezier(0.4,0,0.2,1); FLIP technique using % translates; prefers-reduced-motion disables
   - Bundle budget: 541.66 KB / 595.79 KB (under budget)
   - Tests: 7 annotations + 12 audio-engine = 19 passing; bundle-budget test green
+- [x] **Phase 2 Plan 04 executed** — Retry Mistake Drill + Coach UI + ChessBoard TestIDs + Full Persistence (commit d334ca7):
+  - Retry Mistake Drill Mode: sandbox (fenBefore, no GameTree mutation), judgment (Solved = Best/Excellent/Good or ≤30cp/≤5win%), Hint (bestMove.from), Show Solution, optional Play out from here → PlayModeState
+  - Coach surfaces: MoveList tooltip on classified moves, SummaryPanel inline coach text for critical moments, ClassificationMarks badges on move entries
+  - ChessBoard testid fixes: destination-square classification badges with `data-testid="square-{alg}"` + `data-testid="class-badge-{class}"`
+  - loadPgn: synchronous Zustand state update first, then fire-and-forget async IndexedDB hydration with `if (get().pgn === pgn)` race guard
+  - saveAnnotationsToStore/initializeFromStore/loadAnnotations: full analysis data persistence (evaluationsByFen, evaluationsByPly, classification, summary, annotations)
+  - EcoBadge: 'use client' directive for production standalone build
+  - Standalone build: copy-standalone.mjs copies .next/static and public to standalone output
+  - Cross-origin SSE: COOP same-origin + COEP credentialless on :3000, CORP cross-origin on :3001, window.crossOriginIsolated === true verified
+  - window.useChessStore exposed in component body for E2E access
+  - Bundle budget: 542.75 KB / 595.79 KB (under budget)
+  - All test suites green: Core 260, Engine 64, Web unit 164, E2E 18
+  - Typecheck: all packages pass
+  - Lint: all packages pass
 
 ## Decisions Made
 - Target repository: `D:\app\Chess App\chess engine` (main monorepo)
@@ -132,7 +152,9 @@ Total Phases: 2
 11. ~~Execute Phase 2 Plan 01~~ ✅ DONE
 12. ~~Execute Phase 2 Plan 02~~ ✅ DONE
 13. ~~Execute Phase 2 Plan 03~~ ✅ DONE
-14. Execute Phase 2 Plan 04
+14. ~~Execute Phase 2 Plan 04~~ ✅ DONE
+15. **Phase 2 CLOSEOUT: All 4 plans complete, all test suites green, commit d334ca7**
+16. Ready for Phase 3 (Cloud Engine Fallback) or Phase 5 (Annotation Layer) per ROADMAP.md
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
