@@ -1,10 +1,11 @@
 ---
 phase: "05"
 slug: "annotation-layer-side-by-side-layout-track-b-layout"
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-11-30"
+reviewed_at: "2026-12-01"
 ---
 
 # Phase 5 — UI Design Contract
@@ -56,7 +57,7 @@ Existing `data-testid` values are a Playwright contract. **Never rename or remov
 
 ## Spacing Scale
 
-Declared values (multiples of 4, matching existing `--space-*` tokens):
+Declared values (multiples of 4 — existing `--space-*` tokens plus one reserved 64px step that has no token):
 
 | Token | Value | Usage |
 |-------|-------|-------|
@@ -157,6 +158,20 @@ any element that is not in the list above.
 ---
 
 ## Layout Contract
+
+**Primary visual anchor: the board.** It is the largest, highest-saturation surface on every viewport and the
+first thing the eye must land on; the surrounding chrome stays quiet (`--surface-0`/`--surface-1`) so nothing
+competes with it.
+
+Focal priority, in order:
+
+1. **Primary — the board.** Largest element, full-saturation pieces, annotation arrows/highlights as the only
+   saturated overlays. Nothing else in the workspace may use `--accent` at board scale.
+2. **Secondary — the right column and its contents.** Eval graph, tabs card, MoveList, collapsed inspector bar.
+   Same surface family, lower saturation, one accent token per interactive affordance (see Color).
+3. **Tertiary — persistent chrome.** Header, player strips, tab bar, nav footer, eval bar. Muted, never accent.
+4. **Transient top layer.** Context menu, confirm popover, undo toast, threat chip. The only elements allowed
+   above the board in z-order and the only ones allowed to enter with motion.
 
 ### Desktop (≥1100px width and ≥560px height)
 
@@ -445,6 +460,10 @@ state the recovery window.
 
 ## UI Considerations
 
+Probe: `ui-consideration-probe.cjs` over 15 elements (E1–E15). Authored element-kind unions were used where the
+English prose classifier missed cues (clipboard error, serialization error, long toast text, undo-after-reload,
+persistence failure). No category was left unclassified.
+
 Applicable state considerations resolved: **13 covered, 2 backstop, 0 unresolved**
 
 | Category | Element(s) | Status | Resolution / Reason |
@@ -531,12 +550,13 @@ Frozen (do not touch): `annotation-layer-svg`, `annotation-arrow-*`, `annotation
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: FLAG → addressed (primary visual anchor + focal priority declared in Layout Contract)
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** APPROVED — 2026-12-01 — 7/7 dimensions passed, 1 non-blocking FLAG remediated in this revision.
+**Next:** `/gsd-plan-phase 5` (planner consumes this file as design context).
