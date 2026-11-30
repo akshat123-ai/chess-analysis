@@ -407,15 +407,14 @@ export default function Page() {
 
           {/* Right Column: Side Panels (Eval Graph + Tabs + Move List) */}
           <section className={`side-panels-section flex-col h-full min-h-0 overflow-hidden ${showEditor ? 'editor-open' : 'flex'}`} aria-hidden={showEditor ? 'true' : undefined}>
-          {/* ECO Badge - shows opening name when game loaded */}
-          <div className="px-4 py-2 flex items-center justify-center w-full shrink-0">
-            <EcoBadge maxWidth={300} />
-          </div>
-
-          {/* Eval Graph (tabIndex=0 for keyboard test) */}
+          {/* Eval Graph (tabIndex=0 for keyboard test) — the opening badge shares its header row */}
           <div className="eval-graph-wrapper w-full shrink-0">
             <Profiler id="EvalGraph" onRender={onProfilerRender}>
-              <EvalGraph />
+              <EvalGraph
+                headerAccessory={
+                  <EcoBadge maxWidth={Math.max(180, Math.min(300, panelWidth - 160))} />
+                }
+              />
             </Profiler>
           </div>
 

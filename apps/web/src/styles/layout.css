@@ -389,7 +389,7 @@
 @container main-area (min-width: 1068px) {
   .chess-board-aspect {
     --eval-bar-total-w: 36px;
-    --board-chrome-h: 114px;
+    --board-chrome-h: 136px;
     --panel-w: clamp(444px, 25vw, 480px);
     --layout-gap: 24px;
     --avail-w: calc(100cqw - var(--panel-w) - var(--layout-gap) - var(--eval-bar-total-w));
@@ -403,7 +403,7 @@
 @container main-area (min-width: 968px) and (max-width: 1067px) {
   .chess-board-aspect {
     --eval-bar-total-w: 40px;
-    --board-chrome-h: 114px;
+    --board-chrome-h: 136px;
     --panel-w: clamp(444px, 44vw, 460px);
     --layout-gap: 12px;
     --avail-w: calc(100cqw - var(--panel-w) - var(--layout-gap) - var(--eval-bar-total-w));
@@ -417,7 +417,7 @@
 @container main-area (max-width: 967px) {
   .chess-board-aspect {
     --eval-bar-total-w: 40px;
-    --board-chrome-h: 114px;
+    --board-chrome-h: 136px;
     --panel-w: clamp(260px, 35vw, 380px);
     --layout-gap: 20px;
     --avail-w: calc(100cqw - var(--panel-w) - var(--layout-gap) - var(--eval-bar-total-w));

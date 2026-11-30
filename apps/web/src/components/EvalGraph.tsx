@@ -23,6 +23,8 @@ export interface EvalGraphProps {
   dataPoints?: EvalGraphDataPoint[];
   currentPly?: number;
   onSelectPly?: (ply: number) => void;
+  /** Rendered in the card header, right-aligned (e.g. the opening badge). */
+  headerAccessory?: React.ReactNode;
 }
 
 interface StaticEvalSvgProps {
@@ -99,10 +101,10 @@ const StaticEvalSvg = React.memo<StaticEvalSvgProps>(({
 
       {/* 50% label (contrast >= 3:1 in both themes) */}
       <text
-        x={paddingX - 4}
-        y={midY + 3}
+        x={paddingX - 5}
+        y={midY + 4}
         textAnchor="end"
-        fontSize="9"
+        fontSize="11"
         fill="var(--text-secondary)"
         className="font-mono font-bold"
       >
@@ -148,12 +150,12 @@ const StaticEvalSvg = React.memo<StaticEvalSvgProps>(({
             onMouseLeave={() => setHoveredIndex(null)}
           >
             <title>{accessibleName}</title>
-            <circle cx={cx} cy={cy} r={7} fill={badgeColor} stroke="#0f172a" strokeWidth={1.5} />
+            <circle cx={cx} cy={cy} r={8} fill={badgeColor} stroke="#0f172a" strokeWidth={1.5} />
             <text
               x={cx}
-              y={cy + 3}
+              y={cy + 3.5}
               textAnchor="middle"
-              fontSize="9"
+              fontSize="10"
               fontWeight="bold"
               fill="#ffffff"
               className="select-none pointer-events-none"
@@ -198,6 +200,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   dataPoints: propDataPoints,
   currentPly: propCurrentPly,
   onSelectPly: propOnSelectPly,
+  headerAccessory,
 }) => {
   if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
     window.__renderedEvalGraph = ((window.__renderedEvalGraph || 0) + 1);
@@ -288,7 +291,8 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   // SVG Dimensions
   const viewWidth = 600;
   const viewHeight = 120;
-  const paddingX = 24;
+  // paddingX leaves room for the axis label ("50%") drawn left of the plot area.
+  const paddingX = 32;
   const paddingTop = 12;
   const paddingBottom = 20;
   const plotWidth = viewWidth - paddingX * 2;
@@ -414,8 +418,9 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       onKeyDown={handleKeyDown}
       className="eval-graph-card relative w-full h-[120px] min-h-[120px] max-h-[120px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-between box-border"
     >
-      <div className="flex justify-between items-center text-xs text-[var(--text-secondary)] mb-0.5 px-1 shrink-0">
-        <span className="font-semibold text-[var(--text-primary)]">White Win Chance</span>
+      <div className="eval-graph-header flex justify-between items-center gap-2 text-xs text-[var(--text-secondary)] mb-0.5 px-1 shrink-0 min-w-0">
+        <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">White Win Chance</span>
+        {headerAccessory}
       </div>
 
       <svg
@@ -447,9 +452,9 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
             y={midY}
             dy="-0.7em"
             textAnchor="middle"
-            fill="var(--text-muted)"
-            fontSize="12"
-            fontWeight="500"
+            fill="var(--text-secondary)"
+            fontSize="13"
+            fontWeight="600"
             className="pointer-events-none select-none"
           >
             Run analysis to see the evaluation curve

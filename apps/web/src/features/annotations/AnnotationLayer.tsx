@@ -234,12 +234,11 @@ export const AnnotationControls: React.FC = () => {
   return (
     <div
       data-testid="annotation-controls"
-      className="flex flex-wrap items-center gap-2 p-2 bg-[var(--surface-1)] border-[var(--surface-border)] rounded-lg"
+      className="flex items-center gap-1.5"
       role="group"
       aria-label="Annotation Controls"
     >
-      <span className="text-xs text-[var(--text-secondary)]">Color:</span>
-      <div className="flex items-center gap-1" role="radiogroup" aria-label="Annotation color">
+      <div className="flex items-center gap-0.5" role="radiogroup" aria-label="Annotation color">
         {annotationColors.map(({ name, var: colorVar }) => (
           <button
             key={colorVar}
@@ -248,7 +247,7 @@ export const AnnotationControls: React.FC = () => {
             aria-checked={annotations.activeColor === colorVar}
             aria-label={name}
             onClick={() => setActiveColor(colorVar)}
-            className={`w-6 h-6 rounded border-2 transition-all ${
+            className={`w-5 h-5 rounded border-2 transition-all ${
               annotations.activeColor === colorVar
                 ? 'border-[var(--text-primary)] scale-110 shadow-md'
                 : 'border-transparent hover:border-[var(--surface-border)]'
@@ -261,20 +260,25 @@ export const AnnotationControls: React.FC = () => {
         ))}
       </div>
 
-      <div className="w-px h-6 bg-[var(--surface-border)] mx-1" />
+      <div className="w-px h-5 bg-[var(--surface-border)] mx-1" aria-hidden="true" />
 
-      <span className="text-xs text-[var(--text-secondary)]">
-        Arrows: {annotations.arrows.length}/{annotations.maxArrows} | Highlights: {annotations.highlights.length}
+      <span
+        className="hidden sm:inline text-[var(--font-xs)] font-mono text-[var(--text-muted)]"
+        aria-label={`Arrows: ${annotations.arrows.length} of ${annotations.maxArrows}, Highlights: ${annotations.highlights.length}`}
+      >
+        {`↗${annotations.arrows.length}/${annotations.maxArrows} ⬤${annotations.highlights.length}`}
       </span>
 
       <button
         type="button"
         onClick={handleClearAll}
-        className="px-2 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--danger-subtle)] rounded transition-colors"
+        className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--danger-subtle)] transition-colors"
         data-testid="clear-annotations-btn"
         aria-label="Clear all annotations"
+        title="Clear all annotations"
       >
-        Clear All
+        <span className="text-[10px]" aria-hidden="true">✕</span>
+        <span className="sr-only">Clear All</span>
       </button>
     </div>
   );

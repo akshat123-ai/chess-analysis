@@ -684,10 +684,20 @@ export const ChessBoard: React.FC = () => {
   const isTopTurn = flipped ? position.turn() === 'w' : position.turn() === 'b';
   const isBottomTurn = flipped ? position.turn() === 'b' : position.turn() === 'w';
 
-  const topCaptured = flipped ? material.blackCaptured : material.whiteCaptured;
-  const bottomCaptured = flipped ? material.whiteCaptured : material.blackCaptured;
-  const topDiff = flipped ? material.blackDiff : material.whiteDiff;
-  const bottomDiff = flipped ? material.whiteDiff : material.blackDiff;
+  // Captured pieces: top strip shows pieces captured BY the top player FROM the bottom player
+  // Normal (flipped=false): top=Black → shows White pieces captured by Black (blackCaptured)
+  // Flipped (flipped=true): top=White → shows Black pieces captured by White (whiteCaptured)
+  const topCaptured = flipped ? material.whiteCaptured : material.blackCaptured;
+  const bottomCaptured = flipped ? material.blackCaptured : material.whiteCaptured;
+
+  // Material diff: top strip shows top player's advantage
+  const topDiff = flipped ? material.whiteDiff : material.blackDiff;
+  const bottomDiff = flipped ? material.blackDiff : material.whiteDiff;
+
+  // SVG piece colors for captured pieces: show opponent's pieces
+  // Normal: top=Black captured White pieces → 'w'; bottom=White captured Black pieces → 'b'
+  const topPieceColor = flipped ? 'b' : 'w';
+  const bottomPieceColor = flipped ? 'w' : 'b';
 
   return (
     <div className="board-container-area flex flex-col items-center justify-center w-full h-full min-h-0">
@@ -742,7 +752,7 @@ export const ChessBoard: React.FC = () => {
               {topCaptured.map((p, i) => (
                 <img
                   key={i}
-                  src={`/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${flipped ? 'w' : 'b'}${p.toUpperCase()}.svg`}
+                  src={`/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${topPieceColor}${p.toUpperCase()}.svg`}
                   alt=""
                   aria-hidden="true"
                   className="w-4 h-4 object-contain drop-shadow-xs"
@@ -760,18 +770,18 @@ export const ChessBoard: React.FC = () => {
         {/* Toolbar in DOM (Order 4 visually so Tab goes toggle-editor -> flip-board -> square-e2) */}
         <div
           data-testid="board-toolbar"
-          className="order-4 board-toolbar flex items-center justify-between w-full h-9 min-h-[36px] max-h-[36px] mt-1 px-2 py-0.5 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-sm"
+          className="order-4 board-toolbar flex flex-wrap items-center justify-between w-full min-h-[36px] mt-1 px-1.5 py-1 gap-y-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-sm"
         >
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-1">
             <button
               data-testid="flip-board"
               onClick={toggleFlipped}
-              className="p-1.5 rounded hover:bg-[var(--surface-hover)] active:scale-95 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all flex items-center gap-1 text-xs font-semibold outline-none focus:ring-2 focus:ring-[var(--accent)] cursor-pointer"
+              className="inline-flex h-7 min-w-[36px] items-center justify-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-[var(--font-xs)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] active:scale-95 transition-all outline-none focus:ring-2 focus:ring-[var(--accent)] cursor-pointer"
               title="Flip Board (F)"
               aria-label="Flip Board"
             >
               <RotateCcw size={15} aria-hidden="true" />
-              <span className="hidden sm:inline">Flip</span>
+              <span className="hidden md:inline">Flip</span>
             </button>
             <button
               data-testid="undo-move-btn"
@@ -780,10 +790,10 @@ export const ChessBoard: React.FC = () => {
               disabled={!canUndo}
               title="Undo Move (Ctrl+Z)"
               aria-label="Undo move"
-              className="p-1.5 rounded hover:bg-[var(--surface-hover)] active:scale-95 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 text-xs font-semibold outline-none cursor-pointer"
+              className="inline-flex h-7 min-w-[36px] items-center justify-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-[var(--font-xs)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all outline-none focus:ring-2 focus:ring-[var(--accent)] cursor-pointer"
             >
               <Undo2 size={15} aria-hidden="true" />
-              <span className="hidden sm:inline">Undo</span>
+              <span className="hidden md:inline">Undo</span>
             </button>
             <button
               data-testid="redo-move-btn"
@@ -792,21 +802,22 @@ export const ChessBoard: React.FC = () => {
               disabled={!canRedo}
               title="Redo Move (Ctrl+Y)"
               aria-label="Redo move"
-              className="p-1.5 rounded hover:bg-[var(--surface-hover)] active:scale-95 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 text-xs font-semibold outline-none cursor-pointer"
+              className="inline-flex h-7 min-w-[36px] items-center justify-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-[var(--font-xs)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all outline-none focus:ring-2 focus:ring-[var(--accent)] cursor-pointer"
             >
               <Redo2 size={15} aria-hidden="true" />
-              <span className="hidden sm:inline">Redo</span>
+              <span className="hidden md:inline">Redo</span>
             </button>
+            <div className="w-px h-5 bg-[var(--surface-border)] mx-0.5" aria-hidden="true" />
             <button
               data-testid="new-game-btn"
               tabIndex={-1}
               onClick={newGame}
               title="New Game from start position"
               aria-label="New Game"
-              className="p-1.5 rounded hover:bg-[var(--surface-hover)] active:scale-95 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all flex items-center gap-1 text-xs font-semibold outline-none cursor-pointer"
+              className="inline-flex h-7 min-w-[36px] items-center justify-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-[var(--font-xs)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] active:scale-95 transition-all outline-none focus:ring-2 focus:ring-[var(--accent)] cursor-pointer"
             >
               <PlusCircle size={15} aria-hidden="true" />
-              <span className="hidden sm:inline">New Game</span>
+              <span className="hidden md:inline">New</span>
             </button>
             <button
               data-testid="resign-btn"
@@ -815,23 +826,25 @@ export const ChessBoard: React.FC = () => {
               disabled={terminal !== 'none' || !!resigned}
               title="Resign game"
               aria-label="Resign"
-              className="p-1.5 rounded hover:bg-red-500/10 active:scale-95 text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1 text-xs font-semibold outline-none cursor-pointer"
+              className="inline-flex h-7 min-w-[36px] items-center justify-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-[var(--font-xs)] font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 hover:text-red-800 dark:hover:text-red-300 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all outline-none focus:ring-2 focus:ring-[var(--accent)] cursor-pointer"
             >
               <Flag size={15} aria-hidden="true" />
-              <span className="hidden sm:inline">Resign</span>
+              <span className="hidden md:inline">Resign</span>
             </button>
           </div>
 
-          <MoveArrowsLegend
-            fen={currentFen}
-            bestMoveUci={bestMoveUci}
-            playedMoveUci={playedMoveUci}
-            showBest={showBestMoveArrow}
-            showPlayed={showPlayedMoveArrow}
-            onToggleBest={() => setShowBestMoveArrow(!showBestMoveArrow)}
-            onTogglePlayed={() => setShowPlayedMoveArrow(!showPlayedMoveArrow)}
-          />
-          <AnnotationControls />
+          <div className="flex items-center gap-1.5 min-w-0">
+            <MoveArrowsLegend
+              fen={currentFen}
+              bestMoveUci={bestMoveUci}
+              playedMoveUci={playedMoveUci}
+              showBest={showBestMoveArrow}
+              showPlayed={showPlayedMoveArrow}
+              onToggleBest={() => setShowBestMoveArrow(!showBestMoveArrow)}
+              onTogglePlayed={() => setShowPlayedMoveArrow(!showPlayedMoveArrow)}
+            />
+            <AnnotationControls />
+          </div>
         </div>
 
         {/* Board row: EvalBar + ChessBoard (Order 2) */}
@@ -1011,7 +1024,7 @@ export const ChessBoard: React.FC = () => {
               {bottomCaptured.map((p, i) => (
                 <img
                   key={i}
-                  src={`/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${flipped ? 'b' : 'w'}${p.toUpperCase()}.svg`}
+                  src={`/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${bottomPieceColor}${p.toUpperCase()}.svg`}
                   alt=""
                   aria-hidden="true"
                   className="w-4 h-4 object-contain drop-shadow-xs"

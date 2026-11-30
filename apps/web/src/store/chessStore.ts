@@ -311,8 +311,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
   detectECO: async (moves: string[]) => {
     set({ ecoLoading: true });
     try {
-      // Dynamic import via wrapper to ensure proper code-splitting in Next.js standalone build
-      const { detectGameOpening } = await import('../features/opening/eco-wrapper').then(m => m.loadEcoModule());
+      // Dynamic import @chess/core/eco directly - lazy loaded, not bundled in main chunk
+      const { detectGameOpening } = await import('@chess/core/eco');
       // Convert UCI moves to FENs by replaying the game
       const { ChessPosition } = await import('@chess/core');
       let chess = ChessPosition.fromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');

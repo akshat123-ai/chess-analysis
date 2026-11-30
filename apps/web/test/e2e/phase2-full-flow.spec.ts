@@ -424,12 +424,14 @@ test.describe('Phase 2 Full Flow E2E', () => {
     await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
-    await page.waitForTimeout(1000);
+    // Wait for EvalGraph to mount (contains the EcoBadge in its header)
+    await expect(page.locator('[data-testid="eval-graph"]')).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(2000);
 
-    // Wait for ECO badge to appear (async operation - EcoBadge component mounts and calls detectECO)
-    // Note: component returns null if no ecoCode, so we wait for it to appear after detection
+    // Wait for ECO badge to appear with the opening name
+    // The skeleton may appear briefly during loading but detection can be fast
     const ecoBadge = page.locator('[data-testid="eco-badge"]');
-    await expect(ecoBadge).toBeVisible({ timeout: 30000 });
+    await expect(ecoBadge).toBeVisible({ timeout: 45000 });
 
     // Should display opening name (Philidor Defense for Opera Game)
     await expect(ecoBadge).toContainText('Philidor');

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { useChessStore } from '../../store/chessStore';
-import type { GameTree } from '@chess/core';
+import type { GameTree, PlyNode } from '@chess/core';
 
 /**
  * Extract mainline UCI moves from the game tree (full game mainline for opening detection)
@@ -31,66 +31,101 @@ export interface EcoBadgeProps {
   maxWidth?: number;
 }
 
+/**
+ * Extract the UCI moves for the current navigation position.
+ *
+ * Opening detection follows the line actually being viewed:
+ * - While stepping through a loaded game the badge reflects the position under
+ *   review, so navigating to 1.e4 e5 shows "Open Game" and 1.e4 e5 2.Nf3 d6
+ *   shows "Philidor Defense".
+ * - At the start position (ply 0) there is no position to classify yet, so we
+ *   fall back to the game mainline. This keeps the opening of a freshly loaded
+ *   game visible before the user presses Next.
+ */
+function getUciMovesForPath(tree: GameTree, path: number[]): string[] {
+  const mainline = (): string[] => {
+    const moves: string[] = [];
+    let node: PlyNode = tree.root;
+    while (node.children && node.children.length > 0) {
+      const child: PlyNode = node.children[0];
+      if (child?.uci) moves.push(child.uci);
+      node = child;
+    }
+    return moves;
+  };
+
+  if (path.length === 0) return mainline();
+
+  let node: PlyNode | null = tree.root;
+  const uciMoves: string[] = [];
+  for (const idx of path) {
+    if (!node?.children || node.children.length <= idx) break;
+    const child: PlyNode = node.children[idx];
+    if (child?.uci) uciMoves.push(child.uci);
+    node = child;
+  }
+  return uciMoves;
+}
+
 export const EcoBadge = React.memo<EcoBadgeProps>(({
   className = '',
   maxWidth = 180,
 }) => {
   const tree = useChessStore((s) => s.tree);
+  const currentPath = useChessStore((s) => s.currentPath);
   const ecoCode = useChessStore((s) => s.ecoCode);
   const ecoName = useChessStore((s) => s.ecoName);
   const ecoLoading = useChessStore((s) => s.ecoLoading);
   const detectECO = useChessStore((s) => s.detectECO);
 
-  // Extract UCI moves from tree (full mainline for opening detection)
-  const uciMoves = useMemo(() => getMainlineUciMoves(tree), [tree]);
+  // Extract UCI moves along the path under review (falls back to mainline at ply 0)
+  const pathKey = currentPath.join(',');
+  const uciMoves = useMemo(
+    () => getUciMovesForPath(tree, pathKey === '' ? [] : pathKey.split(',').map(Number)),
+    // pathKey is the stable scalar form of currentPath; tree identity covers rebuilds
+    [tree, pathKey]
+  );
 
   // Detect opening when UCI moves change
   useEffect(() => {
     detectECO(uciMoves);
   }, [detectECO, uciMoves]);
 
-  // Skeleton while loading
-  if (ecoLoading) {
-    return (
-      <div
-        data-testid="eco-badge-skeleton"
-        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded bg-surface border border-border/50 animate-pulse ${className}`}
-        style={{ maxWidth: `${maxWidth}px` }}
-        aria-live="polite"
-      >
-        <div className="w-8 h-4 rounded bg-muted" />
-        <div className="w-16 h-4 rounded bg-muted" />
-      </div>
-    );
-  }
+  const fullTitle = ecoCode ? `${ecoCode} — ${ecoName}` : '';
 
-  // No match → hide badge entirely
-  if (!ecoCode) {
-    return null;
-  }
-
-  const fullTitle = `${ecoCode} — ${ecoName}`;
-
+  // Always render a container to stay mounted and receive store updates
   return (
     <div
       data-testid="eco-badge"
-      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded bg-surface border border-border/50 ${className}`}
+      className={`inline-flex h-5 shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--surface-border)] bg-[var(--surface-2)] px-2 ${className}`}
       style={{ maxWidth: `${maxWidth}px` }}
       title={fullTitle}
-      aria-label={`Opening: ${fullTitle}`}
+      aria-label={ecoCode ? `Opening: ${fullTitle}` : 'Opening detection'}
     >
-      <span
-        className="font-mono text-xs font-semibold text-primary whitespace-nowrap"
-        style={{ flexShrink: 0 }}
-      >
-        {ecoCode}
-      </span>
-      <span
-        className="text-xs text-text-secondary truncate"
-        style={{ maxWidth: `${maxWidth - 40}px` }}
-      >
-        {ecoName}
-      </span>
+      {/* Skeleton while loading */}
+      {ecoLoading && (
+        <>
+          <div data-testid="eco-badge-skeleton" className="h-2.5 w-7 rounded-[var(--radius-xs)] bg-[var(--surface-3)] animate-pulse" />
+          <div className="h-2.5 w-14 rounded-[var(--radius-xs)] bg-[var(--surface-3)] animate-pulse" />
+        </>
+      )}
+
+      {/* Badge when opening detected */}
+      {ecoCode && (
+        <>
+          <span data-testid="eco-badge-code" className="shrink-0 whitespace-nowrap font-mono text-[11px] font-bold leading-none text-[var(--primary)]">
+            {ecoCode}
+          </span>
+          <span data-testid="eco-badge-name" className="min-w-0 truncate text-[11px] leading-none text-[var(--text-secondary)]">
+            {ecoName}
+          </span>
+        </>
+      )}
+
+      {/* Empty placeholder when no opening found (keeps component mounted) */}
+      {!ecoLoading && !ecoCode && (
+        <span className="sr-only">No opening detected</span>
+      )}
     </div>
   );
 });

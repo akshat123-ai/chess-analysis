@@ -88,7 +88,7 @@ describe('EcoBadge (Task 2)', () => {
     expect(screen.getByTestId('eco-badge')).toHaveTextContent('Giuoco Piano');
   });
 
-  it('shows nothing when no opening detected', async () => {
+  it('shows empty container when no opening detected (stays mounted for store updates)', async () => {
     const mockStore = { ...baseMockStore, ecoLoading: false, ecoCode: null, ecoName: null };
     mockUseChessStore.mockImplementation((selector?: any) => {
       if (typeof selector === 'function') {
@@ -100,8 +100,11 @@ describe('EcoBadge (Task 2)', () => {
     const { EcoBadge } = await import('../../src/features/opening/EcoBadge');
     render(<EcoBadge />);
 
+    // Component stays mounted (for live store updates) but shows no visible content
+    // Only sr-only "No opening detected" text is present
     await waitFor(() => {
-      expect(screen.queryByTestId('eco-badge')).not.toBeInTheDocument();
+      expect(screen.getByTestId('eco-badge')).toBeInTheDocument();
+      expect(screen.getByText('No opening detected')).toBeInTheDocument();
     });
   });
 

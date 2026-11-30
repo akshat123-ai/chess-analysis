@@ -38,27 +38,32 @@ export const AudioToggle: React.FC = () => {
     setIsMuted(newMuted);
   };
 
-  const label = isBlocked
-    ? 'Unmute (blocked)'
-    : isMuted
-      ? 'Unmute'
-      : 'Mute';
+  // Visible label describes the CURRENT state (what the user sees), not the action.
+  // "Mute" read back as a status was ambiguous — it looked muted while sound was on.
+  const visibleLabel = isBlocked ? 'Sound blocked' : isMuted ? 'Muted' : 'Sound on';
+  // Accessible name describes the ACTION the button will perform.
+  const actionLabel = isBlocked ? 'Try to unmute' : isMuted ? 'Unmute' : 'Mute';
 
   return (
     <button
       data-testid="audio-toggle"
       onClick={handleClick}
-      aria-label={label}
+      aria-label={actionLabel}
       aria-pressed={isMuted}
-      className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+      title={`${actionLabel} sound effects`}
+      className="flex items-center gap-1.5 px-2 py-1 h-8 rounded-md text-xs font-medium transition-colors cursor-pointer outline-none focus:ring-2 focus:ring-[var(--accent)]"
       style={{
-        backgroundColor: 'var(--surface)',
-        color: 'var(--text)',
-        border: '1px solid var(--border)',
+        backgroundColor: isMuted || isBlocked ? 'var(--surface-2)' : 'var(--surface-1)',
+        color: 'var(--text-primary)',
+        border: '1px solid var(--surface-border)',
       }}
     >
-      {isMuted || isBlocked ? <VolumeX size={14} /> : <Volume2 size={14} />}
-      <span>{label}</span>
+      {isMuted || isBlocked ? (
+        <VolumeX size={14} aria-hidden="true" />
+      ) : (
+        <Volume2 size={14} aria-hidden="true" />
+      )}
+      <span>{visibleLabel}</span>
     </button>
   );
 };
