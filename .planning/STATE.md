@@ -1,9 +1,9 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 5 context gathered
-last_updated: "2026-11-30T17:38:25.711Z"
-state_head: 8f4b6db087d6a5b9d032dbd07f33248274b542b9
+stopped_at: Phase 5 UI-SPEC approved
+last_updated: "2026-11-30T18:39:58.132Z"
+state_head: 7f37eb0e395c3ff7dd1a3982b1c769264f101bea
 progress:
   total_phases: 8
   completed_phases: 2
@@ -189,6 +189,6 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-11-30T17:38:25.662Z
-**Stopped at:** Phase 5 context gathered
-**Resume file:** .planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout/05-CONTEXT.md
+**Last session:** 2026-11-30T18:39:58.077Z
+**Stopped at:** Phase 5 UI-SPEC approved
+**Resume file:** .planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout/05-UI-SPEC.md
