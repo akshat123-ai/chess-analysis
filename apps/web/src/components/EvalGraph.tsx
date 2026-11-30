@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useChessStore } from '../store/chessStore';
+import { findPositionEvaluation } from '../store/positionEval';
 import {
   formatEvalLabel,
   getEvalWinPercent,
@@ -7,6 +8,26 @@ import {
   CLASS_SYMBOLS,
   Evaluation,
 } from '@chess/core';
+
+/**
+ * Normalize a cached analysis result to a full Evaluation.
+ * `variations[].score` only carries the bare score, so fill in the
+ * depth/PV/multipv metadata the graph needs.
+ */
+function toEvaluation(cached: ReturnType<typeof findPositionEvaluation>): Evaluation | null {
+  if (!cached) return null;
+  if (cached.evaluation) return cached.evaluation;
+  const variation = cached.variations?.[0];
+  if (!variation) return null;
+  return {
+    kind: variation.score.kind,
+    value: variation.score.value,
+    matedSide: variation.score.matedSide,
+    depth: variation.depth ?? cached.depth ?? 0,
+    pv: variation.pv ?? [],
+    multipv: variation.multipv ?? 1,
+  };
+}
 
 export interface EvalGraphDataPoint {
   ply: number;
@@ -238,8 +259,14 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
 
     // Start position (ply 0)
     const startFen = storeTree.headers?.FEN || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-    const eval0 = storeEvaluationsByPly?.[0] || storeEvaluationsByFen?.[startFen];
-    const topEval0 = eval0?.evaluation || eval0?.variations?.[0]?.score || null;
+    const eval0 = findPositionEvaluation(
+      storeEvaluationsByFen,
+      storeEvaluationsByPly,
+      startFen,
+      0,
+      true
+    );
+    const topEval0 = toEvaluation(eval0);
     res.push({
       ply: 0,
       moveNumber: 0,
@@ -256,8 +283,14 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     while (current.children && current.children.length > 0) {
       const child = current.children[0];
       const fen = child.fenAfter || '';
-      const cached = storeEvaluationsByPly?.[ply] || storeEvaluationsByFen?.[fen];
-      const topEval = cached?.evaluation || cached?.variations?.[0]?.score || null;
+      const cached = findPositionEvaluation(
+        storeEvaluationsByFen,
+        storeEvaluationsByPly,
+        fen,
+        ply,
+        true
+      );
+      const topEval = toEvaluation(cached);
       const winPct = topEval ? getEvalWinPercent(topEval) : null;
       const classification = storeClassifications?.find(c => c.ply === ply) || null;
 

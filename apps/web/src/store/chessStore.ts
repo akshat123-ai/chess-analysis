@@ -23,6 +23,7 @@ import {
 } from '@chess/core';
 import type { WasmStockfishEngine } from '@chess/engine/wasm';
 import { getApiBaseUrl } from '../utils/apiUrl';
+import { findEvaluationByFen, sameFen } from './positionEval';
 import { judgeDrillMove, DrillResult, CoachOutput } from '@chess/core';
 import { audioEngine } from '../features/audio/AudioEngine';
 
@@ -54,6 +55,7 @@ export interface DrillState {
 
 export interface LiveWasmState {
   isRunning: boolean;
+  fen: string; // Position this PV/eval belongs to (guards cross-position leakage)
   depth: number;
   eval: Evaluation | null;
   pv: string[];
@@ -245,6 +247,35 @@ export interface ChessState {
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const defaultTree = buildGameTree('[Event "?"]\n\n*');
+
+/**
+ * Rebuild the analysis caches from persisted results.
+ *
+ * Persisted results are an unordered list (previously saved via
+ * `Object.values(evaluationsByFen)`), so array index is NOT ply number.
+ * `evaluationsByPly` is rebuilt by walking the mainline and matching each
+ * node's FEN against the stored result FENs.
+ */
+function buildEvaluationMaps(tree: GameTree, results: AnalysisResult[]) {
+  const evaluationsByFen: Record<string, AnalysisResult> = {};
+  for (const result of results) {
+    if (result.fen) evaluationsByFen[result.fen] = result;
+  }
+
+  const evaluationsByPly: Record<number, AnalysisResult> = {};
+  let node: PlyNode | null = tree.root;
+  let ply = 0;
+  while (node) {
+    const fen = node.fenAfter || node.fenBefore;
+    const cached = findEvaluationByFen(evaluationsByFen, fen);
+    if (cached) evaluationsByPly[ply] = cached;
+
+    node = node.children && node.children.length > 0 ? node.children[0] : null;
+    ply++;
+  }
+
+  return { evaluationsByFen, evaluationsByPly };
+}
 
 let activeWasmEngine: WasmStockfishEngine | null = null;
 let wasmInitPromise: Promise<WasmStockfishEngine> | null = null;
@@ -459,12 +490,10 @@ export const useChessStore = create<ChessState>((set, get) => ({
             get().loadAnnotations(record);
             // Also restore full analysis data if available
             if (record.analysis) {
-              const evaluationsByFen: Record<string, AnalysisResult> = {};
-              const evaluationsByPly: Record<number, AnalysisResult> = {};
-              record.analysis.results.forEach((result, idx) => {
-                if (result.fen) evaluationsByFen[result.fen] = result;
-                evaluationsByPly[idx] = result;
-              });
+              const { evaluationsByFen, evaluationsByPly } = buildEvaluationMaps(
+                trees[0],
+                record.analysis.results
+              );
               set({
                 classification: record.analysis.classifications || [],
                 summary: null, // Summary can be recomputed from classification
@@ -855,6 +884,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
       set({
         liveWasm: {
           isRunning: true,
+          fen: currentFen,
           depth: 0,
           eval: null,
           pv: [],
@@ -885,11 +915,14 @@ export const useChessStore = create<ChessState>((set, get) => ({
             const pvSan = pvToSan(currentFen, pv);
             set(s => {
               if (!s.liveWasm?.isRunning || s.liveWasm.runId !== runId) return s;
+              // Never resurrect results for a position the user has left.
+              if (!sameFen(s.liveWasm.fen, currentFen)) return s;
               const nextEvalsByFen = { ...s.evaluationsByFen, [currentFen]: res };
               return {
                 evaluationsByFen: nextEvalsByFen,
                 liveWasm: {
                   isRunning: true,
+                  fen: currentFen,
                   depth: targetDepth,
                   eval: topEval || null,
                   pv,
@@ -1392,12 +1425,10 @@ export const useChessStore = create<ChessState>((set, get) => ({
       }));
       // Also restore full analysis data if available
       if (record.analysis) {
-        const evaluationsByFen: Record<string, AnalysisResult> = {};
-        const evaluationsByPly: Record<number, AnalysisResult> = {};
-        record.analysis.results.forEach((result, idx) => {
-          if (result.fen) evaluationsByFen[result.fen] = result;
-          evaluationsByPly[idx] = result;
-        });
+        const { evaluationsByFen, evaluationsByPly } = buildEvaluationMaps(
+          get().tree,
+          record.analysis.results
+        );
         set({
           classification: record.analysis.classifications || [],
           summary: null,
@@ -1487,15 +1518,45 @@ function isRealBrowserSession(): boolean {
   );
 }
 
-// Auto live eval: restart WASM analysis (debounced) whenever the position changes.
-// Guarded to real browser sessions so jsdom/server test runs never load WASM.
+function fenForState(state: ChessState): string {
+  try {
+    const node = getNodeAtPath(state.tree, state.currentPath);
+    return state.previewFen || node.fenAfter || node.fenBefore || START_FEN;
+  } catch {
+    return state.previewFen || START_FEN;
+  }
+}
+
+// Invalidate live WASM results the instant the displayed position changes.
+// Components also gate on `liveWasm.fen === currentFen`; this clears the stale
+// PV/eval eagerly so a capture line can never render moves for a prior board.
 useChessStore.subscribe((state, prev) => {
-  if (!state.autoLiveEval || !isRealBrowserSession()) return;
   const positionChanged =
     state.currentPath !== prev.currentPath ||
+    state.tree !== prev.tree ||
     state.previewFen !== prev.previewFen ||
     state.previewPath !== prev.previewPath;
   if (!positionChanged) return;
+
+  const currentFen = fenForState(state);
+  const live = state.liveWasm;
+  if (live && !sameFen(live.fen, currentFen)) {
+    useChessStore.setState((s) =>
+      s.liveWasm && !sameFen(s.liveWasm.fen, currentFen)
+        ? {
+            liveWasm: {
+              ...s.liveWasm,
+              fen: currentFen,
+              eval: null,
+              pv: [],
+              pvSan: [],
+            },
+          }
+        : {}
+    );
+  }
+
+  if (!state.autoLiveEval || !isRealBrowserSession()) return;
 
   if (liveRestartTimer) clearTimeout(liveRestartTimer);
   liveRestartTimer = setTimeout(() => {

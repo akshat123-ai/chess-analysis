@@ -38,6 +38,17 @@ async function openSummaryTab(page: any) {
   await showTabPanel(page, 'critical-moments-section');
 }
 
+// Select a fixture only once the client bundle has hydrated. The store is
+// exposed on window from the client component render, so waiting for it
+// guarantees the select's React onChange handler is attached (otherwise the
+// browser applies the value before hydration and React resets it).
+async function loadFixture(page: any, name: string) {
+  await page.waitForFunction(() => Boolean((window as any).useChessStore), null, {
+    timeout: 15000,
+  });
+  await page.selectOption('[data-testid="fixture-picker-select"]', name);
+}
+
 // Inject mock classification data for E2E tests (engine server not running)
 async function injectMockClassification(page: any) {
   await page.evaluate(() => {
@@ -241,7 +252,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   test('Engine Controls - Server/WASM source and Deep Pass Depth', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
@@ -369,7 +380,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   test('MultiPV Selector - change multipv value', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
@@ -421,7 +432,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
     await page.goto('http://localhost:3000');
 
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     // Wait for EvalGraph to mount (contains the EcoBadge in its header)
@@ -440,7 +451,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   test('MoveList - Coach Tooltip on hover over classified move', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
@@ -469,7 +480,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   });  test('MoveList - No tooltip for good moves (Best/Excellent/Good)', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
@@ -503,7 +514,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   test('SummaryPanel - Inline Coach Text for critical moments', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
@@ -533,7 +544,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   test('ChessBoard - Destination Square Classification Badge', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
@@ -564,7 +575,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   });  test('ChessBoard - Badge uses CLASS_SYMBOLS for all classifications', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Evergreen Game');
+    await loadFixture(page, 'Evergreen Game');
     
     // Inject mock classification (engine server not running in E2E)
     await injectMockClassification(page);
@@ -611,7 +622,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   test('IndexedDB Game Analysis Store - persist and restore annotations', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
@@ -769,7 +780,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   test('Drill Mode - enter drill and retry mistake via Retry Mistake button', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
@@ -796,7 +807,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   test('Retry Mistake - coach advice on failure', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
@@ -891,7 +902,7 @@ test.describe('Phase 2 Full Flow E2E', () => {
   test('Full analysis flow - end to end', async ({ page }) => {
     await page.goto('http://localhost:3000');
     // Load a game using the fixture picker (always visible in header)
-    await page.selectOption('[data-testid="fixture-picker-select"]', 'Opera Game');
+    await loadFixture(page, 'Opera Game');
     // Wait for game to load and board to update
     await expect(page.locator('[data-testid="chessboard"]')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);

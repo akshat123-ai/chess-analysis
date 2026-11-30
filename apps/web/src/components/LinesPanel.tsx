@@ -1,5 +1,6 @@
 import React, { useMemo, useEffect } from 'react';
 import { useChessStore } from '../store/chessStore';
+import { findPositionEvaluation, isMainlinePath, sameFen } from '../store/positionEval';
 import {
   Evaluation,
   AnalysisVariation,
@@ -35,6 +36,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
   const storeTree = useChessStore(s => s.tree);
   const storeCurrentPath = useChessStore(s => (isActive ? s.currentPath : EMPTY_PATH));
   const storePreviewPath = useChessStore(s => s.previewPath);
+  const storePreviewFen = useChessStore(s => s.previewFen);
   const storeSetPreview = useChessStore(s => s.setPreview);
   const storeClearPreview = useChessStore(s => s.clearPreview);
   const storeAddPreviewAsVariation = useChessStore(s => s.addPreviewAsVariation);
@@ -46,20 +48,26 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
   const baseFen = useMemo(() => {
     if (!isActive) return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     if (propFen) return propFen;
+    if (storePreviewFen) return storePreviewFen;
     try {
       const node = getNodeAtPath(storeTree, storeCurrentPath);
       return node.fenAfter || node.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     } catch {
       return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     }
-  }, [isActive, propFen, storeTree, storeCurrentPath]);
+  }, [isActive, propFen, storePreviewFen, storeTree, storeCurrentPath]);
 
   const candidateLines: CandidateLine[] = useMemo(() => {
     if (!isActive) return [];
     if (propLines) return propLines;
 
-    // Live WASM if active
-    if (storeLiveWasm && storeLiveWasm.isRunning && storeLiveWasm.eval) {
+    // Live WASM only when its results belong to the position on screen.
+    if (
+      storeLiveWasm &&
+      storeLiveWasm.isRunning &&
+      storeLiveWasm.eval &&
+      sameFen(storeLiveWasm.fen, baseFen)
+    ) {
       return [
         {
           multipv: 1,
@@ -70,8 +78,15 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
       ];
     }
 
-    // Check store evaluations
-    const cached = storeEvaluationsByFen?.[baseFen] || storeEvaluationsByPly?.[storeCurrentPath.length];
+    // Check store evaluations. `evaluationsByPly` is only meaningful on the
+    // mainline; branching positions must resolve strictly by FEN.
+    const cached = findPositionEvaluation(
+      storeEvaluationsByFen,
+      storeEvaluationsByPly,
+      baseFen,
+      storeCurrentPath.length,
+      isMainlinePath(storeCurrentPath)
+    );
     if (cached?.variations && cached.variations.length > 0) {
       return cached.variations.map((v: AnalysisVariation, idx: number) => {
         const lineMultipv = v.multipv || idx + 1;

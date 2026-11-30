@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Evaluation, formatEvalLabel, getEvalWinPercent, ChessPosition, getNodeAtPath } from '@chess/core';
 import { useChessStore } from '../store/chessStore';
+import { findPositionEvaluation, isMainlinePath, sameFen } from '../store/positionEval';
 
 export interface EvalBarProps {
   evalWhite?: Evaluation | null;
@@ -54,8 +55,13 @@ export const EvalBar = React.memo<EvalBarProps>(({
         terminal = term !== 'none' ? term : null;
       }
 
-      // Check live WASM first if running
-      if (storeLiveWasm && storeLiveWasm.isRunning && storeLiveWasm.eval) {
+      // Live WASM only when its results belong to the position on screen.
+      if (
+        storeLiveWasm &&
+        storeLiveWasm.isRunning &&
+        storeLiveWasm.eval &&
+        sameFen(storeLiveWasm.fen, currentFen)
+      ) {
         return {
           evalWhite: storeLiveWasm.eval,
           terminalState: terminal !== 'none' ? terminal : null,
@@ -63,8 +69,14 @@ export const EvalBar = React.memo<EvalBarProps>(({
         };
       }
 
-      // Check evaluationsByFen, then evaluationsByPly
-      const cached = storeEvaluationsByFen?.[currentFen] || storeEvaluationsByPly?.[storeCurrentPath.length];
+      // Resolve strictly by FEN; `evaluationsByPly` is mainline-only.
+      const cached = findPositionEvaluation(
+        storeEvaluationsByFen,
+        storeEvaluationsByPly,
+        currentFen,
+        storeCurrentPath.length,
+        isMainlinePath(storeCurrentPath)
+      );
       if (cached) {
         const topEval: Evaluation | null = cached.evaluation || (cached.variations?.[0]?.score ? {
           ...cached.variations[0].score,

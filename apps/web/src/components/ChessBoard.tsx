@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, memo, useCallback, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
+import { findPositionEvaluation, isMainlinePath, sameFen } from '../store/positionEval';
 import { getNodeAtPath, ChessPosition, CLASS_SYMBOLS, LegalTarget, PlyNode, calculateMaterial } from '@chess/core';
 import { PromotionDialog } from './PromotionDialog';
 import { EvalBar } from './EvalBar';
@@ -296,7 +297,15 @@ export const ChessBoard: React.FC = () => {
   const position = useMemo(() => ChessPosition.fromFen(currentFen), [currentFen]);
   const board = useMemo(() => position.board(), [position]);
 
-  const currentEval = evaluationsByFen?.[currentFen] || evaluationsByPly?.[currentPath.length];
+  // `evaluationsByPly` is only valid on the mainline; branching positions
+  // resolve strictly by FEN so a same-ply variation can't leak an unrelated PV.
+  const currentEval = findPositionEvaluation(
+    evaluationsByFen,
+    evaluationsByPly,
+    currentFen,
+    currentPath.length,
+    isMainlinePath(currentPath)
+  );
   const lastMoveUci =
     previewPath && previewPath.length > 0
       ? previewPath[previewPath.length - 1]
@@ -317,7 +326,7 @@ export const ChessBoard: React.FC = () => {
     ? classificationUci.substring(2, 4)
     : null;
   const bestMoveUci =
-    liveWasm?.isRunning && liveWasm.pv?.[0]
+    liveWasm?.isRunning && liveWasm.pv?.[0] && sameFen(liveWasm.fen, currentFen)
       ? liveWasm.pv[0]
       : currentEval?.evaluation?.pv?.[0] || currentEval?.variations?.[0]?.pv?.[0] || null;
 
