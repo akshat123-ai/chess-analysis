@@ -81,7 +81,7 @@ export const EvalBar = React.memo<EvalBarProps>(({
       }
 
       return {
-        evalWhite: { kind: 'cp' as const, value: 0, depth: 0, pv: [], multipv: 1 },
+        evalWhite: null,
         terminalState: terminal !== 'none' ? terminal : null,
         depth: null,
       };

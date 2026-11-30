@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, memo, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, memo, useCallback, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { getNodeAtPath, ChessPosition, CLASS_SYMBOLS, LegalTarget, PlyNode, calculateMaterial } from '@chess/core';
 import { PromotionDialog } from './PromotionDialog';
@@ -11,6 +11,13 @@ import { RotateCcw, Undo2, Redo2, PlusCircle, Flag, User, Bot } from 'lucide-rea
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
+
+// Animation token to track active animations and clean up transforms
+let animationToken = 0;
+
+// useLayoutEffect avoids a one-frame flash of the piece at its destination
+// before the animation rewinds it to the source square.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface SquareProps {
   square: string;
@@ -58,12 +65,13 @@ const Square = memo(
     classBadge,
     lastMoveFrom,
     lastMoveTo,
+    flipped: propFlipped,
     onPointerDown,
     onPointerUp,
     onPointerEnter,
     onKeyDown,
     onTargetClick,
-  }: SquareProps) => {
+  }: SquareProps & { flipped?: boolean }) => {
     if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
       window.__renderedSquares = (window.__renderedSquares || 0) + 1;
     }
@@ -75,21 +83,70 @@ const Square = memo(
       ? `/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${piece.color}${piece.type.toUpperCase()}.svg`
       : '';
 
-    // Calculate transform for piece move animation (FLIP technique)
-    // Piece renders at new position (toSquare) but transforms to old position (fromSquare) initially
-    let pieceStyle: React.CSSProperties = {};
-    if (piece && lastMoveFrom && lastMoveTo && square === lastMoveTo) {
+    // Animation ref for Web Animations API
+    const pieceRef = useRef<HTMLImageElement>(null);
+    const animationTokenRef = useRef(0);
+
+    // Determine if this is a moved piece at destination
+    const isMovedPiece = piece && lastMoveFrom && lastMoveTo && square === lastMoveTo;
+
+    // Piece animation using Web Animations API (handles flipped board correctly)
+    useIsomorphicLayoutEffect(() => {
+      const img = pieceRef.current;
+      const canAnimate =
+        isMovedPiece &&
+        img &&
+        typeof img.animate === 'function' &&
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!canAnimate) {
+        return;
+      }
+
+      animationTokenRef.current = ++animationToken;
+      const token = animationTokenRef.current;
+
       const fromFile = FILES.indexOf(lastMoveFrom[0]);
       const fromRank = RANKS.indexOf(lastMoveFrom[1]);
       const toFile = FILES.indexOf(lastMoveTo[0]);
       const toRank = RANKS.indexOf(lastMoveTo[1]);
-      // Each square = 12.5% of board (1/8). Positive = right/down in CSS.
-      const tx = (fromFile - toFile) * 12.5; // %
-      const ty = (fromRank - toRank) * 12.5; // %
-      pieceStyle = {
-        transform: `translate(${tx}%, ${ty}%)`,
+
+      // Adjust for flipped board: swap direction when flipped to maintain visual consistency
+      const adjustedFromRow = propFlipped ? 7 - fromRank : fromRank;
+      const adjustedToRow = propFlipped ? 7 - toRank : toRank;
+
+      // Calculate animation: from source to destination.
+      // Transform percentages are relative to the piece box, which is 92% of a
+      // square, so one square ≈ 108.7% of the piece.
+      const SQUARE_PCT = 100 / 0.92;
+      const startX = (fromFile - toFile) * SQUARE_PCT;
+      const startY = (adjustedFromRow - adjustedToRow) * SQUARE_PCT;
+
+      const animation = img.animate(
+        [
+          { transform: `translate(${startX}%, ${startY}%)` },
+          { transform: 'translate(0, 0)' }
+        ],
+        {
+          duration: 200,
+          easing: 'ease-out',
+          fill: 'forwards'
+        }
+      );
+
+      animation.onfinish = () => {
+        if (animationTokenRef.current === token) {
+          if (img) {
+            img.style.transform = ''; // Clear transform cleanly
+          }
+        }
       };
-    }
+
+      return () => {
+        animation.cancel();
+      };
+    }, [isMovedPiece, lastMoveFrom, lastMoveTo, propFlipped]);
 
     return (
       <div
@@ -148,6 +205,7 @@ const Square = memo(
 
         {piece && (
           <img
+            ref={pieceRef}
             data-testid={`piece-${piece.color}${piece.type}`}
             src={pieceSrc}
             alt={`${piece.color}${piece.type}`}
@@ -155,7 +213,6 @@ const Square = memo(
             className={`chess-piece chess-piece-animated ${
               isDragged ? 'opacity-30' : 'opacity-100'
             }`}
-            style={pieceStyle}
           />
         )}
 
@@ -202,7 +259,8 @@ const Square = memo(
       prev.piece?.type === next.piece?.type &&
       prev.piece?.color === next.piece?.color &&
       prev.classBadge?.class === next.classBadge?.class &&
-      prev.classBadge?.provisional === next.classBadge?.provisional
+      prev.classBadge?.provisional === next.classBadge?.provisional &&
+      prev.flipped === next.flipped
     );
   }
 );
@@ -911,6 +969,7 @@ export const ChessBoard: React.FC = () => {
                     rankText={fIdx === 0 ? rank : null}
                     fileText={rIdx === 7 ? file : null}
                     classBadge={classBadge}
+                    flipped={flipped}
                     onPointerDown={handleSquareDown}
                     onPointerUp={handleSquareUp}
                     onPointerEnter={handleSquareEnter}

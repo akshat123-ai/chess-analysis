@@ -39,6 +39,8 @@ export const EngineControls = React.memo<EngineControlsProps>(({
   const storeLiveWasm = useChessStore(s => s.liveWasm);
   const storeStartLiveWasm = useChessStore(s => s.startLiveWasm);
   const storeStopLiveWasm = useChessStore(s => s.stopLiveWasm);
+  const storeAutoLiveEval = useChessStore(s => s.autoLiveEval);
+  const storeSetAutoLiveEval = useChessStore(s => s.setAutoLiveEval);
 
   const status = statusOverride !== undefined ? statusOverride : storeAnalysisStatus;
   const progress = progressOverride !== undefined ? progressOverride : storeProgress;
@@ -293,6 +295,16 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             </button>
           )}
         </div>
+
+        <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={storeAutoLiveEval}
+            onChange={e => storeSetAutoLiveEval(e.target.checked)}
+            className="accent-indigo-600"
+          />
+          Auto Live Eval — re-analyze after every move
+        </label>
 
         {storeLiveWasm && (
           <div

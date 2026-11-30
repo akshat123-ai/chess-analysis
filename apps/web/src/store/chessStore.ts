@@ -58,6 +58,7 @@ export interface LiveWasmState {
   eval: Evaluation | null;
   pv: string[];
   pvSan: string[];
+  runId?: number; // Token to track current analysis for restart on position change
 }
 
 // MultiPV State (Task 1)
@@ -150,6 +151,7 @@ export interface ChessState {
 
   // Live Browser WASM Analysis state (Step 7)
   liveWasm: LiveWasmState | null;
+  autoLiveEval: boolean; // Auto-start WASM analysis on position changes (real browser only)
 
   // Drill State (Wave 4)
   drill: DrillState;
@@ -192,6 +194,7 @@ export interface ChessState {
   // Live WASM Actions
   startLiveWasm: () => Promise<void>;
   stopLiveWasm: () => Promise<void>;
+  setAutoLiveEval: (enabled: boolean) => void;
 
   // Play Mode Actions (Part 3)
   startPlayGame: (options: { userColor: 'w' | 'b' | 'random'; strength: number; movetime: number }) => Promise<void>;
@@ -244,7 +247,11 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const defaultTree = buildGameTree('[Event "?"]\n\n*');
 
 let activeWasmEngine: WasmStockfishEngine | null = null;
+let wasmInitPromise: Promise<WasmStockfishEngine> | null = null;
+let activeWasmJob: Promise<unknown> | null = null;
 let activeEventSource: EventSource | null = null;
+let liveWasmRunId = 0;
+let liveRestartTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useChessStore = create<ChessState>((set, get) => ({
   tree: defaultTree,
@@ -290,6 +297,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
   currentAnalysis: null,
 
   liveWasm: null,
+  autoLiveEval: false, // Only start automatically in real browser, not in jsdom tests
 
   // MultiPV State (Task 1) - default 1, loaded from localStorage
   multipv: 1,
@@ -820,38 +828,63 @@ export const useChessStore = create<ChessState>((set, get) => ({
       return;
     }
 
+    const runId = ++liveWasmRunId;
+
     try {
       const node = getNodeAtPath(state.tree, state.currentPath);
       const currentFen = state.previewFen || node.fenAfter || node.fenBefore || START_FEN;
 
       if (!activeWasmEngine) {
-        const { WasmStockfishEngine } = await import('@chess/engine/wasm');
-        activeWasmEngine = new WasmStockfishEngine();
-        await activeWasmEngine.init();
+        if (!wasmInitPromise) {
+          wasmInitPromise = (async () => {
+            const { WasmStockfishEngine } = await import('@chess/engine/wasm');
+            const engine = new WasmStockfishEngine();
+            await engine.init();
+            activeWasmEngine = engine;
+            return engine;
+          })().catch((err) => {
+            wasmInitPromise = null;
+            throw err;
+          });
+        }
+        await wasmInitPromise;
       }
+
+      if (runId !== liveWasmRunId) return;
 
       set({
         liveWasm: {
           isRunning: true,
-          depth: 1,
-          eval: { kind: 'cp', value: 0, depth: 1, pv: [], multipv: 1 },
+          depth: 0,
+          eval: null,
           pv: [],
           pvSan: [],
+          runId,
         },
       });
+
+      const engine = activeWasmEngine;
+      if (!engine) return;
 
       // Continuous analysis loop up to depth 25
       (async () => {
         for (let targetDepth = 2; targetDepth <= 25; targetDepth++) {
-          if (!get().liveWasm?.isRunning) break;
+          if (runId !== liveWasmRunId || !get().liveWasm?.isRunning) break;
           try {
-            const res = await activeWasmEngine.analyze(currentFen, { depth: targetDepth });
-            if (!get().liveWasm?.isRunning) break;
+            const job = engine.analyze(currentFen, { depth: targetDepth });
+            activeWasmJob = job;
+            let res;
+            try {
+              res = await job;
+            } finally {
+              if (activeWasmJob === job) activeWasmJob = null;
+            }
+            if (runId !== liveWasmRunId || !get().liveWasm?.isRunning) break;
             const topEval = res.evaluation;
             const pv = topEval?.pv || [];
             const pvSan = pvToSan(currentFen, pv);
             set(s => {
-              if (!s.liveWasm?.isRunning) return s;
+              if (!s.liveWasm?.isRunning || s.liveWasm.runId !== runId) return s;
               const nextEvalsByFen = { ...s.evaluationsByFen, [currentFen]: res };
               return {
                 evaluationsByFen: nextEvalsByFen,
@@ -861,6 +894,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
                   eval: topEval || null,
                   pv,
                   pvSan,
+                  runId,
                 },
               };
             });
@@ -876,12 +910,32 @@ export const useChessStore = create<ChessState>((set, get) => ({
   },
 
   stopLiveWasm: async () => {
+    liveWasmRunId++;
+    const job = activeWasmJob;
     if (activeWasmEngine) {
       await activeWasmEngine.stop();
+    }
+    // Wait for the aborted search to emit bestmove before any new search starts.
+    // Restarting while Stockfish is still unwinding traps the WASM worker.
+    if (job) {
+      await Promise.race([
+        job.catch(() => undefined),
+        new Promise(resolve => setTimeout(resolve, 1000)),
+      ]);
+      if (activeWasmJob === job) activeWasmJob = null;
     }
     set(s => ({
       liveWasm: s.liveWasm ? { ...s.liveWasm, isRunning: false } : null,
     }));
+  },
+
+  setAutoLiveEval: (enabled: boolean) => {
+    set({ autoLiveEval: enabled });
+    if (enabled) {
+      if (isRealBrowserSession()) void get().startLiveWasm();
+    } else {
+      void get().stopLiveWasm();
+    }
   },
 
   undoMove: () => {
@@ -1424,6 +1478,38 @@ export const useChessStore = create<ChessState>((set, get) => ({
   clearError: () => set({ error: null }),
   reset: () => get().newGame(),
 }));
+
+function isRealBrowserSession(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof navigator !== 'undefined' &&
+    !/jsdom/i.test(navigator.userAgent)
+  );
+}
+
+// Auto live eval: restart WASM analysis (debounced) whenever the position changes.
+// Guarded to real browser sessions so jsdom/server test runs never load WASM.
+useChessStore.subscribe((state, prev) => {
+  if (!state.autoLiveEval || !isRealBrowserSession()) return;
+  const positionChanged =
+    state.currentPath !== prev.currentPath ||
+    state.previewFen !== prev.previewFen ||
+    state.previewPath !== prev.previewPath;
+  if (!positionChanged) return;
+
+  if (liveRestartTimer) clearTimeout(liveRestartTimer);
+  liveRestartTimer = setTimeout(() => {
+    liveRestartTimer = null;
+    const current = useChessStore.getState();
+    if (!current.autoLiveEval) return;
+    void (async () => {
+      await current.stopLiveWasm();
+      if (useChessStore.getState().autoLiveEval) {
+        await useChessStore.getState().startLiveWasm();
+      }
+    })();
+  }, 150);
+});
 
 if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
   (window as unknown as Record<string, unknown>).useChessStore = useChessStore;
