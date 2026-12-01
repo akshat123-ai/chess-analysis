@@ -35,6 +35,8 @@ export interface GameAnalysisRecord {
     arrows: Arrow[];
     highlights: SquareHighlight[];
   };
+  /** Optional per-FEN annotation map (Phase 05 - D-15). Keyed by 4-field normalized FEN. */
+  annotationsByFen?: Record<string, { arrows: Arrow[]; highlights: SquareHighlight[] }>;
   savedAt: number;
 }
 

@@ -556,8 +556,8 @@ export function parsePgnAnnotations(pgn: string): { trees: GameTree[]; annotatio
     (function walk(node: PlyNode) {
       if (node.comment) {
         const cleaned = node.comment
-          .replace(/\[\%cal\s+[^\]]*\]\s*/g, '')
-          .replace(/\[\%csl\s+[^\]]*\]\s*/g, '')
+          .replace(/\[%cal\s+[^\]]*\]\s*/g, '')
+          .replace(/\[%csl\s+[^\]]*\]\s*/g, '')
           .trim();
         node.comment = cleaned || undefined;
       }

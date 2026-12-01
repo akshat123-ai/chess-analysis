@@ -4,6 +4,7 @@ import {
   PlyNode,
   buildGameTree,
   parsePgn,
+  parsePgnAnnotations,
   positionCountsForPath,
   addMove,
   getNodeAtPath,
@@ -20,6 +21,11 @@ import {
   GameAnalysisRecord,
   createGameAnalysisStore,
   computePgnHash,
+  normalizeFenKey,
+  promoteToMainline,
+  promoteUp,
+  deleteVariation,
+  truncateFromNode,
 } from '@chess/core';
 import type { WasmStockfishEngine } from '@chess/engine/wasm';
 import { getApiBaseUrl } from '../utils/apiUrl';
@@ -69,27 +75,35 @@ export interface MultiPVState {
   setMultiPV: (n: 1 | 2 | 3 | 4 | 5) => void;
 }
 
-// ECO State (Task 2)
-export interface ECOState {
-  code: string | null;
-  name: string | null;
-  loading: boolean;
-  detect: (moves: string[]) => Promise<void>;
+// Tree Mutation State (Phase 05)
+export interface TreeMutationState {
+  mutateTree: (fn: (tree: GameTree) => GameTree) => void;
+  undoTreeMutation: () => void;
+  undoSnapshot: GameTree | null;
 }
 
-// Annotation State (Wave 3 - Task 1)
+// Show Threat State (Phase 05 - D-15)
+export interface ShowThreatState {
+  showThreat: boolean;
+  toggleShowThreat: () => void;
+}
+
+// Annotation State (Wave 3 - Task 1 / Phase 05)
 export interface AnnotationState {
-  arrows: Arrow[];
-  highlights: SquareHighlight[];
-  activeColor: string; // CSS custom property name e.g., '--accent'
-  maxArrows: 20;
+  annotationsByFen: Record<string, { arrows: Arrow[]; highlights: SquareHighlight[] }>;
+  activeColor: string;
+  maxArrows: number;
+  maxHighlights: number;
   addArrow: (arrow: Omit<Arrow, 'id'>) => void;
   removeArrow: (id: string) => void;
   addHighlight: (highlight: Omit<SquareHighlight, 'id'>) => void;
   removeHighlight: (id: string) => void;
-  clearAllAnnotations: () => void;
+  clearAllAnnotations: (fenKey?: string) => void;
   setActiveColor: (color: string) => void;
+  setComment: (path: number[], comment: string) => void;
+  setNag: (path: number[], nag: number) => void;
   loadAnnotations: (record: GameAnalysisRecord | undefined) => void;
+  saveAnnotationsToStore: () => Promise<void>;
 }
 
 // Audio State (Wave 3 - Task 2)
@@ -158,8 +172,14 @@ export interface ChessState {
   // Drill State (Wave 4)
   drill: DrillState;
 
-  // Annotation State (Wave 3 - Task 1)
+  // Annotation State (Wave 3 - Task 1 / Phase 05)
   annotations: AnnotationState;
+
+  // Tree Mutation State (Phase 05)
+  treeMutation: TreeMutationState;
+
+  // Show Threat State (Phase 05 - D-15)
+  showThreat: ShowThreatState;
 
   // Audio State (Wave 3 - Task 2)
   audio: AudioState;
@@ -212,16 +232,25 @@ export interface ChessState {
   playOut: () => void;
   exitDrill: () => void;
 
-  // Annotation Actions (Wave 3 - Task 1)
+  // Annotation Actions (Wave 3 - Task 1 / Phase 05)
   addArrow: (arrow: Omit<Arrow, 'id'>) => void;
-  removeArrow: (id: string) => void;
+  removeArrow: (fenKey: string, id: string) => void;
   addHighlight: (highlight: Omit<SquareHighlight, 'id'>) => void;
-  removeHighlight: (id: string) => void;
-  clearAllAnnotations: () => void;
+  removeHighlight: (fenKey: string, id: string) => void;
+  clearAllAnnotations: (fenKey?: string) => void;
   setActiveColor: (color: string) => void;
+  setComment: (path: number[], comment: string) => void;
+  setNag: (path: number[], nag: number) => void;
   loadAnnotations: (record: GameAnalysisRecord | undefined) => void;
   saveAnnotationsToStore: () => Promise<void>;
   initializeFromStore: () => Promise<void>;
+
+  // Tree Mutation Actions (Phase 05)
+  mutateTree: (fn: (tree: GameTree) => GameTree) => void;
+  undoTreeMutation: () => void;
+
+  // Show Threat Actions (Phase 05 - D-15)
+  toggleShowThreat: () => void;
 
   // Audio Actions (Wave 3 - Task 2)
   initAudio: () => void;
@@ -389,20 +418,45 @@ export const useChessStore = create<ChessState>((set, get) => ({
     exitDrill: () => {},
   },
 
-  // Annotation State initial (Wave 3 - Task 1)
+  // Annotation State initial (Wave 3 - Task 1 / Phase 05)
   annotations: {
-    arrows: [],
-    highlights: [],
+    annotationsByFen: {},
     activeColor: '--accent',
     maxArrows: 20,
+    maxHighlights: 20,
     addArrow: () => {},
     removeArrow: () => {},
     addHighlight: () => {},
     removeHighlight: () => {},
     clearAllAnnotations: () => {},
     setActiveColor: () => {},
+    setComment: () => {},
+    setNag: () => {},
     loadAnnotations: () => {},
+    saveAnnotationsToStore: async () => {},
   },
+
+  // Tree Mutation State initial (Phase 05)
+  treeMutation: {
+    mutateTree: () => {},
+    undoTreeMutation: () => {},
+    undoSnapshot: null,
+  },
+
+  // Show Threat State initial (Phase 05 - D-15)
+  showThreat: {
+    showThreat: false,
+    toggleShowThreat: () => {
+      set(s => {
+        const next = !s.showThreat.showThreat;
+        if (typeof window !== 'undefined') {
+          try { localStorage.setItem('chess.showThreat', String(next)); } catch { void 0; }
+        }
+        return { showThreat: { ...s.showThreat, showThreat: next } };
+      });
+    },
+  },
+  toggleShowThreat: () => get().showThreat.toggleShowThreat(),
 
   // Audio State initial (Wave 3 - Task 2)
   audio: {
@@ -456,7 +510,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
   loadPgn: (pgn: string) => {
     try {
-      const trees = parsePgn(pgn);
+      // Parse PGN with annotation extraction (Phase 05)
+      const { trees, annotationsByFen } = parsePgnAnnotations(pgn);
       if (trees.length === 0) throw new InvalidPgnError('No games found in PGN');
 
       // Synchronously update Zustand state first (tests depend on this)
@@ -475,6 +530,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
         summary: null,
         evaluationsByFen: {},
         evaluationsByPly: {},
+        annotations: { ...get().annotations, annotationsByFen },
       });
 
       // Asynchronously hydrate saved IndexedDB analysis/annotations in background
@@ -1328,6 +1384,11 @@ export const useChessStore = create<ChessState>((set, get) => ({
       }
       // Audio mute initialization (Wave 3 - Task 2)
       get().initAudio();
+      // Show Threat initialization (Phase 05 - D-15)
+      const savedShowThreat = localStorage.getItem('chess.showThreat');
+      if (savedShowThreat === 'true' || savedShowThreat === 'false') {
+        set(s => ({ showThreat: { ...s.showThreat, showThreat: savedShowThreat === 'true' } }));
+      }
     } catch (e) {
       void e;
     }
@@ -1373,56 +1434,116 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
   // Annotation Actions (Wave 3 - Task 1)
   addArrow: (arrow: Omit<Arrow, 'id'>) => {
+    const state = get();
+    const fen = fenForState(state);
+    const fenKey = normalizeFenKey(fen);
     set(s => {
-      const newArrows = [...s.annotations.arrows];
-      // Prune oldest if at max
-      if (newArrows.length >= s.annotations.maxArrows) {
-        newArrows.shift();
-      }
+      const posAnnotations = s.annotations.annotationsByFen[fenKey] || { arrows: [], highlights: [] };
+      const newArrows = [...posAnnotations.arrows];
+      if (newArrows.length >= s.annotations.maxArrows) newArrows.shift();
       newArrows.push({ ...arrow, id: `arrow-${Date.now()}-${Math.random().toString(36).substring(2, 9)}` });
-      return { annotations: { ...s.annotations, arrows: newArrows } };
+      return { annotations: { ...s.annotations, annotationsByFen: { ...s.annotations.annotationsByFen, [fenKey]: { ...posAnnotations, arrows: newArrows } } } };
     });
-    // Persist to IndexedDB
     get().saveAnnotationsToStore();
   },
-  removeArrow: (id: string) => {
-    set(s => ({
-      annotations: { ...s.annotations, arrows: s.annotations.arrows.filter(a => a.id !== id) }
-    }));
-    get().saveAnnotationsToStore();
-  },
-  addHighlight: (highlight: Omit<SquareHighlight, 'id'>) => {
+
+  removeArrow: (fenKey: string, id: string) => {
     set(s => {
-      const newHighlights = [...s.annotations.highlights];
-      // Allow max 32 highlights (one per square essentially)
-      if (newHighlights.length >= 32) {
-        newHighlights.shift();
-      }
-      newHighlights.push({ ...highlight, id: `highlight-${Date.now()}-${Math.random().toString(36).substring(2, 9)}` });
-      return { annotations: { ...s.annotations, highlights: newHighlights } };
+      const posAnnotations = s.annotations.annotationsByFen[fenKey];
+      if (!posAnnotations) return s;
+      return { annotations: { ...s.annotations, annotationsByFen: { ...s.annotations.annotationsByFen, [fenKey]: { ...posAnnotations, arrows: posAnnotations.arrows.filter(a => a.id !== id) } } } };
     });
     get().saveAnnotationsToStore();
   },
-  removeHighlight: (id: string) => {
-    set(s => ({
-      annotations: { ...s.annotations, highlights: s.annotations.highlights.filter(h => h.id !== id) }
-    }));
+
+  addHighlight: (highlight: Omit<SquareHighlight, 'id'>) => {
+    const state = get();
+    const fen = fenForState(state);
+    const fenKey = normalizeFenKey(fen);
+    set(s => {
+      const posAnnotations = s.annotations.annotationsByFen[fenKey] || { arrows: [], highlights: [] };
+      const newHighlights = [...posAnnotations.highlights];
+      if (newHighlights.length >= s.annotations.maxHighlights) newHighlights.shift();
+      newHighlights.push({ ...highlight, id: `highlight-${Date.now()}-${Math.random().toString(36).substring(2, 9)}` });
+      return { annotations: { ...s.annotations, annotationsByFen: { ...s.annotations.annotationsByFen, [fenKey]: { ...posAnnotations, highlights: newHighlights } } } };
+    });
     get().saveAnnotationsToStore();
   },
-  clearAllAnnotations: () => {
-    set(s => ({
-      annotations: { ...s.annotations, arrows: [], highlights: [] }
-    }));
+
+  removeHighlight: (fenKey: string, id: string) => {
+    set(s => {
+      const posAnnotations = s.annotations.annotationsByFen[fenKey];
+      if (!posAnnotations) return s;
+      return { annotations: { ...s.annotations, annotationsByFen: { ...s.annotations.annotationsByFen, [fenKey]: { ...posAnnotations, highlights: posAnnotations.highlights.filter(h => h.id !== id) } } } };
+    });
     get().saveAnnotationsToStore();
   },
+
+  clearAllAnnotations: (fenKey?: string) => {
+    set(s => {
+      if (fenKey) {
+        const { [fenKey]: removed, ...rest } = s.annotations.annotationsByFen;
+        return { annotations: { ...s.annotations, annotationsByFen: rest } };
+      }
+      return { annotations: { ...s.annotations, annotationsByFen: {} } };
+    });
+    get().saveAnnotationsToStore();
+  },
+
   setActiveColor: (color: string) => {
     set(s => ({ annotations: { ...s.annotations, activeColor: color } }));
   },
+
+  // Set comment on a node (immutable tree update via mutateTree)
+  setComment: (path: number[], comment: string) => {
+    get().mutateTree(tree => {
+      function build(curr: PlyNode, idx: number): PlyNode {
+        if (idx === path.length) {
+          return { ...curr, comment: comment || undefined };
+        }
+        const childIdx = path[idx];
+        const clonedChildren = [...curr.children];
+        clonedChildren[childIdx] = build(curr.children[childIdx], idx + 1);
+        return { ...curr, children: clonedChildren };
+      }
+      return { ...tree, root: build(tree.root, 0) };
+    });
+  },
+
+  // Set NAG on a node (max one per move)
+  setNag: (path: number[], nag: number) => {
+    get().mutateTree(tree => {
+      function build(curr: PlyNode, idx: number): PlyNode {
+        if (idx === path.length) {
+          return { ...curr, nags: [nag] };
+        }
+        const childIdx = path[idx];
+        const clonedChildren = [...curr.children];
+        clonedChildren[childIdx] = build(curr.children[childIdx], idx + 1);
+        return { ...curr, children: clonedChildren };
+      }
+      return { ...tree, root: build(tree.root, 0) };
+    });
+  },
+
   loadAnnotations: (record: GameAnalysisRecord | undefined) => {
     if (record) {
-      set(s => ({
-        annotations: { ...s.annotations, arrows: record.annotations.arrows || [], highlights: record.annotations.highlights || [] }
-      }));
+      // Migrate legacy annotations to current FEN key (D-15)
+      const legacyArrows = record.annotations?.arrows || [];
+      const legacyHighlights = record.annotations?.highlights || [];
+      const currentFen = fenForState(get());
+      const currentFenKey = normalizeFenKey(currentFen);
+
+      // Start with annotationsByFen from record (if present), else empty
+      const annotationsByFen: Record<string, { arrows: Arrow[]; highlights: SquareHighlight[] }> = record.annotationsByFen || {};
+
+      // If legacy annotations exist and no annotationsByFen, migrate them to current FEN
+      if ((legacyArrows.length > 0 || legacyHighlights.length > 0) && Object.keys(annotationsByFen).length === 0) {
+        annotationsByFen[currentFenKey] = { arrows: legacyArrows, highlights: legacyHighlights };
+      }
+
+      set(s => ({ annotations: { ...s.annotations, annotationsByFen } }));
+
       // Also restore full analysis data if available
       if (record.analysis) {
         const { evaluationsByFen, evaluationsByPly } = buildEvaluationMaps(
@@ -1438,6 +1559,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
       }
     }
   },
+
   saveAnnotationsToStore: async () => {
     const state = get();
     const pgn = state.pgn;
@@ -1445,7 +1567,6 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
     const id = computePgnHash(pgn);
     const store = await createGameAnalysisStore();
-    const existing = await store.get(id);
 
     const record: GameAnalysisRecord = {
       id,
@@ -1455,13 +1576,34 @@ export const useChessStore = create<ChessState>((set, get) => ({
         classifications: state.classification,
       },
       annotations: {
-        arrows: state.annotations.arrows,
-        highlights: state.annotations.highlights,
+        // Legacy flat structure - include current position's annotations for backward compatibility
+        arrows: state.annotations.annotationsByFen[normalizeFenKey(fenForState(state))]?.arrows || [],
+        highlights: state.annotations.annotationsByFen[normalizeFenKey(fenForState(state))]?.highlights || [],
       },
+      annotationsByFen: state.annotations.annotationsByFen,
       savedAt: Date.now(),
     };
 
     await store.set(record);
+  },
+
+  // Tree mutation with undo snapshot (Phase 05 - D-15)
+  mutateTree: (fn: (tree: GameTree) => GameTree) => {
+    const state = get();
+    const currentTree = state.tree;
+    const newTree = fn(currentTree);
+
+    // Store undo snapshot before mutation
+    set(s => ({ tree: newTree, treeMutation: { ...s.treeMutation, undoSnapshot: currentTree } }));
+  },
+
+  // Undo last tree mutation
+  undoTreeMutation: () => {
+    const state = get();
+    const snapshot = state.treeMutation.undoSnapshot;
+    if (snapshot) {
+      set(s => ({ tree: snapshot, treeMutation: { ...s.treeMutation, undoSnapshot: null } }));
+    }
   },
 
   // Initialize store from IndexedDB (most recent game)

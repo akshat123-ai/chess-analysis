@@ -1,5 +1,7 @@
 import React from 'react';
 import { useChessStore } from '../../store/chessStore';
+import { getNodeAtPath, ChessPosition } from '@chess/core';
+import { normalizeFenKey } from '@chess/core';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
@@ -109,25 +111,29 @@ function renderHighlight(
 /**
  * AnnotationLayer renders user-drawn arrows and square highlights.
  * Uses theme token colors (CSS custom properties) for consistency.
+ * Per Phase 05: reads per-FEN annotations for the current position.
  */
 export const AnnotationLayer: React.FC<{
   flipped?: boolean;
 }> = ({ flipped = false }) => {
-  const { annotations } = useChessStore();
+  const { tree, currentPath, annotations } = useChessStore();
+
+  // Compute current FEN key for per-FEN annotation lookup
+  const node = getNodeAtPath(tree, currentPath);
+  const currentFen = node?.fenAfter || node?.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const fenKey = normalizeFenKey(currentFen);
+  const posAnnotations = annotations.annotationsByFen[fenKey] || { arrows: [], highlights: [] };
 
   // Get computed style values for CSS custom properties
-  // We use a map from CSS variable names to actual colors
   const resolveColor = (colorVar: string): string => {
-    // Default fallback colors matching theme tokens
     const fallbackMap: Record<string, string> = {
-      '--accent': '#2563eb',       // blue-600
-      '--success': '#22c55e',      // green-500
-      '--warning': '#f59e0b',      // amber-500
-      '--danger': '#ef4444',       // red-500
+      '--accent': '#2563eb',
+      '--success': '#22c55e',
+      '--warning': '#f59e0b',
+      '--danger': '#ef4444',
       '--board-dot': 'rgba(15, 23, 42, 0.76)',
       '--board-ring': 'rgba(15, 23, 42, 0.78)',
     };
-    // In browser, we could use getComputedStyle, but for SSR safety use fallbacks
     if (typeof window !== 'undefined') {
       const computed = getComputedStyle(document.documentElement).getPropertyValue(colorVar).trim();
       if (computed) return computed;
@@ -136,20 +142,20 @@ export const AnnotationLayer: React.FC<{
   };
 
   // Group arrows by color for efficient marker defs
-  const arrowsByColor = annotations.arrows.reduce((acc, arrow) => {
+  const arrowsByColor = posAnnotations.arrows.reduce((acc: Record<string, typeof posAnnotations.arrows>, arrow) => {
     const color = resolveColor(arrow.color);
     if (!acc[color]) acc[color] = [];
     acc[color].push(arrow);
     return acc;
-  }, {} as Record<string, typeof annotations.arrows>);
+  }, {});
 
   // Group highlights by color
-  const highlightsByColor = annotations.highlights.reduce((acc, highlight) => {
+  const highlightsByColor = posAnnotations.highlights.reduce((acc: Record<string, typeof posAnnotations.highlights>, highlight) => {
     const color = resolveColor(highlight.color);
     if (!acc[color]) acc[color] = [];
     acc[color].push(highlight);
     return acc;
-  }, {} as Record<string, typeof annotations.highlights>);
+  }, {});
 
   const markerIds = Object.keys(arrowsByColor).map((_, i) => `arrowhead-annotation-${i}`);
   const markerIdMap = Object.fromEntries(
@@ -214,9 +220,16 @@ export const AnnotationLayer: React.FC<{
  * - Display of current annotation counts
  */
 export const AnnotationControls: React.FC = () => {
-  const annotations = useChessStore((s) => s.annotations);
+  const { annotations, tree, currentPath } = useChessStore();
   const setActiveColor = useChessStore((s) => s.setActiveColor);
   const clearAllAnnotations = useChessStore((s) => s.clearAllAnnotations);
+  const normalizeFenKey = (fen: string) => fen.trim().split(/\s+/).slice(0, 4).join(' ');
+
+  // Compute current FEN key for per-FEN annotation counts
+  const node = getNodeAtPath(tree, currentPath);
+  const currentFen = node?.fenAfter || node?.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const fenKey = normalizeFenKey(currentFen);
+  const posAnnotations = annotations.annotationsByFen[fenKey] || { arrows: [], highlights: [] };
 
   const annotationColors = [
     { name: 'Blue', var: '--accent' },
@@ -226,8 +239,8 @@ export const AnnotationControls: React.FC = () => {
   ];
 
   const handleClearAll = () => {
-    if (window.confirm('Clear all arrows and highlights? This cannot be undone.')) {
-      clearAllAnnotations();
+    if (window.confirm('Clear all arrows and highlights for this position? This cannot be undone.')) {
+      clearAllAnnotations(fenKey);
     }
   };
 
@@ -264,9 +277,9 @@ export const AnnotationControls: React.FC = () => {
 
       <span
         className="hidden sm:inline text-[var(--font-xs)] font-mono text-[var(--text-muted)]"
-        aria-label={`Arrows: ${annotations.arrows.length} of ${annotations.maxArrows}, Highlights: ${annotations.highlights.length}`}
+        aria-label={`Arrows: ${posAnnotations.arrows.length} of ${annotations.maxArrows}, Highlights: ${posAnnotations.highlights.length}`}
       >
-        {`↗${annotations.arrows.length}/${annotations.maxArrows} ⬤${annotations.highlights.length}`}
+        {`↗${posAnnotations.arrows.length}/${annotations.maxArrows} ⬤${posAnnotations.highlights.length}`}
       </span>
 
       <button
@@ -274,8 +287,8 @@ export const AnnotationControls: React.FC = () => {
         onClick={handleClearAll}
         className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--danger-subtle)] transition-colors"
         data-testid="clear-annotations-btn"
-        aria-label="Clear all annotations"
-        title="Clear all annotations"
+        aria-label="Clear all annotations for this position"
+        title="Clear all annotations for this position"
       >
         <span className="text-[10px]" aria-hidden="true">✕</span>
         <span className="sr-only">Clear All</span>
