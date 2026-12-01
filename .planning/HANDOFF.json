@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-01T19:26:14.612Z",
+  "phase": "05",
+  "phase_name": "05-annotation-layer-side-by-side-layout-track-b-layout",
+  "phase_dir": ".planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout",
+  "plan": null,
+  "task": null,
+  "total_tasks": null,
+  "status": "paused",
+  "note": "Phase 05 itself is complete (3/3 plans with SUMMARYs). Active work is the post-phase E2E-suite gate repair toward the full root gate (typecheck + lint + test + check-test-counts).",
+  "completed_tasks": [
+    {"id": 1, "name": "phase5-full-flow.spec.ts (6 E2E tests, real Chromium)", "status": "done", "progress": "6/6 passing (33.1s): per-FEN ring↔square + hide/restore, right-drag arrows, variation editing (promote mainline/up, delete + confirm popover + undo toast), comments + NAG chips (!, ??), annotated PGN round-trip ([%cal]/[%csl], $1..$6, comments, copy + download + reload), show-threat arrow from pv[1]."},
+    {"id": 2, "name": "Fix genuine app bugs found while writing the spec", "status": "done", "progress": "4 fixes: (a) MoveList context-menu outside-click handler closed the menu on its own pointerdown — now ignores pointerdown inside [data-testid=move-context-menu]; (b) MoveSpan memo comparator ignored comment/nags so comment dots + NAG glyphs never rendered — added to comparator; (c) chessStore treeMutation.mutateTree left dangling currentPath after deleteVariation/truncate → error-boundary crash 'Invalid path: index 1 out of bounds' and undo toast never showed — added clampPathToTree() helper, mutateTree clamps currentPath + clears previewPath + recomputes positionCounts, undoTreeMutation clamps too; (d) confirm popover z-index 150→160 (stacks above undo toast)."},
+    {"id": 3, "name": "Fix test bugs in existing specs", "status": "done", "progress": "d-fixes E2 ambiguous OR-selector '[data-testid=tab-more-btn], [aria-haspopup=menu]' now strict-mode-violates against header-more-btn — changed to '[data-testid=tab-more-btn]' only. phase5 threat test setState access pattern fixed. 69 stale chess-board selectors replaced earlier (session before this one)."},
+    {"id": 4, "name": "Targeted E2E: f-fixes d-fixes ux-responsive ux-visual", "status": "in_progress", "progress": "40 passed, 2 failed. d-fixes E2 fixed (needs re-run). f-fixes F3 OPEN: visible move rows at 1912x877 = 7, expected >=8."}
+  ],
+  "remaining_tasks": [
+    {"id": 5, "name": "Diagnose+fix f-fixes F3 (7 vs >=8 visible rows)", "status": "in_progress", "progress": "Root-cause hypothesis: MoveList <table>→role=table div/grid conversion (content-visibility:auto; contain-intrinsic-size:auto 28px) changed row height so one fewer row fits in the 1912x877 viewport. Do NOT weaken the >=8 assertion. Was about to inspect .move-row CSS — note src/app/layout.css does NOT exist; it is src/styles/layout.css (grep 'move-row|move-list' in apps/web/src for the right file). Compare old <tr> row height vs new grid row height; fix padding or container min-height so 8 rows fit (requirement: move list min-height 240px at >=700px)."},
+    {"id": 6, "name": "Re-run targeted E2E (f-fixes d-fixes ux-responsive ux-visual) — expect 42/42", "status": "not_started"},
+    {"id": 7, "name": "Port 3001 lifecycle in E2E specs", "status": "not_started", "progress": "Add shared local-server helper (listen with EADDRINUSE retry ~10s; teardown server.server?.closeAllConnections?.() then close()) used by analysis.spec.ts (beforeAll binds 3001), import.spec.ts (3001 + fake upstream 3099), ux-play.spec.ts (3001). Then diagnose analysis.spec.ts:131 'Opera Game full analysis' failure."},
+    {"id": 8, "name": "Regenerate screenshot baselines", "status": "not_started", "progress": "a5-layout-and-visual.spec.ts 9 stale baselines via --update-snapshots (theme default is now light); inspect regenerated images before accepting. Same for ux-visual.spec.ts board screenshots."},
+    {"id": 9, "name": "playwright.config.ts clean Windows exit", "status": "not_started", "progress": "Candidate: webServer.stdout 'ignore', stderr 'pipe', gracefulShutdown {signal SIGTERM, timeout 500}. Verify pnpm --filter @chess/web test:e2e exits 0 with no lingering node processes."},
+    {"id": 10, "name": "Cleanup working tree", "status": "not_started", "progress": "Delete apps/web/test/_perfprobe.spec.ts (untracked scratch). Revert ~29 unintended docs/evidence/screens/*.png modifications via git checkout -- (keep only intentional a5 baseline updates, if any, after task 8)."},
+    {"id": 11, "name": "Full E2E run green", "status": "not_started", "progress": "Rebuild FIRST: $env:NEXT_PUBLIC_E2E='1'; pnpm --filter @chess/web build (build is currently up to date with all store fixes). Then npx playwright test from apps/web."},
+    {"id": 12, "name": "Root gate + commit", "status": "not_started", "progress": "pnpm typecheck, pnpm lint, pnpm test (pnpm -r run test, includes scripts/check-test-counts.mjs). Baselines: core 22/174, engine 6/40, server 15/131, web-unit 15/79, web-e2e 17/149 (phase5 spec adds 6 → satisfied). IMPORTANT: verify web unit tests still pass after chessStore mutateTree change. Commit only when every gate exits 0."}
+  ],
+  "blockers": [
+    {"description": "f-fixes F3: 7 visible rows vs >=8 required at 1912x877 — likely row-height change from MoveList grid conversion", "type": "technical", "workaround": "none yet — diagnose row height vs old table rows"}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [],
+  "decisions": [
+    {"decision": "Fix MoveSpan memo comparator by adding comment/nags props", "rationale": "Genuine rendering bug (dots/glyphs never appeared), not a test weakening", "phase": "05"},
+    {"decision": "Store-level fix for dangling selection: clampPathToTree in treeMutation.mutateTree/undoTreeMutation", "rationale": "Covers all mutateTree callers (confirm popover, keyboard shortcuts, undo) in one place instead of patching each component", "phase": "05"},
+    {"decision": "Clear previewPath on mutateTree instead of clamping it", "rationale": "previewPath is string[] UCI moves, not path indices; goToPath also clears previews, so semantics match", "phase": "05"},
+    {"decision": "d-fixes E2 uses exact [data-testid=tab-more-btn]", "rationale": "The OR-fallback selector breaks when the app adds other aria-haspopup=menu buttons; exact testid is the contract", "phase": "05"},
+    {"decision": "Do NOT weaken f-fixes F3 >=8 rows assertion", "rationale": "Requirement is real (min-height 240px at >=700px viewport); fix the layout instead", "phase": "05"}
+  ],
+  "uncommitted_files": ["MEASURED 2026-12-01: git status --porcelain count = 51. 49 modified: apps/web/src/components/MoveList.tsx, apps/web/src/components/SummaryPanel.tsx, apps/web/src/features/audio/AudioToggle.tsx, apps/web/src/features/opening/EcoBadge.tsx, apps/web/src/store/chessStore.ts, apps/web/src/styles/layout.css, apps/web/test/{a5-layout-and-visual,accessibility,analysis,board,d-fixes,d4-movelist,f-fixes,part0-diagnosis,styling-pipeline,ux-details,ux-interactions,ux-responsive,ux-visual}.spec.ts, apps/web/test/e2e/phase2-full-flow.spec.ts, 28 docs/evidence/screens/*.png, packages/core/src/eco/index.ts. 2 untracked: apps/web/test/_perfprobe.spec.ts (scratch — delete), apps/web/test/e2e/phase5-full-flow.spec.ts (KEEP — the new spec)."],
+  "next_action": "Diagnose f-fixes F3: grep 'move-row' in apps/web/src to find the CSS (src/styles/layout.css, not src/app/layout.css), measure .move-row height and [data-testid=move-list] height at 1912x877 vs the old table row height, fix so >=8 rows fit without weakening the assertion. Then follow remaining_tasks 6→12 in order.",
+  "context_notes": "Full E2E suite repair toward root gate. The phase5 spec is the model for what green looks like — all 6 pass against the current build. E2E build at apps/web/.next/standalone/apps/web/server.js is current (NEXT_PUBLIC_E2E=1 inlined). UndoToast polls document.querySelector('[data-testid=undo-toast]') each effect — error-boundary crashes anywhere in the tree prevent the toast from ever mounting, which masked the dangling-path bug. See phase .continue-here.md for the full picture."
+}
