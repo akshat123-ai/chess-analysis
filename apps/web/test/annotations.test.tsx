@@ -28,7 +28,7 @@ vi.mock('@chess/core', async () => {
       })),
     },
     getNodeAtPath: vi.fn(() => ({
-      fenAfter: null,
+      fenAfter: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
       fenBefore: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
       uci: null,
       children: [],
@@ -65,10 +65,10 @@ vi.mock('../src/components/PromotionDialog', () => ({
 
 // Mock MoveArrows
 vi.mock('../src/components/MoveArrows', () => ({
-  MoveArrowsOverlay: ({ fen, bestMoveUci, playedMoveUci, flipped, showBest, showPlayed }: any) => (
+  MoveArrowsOverlay: ({ fen, bestMoveUci, playedMoveUci, threatMoveUci, flipped, showBest, showPlayed, showThreat }: any) => (
     <div data-testid="move-arrows-overlay" />
   ),
-  MoveArrowsLegend: ({ fen, bestMoveUci, playedMoveUci, showBest, showPlayed, onToggleBest, onTogglePlayed }: any) => (
+  MoveArrowsLegend: ({ fen, bestMoveUci, playedMoveUci, threatMoveUci, showBest, showPlayed, showThreat, onToggleBest, onTogglePlayed, onToggleThreat }: any) => (
     <div data-testid="move-arrows-legend" />
   ),
 }));
@@ -89,6 +89,7 @@ const createMockStore = (overrides = {}) => ({
   previewFen: null,
   showBestMoveArrow: true,
   showPlayedMoveArrow: true,
+  showThreat: { showThreat: false, toggleShowThreat: vi.fn() },
   engineSource: 'server' as const,
   deepPassDepth: 18,
   isAnalyzing: false,
@@ -160,6 +161,7 @@ const createMockStore = (overrides = {}) => ({
     activeColor: '--accent',
     maxArrows: 20,
     maxHighlights: 32,
+    annotationsByFen: {},
   },
   addArrow: vi.fn(),
   addHighlight: vi.fn(),

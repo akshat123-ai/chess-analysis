@@ -236,6 +236,7 @@ const createMockState = (overrides = {}) => ({
       variations: mockVariations,
     },
   },
+  evaluationsByPly: {},
   flipped: false,
   pieceSet: 'cburnett' as const,
   legalMoves: ['e2e4', 'd2d4', 'c2c4', 'g1f3', 'b1c3'],
@@ -243,6 +244,7 @@ const createMockState = (overrides = {}) => ({
   previewFen: null,
   showBestMoveArrow: true,
   showPlayedMoveArrow: true,
+  showThreat: { showThreat: false, toggleShowThreat: vi.fn() },
   makeMove: vi.fn(),
   // Annotation State (required by ChessBoard)
   annotations: {
@@ -257,6 +259,7 @@ const createMockState = (overrides = {}) => ({
     clearAllAnnotations: vi.fn(),
     setActiveColor: vi.fn(),
     loadAnnotations: vi.fn(),
+    annotationsByFen: {},
   },
   // Audio State
   audio: {
