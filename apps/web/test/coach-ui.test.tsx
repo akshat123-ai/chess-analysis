@@ -260,6 +260,14 @@ const createMockState = (overrides = {}) => ({
     setActiveColor: vi.fn(),
     loadAnnotations: vi.fn(),
     annotationsByFen: {},
+    setComment: vi.fn(),
+    setNag: vi.fn(),
+  },
+  // Tree mutation state (required by MoveList context menu)
+  treeMutation: {
+    mutateTree: vi.fn(),
+    undoSnapshot: null,
+    undoTreeMutation: vi.fn(),
   },
   // Audio State
   audio: {

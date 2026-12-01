@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useChessStore } from '../store/chessStore';
-import { PlyNode, MoveClassification, CLASS_SYMBOLS, getCoachAdvice, CoachOutput, AnalysisVariation, ChessPosition, GameTree } from '@chess/core';
-import { ChevronRight, ChevronLeft, SkipBack, SkipForward } from 'lucide-react';
+import { PlyNode, MoveClassification, CLASS_SYMBOLS, getCoachAdvice, CoachOutput, AnalysisVariation, ChessPosition, GameTree, promoteToMainline, promoteUp, deleteVariation, truncateFromNode, exportPgnWithAnnotations, normalizeFenKey } from '@chess/core';
+import { ChevronRight, ChevronLeft, SkipBack, SkipForward, MoreHorizontal, ClipboardCopy, Download } from 'lucide-react';
 
 interface MoveSpanProps {
   testId: string;
@@ -10,6 +10,7 @@ interface MoveSpanProps {
   path: number[];
   classification?: MoveClassification | null;
   onSelect: (path: number[]) => void;
+  onOpenContextMenu?: (rect: DOMRect, path: number[]) => void;
   variations?: AnalysisVariation[];
   position?: ChessPosition;
   ecoCode?: string;
@@ -26,8 +27,22 @@ const getFenForPath = (tree: GameTree, path: number[]): string => {
   return node.fenBefore || node.fenAfter || '';
 };
 
+// Helper to get node at a given path
+const getNodeAtPath = (tree: GameTree, path: number[]): PlyNode | null => {
+  if (!tree || !tree.root) return null;
+  let node = tree.root;
+  for (const idx of path) {
+    if (!node.children || !node.children[idx]) return null;
+    node = node.children[idx];
+  }
+  return node;
+};
+
+// NAG symbol map
+const NAG_SYMBOLS = ['', '!', '?', '!!', '??', '!?', '?!'];
+
 const MoveSpan = React.memo(
-  ({ testId, label, san, path, classification, onSelect, variations, position, ecoCode }: MoveSpanProps) => {
+  ({ testId, label, san, path, classification, onSelect, onOpenContextMenu, variations, position, ecoCode }: MoveSpanProps) => {
     const pathKey = useMemo(() => path.join(','), [path]);
     const isSelected = useChessStore((s) => s.currentPath.length === path.length && s.currentPath.join(',') === pathKey);
 
@@ -70,23 +85,95 @@ const MoveSpan = React.memo(
       setShowTooltip(false);
     };
 
+    // Get node comment and nags from the tree using selector hook (return stable references)
+    const moveNodeComment = useChessStore((state) => {
+      let current = state.tree.root;
+      for (let i = 0; i < path.length; i++) {
+        const childIdx = path[i];
+        if (!current.children || !current.children[childIdx]) return undefined;
+        current = current.children[childIdx];
+      }
+      return current.comment;
+    });
+
+    const moveNodeNags = useChessStore((state) => {
+      let current = state.tree.root;
+      for (let i = 0; i < path.length; i++) {
+        const childIdx = path[i];
+        if (!current.children || !current.children[childIdx]) return undefined;
+        current = current.children[childIdx];
+      }
+      return current.nags;
+    });
+
+    const comment = moveNodeComment;
+    const nags = moveNodeNags;
+
     return (
       <span
         data-testid={testId}
         aria-label={ariaLabel}
-        onClick={() => onSelect(path)}
+        onClick={(e) => { e.stopPropagation(); onSelect(path); }}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        className={`relative move-span cursor-pointer inline-flex items-center justify-between w-full px-2 py-0.5 rounded transition-colors ${
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (onOpenContextMenu) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            onOpenContextMenu(rect, path);
+          }
+        }}
+        className={`relative move-span cursor-pointer inline-flex items-center justify-between w-full px-2 py-0 rounded transition-colors ${
           isSelected
             ? 'selected-move bg-[var(--accent)] text-white font-semibold shadow-xs'
             : 'hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
+        tabIndex={isSelected ? 0 : -1}
+        onKeyDown={(e) => {
+          // Shift+F10 / ContextMenu key opens context menu
+          if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+            e.preventDefault();
+            if (onOpenContextMenu) {
+              const rect = e.currentTarget.getBoundingClientRect();
+              onOpenContextMenu(rect, path);
+            }
+          }
+        }}
       >
-        <span className="relative font-mono text-xs">
+        <span className="relative font-mono text-xs flex items-center gap-1">
           <span className="sr-only">{label}</span>
           {san}
+          {/* Comment indicator: 4px --warning dot */}
+          {comment && (
+            <span style={{ display: 'inline-block', width: '4px', height: '4px', borderRadius: '50%', backgroundColor: 'var(--warning)', marginLeft: '4px', flexShrink: 0 }} />
+          )}
+          {/* NAG symbol after SAN */}
+          {nags && nags.length > 0 && nags[0] >= 1 && nags[0] <= 6 && (
+            <span className="text-[12px] font-semibold leading-none" style={{ lineHeight: '1' }}>
+              {NAG_SYMBOLS[nags[0]]}
+            </span>
+          )}
         </span>
+        {/* Kebab button - only for selected move */}
+        {isSelected && (
+          <button
+            data-testid="move-kebab"
+            aria-label="Move actions"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (onOpenContextMenu) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                onOpenContextMenu(rect, path);
+              }
+            }}
+            className="p-1 rounded text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition ml-1 flex-shrink-0"
+            style={{ width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <MoreHorizontal size={14} />
+          </button>
+        )}
         {classification && (
           <span
             data-testid={`move-class-${classification.ply}`}
@@ -173,6 +260,445 @@ interface MoveRow {
   blackVariations?: { node: PlyNode; path: number[] }[];
 }
 
+// Context Menu Component
+const MoveContextMenu: React.FC<{
+  anchorRect: DOMRect | null;
+  path: number[];
+  onClose: () => void;
+}> = ({ anchorRect, path, onClose }) => {
+  const goToPath = useChessStore((s) => s.goToPath);
+  const mutateTree = useChessStore((s) => s.treeMutation.mutateTree);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  // Determine enable/disable state
+  const lastIdx = path.length > 0 ? path[path.length - 1] : -1;
+  const isMainline = lastIdx === 0;
+  const canPromoteMainline = path.length > 0 && !isMainline;
+  const canPromoteUp = path.length > 1;
+  const canDelete = path.length > 0 && !isMainline;
+  const canTruncate = path.length > 0;
+
+  // Check if target node has children
+  const nodeHasChildren = useMemo(() => {
+    try {
+      const store = useChessStore.getState();
+      let node = store.tree.root;
+      for (const idx of path) {
+        if (!node.children || !node.children[idx]) return false;
+        node = node.children[idx];
+      }
+      return node.children.length > 0;
+    } catch {
+      return false;
+    }
+  }, [path]);
+
+  const handlePromoteMainline = () => {
+    if (!canPromoteMainline) return;
+    mutateTree((t) => promoteToMainline(t, path));
+    onClose();
+    goToPath(path);
+  };
+
+  const handlePromoteUp = () => {
+    if (!canPromoteUp) return;
+    mutateTree((t) => promoteUp(t, path));
+    onClose();
+    goToPath(path.slice(0, -1));
+  };
+
+  const handleDeleteVariation = () => {
+    if (!canDelete) return;
+    onClose();
+    // Dispatch event to open confirm popover
+    window.dispatchEvent(new CustomEvent('movelist-confirm', {
+      detail: { action: 'deleteVariation', path, trigger: 'context-menu' }
+    }));
+  };
+
+  const handleTruncate = () => {
+    if (!canTruncate || !nodeHasChildren) return;
+    onClose();
+    window.dispatchEvent(new CustomEvent('movelist-confirm', {
+      detail: { action: 'truncateFromNode', path, trigger: 'context-menu' }
+    }));
+  };
+
+  // Position menu
+  const menuStyle: React.CSSProperties = anchorRect ? {
+    position: 'fixed',
+    top: Math.min(anchorRect.bottom + 4, window.innerHeight - 200),
+    left: Math.min(anchorRect.left, window.innerWidth - 240),
+    zIndex: 40, // var(--z-dropdown)
+  } : { display: 'none' };
+
+  return (
+    <div
+      data-testid="move-context-menu"
+      role="menu"
+      style={{
+        ...menuStyle,
+        background: 'var(--surface-1)',
+        border: '1px solid var(--surface-border)',
+        borderRadius: 'var(--radius-lg)',
+        boxShadow: 'var(--shadow-xl)',
+        padding: '4px',
+        minWidth: '180px',
+        maxWidth: '240px',
+        animation: 'gsd-fade-in-scale 150ms ease-out forwards',
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          onClose();
+          triggerRef.current?.focus();
+        }
+      }}
+    >
+      {/* Promote to mainline */}
+      <button
+        data-testid="menu-promote-mainline"
+        role="menuitem"
+        disabled={!canPromoteMainline}
+        aria-disabled={!canPromoteMainline}
+        title={canPromoteMainline ? '' : 'Already the mainline'}
+        onClick={handlePromoteMainline}
+        style={{
+          width: '100%',
+          height: '32px',
+          padding: '0 8px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          fontSize: '14px',
+          fontWeight: 400,
+          color: 'var(--text-primary)',
+          background: 'transparent',
+          border: 'none',
+          borderRadius: 'var(--radius-sm)',
+          cursor: canPromoteMainline ? 'pointer' : 'not-allowed',
+          opacity: canPromoteMainline ? 1 : 0.5,
+          textAlign: 'left',
+        }}
+      >
+        <ChevronRight size={14} style={{ transform: 'rotate(-90deg)' }} />
+        <span>Promote to mainline</span>
+      </button>
+
+      {/* Promote up one level */}
+      <button
+        data-testid="menu-promote-up"
+        role="menuitem"
+        disabled={!canPromoteUp}
+        aria-disabled={!canPromoteUp}
+        title={canPromoteUp ? '' : 'Cannot move above the first move'}
+        onClick={handlePromoteUp}
+        style={{
+          width: '100%',
+          height: '32px',
+          padding: '0 8px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          fontSize: '14px',
+          fontWeight: 400,
+          color: 'var(--text-primary)',
+          background: 'transparent',
+          border: 'none',
+          borderRadius: 'var(--radius-sm)',
+          cursor: canPromoteUp ? 'pointer' : 'not-allowed',
+          opacity: canPromoteUp ? 1 : 0.5,
+          textAlign: 'left',
+        }}
+      >
+        <ChevronRight size={14} style={{ transform: 'rotate(-90deg)' }} />
+        <span>Promote up one level</span>
+      </button>
+
+      {/* Separator */}
+      <div style={{ height: '1px', background: 'var(--surface-border)', margin: '4px 0' }} />
+
+      {/* Delete variation */}
+      <button
+        data-testid="menu-delete-variation"
+        role="menuitem"
+        disabled={!canDelete}
+        aria-disabled={!canDelete}
+        title={canDelete ? '' : 'Cannot delete the mainline'}
+        onClick={handleDeleteVariation}
+        style={{
+          width: '100%',
+          height: '32px',
+          padding: '0 8px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          fontSize: '14px',
+          fontWeight: 400,
+          color: canDelete ? 'var(--danger)' : 'var(--text-disabled)',
+          background: 'transparent',
+          border: 'none',
+          borderRadius: 'var(--radius-sm)',
+          cursor: canDelete ? 'pointer' : 'not-allowed',
+          opacity: canDelete ? 1 : 0.5,
+          textAlign: 'left',
+        }}
+      >
+        <MoreHorizontal size={14} />
+        <span>Delete variation</span>
+      </button>
+
+      {/* Truncate from here */}
+      <button
+        data-testid="menu-truncate"
+        role="menuitem"
+        disabled={!canTruncate || !nodeHasChildren}
+        aria-disabled={!canTruncate || !nodeHasChildren}
+        title={canTruncate && nodeHasChildren ? '' : 'No moves to remove'}
+        onClick={handleTruncate}
+        style={{
+          width: '100%',
+          height: '32px',
+          padding: '0 8px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          fontSize: '14px',
+          fontWeight: 400,
+          color: (canTruncate && nodeHasChildren) ? 'var(--danger)' : 'var(--text-disabled)',
+          background: 'transparent',
+          border: 'none',
+          borderRadius: 'var(--radius-sm)',
+          cursor: (canTruncate && nodeHasChildren) ? 'pointer' : 'not-allowed',
+          opacity: (canTruncate && nodeHasChildren) ? 1 : 0.5,
+          textAlign: 'left',
+        }}
+      >
+        <Download size={14} />
+        <span>Truncate from here</span>
+      </button>
+    </div>
+  );
+};
+
+// Confirm Popover Component
+const ConfirmPopover: React.FC<{
+  action: 'deleteVariation' | 'truncateFromNode';
+  path: number[];
+  onConfirm: () => void;
+  onCancel: () => void;
+}> = ({ action, path, onConfirm, onCancel }) => {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    cancelRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onCancel]);
+
+  const title = action === 'deleteVariation' ? 'Delete variation?' : 'Truncate from here?';
+  const bodyText = action === 'deleteVariation'
+    ? 'Delete this variation? Its continuations are removed. You can undo for 8 seconds.'
+    : 'Remove all moves after this position? You can undo for 8 seconds.';
+
+  return (
+    <div
+      data-testid="move-confirm-popover"
+      role="alertdialog"
+      aria-modal="false"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-body"
+      style={{
+        position: 'fixed',
+        bottom: 'calc(var(--space-4) + 26px)',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        background: 'var(--surface-1)',
+        border: '1px solid var(--surface-border)',
+        borderRadius: 'var(--radius-md)',
+        boxShadow: 'var(--shadow-lg)',
+        padding: '12px',
+        maxWidth: '280px',
+        zIndex: 150,
+        animation: 'gsd-fade-in-rise 150ms ease-out forwards',
+      }}
+    >
+      <h3 id="confirm-title" style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px 0' }}>
+        {title}
+      </h3>
+      <p id="confirm-body" style={{ fontSize: '12px', fontWeight: 400, color: 'var(--text-secondary)', margin: '0 0 12px 0' }}>
+        {bodyText}
+      </p>
+      <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+        <button
+          data-testid="move-confirm-cancel"
+          ref={cancelRef}
+          onClick={onCancel}
+          style={{
+            height: '32px',
+            padding: '0 12px',
+            fontSize: '14px',
+            fontWeight: 400,
+            color: 'var(--text-secondary)',
+            background: 'transparent',
+            border: '1px solid var(--surface-border)',
+            borderRadius: 'var(--radius-sm)',
+            cursor: 'pointer',
+          }}
+        >
+          Cancel
+        </button>
+        <button
+          data-testid="move-confirm-accept"
+          onClick={onConfirm}
+          style={{
+            height: '32px',
+            padding: '0 12px',
+            fontSize: '14px',
+            fontWeight: 600,
+            color: '#fff',
+            background: 'var(--danger-hover)',
+            border: 'none',
+            borderRadius: 'var(--radius-sm)',
+            cursor: 'pointer',
+          }}
+        >
+          {action === 'deleteVariation' ? 'Delete' : 'Truncate'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Undo Toast Component
+const UndoToast: React.FC = () => {
+  const undoSnapshot = useChessStore((s) => s.treeMutation.undoSnapshot);
+  const undoTreeMutation = useChessStore((s) => s.treeMutation.undoTreeMutation);
+  const [visible, setVisible] = useState(false);
+  const [remaining, setRemaining] = useState(8000);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pausedRef = useRef(false);
+  const startTimeRef = useRef(0);
+
+  useEffect(() => {
+    if (undoSnapshot !== null && !visible) {
+      setVisible(true);
+      setRemaining(8000);
+      startTimeRef.current = Date.now();
+    }
+  }, [undoSnapshot, visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+
+    const pauseTimer = () => { pausedRef.current = true; };
+    const resumeTimer = () => {
+      if (pausedRef.current) {
+        pausedRef.current = false;
+        startTimeRef.current += Date.now() - startTimeRef.current;
+      }
+    };
+
+    const toastEl = document.querySelector('[data-testid="undo-toast"]');
+    if (toastEl) {
+      toastEl.addEventListener('mouseenter', pauseTimer);
+      toastEl.addEventListener('mouseleave', resumeTimer);
+      toastEl.addEventListener('focusin', pauseTimer);
+      toastEl.addEventListener('focusout', resumeTimer);
+    }
+
+    return () => {
+      if (toastEl) {
+        toastEl.removeEventListener('mouseenter', pauseTimer);
+        toastEl.removeEventListener('mouseleave', resumeTimer);
+        toastEl.removeEventListener('focusin', pauseTimer);
+        toastEl.removeEventListener('focusout', resumeTimer);
+      }
+    };
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+
+    const tick = () => {
+      const elapsed = Date.now() - startTimeRef.current;
+      const remaining = Math.max(0, 8000 - elapsed);
+      setRemaining(remaining);
+      if (remaining <= 0) {
+        setVisible(false);
+        return;
+      }
+      timerRef.current = setTimeout(tick, 100);
+    };
+
+    timerRef.current = setTimeout(tick, 100);
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [visible]);
+
+  const handleUndo = () => {
+    undoTreeMutation();
+    setVisible(false);
+  };
+
+  if (!visible) return null;
+
+  return (
+    <div
+      data-testid="undo-toast"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      style={{
+        position: 'fixed',
+        bottom: 'calc(var(--space-4) + 26px)',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        background: 'var(--surface-2)',
+        border: '1px solid var(--surface-border)',
+        borderRadius: 'var(--radius-md)',
+        boxShadow: 'var(--shadow-lg)',
+        padding: '8px 12px',
+        maxWidth: '360px',
+        zIndex: 150,
+        animation: 'gsd-slide-up 150ms ease-out forwards',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+        <span style={{ fontSize: '14px', fontWeight: 400, color: 'var(--text-primary)' }}>
+          Action performed — you can undo it
+        </span>
+        <button
+          data-testid="undo-toast-action"
+          onClick={handleUndo}
+          style={{
+            height: '32px',
+            padding: '0 12px',
+            fontSize: '14px',
+            fontWeight: 600,
+            color: 'var(--primary-fg)',
+            background: 'var(--primary)',
+            border: 'none',
+            borderRadius: 'var(--radius-sm)',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          Undo
+        </button>
+      </div>
+    </div>
+  );
+};
+
 export const MoveList: React.FC = () => {
   const tree = useChessStore((s) => s.tree);
   const currentPath = useChessStore((s) => s.currentPath);
@@ -180,8 +706,26 @@ export const MoveList: React.FC = () => {
   const classifications = useChessStore((s) => s.classification);
   const evaluationsByFen = useChessStore((s) => s.evaluationsByFen);
   const ecoCode = useChessStore((s) => s.ecoCode);
+  const annotationsByFen = useChessStore((s) => s.annotations.annotationsByFen);
   const [showLegend, setShowLegend] = useState(false);
   const legendBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Context menu state
+  const [contextMenuState, setContextMenuState] = useState<{
+    anchorRect: DOMRect | null;
+    path: number[];
+  } | null>(null);
+
+  // Confirm popover state
+  const [confirmState, setConfirmState] = useState<{
+    action: 'deleteVariation' | 'truncateFromNode';
+    path: number[];
+  } | null>(null);
+
+  // PGN copy busy state
+  const [pgnCopyBusy, setPgnCopyBusy] = useState(false);
+  const [clipboardError, setClipboardError] = useState<string | null>(null);
+  const clipboardTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Escape key closes the legend disclosure and restores focus to the toggle button
   useEffect(() => {
@@ -197,6 +741,40 @@ export const MoveList: React.FC = () => {
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [showLegend]);
+
+  // Close context menu on outside click
+  useEffect(() => {
+    if (!contextMenuState) return;
+    const handleClick = () => {
+      setContextMenuState(null);
+    };
+    // Use setTimeout to allow the originating click to propagate first
+    const timer = setTimeout(() => {
+      window.addEventListener('pointerdown', handleClick);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointerdown', handleClick);
+    };
+  }, [contextMenuState]);
+
+  // Handle context menu opening from MoveSpan
+  const handleOpenContextMenu = useCallback((rect: DOMRect, path: number[]) => {
+    setContextMenuState({ anchorRect: rect, path });
+  }, []);
+
+  // Handle confirm events from context menu destructive actions
+  useEffect(() => {
+    const handleConfirm = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      const { action, path } = customEvent.detail;
+      if (action && path) {
+        setConfirmState({ action, path });
+      }
+    };
+    window.addEventListener('movelist-confirm', handleConfirm as EventListener);
+    return () => window.removeEventListener('movelist-confirm', handleConfirm as EventListener);
+  }, []);
 
   const handleSelect = React.useCallback(
     (path: number[]) => {
@@ -360,32 +938,130 @@ export const MoveList: React.FC = () => {
     return plies;
   }, [tree]);
 
+  // PGN export
+  const pgnText = useMemo(() => {
+    try {
+      return exportPgnWithAnnotations(tree, annotationsByFen);
+    } catch {
+      return '';
+    }
+  }, [tree, annotationsByFen]);
+
+  const handleCopyPgn = async () => {
+    if (totalPlies === 0 || !pgnText) return;
+    setPgnCopyBusy(true);
+    setClipboardError(null);
+    try {
+      await navigator.clipboard.writeText(pgnText);
+      // Show success toast briefly
+      setTimeout(() => setPgnCopyBusy(false), 2000);
+    } catch {
+      setClipboardError('Clipboard blocked. Use Download .pgn instead.');
+      if (clipboardTimeoutRef.current) clearTimeout(clipboardTimeoutRef.current);
+      clipboardTimeoutRef.current = setTimeout(() => setClipboardError(null), 6000);
+    } finally {
+      setPgnCopyBusy(false);
+    }
+  };
+
+  const handleDownloadPgn = () => {
+    if (totalPlies === 0 || !pgnText) return;
+
+    // Sanitize filename from headers
+    const whiteName = (tree.headers.White || 'White').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'White';
+    const blackName = (tree.headers.Black || 'Black').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'Black';
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const filename = `${whiteName}-${blackName}-${dateStr}.pgn`;
+
+    const blob = new Blob([pgnText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // Confirm handlers
+  const handleConfirmAction = () => {
+    if (!confirmState) return;
+    const { action, path } = confirmState;
+    const store = useChessStore.getState();
+    store.treeMutation.mutateTree((t) => {
+      if (action === 'deleteVariation') return deleteVariation(t, path);
+      if (action === 'truncateFromNode') return truncateFromNode(t, path);
+      return t;
+    });
+    setConfirmState(null);
+  };
+
+  const handleCancelConfirm = () => {
+    setConfirmState(null);
+  };
+
   return (
     <div className="flex flex-col h-full min-h-0 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-xl overflow-hidden shadow-md">
       {/* Header */}
-      <div className="bg-[var(--surface-2)] px-3 py-2 border-b border-[var(--surface-border)] flex items-center justify-between shrink-0">
+      <div className="bg-[var(--surface-2)] px-3 py-1.5 border-b border-[var(--surface-border)] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Move History</h2>
           <span data-testid="move-list-header-count" className="text-[11px] font-mono text-[var(--text-muted)]">
             {totalPlies === 1 ? '1 ply' : `${totalPlies} plies`}
           </span>
         </div>
-        <button
-          ref={legendBtnRef}
-          type="button"
-          data-testid="toggle-legend-btn"
-          tabIndex={0}
-          aria-expanded={showLegend}
-          aria-controls="classification-legend"
-          onClick={() => setShowLegend((prev) => !prev)}
-          className={`px-2 py-0.5 rounded text-[11px] font-medium border transition cursor-pointer focus:outline-2 focus:outline-[var(--accent)] focus:outline-offset-1 focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-            showLegend
-              ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-              : 'bg-[var(--surface-3)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--surface-border)]'
-          }`}
-        >
-          Legend
-        </button>
+
+        {/* PGN Toolbar Buttons */}
+        <div className="flex items-center gap-1">
+          <button
+            data-testid="copy-pgn-btn"
+            aria-label="Copy PGN to clipboard"
+            title={totalPlies === 0 ? 'Load a game to export PGN' : 'Copy PGN'}
+            disabled={totalPlies === 0 || pgnCopyBusy}
+            aria-busy={pgnCopyBusy || undefined}
+            aria-disabled={totalPlies === 0 || pgnCopyBusy}
+            onClick={handleCopyPgn}
+            className={`h-7 w-7 inline-flex items-center justify-center rounded-md transition cursor-pointer ${
+              totalPlies === 0 || pgnCopyBusy
+                ? 'text-[var(--text-disabled)] bg-transparent'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
+            }`}
+          >
+            <ClipboardCopy size={14} />
+          </button>
+          <button
+            data-testid="download-pgn-btn"
+            aria-label="Download PGN file"
+            title={totalPlies === 0 ? 'Load a game to export PGN' : 'Download .pgn'}
+            disabled={totalPlies === 0}
+            aria-disabled={totalPlies === 0}
+            onClick={handleDownloadPgn}
+            className={`h-7 w-7 inline-flex items-center justify-center rounded-md transition cursor-pointer ${
+              totalPlies === 0
+                ? 'text-[var(--text-disabled)] bg-transparent'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
+            }`}
+          >
+            <Download size={14} />
+          </button>
+          <button
+            ref={legendBtnRef}
+            type="button"
+            data-testid="toggle-legend-btn"
+            tabIndex={0}
+            aria-expanded={showLegend}
+            aria-controls="classification-legend"
+            onClick={() => setShowLegend((prev) => !prev)}
+            className={`px-2 py-0.5 rounded text-[11px] font-medium border transition cursor-pointer focus:outline-2 focus:outline-[var(--accent)] focus:outline-offset-1 focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+              showLegend
+                ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                : 'bg-[var(--surface-3)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--surface-border)]'
+            }`}
+          >
+            Legend
+          </button>
+        </div>
       </div>
 
       {/* Classification Legend (Collapsible disclosure, closed by default) */}
@@ -431,19 +1107,19 @@ export const MoveList: React.FC = () => {
           <table data-testid="move-table" className="relative w-full text-xs text-left border-collapse table-fixed">
             <thead className="sticky top-0 bg-[var(--surface-2)] text-[var(--text-secondary)] border-b border-[var(--surface-border)] select-none z-10 font-semibold text-[11px]">
               <tr>
-                <th scope="col" className="w-10 py-1 px-2 text-center text-[var(--text-muted)]">#</th>
-                <th scope="col" className="w-[45%] py-1 px-2">White</th>
-                <th scope="col" className="w-[45%] py-1 px-2">Black</th>
+                <th scope="col" className="w-10 py-0.5 px-2 text-center text-[var(--text-muted)]">#</th>
+                <th scope="col" className="w-[45%] py-0.5 px-2">White</th>
+                <th scope="col" className="w-[45%] py-0.5 px-2">Black</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--surface-border)]/40">
               {rows.map((row) => (
                 <React.Fragment key={`row-${row.moveNumber}`}>
                   <tr className="hover:bg-[var(--surface-hover)]/50 transition-colors">
-                    <td className="w-10 py-0.5 px-2 text-center font-mono text-[11px] text-[var(--text-muted)] select-none">
+                    <td className="w-10 py-0 px-2 text-center font-mono text-[11px] text-[var(--text-muted)] select-none">
                       {row.moveNumber}.
                     </td>
-                    <td className="py-0.5 px-1 align-middle">
+                    <td className="py-0 px-1 align-middle">
                       {row.white && (
                         <MoveSpan
                           testId={`move-${row.white.path.join('-')}`}
@@ -452,13 +1128,14 @@ export const MoveList: React.FC = () => {
                           path={row.white.path}
                           classification={classifications?.find((c) => c.ply === row.white!.ply)}
                           onSelect={handleSelect}
+                          onOpenContextMenu={handleOpenContextMenu}
                           variations={evaluationsByFen[getFenForPath(tree, row.white.path)]?.variations}
                           position={getFenForPath(tree, row.white.path) ? ChessPosition.fromFen(getFenForPath(tree, row.white.path)) : undefined}
                           ecoCode={ecoCode || undefined}
                         />
                       )}
                     </td>
-                    <td className="py-0.5 px-1 align-middle">
+                    <td className="py-0 px-1 align-middle">
                       {row.black && (
                         <MoveSpan
                           testId={`move-${row.black.path.join('-')}`}
@@ -467,6 +1144,7 @@ export const MoveList: React.FC = () => {
                           path={row.black.path}
                           classification={classifications?.find((c) => c.ply === row.black!.ply)}
                           onSelect={handleSelect}
+                          onOpenContextMenu={handleOpenContextMenu}
                           variations={evaluationsByFen[getFenForPath(tree, row.black.path)]?.variations}
                           position={getFenForPath(tree, row.black.path) ? ChessPosition.fromFen(getFenForPath(tree, row.black.path)) : undefined}
                           ecoCode={ecoCode || undefined}
@@ -486,6 +1164,7 @@ export const MoveList: React.FC = () => {
                           san={v.node.san}
                           path={v.path}
                           onSelect={handleSelect}
+                          onOpenContextMenu={handleOpenContextMenu}
                         />
                         <span className="ml-1">)</span>
                       </td>
@@ -503,6 +1182,7 @@ export const MoveList: React.FC = () => {
                           san={v.node.san}
                           path={v.path}
                           onSelect={handleSelect}
+                          onOpenContextMenu={handleOpenContextMenu}
                         />
                         <span className="ml-1">)</span>
                       </td>
@@ -514,6 +1194,90 @@ export const MoveList: React.FC = () => {
           </table>
         )}
       </div>
+
+      {/* Selected-Move Inspector Strip (32px, hidden when no move selected) */}
+      {currentPath.length > 0 && (
+        <div
+          data-testid="move-inspector"
+          role="region"
+          aria-label="Selected move annotations"
+          className="move-inspector-strip h-8 flex items-center px-3 gap-2 border-t border-[var(--surface-border)] bg-[var(--surface-2)] shrink-0 overflow-hidden"
+        >
+          {/* Move label */}
+          <span className="font-mono text-[12px] font-semibold text-[var(--text-secondary)] truncate max-w-[72px]" title="Move label">
+            {(() => {
+              const node = getNodeAtPath(tree, currentPath);
+              return node ? `${node.san}` : '';
+            })()}
+          </span>
+
+          {/* Comment button */}
+          <button
+            data-testid="move-inspector-comment-btn"
+            aria-label="Add comment"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Comment</span>
+          </button>
+
+          {/* Spacer */}
+          <div className="flex-1" />
+
+          {/* NAG chips */}
+          {[
+            { chip: 1, glyph: '!', label: 'Good move' },
+            { chip: 2, glyph: '?', label: 'Mistake' },
+            { chip: 3, glyph: '!!', label: 'Brilliant' },
+            { chip: 4, glyph: '??', label: 'Blunder' },
+            { chip: 5, glyph: '!? ', label: 'Interesting' },
+            { chip: 6, glyph: '?!', label: 'Dubious' },
+          ].map(({ chip, glyph, label }) => {
+            const currentNodeNags = (() => {
+              const node = getNodeAtPath(tree, currentPath);
+              return node?.nags || [];
+            })();
+            const isSelected = currentNodeNags.includes(chip);
+
+            return (
+              <button
+                key={chip}
+                data-testid={`nag-chip-${chip}`}
+                aria-label={label}
+                aria-pressed={isSelected}
+                onClick={() => {
+                  const store = useChessStore.getState();
+                  if (isSelected) {
+                    // Remove NAG
+                    store.treeMutation.mutateTree((t) => {
+                      function build(curr: PlyNode, idx: number): PlyNode {
+                        if (idx === currentPath.length) {
+                          return { ...curr, nags: undefined };
+                        }
+                        const childIdx = currentPath[idx];
+                        const clonedChildren = [...curr.children];
+                        clonedChildren[childIdx] = build(curr.children[childIdx], idx + 1);
+                        return { ...curr, children: clonedChildren };
+                      }
+                      return { ...t, root: build(t.root, 0) };
+                    });
+                  } else {
+                    // Set NAG
+                    store.annotations.setNag(currentPath, chip);
+                  }
+                }}
+                className={`w-[22px] h-[22px] flex items-center justify-center rounded text-[12px] font-semibold font-mono transition cursor-pointer ${
+                  isSelected
+                    ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                    : 'bg-[var(--surface-3)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {glyph}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Navigation Footer */}
       <div className="bg-[var(--surface-2)] px-3 py-1.5 border-t border-[var(--surface-border)] flex items-center justify-between shrink-0">
@@ -588,6 +1352,40 @@ export const MoveList: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Context Menu */}
+      {contextMenuState && (
+        <>
+          <MoveContextMenu
+            anchorRect={contextMenuState.anchorRect}
+            path={contextMenuState.path}
+            onClose={() => setContextMenuState(null)}
+          />
+          {/* Click-through overlay to close menu */}
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 39,
+              pointerEvents: 'auto',
+            }}
+            onClick={() => setContextMenuState(null)}
+          />
+        </>
+      )}
+
+      {/* Confirm Popover */}
+      {confirmState && (
+        <ConfirmPopover
+          action={confirmState.action}
+          path={confirmState.path}
+          onConfirm={handleConfirmAction}
+          onCancel={handleCancelConfirm}
+        />
+      )}
+
+      {/* Undo Toast */}
+      <UndoToast />
     </div>
   );
 };
