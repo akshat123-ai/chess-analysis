@@ -1,15 +1,15 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 5 Plan 02 complete
-last_updated: "2026-12-01T15:11:00.000Z"
-state_head: d3fc686e2b7fe9ccceeefa52ec963b42152cca12
+stopped_at: Completed 05-03-PLAN.md
+last_updated: "2026-12-01T13:15:08.630Z"
+state_head: f84f035b850ab95fdd69ee9a4f57caf7e9763d6f
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 11
-  completed_plans: 10
-  percent: 30
+  completed_plans: 11
+  percent: 27
 ---
 
 Total Phases: 2
@@ -30,7 +30,7 @@ Total Phases: 2
 
 **Phase 5: Plan 01 (Core Foundation)** ✅ **COMPLETE** — Tree mutations, PGN annotations, per-FEN store
 **Phase 5: Plan 02 (Rendering + Layout + Threat)** ✅ **COMPLETE** — Per-FEN AnnotationLayer, filled-square shape, Shift+right-click, red Show Threat arrow + legend toggle, layout.css inspector strip + mobile growth
-**Phase 5: Plan 03 (MoveList UI + PGN Actions)** ✅ **PLANNED** — Context menu, inspector, NAG chips, PGN Copy/Download
+**Phase 5: Plan 03 (MoveList UI + PGN Actions)** ✅ **COMPLETE** — Context menu (right-click/kebab/Shift+F10), confirm popover, undo toast, PGN toolbar, selected-move inspector (NAG chips + comment autosave), row indicators, header PGN overflow menu
 
 ## Completed Work
 - [x] Codebase exploration: README.md, ARCHITECTURE.md, package.json, test-baseline.json
@@ -153,6 +153,9 @@ Total Phases: 2
 - **Paint order**: threat (first/bottom) → played → best (last/top) in MoveArrowsOverlay SVG, then AnnotationLayer SVG on top, both at z-20
 - **.side-panel-movelist gains container-type: inline-size; container-name: movelist** in all three media query blocks for container-query driven inspector strip
 - **Mobile .side-panel-movelist strip grows to flex: 0 0 clamp(92px, 13vh, 117px)** to fit inspector strip
+- [Phase 05]: Store slice bug fix: annotations.setComment/setNag and treeMutation.mutateTree/undoTreeMutation were no-op stubs in initial state; real implementations moved into slice init blocks, top-level delegates (Rule 1)
+- [Phase 05]: NAG chip removal path calls treeMutation.mutateTree directly (not setNag); tests spy on mutateTree for removal assertions
+- [Phase 05]: Header PGN overflow menu: clipboard copy + Blob download with White-Black-YYYY-MM-DD filename sanitized to [A-Za-z0-9-], 24-char cap; closes on outside-click overlay + Escape
 
 ## Blockers
 - None currently
@@ -175,7 +178,8 @@ Total Phases: 2
 15. **Phase 2 CLOSEOUT: All 4 plans complete, all test suites green, commit d334ca7**
 16. ~~Phase 5 Plan 01: Core Foundation~~ ✅ DONE
 17. ~~Phase 5 Plan 02: Rendering + Layout + Threat~~ ✅ DONE — Per-FEN AnnotationLayer, filled-square shape, Shift+right-click, red Show Threat arrow + legend toggle, layout.css inspector strip + mobile growth (commits e4939aa, d3fc686)
-18. **Next: Phase 5 Plan 03 (MoveList UI + PGN Actions)** — Context menu, inspector, NAG chips, PGN Copy/Download
+18. ~~Phase 5 Plan 03: MoveList UI + PGN Actions~~ ✅ DONE — Context menu (right-click/kebab/Shift+F10), confirm popover, undo toast, PGN toolbar, inspector (NAG chips + comment autosave), row indicators, header PGN menu (commits 8fcee1e, 9586a32, f84f035)
+19. **Next: Phase 5 CLOSEOUT — run `/gsd-verify-work 5`** — All 3 Phase 5 plans complete, all suites green
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -208,6 +212,12 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-01T15:11:00.000Z
-**Stopped at:** Phase 5 Plan 02 complete
-**Resume file:** .planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout/05-03-PLAN.md
+**Last session:** 2026-12-01T13:15:08.523Z
+**Stopped at:** Completed 05-03-PLAN.md
+**Resume file:** None
+
+## Performance Metrics
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 05 P03 | 1.5h | 3 tasks | 5 files |

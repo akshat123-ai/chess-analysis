@@ -61,12 +61,12 @@ Plans:
 - Desktop: board 70% | analysis panel 30%; Mobile: tabbed views
 - Zero vertical scroll at 1280px+; container-query responsive
 
-**Plans:** 3 plans
+**Plans:** 3/3 plans executed
 
 Plans:
 - [x] 05-01-PLAN.md — Core Foundation: pure tree-mutation helpers in @chess/core, PGN annotation serialization/round-trip, per-FEN annotation store with comment/NAG actions and tree-mutation undo
 - [x] 05-02-PLAN.md — Annotation Rendering + Layout + Threat: per-FEN AnnotationLayer with filled-square shape, ChessBoard Shift gesture, red Show Threat arrow + legend toggle, layout.css inspector strip + mobile growth
-- [ ] 05-03-PLAN.md — MoveList Interaction + PGN Actions: context menu / kebab / inspector / NAG chips, PGN Copy/Download in MoveList toolbar and header overflow menu
+- [x] 05-03-PLAN.md — MoveList Interaction + PGN Actions: context menu / kebab / inspector / NAG chips, PGN Copy/Download in MoveList toolbar and header overflow menu
 
 ### Phase 6: Game Review Mode + Sharing (Track B Polish)
 **Goal**: Structured review workflow with shareable URLs
