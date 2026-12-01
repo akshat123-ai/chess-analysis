@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { PlyNode, MoveClassification, CLASS_SYMBOLS, getCoachAdvice, CoachOutput, AnalysisVariation, ChessPosition, GameTree, promoteToMainline, promoteUp, deleteVariation, truncateFromNode, exportPgnWithAnnotations, normalizeFenKey } from '@chess/core';
-import { ChevronRight, ChevronLeft, SkipBack, SkipForward, MoreHorizontal, ClipboardCopy, Download } from 'lucide-react';
+import { ChevronRight, ChevronLeft, SkipBack, SkipForward, MoreHorizontal, ClipboardCopy, Download, MessageSquare } from 'lucide-react';
 
 interface MoveSpanProps {
   testId: string;
@@ -40,6 +40,16 @@ const getNodeAtPath = (tree: GameTree, path: number[]): PlyNode | null => {
 
 // NAG symbol map
 const NAG_SYMBOLS = ['', '!', '?', '!!', '??', '!?', '?!'];
+
+// NAG chip definitions (order per UI-SPEC D-18)
+const NAG_CHIP_DEFS = [
+  { chip: 1, glyph: '!', label: 'Good move' },
+  { chip: 2, glyph: '?', label: 'Mistake' },
+  { chip: 3, glyph: '!!', label: 'Brilliant' },
+  { chip: 4, glyph: '??', label: 'Blunder' },
+  { chip: 5, glyph: '!? ', label: 'Interesting' },
+  { chip: 6, glyph: '?!', label: 'Dubious' },
+];
 
 const MoveSpan = React.memo(
   ({ testId, label, san, path, classification, onSelect, onOpenContextMenu, variations, position, ecoCode }: MoveSpanProps) => {
@@ -716,6 +726,85 @@ export const MoveList: React.FC = () => {
     path: number[];
   } | null>(null);
 
+  // Comment inspector state
+  const [commentExpanded, setCommentExpanded] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
+  const commentTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const pendingSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Collapse comment and save any pending text
+  const collapseComment = useCallback(() => {
+    flushPendingCommentSave();
+    if (commentDraft) {
+      const store = useChessStore.getState();
+      store.annotations.setComment(currentPath, commentDraft);
+    }
+    setCommentExpanded(false);
+    setCommentDraft('');
+  }, [commentDraft, currentPath]);
+
+  // Flush pending debounce save immediately
+  const flushPendingCommentSave = useCallback(() => {
+    if (pendingSaveRef.current) {
+      clearTimeout(pendingSaveRef.current);
+      pendingSaveRef.current = null;
+    }
+    if (commentDraft && currentPath.length > 0) {
+      const store = useChessStore.getState();
+      store.annotations.setComment(currentPath, commentDraft);
+      setCommentDraft('');
+    }
+  }, [commentDraft, currentPath]);
+
+  // Schedule debounced autosave (500ms)
+  const scheduleCommentSave = useCallback((text: string) => {
+    if (pendingSaveRef.current) {
+      clearTimeout(pendingSaveRef.current);
+    }
+    pendingSaveRef.current = setTimeout(() => {
+      pendingSaveRef.current = null;
+      if (text && currentPath.length > 0) {
+        const store = useChessStore.getState();
+        store.annotations.setComment(currentPath, text);
+        setCommentDraft('');
+      }
+    }, 500);
+  }, [currentPath]);
+
+  // Track selected node comment to decide initial expanded state
+  const selectedNodeComment = useChessStore((state) => {
+    try {
+      let current = state.tree.root;
+      for (let i = 0; i < currentPath.length; i++) {
+        const childIdx = currentPath[i];
+        if (!current.children || !current.children[childIdx]) return undefined;
+        current = current.children[childIdx];
+      }
+      return current.comment;
+    } catch {
+      return undefined;
+    }
+  });
+
+  // Reset comment state when path changes; auto-expand if new move has a comment
+  useEffect(() => {
+    flushPendingCommentSave();
+    if (currentPath.length === 0) {
+      setCommentExpanded(false);
+      setCommentDraft('');
+      return;
+    }
+    // Auto-expand only if the new move has no existing comment (preserves Draft state)
+    if (selectedNodeComment === undefined) {
+      setCommentExpanded(false);
+      setCommentDraft('');
+    } else {
+      // New move has a comment — expand so user can see/edit it
+      setCommentExpanded(true);
+      setCommentDraft(selectedNodeComment || '');
+    }
+  }, [currentPath.join(',')]);
+
   // Confirm popover state
   const [confirmState, setConfirmState] = useState<{
     action: 'deleteVariation' | 'truncateFromNode';
@@ -1195,87 +1284,147 @@ export const MoveList: React.FC = () => {
         )}
       </div>
 
-      {/* Selected-Move Inspector Strip (32px, hidden when no move selected) */}
+      {/* Selected-Move Inspector Strip (32px collapsed, hidden when no move selected) */}
       {currentPath.length > 0 && (
         <div
           data-testid="move-inspector"
           role="region"
           aria-label="Selected move annotations"
-          className="move-inspector-strip h-8 flex items-center px-3 gap-2 border-t border-[var(--surface-border)] bg-[var(--surface-2)] shrink-0 overflow-hidden"
+          className="move-inspector-strip border-t border-[var(--surface-border)] bg-[var(--surface-2)] shrink-0 overflow-hidden"
+          style={{ maxHeight: commentExpanded ? '172px' : '32px' }}
         >
-          {/* Move label */}
-          <span className="font-mono text-[12px] font-semibold text-[var(--text-secondary)] truncate max-w-[72px]" title="Move label">
-            {(() => {
+          {/* Collapsed row: label · Comment button · NAG chips */}
+          <div className="h-8 flex items-center px-3 gap-2">
+            {/* Move label */}
+            <span className="font-mono text-[12px] font-semibold text-[var(--text-secondary)] truncate max-w-[72px]" title={(() => {
               const node = getNodeAtPath(tree, currentPath);
-              return node ? `${node.san}` : '';
-            })()}
-          </span>
+              return node ? node.san : '';
+            })()}>
+              {(() => {
+                const node = getNodeAtPath(tree, currentPath);
+                return node ? `${node.san}` : '';
+              })()}
+            </span>
 
-          {/* Comment button */}
-          <button
-            data-testid="move-inspector-comment-btn"
-            aria-label="Add comment"
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <span>Comment</span>
-          </button>
+            {/* Comment button */}
+            <button
+              data-testid="move-inspector-comment-btn"
+              aria-label={selectedNodeComment ? 'Edit comment' : 'Add comment'}
+              aria-expanded={commentExpanded}
+              onClick={() => setCommentExpanded((prev) => !prev)}
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[12px] transition cursor-pointer shrink-0 ${
+                commentExpanded
+                  ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
+              }`}
+            >
+              <MessageSquare size={14} />
+              <span>Comment</span>
+            </button>
 
-          {/* Spacer */}
-          <div className="flex-1" />
+            {/* Spacer */}
+            <div className="flex-1" />
 
-          {/* NAG chips */}
-          {[
-            { chip: 1, glyph: '!', label: 'Good move' },
-            { chip: 2, glyph: '?', label: 'Mistake' },
-            { chip: 3, glyph: '!!', label: 'Brilliant' },
-            { chip: 4, glyph: '??', label: 'Blunder' },
-            { chip: 5, glyph: '!? ', label: 'Interesting' },
-            { chip: 6, glyph: '?!', label: 'Dubious' },
-          ].map(({ chip, glyph, label }) => {
-            const currentNodeNags = (() => {
+            {/* NAG chips */}
+            {NAG_CHIP_DEFS.map(({ chip, glyph, label }) => {
               const node = getNodeAtPath(tree, currentPath);
-              return node?.nags || [];
-            })();
-            const isSelected = currentNodeNags.includes(chip);
+              const currentNags = node?.nags || [];
+              const isNagSelected = currentNags.includes(chip);
 
-            return (
-              <button
-                key={chip}
-                data-testid={`nag-chip-${chip}`}
-                aria-label={label}
-                aria-pressed={isSelected}
-                onClick={() => {
-                  const store = useChessStore.getState();
-                  if (isSelected) {
-                    // Remove NAG
-                    store.treeMutation.mutateTree((t) => {
-                      function build(curr: PlyNode, idx: number): PlyNode {
-                        if (idx === currentPath.length) {
-                          return { ...curr, nags: undefined };
+              return (
+                <button
+                  key={chip}
+                  data-testid={`nag-chip-${chip}`}
+                  aria-label={label}
+                  aria-pressed={isNagSelected}
+                  title={label}
+                  onClick={() => {
+                    const store = useChessStore.getState();
+                    if (isNagSelected) {
+                      // Remove NAG (max one per move)
+                      store.treeMutation.mutateTree((t) => {
+                        function build(curr: PlyNode, idx: number): PlyNode {
+                          if (idx === currentPath.length) {
+                            return { ...curr, nags: undefined };
+                          }
+                          const childIdx = currentPath[idx];
+                          const clonedChildren = [...curr.children];
+                          clonedChildren[childIdx] = build(curr.children[childIdx], idx + 1);
+                          return { ...curr, children: clonedChildren };
                         }
-                        const childIdx = currentPath[idx];
-                        const clonedChildren = [...curr.children];
-                        clonedChildren[childIdx] = build(curr.children[childIdx], idx + 1);
-                        return { ...curr, children: clonedChildren };
-                      }
-                      return { ...t, root: build(t.root, 0) };
-                    });
-                  } else {
-                    // Set NAG
-                    store.annotations.setNag(currentPath, chip);
+                        return { ...t, root: build(t.root, 0) };
+                      });
+                    } else {
+                      // Set NAG (replaces any existing one)
+                      store.annotations.setNag(currentPath, chip);
+                    }
+                  }}
+                  className={`w-[22px] h-[22px] flex items-center justify-center rounded text-[12px] font-semibold font-mono transition cursor-pointer shrink-0 ${
+                    isNagSelected
+                      ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                      : 'bg-[var(--surface-3)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {glyph}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Expanded comment textarea */}
+          {commentExpanded && (
+            <div className="px-3 pb-2 flex flex-col gap-1.5">
+              <textarea
+                ref={commentTextareaRef}
+                data-testid="move-inspector-textarea"
+                aria-label="Move comment"
+                placeholder="Add a comment…"
+                rows={3}
+                value={commentDraft}
+                onChange={(e) => {
+                  setCommentDraft(e.target.value);
+                  scheduleCommentSave(e.target.value);
+                }}
+                onBlur={() => {
+                  // Autosave on blur
+                  const store = useChessStore.getState();
+                  store.annotations.setComment(currentPath, commentDraft);
+                  flushPendingCommentSave();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    collapseComment();
                   }
                 }}
-                className={`w-[22px] h-[22px] flex items-center justify-center rounded text-[12px] font-semibold font-mono transition cursor-pointer ${
-                  isSelected
-                    ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-                    : 'bg-[var(--surface-3)] text-[var(--text-secondary)]'
-                }`}
-              >
-                {glyph}
-              </button>
-            );
-          })}
+                className="w-full bg-[var(--surface-2)] border border-[var(--surface-border)] rounded-md px-2 py-2 text-[14px] leading-normal text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent)] resize-y min-h-[66px] max-h-[110px] overflow-y-auto"
+                style={{ padding: '8px' }}
+              />
+              <div className="flex items-center gap-2 justify-end">
+                {selectedNodeComment && (
+                  <button
+                    data-testid="move-inspector-clear"
+                    onClick={() => {
+                      const store = useChessStore.getState();
+                      store.annotations.setComment(currentPath, '');
+                      setCommentDraft('');
+                    }}
+                    className="px-2 py-0.5 rounded text-[12px] text-[var(--danger)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                  >
+                    Clear comment
+                  </button>
+                )}
+                <button
+                  data-testid="move-inspector-done"
+                  onClick={collapseComment}
+                  className="px-2 py-0.5 rounded text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

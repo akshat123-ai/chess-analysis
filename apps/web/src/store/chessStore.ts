@@ -430,16 +430,55 @@ export const useChessStore = create<ChessState>((set, get) => ({
     removeHighlight: () => {},
     clearAllAnnotations: () => {},
     setActiveColor: () => {},
-    setComment: () => {},
-    setNag: () => {},
+    setComment: (path: number[], comment: string) => {
+      get().mutateTree(tree => {
+        function build(curr: PlyNode, idx: number): PlyNode {
+          if (idx === path.length) {
+            return { ...curr, comment: comment || undefined };
+          }
+          const childIdx = path[idx];
+          const clonedChildren = [...curr.children];
+          clonedChildren[childIdx] = build(curr.children[childIdx], idx + 1);
+          return { ...curr, children: clonedChildren };
+        }
+        return { ...tree, root: build(tree.root, 0) };
+      });
+    },
+    setNag: (path: number[], nag: number) => {
+      get().mutateTree(tree => {
+        function build(curr: PlyNode, idx: number): PlyNode {
+          if (idx === path.length) {
+            return { ...curr, nags: [nag] };
+          }
+          const childIdx = path[idx];
+          const clonedChildren = [...curr.children];
+          clonedChildren[childIdx] = build(curr.children[childIdx], idx + 1);
+          return { ...curr, children: clonedChildren };
+        }
+        return { ...tree, root: build(tree.root, 0) };
+      });
+    },
     loadAnnotations: () => {},
     saveAnnotationsToStore: async () => {},
   },
 
-  // Tree Mutation State initial (Phase 05)
+  // Tree Mutation State initial (Phase 05) — real implementation; top-level delegates here
   treeMutation: {
-    mutateTree: () => {},
-    undoTreeMutation: () => {},
+    mutateTree: (fn: (tree: GameTree) => GameTree) => {
+      const state = get();
+      const currentTree = state.tree;
+      const newTree = fn(currentTree);
+
+      // Store undo snapshot before mutation
+      set(s => ({ tree: newTree, treeMutation: { ...s.treeMutation, undoSnapshot: currentTree } }));
+    },
+    undoTreeMutation: () => {
+      const state = get();
+      const snapshot = state.treeMutation.undoSnapshot;
+      if (snapshot) {
+        set(s => ({ tree: snapshot, treeMutation: { ...s.treeMutation, undoSnapshot: null } }));
+      }
+    },
     undoSnapshot: null,
   },
 
@@ -1494,36 +1533,14 @@ export const useChessStore = create<ChessState>((set, get) => ({
     set(s => ({ annotations: { ...s.annotations, activeColor: color } }));
   },
 
-  // Set comment on a node (immutable tree update via mutateTree)
+  // Set comment on a node — delegates to annotations slice (single implementation)
   setComment: (path: number[], comment: string) => {
-    get().mutateTree(tree => {
-      function build(curr: PlyNode, idx: number): PlyNode {
-        if (idx === path.length) {
-          return { ...curr, comment: comment || undefined };
-        }
-        const childIdx = path[idx];
-        const clonedChildren = [...curr.children];
-        clonedChildren[childIdx] = build(curr.children[childIdx], idx + 1);
-        return { ...curr, children: clonedChildren };
-      }
-      return { ...tree, root: build(tree.root, 0) };
-    });
+    get().annotations.setComment(path, comment);
   },
 
-  // Set NAG on a node (max one per move)
+  // Set NAG on a node — delegates to annotations slice (single implementation)
   setNag: (path: number[], nag: number) => {
-    get().mutateTree(tree => {
-      function build(curr: PlyNode, idx: number): PlyNode {
-        if (idx === path.length) {
-          return { ...curr, nags: [nag] };
-        }
-        const childIdx = path[idx];
-        const clonedChildren = [...curr.children];
-        clonedChildren[childIdx] = build(curr.children[childIdx], idx + 1);
-        return { ...curr, children: clonedChildren };
-      }
-      return { ...tree, root: build(tree.root, 0) };
-    });
+    get().annotations.setNag(path, nag);
   },
 
   loadAnnotations: (record: GameAnalysisRecord | undefined) => {
@@ -1587,23 +1604,14 @@ export const useChessStore = create<ChessState>((set, get) => ({
     await store.set(record);
   },
 
-  // Tree mutation with undo snapshot (Phase 05 - D-15)
+  // Tree mutation with undo snapshot — delegates to treeMutation slice (single implementation)
   mutateTree: (fn: (tree: GameTree) => GameTree) => {
-    const state = get();
-    const currentTree = state.tree;
-    const newTree = fn(currentTree);
-
-    // Store undo snapshot before mutation
-    set(s => ({ tree: newTree, treeMutation: { ...s.treeMutation, undoSnapshot: currentTree } }));
+    get().treeMutation.mutateTree(fn);
   },
 
-  // Undo last tree mutation
+  // Undo last tree mutation — delegates to treeMutation slice (single implementation)
   undoTreeMutation: () => {
-    const state = get();
-    const snapshot = state.treeMutation.undoSnapshot;
-    if (snapshot) {
-      set(s => ({ tree: snapshot, treeMutation: { ...s.treeMutation, undoSnapshot: null } }));
-    }
+    get().treeMutation.undoTreeMutation();
   },
 
   // Initialize store from IndexedDB (most recent game)

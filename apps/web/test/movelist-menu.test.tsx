@@ -205,4 +205,162 @@ describe('MoveList context menu and inspector', () => {
       });
     });
   });
+
+  describe('inspector / NAG chips', () => {
+    it('inspector is hidden when no move selected', () => {
+      useChessStore.getState().goToPath([]);
+      const { container } = render(<MoveList />);
+      const inspector = container.querySelector('[data-testid="move-inspector"]');
+      // inspector is conditionally rendered, so it should be absent when no move selected
+      expect(inspector === null).toBeTruthy();
+    });
+
+    it('inspector is visible when a move is selected', () => {
+      useChessStore.getState().goToPath([0]);
+      const { container } = render(<MoveList />);
+      const inspector = container.querySelector('[data-testid="move-inspector"]');
+      expect(inspector).toBeInTheDocument();
+      // Check that it's not hidden via CSS display:none or visibility:hidden
+      const style = window.getComputedStyle(inspector as HTMLElement);
+      expect(style.display).not.toBe('none');
+    });
+
+    it('NAG chips render with correct testids', () => {
+      useChessStore.getState().goToPath([0]);
+      const { container } = render(<MoveList />);
+      for (let i = 1; i <= 6; i++) {
+        const chip = container.querySelector(`[data-testid="nag-chip-${i}"]`);
+        expect(chip).toBeInTheDocument();
+      }
+    });
+
+    it('clicking nag-chip-3 sets nags on the node', async () => {
+      useChessStore.getState().goToPath([0]);
+      const setNagMock = vi.fn();
+      vi.spyOn(useChessStore.getState().annotations, 'setNag').mockImplementation(setNagMock);
+
+      const { container } = render(<MoveList />);
+      const chip3 = container.querySelector('[data-testid="nag-chip-3"]');
+      expect(chip3).toBeInTheDocument();
+      fireEvent.click(chip3 as HTMLElement);
+      await waitFor(() => {
+        expect(setNagMock).toHaveBeenCalledWith([0], 3);
+      });
+    });
+
+    it('clicking an already-selected NAG chip removes it', async () => {
+      useChessStore.getState().goToPath([0]);
+      const setNagSpy = vi.spyOn(useChessStore.getState().annotations, 'setNag');
+
+      const { container } = render(<MoveList />);
+      const chip3 = container.querySelector('[data-testid="nag-chip-3"]') as HTMLButtonElement;
+      expect(chip3).toBeInTheDocument();
+
+      // Click chip 3 to set
+      fireEvent.click(chip3!);
+
+      await waitFor(() => {
+        expect(setNagSpy).toHaveBeenCalledWith([0], 3);
+      });
+
+      // Wait for the component to re-render with updated tree before clicking again
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      // Verify the chip shows as selected after first click
+      const chip3AfterSet = container.querySelector('[data-testid="nag-chip-3"]') as HTMLButtonElement;
+      expect(chip3AfterSet?.getAttribute('aria-pressed')).toBe('true');
+
+      // Click again to remove - verify setNag is called again (to remove via mutateTree instead)
+      // Note: removal uses treeMutation.mutateTree, not annotations.setNag
+      const mutateTreeSpy = vi.spyOn(useChessStore.getState().treeMutation, 'mutateTree');
+      fireEvent.click(chip3AfterSet!);
+
+      await waitFor(() => {
+        expect(mutateTreeSpy).toHaveBeenCalled();
+      });
+
+      mutateTreeSpy.mockRestore();
+      setNagSpy.mockRestore();
+    });
+
+    it('Comment button exists and toggles textarea open/close', async () => {
+      useChessStore.getState().goToPath([0]);
+      const { container } = render(<MoveList />);
+      const commentBtn = container.querySelector('[data-testid="move-inspector-comment-btn"]');
+      expect(commentBtn).toBeInTheDocument();
+
+      // Initially textarea should not be visible
+      const textarea = container.querySelector('[data-testid="move-inspector-textarea"]');
+      expect(textarea).not.toBeInTheDocument();
+
+      // Click to expand
+      fireEvent.click(commentBtn as HTMLElement);
+      await waitFor(() => {
+        const ta = container.querySelector('[data-testid="move-inspector-textarea"]');
+        expect(ta).toBeInTheDocument();
+      });
+    });
+
+    it('typing in textarea + blur triggers setComment via debounce', async () => {
+      useChessStore.getState().goToPath([0]);
+      const setCommentMock = vi.fn();
+      vi.spyOn(useChessStore.getState().annotations, 'setComment').mockImplementation(setCommentMock);
+
+      const { container } = render(<MoveList />);
+      const commentBtn = container.querySelector('[data-testid="move-inspector-comment-btn"]');
+      fireEvent.click(commentBtn as HTMLElement);
+
+      await waitFor(() => {
+        const textarea = container.querySelector('[data-testid="move-inspector-textarea"]');
+        expect(textarea).toBeInTheDocument();
+        if (textarea) {
+          fireEvent.change(textarea as HTMLTextAreaElement, { target: { value: 'Nice move!' } });
+          // Blur triggers save
+          fireEvent.blur(textarea as HTMLTextAreaElement);
+        }
+      });
+
+      await waitFor(() => {
+        expect(setCommentMock).toHaveBeenCalledWith([0], 'Nice move!');
+      });
+    });
+
+    it('row indicator: warning dot appears when move has a comment', () => {
+      // Select the move first
+      useChessStore.getState().goToPath([0]);
+      // Set a comment on the first move node
+      useChessStore.getState().annotations.setComment([0], 'Good opening');
+
+      const { container } = render(<MoveList />);
+      // Find the comment indicator: 4px --warning dot after the SAN in the selected move
+      // The selected move span has class "selected-move" and contains the span with warning color
+      const selectedMove = container.querySelector('.selected-move');
+      expect(selectedMove).toBeInTheDocument();
+
+      // Check for the 4px warning dot (span with style containing var(--warning))
+      const allSpans = selectedMove!.querySelectorAll('span');
+      const warningDot = Array.from(allSpans).find(
+        (s) => s.getAttribute('style')?.includes('var(--warning)')
+      );
+      expect(warningDot).toBeInTheDocument();
+    });
+
+    it('row indicator: NAG symbol appears after SAN when move has a NAG', () => {
+      // Select the move first
+      useChessStore.getState().goToPath([0]);
+      // Set NAG 3 (Brilliant) on the first move node
+      useChessStore.getState().annotations.setNag([0], 3);
+
+      const { container } = render(<MoveList />);
+      // Find the NAG symbol (span with text "!!") in the selected move
+      const selectedMove = container.querySelector('.selected-move');
+      expect(selectedMove).toBeInTheDocument();
+
+      const allSpans = selectedMove!.querySelectorAll('span');
+      const nagSymbol = Array.from(allSpans).find(
+        (s) => s.textContent === '!!'
+      );
+      expect(nagSymbol).toBeInTheDocument();
+    });
+  });
 });
