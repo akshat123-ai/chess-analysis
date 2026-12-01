@@ -1,15 +1,15 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-12-01T13:15:08.630Z"
-state_head: f84f035b850ab95fdd69ee9a4f57caf7e9763d6f
+stopped_at: Phase 5 complete
+last_updated: "2026-12-01T15:01:23.342Z"
+state_head: acc4f68c31336b2aac370d96474cf27be86db568
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 11
   completed_plans: 11
-  percent: 27
+  percent: 25
 ---
 
 Total Phases: 2
@@ -212,9 +212,9 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-01T13:15:08.523Z
-**Stopped at:** Completed 05-03-PLAN.md
-**Resume file:** None
+**Last session:** 2026-12-01T15:01:22.789Z
+**Stopped at:** Phase 5 complete
+**Resume file:** .planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout/05-01-PLAN.md
 
 ## Performance Metrics
 
