@@ -28,6 +28,10 @@ Total Phases: 2
 **Phase 2: Plan 03 (Interactivity: Annotations + Web Audio + CSS Animations)** ✅ **COMPLETE** — Right-click arrows/highlights persisted to IndexedDB, 5 synthesized Web Audio sounds with gesture gate, CSS transform piece animations with prefers-reduced-motion, bundle budget maintained
 **Phase 2: Plan 04 (Retry Mistake Drill + Coach UI + ChessBoard TestIDs + Full Persistence)** ✅ **COMPLETE** — Drill mode with sandbox/judgment/hint/solution/play-out, Coach surfaces (MoveList tooltip, SummaryPanel inline, ClassificationMarks badges), ChessBoard destination-square badges, loadPgn sync-first + async hydration, full analysis data IndexedDB persistence, Cross-origin SSE verified, EcoBadge 'use client', standalone build copy script
 
+**Phase 5: Plan 01 (Core Foundation)** ✅ **PLANNED** — Tree mutations, PGN annotations, per-FEN store
+**Phase 5: Plan 02 (Rendering + Layout + Threat)** ✅ **PLANNED** — AnnotationLayer, ChessBoard, MoveArrows, layout.css
+**Phase 5: Plan 03 (MoveList UI + PGN Actions)** ✅ **PLANNED** — Context menu, inspector, NAG chips, PGN Copy/Download
+
 ## Completed Work
 - [x] Codebase exploration: README.md, ARCHITECTURE.md, package.json, test-baseline.json
 - [x] Package structure inspection: `@chess/core`, `@chess/engine`, `@chess/server`, `@chess/web`
@@ -157,6 +161,8 @@ Total Phases: 2
 14. ~~Execute Phase 2 Plan 04~~ ✅ DONE
 15. **Phase 2 CLOSEOUT: All 4 plans complete, all test suites green, commit d334ca7**
 16. Ready for Phase 3 (Cloud Engine Fallback) or Phase 5 (Annotation Layer) per ROADMAP.md
+17. **Phase 5 PLANNED: 3 plans created (05-01, 05-02, 05-03)**
+18. Next: `gsd-execute-phase 5` to execute all 3 plans in sequence (Wave 1 → 2 → 3)
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
