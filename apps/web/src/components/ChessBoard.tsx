@@ -277,6 +277,7 @@ export const ChessBoard: React.FC = () => {
   const toggleFlipped = useChessStore((s) => s.toggleFlipped);
   const showBestMoveArrow = useChessStore((s) => s.showBestMoveArrow);
   const showPlayedMoveArrow = useChessStore((s) => s.showPlayedMoveArrow);
+  const showThreat = useChessStore((s) => s.showThreat.showThreat);
   const setShowBestMoveArrow = useChessStore((s) => s.setShowBestMoveArrow);
   const setShowPlayedMoveArrow = useChessStore((s) => s.setShowPlayedMoveArrow);
   const evaluationsByFen = useChessStore((s) => s.evaluationsByFen);
@@ -334,6 +335,10 @@ export const ChessBoard: React.FC = () => {
     previewPath && previewPath.length > 0
       ? previewPath[previewPath.length - 1]
       : node.children?.[0]?.uci || null;
+
+  // Threat move: second move in PV from position-scoped evaluation (evaluationsByFen)
+  // Only show when PV has at least 2 moves and there's a position-scoped eval
+  const threatMoveUci = currentEval?.evaluation?.pv?.[1] || currentEval?.variations?.[0]?.pv?.[1] || null;
 
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const selectedSquareRef = useRef<string | null>(null);
@@ -564,8 +569,9 @@ export const ChessBoard: React.FC = () => {
 
       // Threshold: if drag distance < 10px, treat as click (highlight), else as drag (arrow)
       if (distance < 10) {
-        // Right-click without drag -> toggle highlight
-        addHighlight({ square: start.square, color: activeColor });
+        // Shift+right-click -> filled square; plain right-click -> ring
+        const shape = e.shiftKey ? 'square' : 'ring';
+        addHighlight({ square: start.square, color: activeColor, shape });
       } else {
         // Right-click drag -> draw arrow
         const endSquare = getSquareFromCoords(e.clientX, e.clientY);
@@ -905,10 +911,13 @@ export const ChessBoard: React.FC = () => {
               fen={currentFen}
               bestMoveUci={bestMoveUci}
               playedMoveUci={playedMoveUci}
+              threatMoveUci={threatMoveUci}
               showBest={showBestMoveArrow}
               showPlayed={showPlayedMoveArrow}
+              showThreat={showThreat}
               onToggleBest={() => setShowBestMoveArrow(!showBestMoveArrow)}
               onTogglePlayed={() => setShowPlayedMoveArrow(!showPlayedMoveArrow)}
+              onToggleThreat={() => useChessStore.getState().toggleShowThreat()}
             />
             <AnnotationControls />
           </div>
@@ -929,9 +938,11 @@ export const ChessBoard: React.FC = () => {
               fen={currentFen}
               bestMoveUci={bestMoveUci}
               playedMoveUci={playedMoveUci}
+              threatMoveUci={threatMoveUci}
               flipped={flipped}
               showBest={showBestMoveArrow}
               showPlayed={showPlayedMoveArrow}
+              showThreat={showThreat}
             />
             <AnnotationLayer flipped={flipped} />
             {ranks.map((rank, rIdx) =>

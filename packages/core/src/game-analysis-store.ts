@@ -22,6 +22,7 @@ export interface SquareHighlight {
   id: string;
   square: string;  // UCI square e.g., 'e4'
   color: string;   // CSS custom property name e.g., '--board-dot'
+  shape?: 'ring' | 'square'; // Highlight shape (default: 'ring')
 }
 
 export interface GameAnalysisRecord {

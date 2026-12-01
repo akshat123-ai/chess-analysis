@@ -84,10 +84,33 @@ function renderHighlight(
   center: { x: number; y: number },
   color: string,
   testId: string,
-  square: string
+  square: string,
+  shape?: 'ring' | 'square'
 ) {
+  if (shape === 'square') {
+    // Filled square: inset 6 units, rx=6, fill at 0.35, stroke 3 at 0.9
+    const inset = 6;
+    const size = 88; // 100 - 2*inset (square is 100x100 in board coordinates)
+    return (
+      <g key={testId} data-testid={testId} data-square={square} data-shape="square">
+        <rect
+          x={center.x - size / 2}
+          y={center.y - size / 2}
+          width={size}
+          height={size}
+          rx="6"
+          fill={color}
+          opacity="0.35"
+          stroke={color}
+          strokeWidth="3"
+          strokeOpacity="0.9"
+        />
+      </g>
+    );
+  }
+  // Ring (default): double circle
   return (
-    <g key={testId} data-testid={testId} data-square={square}>
+    <g key={testId} data-testid={testId} data-square={square} data-shape="ring">
       <circle
         cx={center.x}
         cy={center.y}
@@ -204,7 +227,8 @@ export const AnnotationLayer: React.FC<{
               center,
               color,
               `annotation-highlight-${highlight.id}`,
-              highlight.square
+              highlight.square,
+              highlight.shape
             );
           })}
         </g>
@@ -239,7 +263,7 @@ export const AnnotationControls: React.FC = () => {
   ];
 
   const handleClearAll = () => {
-    if (window.confirm('Clear all arrows and highlights for this position? This cannot be undone.')) {
+    if (window.confirm('Clear all annotations on this position? This cannot be undone.')) {
       clearAllAnnotations(fenKey);
     }
   };

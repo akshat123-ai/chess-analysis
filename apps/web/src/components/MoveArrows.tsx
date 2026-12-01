@@ -8,11 +8,14 @@ export interface MoveArrowsProps {
   fen: string;
   bestMoveUci?: string | null;
   playedMoveUci?: string | null;
+  threatMoveUci?: string | null;
   flipped?: boolean;
   showBest?: boolean;
   showPlayed?: boolean;
+  showThreat?: boolean;
   onToggleBest?: () => void;
   onTogglePlayed?: () => void;
+  onToggleThreat?: () => void;
 }
 
 function getSquareCenter(sq: string, flipped: boolean): { x: number; y: number } | null {
@@ -36,19 +39,24 @@ export const MoveArrowsOverlay: React.FC<{
   fen: string;
   bestMoveUci?: string | null;
   playedMoveUci?: string | null;
+  threatMoveUci?: string | null;
   flipped?: boolean;
   showBest?: boolean;
   showPlayed?: boolean;
+  showThreat?: boolean;
 }> = ({
   fen,
   bestMoveUci,
   playedMoveUci,
+  threatMoveUci,
   flipped = false,
   showBest = true,
   showPlayed = true,
+  showThreat = false,
 }) => {
   const bestSquares = bestMoveUci ? uciToSquares(bestMoveUci) : null;
   const playedSquares = playedMoveUci ? uciToSquares(playedMoveUci) : null;
+  const threatSquares = threatMoveUci ? uciToSquares(threatMoveUci) : null;
 
   const isDifferent =
     playedMoveUci && bestMoveUci && playedMoveUci.toLowerCase() !== bestMoveUci.toLowerCase();
@@ -59,7 +67,15 @@ export const MoveArrowsOverlay: React.FC<{
   const playedFrom = playedSquares && isDifferent ? getSquareCenter(playedSquares.from, flipped) : null;
   const playedTo = playedSquares && isDifferent ? getSquareCenter(playedSquares.to, flipped) : null;
 
-  if ((!bestSquares || !showBest) && (!playedSquares || !showPlayed || !isDifferent)) {
+  const threatFrom = threatSquares ? getSquareCenter(threatSquares.from, flipped) : null;
+  const threatTo = threatSquares ? getSquareCenter(threatSquares.to, flipped) : null;
+
+  // Check if any arrow should be rendered
+  const hasBest = bestSquares && showBest;
+  const hasPlayed = playedSquares && showPlayed && isDifferent;
+  const hasThreat = threatSquares && showThreat;
+
+  if (!hasBest && !hasPlayed && !hasThreat) {
     return null;
   }
 
@@ -100,6 +116,9 @@ export const MoveArrowsOverlay: React.FC<{
     );
   };
 
+  // Use CSS custom property for danger color with fallback
+  const dangerColor = 'var(--danger, #ef4444)';
+
   return (
     <svg
       viewBox="0 0 800 800"
@@ -127,13 +146,36 @@ export const MoveArrowsOverlay: React.FC<{
         >
           <path d="M 0 0 L 6 3 L 0 6 z" fill="#f59e0b" />
         </marker>
+        <marker
+          id="arrowhead-danger"
+          markerWidth="6"
+          markerHeight="6"
+          refX="3.5"
+          refY="3"
+          orient="auto"
+        >
+          <path d="M 0 0 L 6 3 L 0 6 z" fill={dangerColor} />
+        </marker>
       </defs>
 
+      {/* Threat Arrow (red/danger) - rendered FIRST per paint order */}
+      {hasThreat &&
+        threatFrom &&
+        threatTo &&
+        renderArrow(
+          threatFrom,
+          threatTo,
+          dangerColor,
+          'arrowhead-danger',
+          'threat-arrow',
+          threatSquares.from,
+          threatSquares.to
+        )}
+
       {/* Played Move Arrow (amber/orange) */}
-      {showPlayed &&
+      {hasPlayed &&
         playedFrom &&
         playedTo &&
-        playedSquares &&
         renderArrow(
           playedFrom,
           playedTo,
@@ -144,11 +186,10 @@ export const MoveArrowsOverlay: React.FC<{
           playedSquares.to
         )}
 
-      {/* Best Move Arrow (green) */}
-      {showBest &&
+      {/* Best Move Arrow (green) - rendered LAST per paint order */}
+      {hasBest &&
         bestFrom &&
         bestTo &&
-        bestSquares &&
         renderArrow(
           bestFrom,
           bestTo,
@@ -166,21 +207,28 @@ export const MoveArrowsLegend: React.FC<{
   fen: string;
   bestMoveUci?: string | null;
   playedMoveUci?: string | null;
+  threatMoveUci?: string | null;
   showBest: boolean;
   showPlayed: boolean;
+  showThreat: boolean;
   onToggleBest: () => void;
   onTogglePlayed: () => void;
+  onToggleThreat: () => void;
 }> = ({
   fen,
   bestMoveUci,
   playedMoveUci,
+  threatMoveUci,
   showBest,
   showPlayed,
+  showThreat,
   onToggleBest,
   onTogglePlayed,
+  onToggleThreat,
 }) => {
   const bestSan = bestMoveUci ? uciToSan(fen, bestMoveUci) : null;
   const playedSan = playedMoveUci ? uciToSan(fen, playedMoveUci) : null;
+  const threatSan = threatMoveUci ? uciToSan(fen, threatMoveUci) : null;
   const isDifferent =
     playedMoveUci && bestMoveUci && playedMoveUci.toLowerCase() !== bestMoveUci.toLowerCase();
 
@@ -227,6 +275,27 @@ export const MoveArrowsLegend: React.FC<{
           </button>
           <span data-testid="played-arrow-label" className="font-bold text-amber-900 dark:text-amber-400">
             Played: {playedSan}
+          </span>
+        </div>
+      )}
+
+      {/* Threat Arrow Toggle (third chip) - only show if threatMoveUci is available */}
+      {threatSan && (
+        <div className="flex items-center gap-1.5">
+          <button
+            data-testid="toggle-threat-arrow"
+            aria-label={showThreat ? 'Hide threat arrow' : 'Show threat arrow'}
+            onClick={onToggleThreat}
+            className={`px-2 py-0.5 rounded font-semibold border transition-colors ${
+              showThreat
+                ? 'bg-red-100 dark:bg-red-950/80 border-red-600 text-red-800 dark:text-red-300'
+                : 'bg-[var(--surface-2)] border-[var(--surface-border)] text-[var(--text-secondary)]'
+            }`}
+          >
+            {showThreat ? '✓ Threat' : 'Threat'}
+          </button>
+          <span data-testid="threat-arrow-label" className="font-bold text-red-800 dark:text-red-400">
+            Threat: {threatSan}
           </span>
         </div>
       )}

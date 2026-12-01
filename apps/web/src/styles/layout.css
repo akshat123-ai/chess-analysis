@@ -186,6 +186,8 @@
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
+    container-type: inline-size;
+    container-name: movelist;
   }
 }
 
@@ -575,8 +577,8 @@
   }
 
   .side-panel-movelist {
-    flex: 0 0 clamp(60px, 9vh, 85px);
-    height: clamp(60px, 9vh, 85px);
+    flex: 0 0 clamp(92px, 13vh, 117px);
+    height: clamp(92px, 13vh, 117px);
     min-height: 0;
     width: 100%;
     display: flex;
@@ -585,6 +587,8 @@
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
     overflow: hidden;
+    container-type: inline-size;
+    container-name: movelist;
   }
 
   .app-footer {
@@ -1186,5 +1190,56 @@ button[data-variant="danger"]:hover {
   max-height: 28px;
   line-height: 24px;
   box-sizing: border-box;
+}
+
+/* Move Inspector Strip (D-04)
+   - Container query driven inspector strip inside move list
+   - Fixed height, scrollable content area
+*/
+.move-inspector-strip {
+  container-type: inline-size;
+  container-name: movelist;
+  flex: 0 0 120px;
+  min-height: 120px;
+  max-height: 120px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface-1);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.move-inspector-strip .inspector-header {
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--surface-2);
+  border-bottom: 1px solid var(--surface-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.move-inspector-strip .inspector-content {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+
+/* Mobile adjustments for inspector strip */
+@media (max-width: 649px) {
+  .move-inspector-strip {
+    flex: 0 0 clamp(100px, 15vh, 140px);
+    min-height: clamp(100px, 15vh, 140px);
+    max-height: clamp(100px, 15vh, 140px);
+  }
 }
 
