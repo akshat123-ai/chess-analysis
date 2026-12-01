@@ -1502,8 +1502,26 @@ export const useChessStore = create<ChessState>((set, get) => ({
     set(s => {
       const posAnnotations = s.annotations.annotationsByFen[fenKey] || { arrows: [], highlights: [] };
       const newHighlights = [...posAnnotations.highlights];
-      if (newHighlights.length >= s.annotations.maxHighlights) newHighlights.shift();
-      newHighlights.push({ ...highlight, id: `highlight-${Date.now()}-${Math.random().toString(36).substring(2, 9)}` });
+
+      // Default shape to 'ring' if not provided
+      const newShape = highlight.shape ?? 'ring';
+
+      // Convert ring <-> square on same square (D-13): find existing highlight on this square
+      const existingIdx = newHighlights.findIndex(h => h.square === highlight.square);
+      if (existingIdx >= 0) {
+        const existing = newHighlights[existingIdx];
+        // If shapes differ, convert; if same, toggle off (remove)
+        if (existing.shape !== newShape) {
+          newHighlights[existingIdx] = { ...existing, shape: newShape };
+        } else {
+          newHighlights.splice(existingIdx, 1);
+        }
+      } else {
+        // New highlight on empty square
+        if (newHighlights.length >= s.annotations.maxHighlights) newHighlights.shift();
+        newHighlights.push({ ...highlight, shape: newShape, id: `highlight-${Date.now()}-${Math.random().toString(36).substring(2, 9)}` });
+      }
+
       return { annotations: { ...s.annotations, annotationsByFen: { ...s.annotations.annotationsByFen, [fenKey]: { ...posAnnotations, highlights: newHighlights } } } };
     });
     get().saveAnnotationsToStore();

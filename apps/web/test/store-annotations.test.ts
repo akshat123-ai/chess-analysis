@@ -223,12 +223,14 @@ test('store-annotations: addArrow caps at maxArrows (20) per position', () => {
   expect(state.annotations.annotationsByFen[fenKey].arrows).toHaveLength(20);
 });
 
-test('store-annotations: addHighlight caps at maxHighlights (20) per position', () => {
+test('store-annotations: addHighlight caps at maxHighlights (20) per position — one per square', () => {
   let state = useChessStore.getState();
 
   act(() => {
-    for (let i = 0; i < 22; i++) {
-      state.addHighlight({ square: 'a1', color: '--accent' });
+    // Add highlights to 22 DIFFERENT squares (a1, a2, a3, ...)
+    const squares = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
+    for (const sq of squares) {
+      state.addHighlight({ square: sq, color: '--accent' });
     }
   });
 
@@ -237,6 +239,43 @@ test('store-annotations: addHighlight caps at maxHighlights (20) per position', 
   const fenKey = normalizeFenKey(fen);
 
   expect(state.annotations.annotationsByFen[fenKey].highlights).toHaveLength(20);
+});
+
+test('store-annotations: addHighlight toggles off when same shape on same square (D-13)', () => {
+  let state = useChessStore.getState();
+
+  act(() => {
+    state.addHighlight({ square: 'a1', color: '--accent' }); // adds ring (default)
+  });
+  state = useChessStore.getState();
+  let fenKey = normalizeFenKey(fenForState(state));
+  expect(state.annotations.annotationsByFen[fenKey].highlights).toHaveLength(1);
+
+  act(() => {
+    state.addHighlight({ square: 'a1', color: '--accent' }); // toggles off
+  });
+  state = useChessStore.getState();
+  fenKey = normalizeFenKey(fenForState(state));
+  expect(state.annotations.annotationsByFen[fenKey].highlights).toHaveLength(0);
+});
+
+test('store-annotations: addHighlight converts ring to square on same square (D-13)', () => {
+  let state = useChessStore.getState();
+
+  act(() => {
+    state.addHighlight({ square: 'a1', color: '--accent' }); // ring
+  });
+  state = useChessStore.getState();
+  let fenKey = normalizeFenKey(fenForState(state));
+  expect(state.annotations.annotationsByFen[fenKey].highlights[0].shape).toBe('ring');
+
+  act(() => {
+    state.addHighlight({ square: 'a1', color: '--accent', shape: 'square' }); // converts to square
+  });
+  state = useChessStore.getState();
+  fenKey = normalizeFenKey(fenForState(state));
+  expect(state.annotations.annotationsByFen[fenKey].highlights).toHaveLength(1);
+  expect(state.annotations.annotationsByFen[fenKey].highlights[0].shape).toBe('square');
 });
 
 // ── clearAllAnnotations ──────────────────────────────────────────────────────

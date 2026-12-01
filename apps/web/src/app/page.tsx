@@ -413,8 +413,8 @@ export default function Page() {
                     try {
                       const pgnText = exportPgnWithAnnotations(tree, annotationsByFen);
                       const headers = tree.headers || {};
-                      const white = (headers['White'] || 'Unknown').replace(/[^A-Za-z0-9\-]/g, '');
-                      const black = (headers['Black'] || 'Unknown').replace(/[^A-Za-z0-9\-]/g, '');
+                      const white = (headers['White'] || 'Unknown').replace(/[^A-Za-z0-9-]/g, '');
+                      const black = (headers['Black'] || 'Unknown').replace(/[^A-Za-z0-9-]/g, '');
                       const today = new Date().toISOString().slice(0, 10);
                       let filename = `${white}-${black}-${today}.pgn`;
                       if (filename.length > 24) filename = filename.slice(0, 24);
