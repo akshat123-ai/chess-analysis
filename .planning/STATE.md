@@ -1,15 +1,15 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 5 Plan 01 executing
-last_updated: "2026-12-01T14:23:00.000Z"
-state_head: c7c2ccc06c0d81819d605b0894b35e5b335572a9
+stopped_at: Phase 5 Plan 02 complete
+last_updated: "2026-12-01T15:11:00.000Z"
+state_head: d3fc686e2b7fe9ccceeefa52ec963b42152cca12
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 11
-  completed_plans: 9
-  percent: 27
+  completed_plans: 10
+  percent: 30
 ---
 
 Total Phases: 2
@@ -29,7 +29,7 @@ Total Phases: 2
 **Phase 2: Plan 04 (Retry Mistake Drill + Coach UI + ChessBoard TestIDs + Full Persistence)** ✅ **COMPLETE** — Drill mode with sandbox/judgment/hint/solution/play-out, Coach surfaces (MoveList tooltip, SummaryPanel inline, ClassificationMarks badges), ChessBoard destination-square badges, loadPgn sync-first + async hydration, full analysis data IndexedDB persistence, Cross-origin SSE verified, EcoBadge 'use client', standalone build copy script
 
 **Phase 5: Plan 01 (Core Foundation)** ✅ **COMPLETE** — Tree mutations, PGN annotations, per-FEN store
-**Phase 5: Plan 02 (Rendering + Layout + Threat)** ✅ **PLANNED** — AnnotationLayer, ChessBoard, MoveArrows, layout.css
+**Phase 5: Plan 02 (Rendering + Layout + Threat)** ✅ **COMPLETE** — Per-FEN AnnotationLayer, filled-square shape, Shift+right-click, red Show Threat arrow + legend toggle, layout.css inspector strip + mobile growth
 **Phase 5: Plan 03 (MoveList UI + PGN Actions)** ✅ **PLANNED** — Context menu, inspector, NAG chips, PGN Copy/Download
 
 ## Completed Work
@@ -148,6 +148,11 @@ Total Phases: 2
 - **AudioEngine as module-level singleton** — store audio slice delegates to it (single source of truth for mute state)
 - **FLIP animation uses % translates** (from-square offset relative to current square) for responsive board sizing
 - **CSS animations in layout.css (global classes)** not CSS modules — consistent with existing ChessBoard.tsx
+- **Threat arrow uses --danger CSS custom property** (#ef4444 fallback) with same geometry as best/played arrows — no new engine calls, FEN-gated via evaluationsByFen
+- **Threat legend toggle is third chip in MoveArrowsLegend**, off by default, persisted as chess.showThreat in localStorage
+- **Paint order**: threat (first/bottom) → played → best (last/top) in MoveArrowsOverlay SVG, then AnnotationLayer SVG on top, both at z-20
+- **.side-panel-movelist gains container-type: inline-size; container-name: movelist** in all three media query blocks for container-query driven inspector strip
+- **Mobile .side-panel-movelist strip grows to flex: 0 0 clamp(92px, 13vh, 117px)** to fit inspector strip
 
 ## Blockers
 - None currently
@@ -169,8 +174,8 @@ Total Phases: 2
 14. ~~Execute Phase 2 Plan 04~~ ✅ DONE
 15. **Phase 2 CLOSEOUT: All 4 plans complete, all test suites green, commit d334ca7**
 16. ~~Phase 5 Plan 01: Core Foundation~~ ✅ DONE
-17. **Next: Execute Phase 5 Plan 02 (Rendering + Layout + Threat)** — AnnotationLayer UI, ChessBoard integration, MoveArrows updates, layout.css, showThreat rendering
-18. Then Phase 5 Plan 03 (MoveList UI + PGN Actions) — Context menu, inspector, NAG chips, PGN Copy/Download
+17. ~~Phase 5 Plan 02: Rendering + Layout + Threat~~ ✅ DONE — Per-FEN AnnotationLayer, filled-square shape, Shift+right-click, red Show Threat arrow + legend toggle, layout.css inspector strip + mobile growth (commits e4939aa, d3fc686)
+18. **Next: Phase 5 Plan 03 (MoveList UI + PGN Actions)** — Context menu, inspector, NAG chips, PGN Copy/Download
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -203,6 +208,6 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-01T14:23:00.000Z
-**Stopped at:** Phase 5 Plan 01 complete
-**Resume file:** .planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout/05-02-PLAN.md
+**Last session:** 2026-12-01T15:11:00.000Z
+**Stopped at:** Phase 5 Plan 02 complete
+**Resume file:** .planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout/05-03-PLAN.md

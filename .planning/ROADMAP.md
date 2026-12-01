@@ -65,7 +65,7 @@ Plans:
 
 Plans:
 - [x] 05-01-PLAN.md — Core Foundation: pure tree-mutation helpers in @chess/core, PGN annotation serialization/round-trip, per-FEN annotation store with comment/NAG actions and tree-mutation undo
-- [ ] 05-02-PLAN.md — Annotation Rendering + Layout + Threat: per-FEN AnnotationLayer with filled-square shape, ChessBoard Shift gesture, red Show Threat arrow + legend toggle, layout.css inspector strip + mobile growth
+- [x] 05-02-PLAN.md — Annotation Rendering + Layout + Threat: per-FEN AnnotationLayer with filled-square shape, ChessBoard Shift gesture, red Show Threat arrow + legend toggle, layout.css inspector strip + mobile growth
 - [ ] 05-03-PLAN.md — MoveList Interaction + PGN Actions: context menu / kebab / inspector / NAG chips, PGN Copy/Download in MoveList toolbar and header overflow menu
 
 ### Phase 6: Game Review Mode + Sharing (Track B Polish)
