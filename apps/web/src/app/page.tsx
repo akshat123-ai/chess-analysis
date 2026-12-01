@@ -16,6 +16,7 @@ import { AudioToggle } from '../features/audio/AudioToggle';
 import { DrillMode } from '../features/drill/DrillMode';
 import { useChessStore } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
+import { PlyNode, MoveClassification, CLASS_SYMBOLS, getCoachAdvice, CoachOutput, AnalysisVariation, ChessPosition, GameTree, promoteToMainline, promoteUp, deleteVariation, truncateFromNode, exportPgnWithAnnotations, normalizeFenKey } from '@chess/core';
 import {
   Sun,
   Moon,
@@ -35,6 +36,8 @@ import {
   X,
   Volume2,
   VolumeX,
+  ClipboardCopy,
+  Download,
 } from 'lucide-react';
 
 const BoardEditor = dynamic(() => import('../components/BoardEditor').then((m) => m.BoardEditor), { ssr: false });
@@ -113,10 +116,13 @@ export default function Page() {
   const setBoardTheme = useChessStore((s) => s.setBoardTheme);
   const pieceSet = useChessStore((s) => s.pieceSet);
   const setPieceSet = useChessStore((s) => s.setPieceSet);
+  const tree = useChessStore((s) => s.tree);
+  const annotationsByFen = useChessStore((s) => s.annotations.annotationsByFen);
 
   const [selectedGame, setSelectedGame] = useState('');
   const [showEditor, setShowEditor] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showPgnMenu, setShowPgnMenu] = useState(false);
   const activeTab = useChessStore((s) => s.activeTab);
   const setActiveTab = useChessStore((s) => s.setActiveTab);
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -357,8 +363,95 @@ export default function Page() {
             <Info size={15} aria-hidden="true" />
             <span className="hidden sm:inline">About</span>
           </button>
+
+          {/* Header More (PGN) Button */}
+          <div className="relative">
+            <button
+              data-testid="header-more-btn"
+              tabIndex={-1}
+              onClick={() => setShowPgnMenu((prev) => !prev)}
+              aria-label="More actions"
+              aria-haspopup="menu"
+              aria-expanded={showPgnMenu}
+              className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+              title="PGN actions"
+            >
+              <MoreHorizontal size={15} aria-hidden="true" />
+            </button>
+
+            {showPgnMenu && (
+              <div
+                data-testid="pgn-menu"
+                role="menu"
+                className="absolute right-0 top-full mt-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-xl z-50 p-1 flex flex-col min-w-[160px]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Copy PGN */}
+                <button
+                  data-testid="pgn-menu-copy"
+                  role="menuitem"
+                  onClick={async () => {
+                    try {
+                      const pgnText = exportPgnWithAnnotations(tree, annotationsByFen);
+                      await navigator.clipboard.writeText(pgnText);
+                      setShowPgnMenu(false);
+                    } catch {
+                      // ignore clipboard errors in tests
+                    }
+                  }}
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                >
+                  <ClipboardCopy size={14} aria-hidden="true" />
+                  <span>Copy PGN</span>
+                </button>
+
+                {/* Download .pgn */}
+                <button
+                  data-testid="pgn-menu-download"
+                  role="menuitem"
+                  onClick={() => {
+                    try {
+                      const pgnText = exportPgnWithAnnotations(tree, annotationsByFen);
+                      const headers = tree.headers || {};
+                      const white = (headers['White'] || 'Unknown').replace(/[^A-Za-z0-9\-]/g, '');
+                      const black = (headers['Black'] || 'Unknown').replace(/[^A-Za-z0-9\-]/g, '');
+                      const today = new Date().toISOString().slice(0, 10);
+                      let filename = `${white}-${black}-${today}.pgn`;
+                      if (filename.length > 24) filename = filename.slice(0, 24);
+                      const blob = new Blob([pgnText], { type: 'text/plain;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = filename;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    } catch {
+                      // ignore download errors
+                    }
+                    setShowPgnMenu(false);
+                  }}
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                >
+                  <Download size={14} aria-hidden="true" />
+                  <span>Download .pgn</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
+
+      {/* Close PGN menu on outside click / Escape */}
+      {showPgnMenu && (
+        <div
+          className="fixed inset-0 z-40"
+          onClick={() => setShowPgnMenu(false)}
+          onKeyDown={(e) => { if (e.key === 'Escape') setShowPgnMenu(false); }}
+          role="presentation"
+        />
+      )}
 
       {/* Error Toast / Banner */}
       {error && (
