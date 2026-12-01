@@ -1,15 +1,15 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 5 planning complete
-last_updated: "2026-12-01T07:18:29.510Z"
-state_head: 69d73c23cdcf93a628a796d38049310781adff21
+stopped_at: Phase 5 Plan 01 executing
+last_updated: "2026-12-01T14:23:00.000Z"
+state_head: c7c2ccc06c0d81819d605b0894b35e5b335572a9
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 11
-  completed_plans: 8
-  percent: 25
+  completed_plans: 9
+  percent: 27
 ---
 
 Total Phases: 2
@@ -28,7 +28,7 @@ Total Phases: 2
 **Phase 2: Plan 03 (Interactivity: Annotations + Web Audio + CSS Animations)** ✅ **COMPLETE** — Right-click arrows/highlights persisted to IndexedDB, 5 synthesized Web Audio sounds with gesture gate, CSS transform piece animations with prefers-reduced-motion, bundle budget maintained
 **Phase 2: Plan 04 (Retry Mistake Drill + Coach UI + ChessBoard TestIDs + Full Persistence)** ✅ **COMPLETE** — Drill mode with sandbox/judgment/hint/solution/play-out, Coach surfaces (MoveList tooltip, SummaryPanel inline, ClassificationMarks badges), ChessBoard destination-square badges, loadPgn sync-first + async hydration, full analysis data IndexedDB persistence, Cross-origin SSE verified, EcoBadge 'use client', standalone build copy script
 
-**Phase 5: Plan 01 (Core Foundation)** ✅ **PLANNED** — Tree mutations, PGN annotations, per-FEN store
+**Phase 5: Plan 01 (Core Foundation)** ✅ **COMPLETE** — Tree mutations, PGN annotations, per-FEN store
 **Phase 5: Plan 02 (Rendering + Layout + Threat)** ✅ **PLANNED** — AnnotationLayer, ChessBoard, MoveArrows, layout.css
 **Phase 5: Plan 03 (MoveList UI + PGN Actions)** ✅ **PLANNED** — Context menu, inspector, NAG chips, PGN Copy/Download
 
@@ -117,6 +117,14 @@ Total Phases: 2
   - All test suites green: Core 260, Engine 64, Web unit 164, E2E 18
   - Typecheck: all packages pass
   - Lint: all packages pass
+- [x] **Phase 5 Plan 01 executed** — Core Foundation: Pure tree-mutation helpers, PGN annotation serialization, per-FEN annotation store (commits e386b3f, da84a1c, c7c2ccc):
+  - Tree mutations: `promoteToMainline`, `promoteUp`, `deleteVariation`, `truncateFromNode` — all pure, immutable, tested (13 tests)
+  - PGN annotations: `exportPgnWithAnnotations` with Lichess-compatible `[%cal Gg1f3]`/`[%csl Re4]` format, NAGs as `$1..$6`; `parsePgnAnnotations` round-trip parser (13 tests)
+  - Per-FEN store: `annotationsByFen` keyed by `normalizeFenKey(fen)`, max 20 arrows/highlights per position, legacy migration support (D-15)
+  - Store actions: `addArrow`/`removeArrow`/`addHighlight`/`removeHighlight`/`clearAllAnnotations` with fenKey param; `setComment`/`setNag` for PlyNode updates via `mutateTree`; `undoTreeMutation` for reversible edits
+  - Show threat toggle persisted to `localStorage` under `chess.showThreat`
+  - AnnotationLayer updated to read per-FEN annotations from store
+  - 21 unit tests added covering all annotation store functionality
 
 ## Decisions Made
 - Target repository: `D:\app\Chess App\chess engine` (main monorepo)
@@ -160,9 +168,9 @@ Total Phases: 2
 13. ~~Execute Phase 2 Plan 03~~ ✅ DONE
 14. ~~Execute Phase 2 Plan 04~~ ✅ DONE
 15. **Phase 2 CLOSEOUT: All 4 plans complete, all test suites green, commit d334ca7**
-16. Ready for Phase 3 (Cloud Engine Fallback) or Phase 5 (Annotation Layer) per ROADMAP.md
-17. **Phase 5 PLANNED: 3 plans created (05-01, 05-02, 05-03)**
-18. Next: `gsd-execute-phase 5` to execute all 3 plans in sequence (Wave 1 → 2 → 3)
+16. ~~Phase 5 Plan 01: Core Foundation~~ ✅ DONE
+17. **Next: Execute Phase 5 Plan 02 (Rendering + Layout + Threat)** — AnnotationLayer UI, ChessBoard integration, MoveArrows updates, layout.css, showThreat rendering
+18. Then Phase 5 Plan 03 (MoveList UI + PGN Actions) — Context menu, inspector, NAG chips, PGN Copy/Download
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -195,6 +203,6 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-01T07:18:29.445Z
-**Stopped at:** Phase 5 planning complete
-**Resume file:** .planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout/05-01-PLAN.md
+**Last session:** 2026-12-01T14:23:00.000Z
+**Stopped at:** Phase 5 Plan 01 complete
+**Resume file:** .planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout/05-02-PLAN.md
