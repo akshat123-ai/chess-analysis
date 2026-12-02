@@ -1,9 +1,9 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 5 complete
-last_updated: "2026-12-01T15:01:23.342Z"
-state_head: acc4f68c31336b2aac370d96474cf27be86db568
+stopped_at: Phase 6 context gathered
+last_updated: "2026-12-02T18:44:08.419Z"
+state_head: a2ac46499b839f5104212187d884edf4f96c2599
 progress:
   total_phases: 8
   completed_phases: 2
@@ -212,9 +212,9 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-01T15:01:22.789Z
-**Stopped at:** Phase 5 complete
-**Resume file:** .planning/phases/05-annotation-layer-side-by-side-layout-track-b-layout/05-01-PLAN.md
+**Last session:** 2026-12-02T18:44:07.748Z
+**Stopped at:** Phase 6 context gathered
+**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-CONTEXT.md
 
 ## Performance Metrics
 
