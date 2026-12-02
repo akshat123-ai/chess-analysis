@@ -24,11 +24,11 @@ test.describe('Part 0 Diagnosis', () => {
       });
       const p = await context.newPage();
       await p.goto('http://localhost:3000');
-      await p.waitForSelector('[data-testid="chess-board"]');
+      await p.waitForSelector('[data-testid="chessboard"]');
       await p.waitForTimeout(300);
 
       const metrics = await p.evaluate(() => {
-        const board = document.querySelector('[data-testid="chess-board"]');
+        const board = document.querySelector('[data-testid="chessboard"]');
         const moveList = document.querySelector('aside');
         const bRect = board?.getBoundingClientRect() || { width: 0, height: 0, top: 0, bottom: 0, left: 0, right: 0 };
         const mRect = moveList?.getBoundingClientRect() || { width: 0, height: 0, top: 0, bottom: 0, left: 0, right: 0 };
@@ -71,7 +71,7 @@ test.describe('Part 0 Diagnosis', () => {
   test('A0.2 Legal-move indicator inspection upon piece selection', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('http://localhost:3000');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     console.log('=== A0.2 LEGAL MOVE INDICATOR INSPECTION ===');
 

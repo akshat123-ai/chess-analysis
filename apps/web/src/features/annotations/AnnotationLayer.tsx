@@ -276,7 +276,7 @@ export const AnnotationControls: React.FC = () => {
       aria-label="Annotation Controls"
     >
       <div className="flex items-center gap-0.5" role="radiogroup" aria-label="Annotation color">
-        {annotationColors.map(({ name, var: colorVar }) => (
+        {annotationColors.map(({ name, var: colorVar }, idx) => (
           <button
             key={colorVar}
             type="button"
@@ -284,6 +284,7 @@ export const AnnotationControls: React.FC = () => {
             aria-checked={annotations.activeColor === colorVar}
             aria-label={name}
             onClick={() => setActiveColor(colorVar)}
+            tabIndex={-1}
             className={`w-5 h-5 rounded border-2 transition-all ${
               annotations.activeColor === colorVar
                 ? 'border-[var(--text-primary)] scale-110 shadow-md'
@@ -309,6 +310,7 @@ export const AnnotationControls: React.FC = () => {
       <button
         type="button"
         onClick={handleClearAll}
+        tabIndex={-1}
         className="p-1 rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--danger-subtle)] transition-colors"
         data-testid="clear-annotations-btn"
         aria-label="Clear all annotations for this position"

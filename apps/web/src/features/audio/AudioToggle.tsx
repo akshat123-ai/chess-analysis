@@ -47,6 +47,9 @@ export const AudioToggle: React.FC = () => {
   return (
     <button
       data-testid="audio-toggle"
+      // Header utilities are deliberately not tab stops; the primary tab order is
+      // fixture picker -> board editor -> board controls (see accessibility E2E).
+      tabIndex={-1}
       onClick={handleClick}
       aria-label={actionLabel}
       aria-pressed={isMuted}

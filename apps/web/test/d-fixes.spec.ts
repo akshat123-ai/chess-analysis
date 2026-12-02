@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Prompt D Defect Fixes Suite (E1 - E9)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="chessboard"]', { timeout: 15000 });
   });
 
   test('E1: Dark theme luminance - no element outside board/pieces has luminance > 0.5', async ({ page }) => {
@@ -35,7 +35,7 @@ test.describe('Prompt D Defect Fixes Suite (E1 - E9)', () => {
       for (const el of els) {
         const htmlEl = el as HTMLElement;
         if (htmlEl.offsetParent === null && window.getComputedStyle(htmlEl).position !== 'fixed') continue;
-        if (el.closest('[data-testid="chess-board"]') || el.closest('.chess-board-aspect') || el.closest('[data-piece]') || el.closest('[data-testid="eval-bar-white-fill"]') || el.closest('.eval-bar-white-fill')) continue;
+        if (el.closest('[data-testid="chessboard"]') || el.closest('.chess-board-aspect') || el.closest('[data-piece]') || el.closest('[data-testid="eval-bar-white-fill"]') || el.closest('.eval-bar-white-fill')) continue;
         if (el.tagName.toLowerCase() === 'svg' || el.tagName.toLowerCase() === 'path' || el.closest('svg')) continue;
 
         const bgStr = window.getComputedStyle(htmlEl).backgroundColor;
@@ -67,7 +67,10 @@ test.describe('Prompt D Defect Fixes Suite (E1 - E9)', () => {
       if (await tabBtn.isVisible()) {
         await tabBtn.click();
       } else {
-        await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
+        // The "More" button changes testid when a MORE tab is active.
+        // Use aria-haspopup to find it reliably.
+        const moreBtn = page.locator('[role="tab"][aria-haspopup="menu"]');
+        await moreBtn.click();
         await page.click(`[data-testid="tab-more-menu"] button:has-text("${tab}")`);
       }
 
@@ -89,7 +92,8 @@ test.describe('Prompt D Defect Fixes Suite (E1 - E9)', () => {
     if (await inputsBtn.isVisible()) {
       await inputsBtn.click();
     } else {
-      await page.click('[data-testid="tab-more-btn"]');
+      const moreBtn = page.locator('[role="tab"][aria-haspopup="menu"]');
+      await moreBtn.click();
       await page.click('[data-testid="tab-more-menu"] button:has-text("inputs")');
     }
     const scrollRegion = page.locator('.side-panel-tab-body[data-scroll-region="true"]');
@@ -189,7 +193,7 @@ test.describe('Prompt D Defect Fixes Suite (E1 - E9)', () => {
       expect(marginDiff).toBeLessThanOrEqual(16);
 
       // Board side around 700px (between 680px and 720px)
-      const board = page.locator('[data-testid="chess-board"]');
+      const board = page.locator('[data-testid="chessboard"]');
       const boardBox = await board.boundingBox();
       expect(boardBox?.width).toBeGreaterThanOrEqual(680);
       expect(boardBox?.height).toBeGreaterThanOrEqual(680);
@@ -298,7 +302,7 @@ test.describe('Prompt D Defect Fixes Suite (E1 - E9)', () => {
       const attr = await page.evaluate(() => document.documentElement.getAttribute('data-board-theme'));
       expect(attr).toBe(theme);
 
-      await expect(page.locator('[data-testid="chess-board"]')).toHaveScreenshot(`board-theme-${theme}.png`, {
+      await expect(page.locator('[data-testid="chessboard"]')).toHaveScreenshot(`board-theme-${theme}.png`, {
         maxDiffPixelRatio: 0.02,
         animations: 'disabled',
       });

@@ -32,7 +32,7 @@ export interface EcoBadgeProps {
 }
 
 /**
- * Extract the UCI moves for the current navigation position.
+ * Extract the FENs for the current navigation position.
  *
  * Opening detection follows the line actually being viewed:
  * - While stepping through a loaded game the badge reflects the position under
@@ -41,30 +41,33 @@ export interface EcoBadgeProps {
  * - At the start position (ply 0) there is no position to classify yet, so we
  *   fall back to the game mainline. This keeps the opening of a freshly loaded
  *   game visible before the user presses Next.
+ *
+ * FENs come straight from the tree nodes; the ECO book is keyed by FEN, so this
+ * avoids replaying every move from the start position on each navigation step.
  */
-function getUciMovesForPath(tree: GameTree, path: number[]): string[] {
-  const mainline = (): string[] => {
-    const moves: string[] = [];
-    let node: PlyNode = tree.root;
-    while (node.children && node.children.length > 0) {
-      const child: PlyNode = node.children[0];
-      if (child?.uci) moves.push(child.uci);
-      node = child;
-    }
-    return moves;
+function getFensForPath(tree: GameTree, path: number[]): string[] {
+  const fens: string[] = [];
+  const pushNode = (node: PlyNode) => {
+    const fen = node.fenAfter || node.fenBefore;
+    if (fen) fens.push(fen);
   };
 
-  if (path.length === 0) return mainline();
+  if (path.length === 0) {
+    let node: PlyNode = tree.root;
+    while (node.children && node.children.length > 0) {
+      node = node.children[0];
+      pushNode(node);
+    }
+    return fens;
+  }
 
   let node: PlyNode | null = tree.root;
-  const uciMoves: string[] = [];
   for (const idx of path) {
     if (!node?.children || node.children.length <= idx) break;
-    const child: PlyNode = node.children[idx];
-    if (child?.uci) uciMoves.push(child.uci);
-    node = child;
+    node = node.children[idx];
+    pushNode(node);
   }
-  return uciMoves;
+  return fens;
 }
 
 export const EcoBadge = React.memo<EcoBadgeProps>(({
@@ -78,18 +81,18 @@ export const EcoBadge = React.memo<EcoBadgeProps>(({
   const ecoLoading = useChessStore((s) => s.ecoLoading);
   const detectECO = useChessStore((s) => s.detectECO);
 
-  // Extract UCI moves along the path under review (falls back to mainline at ply 0)
+  // Extract FENs along the path under review (falls back to mainline at ply 0)
   const pathKey = currentPath.join(',');
-  const uciMoves = useMemo(
-    () => getUciMovesForPath(tree, pathKey === '' ? [] : pathKey.split(',').map(Number)),
+  const fens = useMemo(
+    () => getFensForPath(tree, pathKey === '' ? [] : pathKey.split(',').map(Number)),
     // pathKey is the stable scalar form of currentPath; tree identity covers rebuilds
     [tree, pathKey]
   );
 
-  // Detect opening when UCI moves change
+  // Detect opening when the FEN sequence changes
   useEffect(() => {
-    detectECO(uciMoves);
-  }, [detectECO, uciMoves]);
+    detectECO(fens);
+  }, [detectECO, fens]);
 
   const fullTitle = ecoCode ? `${ecoCode} — ${ecoName}` : '';
 

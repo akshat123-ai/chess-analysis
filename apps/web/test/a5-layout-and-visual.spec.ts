@@ -4,6 +4,23 @@ import fs from 'fs';
 
 const SCREENS_DIR = path.resolve(__dirname, '../../../docs/evidence/screens');
 
+/**
+ * Drive the app to a known colour theme. The store defaults to the light palette
+ * when nothing is persisted, so screenshot tests must assert the root
+ * `data-theme` attribute instead of assuming a particular starting palette.
+ */
+async function ensureTheme(page: import('@playwright/test').Page, theme: 'dark' | 'light') {
+  await page.waitForSelector('[data-testid="theme-toggle-btn"]', { state: 'visible' });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const current = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    if (current === theme) break;
+    await page.click('[data-testid="theme-toggle-btn"]');
+    await page.waitForFunction((target) => document.documentElement.getAttribute('data-theme') === target, theme);
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+
 const REAL_WINDOW_VIEWPORTS = [
   { name: '1920x876', width: 1920, height: 876, isDesktop: true },
   { name: '1536x650', width: 1536, height: 650, isDesktop: true },
@@ -27,7 +44,7 @@ test.describe('A5: Real-Window Layout Assertions across 9 Viewports', () => {
     test(`Layout verification at ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+      await page.waitForSelector('[data-testid="chessboard"]', { state: 'visible' });
       await page.waitForTimeout(300);
 
       const metrics = await page.evaluate(() => {
@@ -37,7 +54,7 @@ test.describe('A5: Real-Window Layout Assertions across 9 Viewports', () => {
         const scrollW = doc.scrollWidth;
         const scrollH = doc.scrollHeight;
 
-        const boardEl = document.querySelector('[data-testid="chess-board"]');
+        const boardEl = document.querySelector('[data-testid="chessboard"]');
         const boardSection = document.querySelector('.board-section');
         const panelSection = document.querySelector('.side-panels-section');
         const topStrip = document.querySelector('[data-testid="player-strip-top"]');
@@ -142,8 +159,9 @@ test.describe('A5: Screenshot Baselines & Visual Checks', () => {
     test(`Baseline Dark Theme at ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+      await page.waitForSelector('[data-testid="chessboard"]', { state: 'visible' });
       await page.waitForTimeout(300);
+      await ensureTheme(page, 'dark');
 
       await expect(page).toHaveScreenshot(`baseline-dark-${vp.name}.png`, {
         maxDiffPixelRatio: 0.02,
@@ -155,11 +173,8 @@ test.describe('A5: Screenshot Baselines & Visual Checks', () => {
     test(`Baseline Light Theme at ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="theme-toggle-btn"]', { state: 'visible' });
-
-      // Click theme toggle to switch to light theme
-      await page.click('[data-testid="theme-toggle-btn"]');
-      await page.waitForTimeout(200);
+      await page.waitForSelector('[data-testid="chessboard"]', { state: 'visible' });
+      await ensureTheme(page, 'light');
 
       await expect(page).toHaveScreenshot(`baseline-light-${vp.name}.png`, {
         maxDiffPixelRatio: 0.02,
@@ -178,7 +193,7 @@ test.describe('A5: Screenshot Baselines & Visual Checks', () => {
     await page.click('[data-testid="square-e2"]');
     await expect(page.locator('[data-testid="target-dot"]')).toHaveCount(2);
 
-    await expect(page.locator('[data-testid="chess-board"]')).toHaveScreenshot('selected-piece-e2.png', {
+    await expect(page.locator('[data-testid="chessboard"]')).toHaveScreenshot('selected-piece-e2.png', {
       maxDiffPixelRatio: 0.02,
       animations: 'disabled',
     });
@@ -214,7 +229,7 @@ test.describe('B2: Permanent Layout, Contrast, Clipping & Styling Checks across 
     test(`Permanent Checks at ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+      await page.waitForSelector('[data-testid="chessboard"]', { state: 'visible' });
 
       const auditData = await page.evaluate(() => {
         const bodyStyle = window.getComputedStyle(document.body);

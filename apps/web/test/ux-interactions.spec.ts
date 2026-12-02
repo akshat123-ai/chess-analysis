@@ -23,7 +23,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.6: Selecting e2 shows exactly 2 dot indicators (e3, e4) and 0 rings', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Click e2
     await page.click('[data-testid="square-e2"]');
@@ -45,7 +45,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.6: Selecting g1 knight shows exactly 2 dots (f3, h3)', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     await page.click('[data-testid="square-g1"]');
 
@@ -61,7 +61,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.6: After 1.e4 d5 selecting e4 shows 1 dot (e5) and 1 ring (d5)', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Load 1.e4 d5 position
     const fen = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2';
@@ -82,7 +82,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.6: Selecting king with castling rights shows castling destinations', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Position where White can castle both kingside and queenside
     const fen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
@@ -97,7 +97,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.6: Pinned piece shows only pin-line moves', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // White rook on e2 pinned along e-file to king on e1 by Black rook on e8
     const fen = '4r1k1/8/8/8/8/8/4R3/4K3 w - - 0 1';
@@ -124,7 +124,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.6: Piece with no moves shows none', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Trapped White knight on h1
     const fen = '8/8/8/8/8/5k2/5p2/7N w - - 0 1';
@@ -137,7 +137,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.6: En passant shows target and capture marker', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // White pawn on e5, Black just played f7-f5 (ep target f6)
     const fen = 'rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3';
@@ -152,7 +152,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.6: Promotion shows four choices and is operable', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Pawn on e7 ready to promote to e8
     const fen = '8/4P3/8/8/8/8/8/4k1K1 w - - 0 1';
@@ -184,7 +184,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.6: Drag shows indicators during drag and illegal drop snaps back', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     const e2 = page.locator('[data-testid="square-e2"]');
     const a5 = page.locator('[data-testid="square-a5"]');
@@ -237,7 +237,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
     ];
 
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     for (let i = 0; i < testCases.length; i++) {
       const tc = testCases[i];
@@ -282,14 +282,14 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
     // 1366x768
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
     await page.click('[data-testid="square-e2"]');
     await page.screenshot({ path: path.join(SCREENS_DIR, 'after-selected-1366x768.png') });
 
     // 390x844
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
     await page.click('[data-testid="square-e2"]');
     await page.screenshot({ path: path.join(SCREENS_DIR, 'after-selected-390x844.png') });
   });
@@ -302,7 +302,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
     });
     const page = await context.newPage();
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Tap to select e2
     await page.tap('[data-testid="square-e2"]');
@@ -325,7 +325,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
 
   test('A2.5: Game feel controls (Undo, Redo, Flip, New Game, Resign)', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Make a move e2e4
     await page.click('[data-testid="square-e2"]');
@@ -349,7 +349,7 @@ test.describe('Part 2: Lichess/Chess.com style move interaction (A2.2 - A2.7)', 
     const flipBtn = page.locator('[data-testid="flip-board"]');
     await flipBtn.click();
     // Board is now flipped: top-left square is h1 instead of a8
-    const firstSquare = page.locator('[data-testid="chess-board"] > div').first();
+    const firstSquare = page.locator('[data-testid="chessboard"] > div').first();
     // Rank 1 is on top when flipped
     expect(await firstSquare.getAttribute('data-testid')).toBe('square-h1');
 

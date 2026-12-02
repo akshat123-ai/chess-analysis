@@ -33,7 +33,12 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
   const storeClassification = useChessStore(s => s.classification);
   const storeGoToPath = useChessStore(s => s.goToPath);
   const evaluationsByFen = useChessStore(s => s.evaluationsByFen);
-  const ecoCode = useChessStore(s => s.ecoCode);
+  // Only pull the opening code when there are analyzed moves whose coach advice
+  // embeds it. Subscribing unconditionally re-rendered this panel every time the
+  // opening badge changed while stepping through a game.
+  const ecoCode = useChessStore(s =>
+    s.summary || (s.classification && s.classification.length > 0) ? s.ecoCode : null
+  );
   const enterDrill = useChessStore(s => s.enterDrill);
   const tree = useChessStore(s => s.tree);
 

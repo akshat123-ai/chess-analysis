@@ -9,6 +9,9 @@ export interface OpeningInfo {
 
 let treePromise: Promise<{ ecoTree: EcoNode }> | null = null;
 let fenMapCache: Map<string, OpeningInfo & { ply: number }> | null = null;
+// Deepest ply represented in the opening book. Positions beyond this ply cannot
+// match, so callers can stop scanning a long game early.
+let maxOpeningPly = 0;
 
 interface EcoNode {
   openings?: { eco: string; name: string; ply: number }[];
@@ -20,6 +23,7 @@ async function getTree(): Promise<EcoNode> {
     treePromise = import('./eco').then((m) => {
       // Build FEN map upon loading ecoTree
       fenMapCache = new Map();
+      maxOpeningPly = 0;
       const chess = new Chess();
 
       function traverse(node: EcoNode, movesSoFar: string[]): void {
@@ -27,6 +31,7 @@ async function getTree(): Promise<EcoNode> {
 
         if (node.openings && node.openings.length > 0) {
           const opening = node.openings[0];
+          if (opening.ply > maxOpeningPly) maxOpeningPly = opening.ply;
           // If not already in map or this has fewer plies, store it
           if (!fenMapCache!.has(currentFen) || opening.ply < fenMapCache!.get(currentFen)!.ply) {
             fenMapCache!.set(currentFen, {
@@ -90,9 +95,14 @@ export async function getOpening(fen: string): Promise<(OpeningInfo & { ply: num
  * Returns the deepest (latest ply) matched opening, or null if none.
  */
 export async function detectGameOpening(fens: string[]): Promise<(OpeningInfo & { ply: number }) | null> {
-  let best: (OpeningInfo & { ply: number }) | null = null;
+  await getTree();
 
-  for (let i = 0; i < fens.length; i++) {
+  let best: (OpeningInfo & { ply: number }) | null = null;
+  // Only the opening book's depth can produce a match; scanning the rest of a
+  // long game just normalizes thousands of FENs on every navigation step.
+  const limit = Math.min(fens.length, maxOpeningPly);
+
+  for (let i = 0; i < limit; i++) {
     const opening = await getOpening(fens[i]);
     if (opening && (!best || i + 1 > best.ply)) {
       best = { ...opening, ply: i + 1 };

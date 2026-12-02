@@ -14,6 +14,8 @@ interface MoveSpanProps {
   variations?: AnalysisVariation[];
   position?: ChessPosition;
   ecoCode?: string;
+  comment?: string;
+  nags?: number[];
 }
 
 // Helper to get FEN for a given path
@@ -52,9 +54,13 @@ const NAG_CHIP_DEFS = [
 ];
 
 const MoveSpan = React.memo(
-  ({ testId, label, san, path, classification, onSelect, onOpenContextMenu, variations, position, ecoCode }: MoveSpanProps) => {
-    const pathKey = useMemo(() => path.join(','), [path]);
-    const isSelected = useChessStore((s) => s.currentPath.length === path.length && s.currentPath.join(',') === pathKey);
+  ({ testId, label, san, path, classification, onSelect, onOpenContextMenu, variations, position, ecoCode, comment, nags }: MoveSpanProps) => {
+    const isSelected = useChessStore((s) => {
+      const cp = s.currentPath;
+      if (cp.length !== path.length) return false;
+      for (let i = 0; i < cp.length; i++) if (cp[i] !== path[i]) return false;
+      return true;
+    });
 
     // Coach tooltip state
     const [showTooltip, setShowTooltip] = useState(false);
@@ -94,30 +100,6 @@ const MoveSpan = React.memo(
     const handleMouseLeave = () => {
       setShowTooltip(false);
     };
-
-    // Get node comment and nags from the tree using selector hook (return stable references)
-    const moveNodeComment = useChessStore((state) => {
-      let current = state.tree.root;
-      for (let i = 0; i < path.length; i++) {
-        const childIdx = path[i];
-        if (!current.children || !current.children[childIdx]) return undefined;
-        current = current.children[childIdx];
-      }
-      return current.comment;
-    });
-
-    const moveNodeNags = useChessStore((state) => {
-      let current = state.tree.root;
-      for (let i = 0; i < path.length; i++) {
-        const childIdx = path[i];
-        if (!current.children || !current.children[childIdx]) return undefined;
-        current = current.children[childIdx];
-      }
-      return current.nags;
-    });
-
-    const comment = moveNodeComment;
-    const nags = moveNodeNags;
 
     return (
       <span
@@ -165,25 +147,35 @@ const MoveSpan = React.memo(
             </span>
           )}
         </span>
-        {/* Kebab button - only for selected move */}
-        {isSelected && (
-          <button
-            data-testid="move-kebab"
-            aria-label="Move actions"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (onOpenContextMenu) {
-                const rect = e.currentTarget.getBoundingClientRect();
-                onOpenContextMenu(rect, path);
-              }
-            }}
-            className="p-1 rounded text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition ml-1 flex-shrink-0"
-            style={{ width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          >
-            <MoreHorizontal size={14} />
-          </button>
-        )}
+        {/* Kebab button - rendered for every row so the selected-move highlight
+            never changes row height (layout shift), revealed only when selected */}
+        <button
+          data-testid={isSelected ? 'move-kebab' : undefined}
+          aria-label="Move actions"
+          aria-hidden={!isSelected}
+          tabIndex={isSelected ? 0 : -1}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!isSelected) return;
+            if (onOpenContextMenu) {
+              const rect = e.currentTarget.getBoundingClientRect();
+              onOpenContextMenu(rect, path);
+            }
+          }}
+          className="p-1 rounded text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition ml-1 flex-shrink-0"
+          style={{
+            width: '26px',
+            height: '26px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            visibility: isSelected ? 'visible' : 'hidden',
+            pointerEvents: isSelected ? 'auto' : 'none',
+          }}
+        >
+          <MoreHorizontal size={14} />
+        </button>
         {classification && (
           <span
             data-testid={`move-class-${classification.ply}`}
@@ -250,25 +242,180 @@ const MoveSpan = React.memo(
     prev.san === next.san &&
     prev.classification?.class === next.classification?.class &&
     prev.classification?.provisional === next.classification?.provisional &&
+    // Comment indicator dot and NAG glyph are rendered from these props.
+    prev.comment === next.comment &&
+    prev.nags === next.nags &&
     prev.onSelect === next.onSelect
   )
 );
 
+interface MoveRowEntry {
+  node: PlyNode;
+  path: number[];
+  ply?: number;
+  // Derived once per tree/evaluation change (not per navigation) so that a
+  // 1000-ply game does not rebuild thousands of ChessPosition objects on every
+  // arrow-key step through the move list.
+  position?: ChessPosition;
+  variations?: AnalysisVariation[];
+  classification?: MoveClassification | null;
+  comment?: string;
+  nags?: number[];
+}
+
 interface MoveRow {
   moveNumber: number;
-  white?: {
-    node: PlyNode;
-    path: number[];
-    ply: number;
-  };
-  whiteVariations?: { node: PlyNode; path: number[] }[];
-  black?: {
-    node: PlyNode;
-    path: number[];
-    ply: number;
-  };
-  blackVariations?: { node: PlyNode; path: number[] }[];
+  white?: MoveRowEntry;
+  whiteVariations?: MoveRowEntry[];
+  black?: MoveRowEntry;
+  blackVariations?: MoveRowEntry[];
 }
+
+/**
+ * Memoized move table. Selection is tracked per MoveSpan via the store, so this
+ * subtree only re-renders when the tree/evaluations change — not on every
+ * navigation step. That keeps stepping through a 1000-ply game cheap.
+ */
+const MoveTableBody = React.memo(
+  ({
+    rows,
+    onSelect,
+    onOpenContextMenu,
+    ecoCode,
+  }: {
+    rows: MoveRow[];
+    onSelect: (path: number[]) => void;
+    onOpenContextMenu: (rect: DOMRect, path: number[]) => void;
+    ecoCode?: string;
+  }) => (
+    <div
+      data-testid="move-table"
+      role="table"
+      aria-label="Move list"
+      className="relative w-full text-xs text-left"
+    >
+      <div
+        role="rowgroup"
+        className="sticky top-0 bg-[var(--surface-2)] text-[var(--text-secondary)] border-b border-[var(--surface-border)] select-none z-10 font-semibold text-[11px]"
+      >
+        <div
+          role="row"
+          className="grid grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)]"
+        >
+          <div role="columnheader" className="py-0.5 px-2 text-center text-[var(--text-muted)]">#</div>
+          <div role="columnheader" className="py-0.5 px-2">White</div>
+          <div role="columnheader" className="py-0.5 px-2">Black</div>
+        </div>
+      </div>
+      <div role="rowgroup">
+        {rows.map((row) => (
+          <React.Fragment key={`row-${row.moveNumber}`}>
+            {/*
+              Rows are CSS-grid blocks (not table rows) so that
+              `content-visibility: auto` (see .move-row) can skip layout and
+              paint for off-screen moves. On a 1000-ply game the browser then
+              only lays out the rows near the viewport, which keeps stepping
+              through the game inside the paint budget.
+            */}
+            <div
+              role="row"
+              className="move-row grid grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] border-t border-[var(--surface-border)]/40 hover:bg-[var(--surface-hover)]/50 transition-colors"
+            >
+              <div role="cell" className="py-0 px-2 text-center font-mono text-[11px] text-[var(--text-muted)] select-none">
+                {row.moveNumber}.
+              </div>
+              <div role="cell" className="py-0 px-1">
+                {row.white && (
+                  <MoveSpan
+                    testId={`move-${row.white.path.join('-')}`}
+                    label={`${row.moveNumber}. `}
+                    san={row.white.node.san}
+                    path={row.white.path}
+                    classification={row.white.classification}
+                    onSelect={onSelect}
+                    onOpenContextMenu={onOpenContextMenu}
+                    variations={row.white.variations}
+                    position={row.white.position}
+                    comment={row.white.comment}
+                    nags={row.white.nags}
+                    ecoCode={ecoCode || undefined}
+                  />
+                )}
+              </div>
+              <div role="cell" className="py-0 px-1">
+                {row.black && (
+                  <MoveSpan
+                    testId={`move-${row.black.path.join('-')}`}
+                    label={`${row.moveNumber}... `}
+                    san={row.black.node.san}
+                    path={row.black.path}
+                    classification={row.black.classification}
+                    onSelect={onSelect}
+                    onOpenContextMenu={onOpenContextMenu}
+                    variations={row.black.variations}
+                    position={row.black.position}
+                    comment={row.black.comment}
+                    nags={row.black.nags}
+                    ecoCode={ecoCode || undefined}
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* White variations */}
+            {row.whiteVariations?.map((v) => (
+              <div
+                role="row"
+                key={`wvar-${v.path.join('-')}`}
+                className="move-row bg-[var(--surface-2)]/40 border-l-2 border-[var(--surface-border)]"
+              >
+                <div role="cell" className="px-3 py-1 text-[11px] text-[var(--text-muted)] italic">
+                  <span className="mr-1">( {row.moveNumber}.</span>
+                  <MoveSpan
+                    testId={`move-${v.path.join('-')}`}
+                    label={`${row.moveNumber}. `}
+                    san={v.node.san}
+                    path={v.path}
+                    comment={v.comment}
+                    nags={v.nags}
+                    onSelect={onSelect}
+                    onOpenContextMenu={onOpenContextMenu}
+                  />
+                  <span className="ml-1">)</span>
+                </div>
+              </div>
+            ))}
+
+            {/* Black variations */}
+            {row.blackVariations?.map((v) => (
+              <div
+                role="row"
+                key={`bvar-${v.path.join('-')}`}
+                className="move-row bg-[var(--surface-2)]/40 border-l-2 border-[var(--surface-border)]"
+              >
+                <div role="cell" className="px-3 py-1 text-[11px] text-[var(--text-muted)] italic">
+                  <span className="mr-1">( {row.moveNumber}...</span>
+                  <MoveSpan
+                    testId={`move-${v.path.join('-')}`}
+                    label={`${row.moveNumber}... `}
+                    san={v.node.san}
+                    path={v.path}
+                    comment={v.comment}
+                    nags={v.nags}
+                    onSelect={onSelect}
+                    onOpenContextMenu={onOpenContextMenu}
+                  />
+                  <span className="ml-1">)</span>
+                </div>
+              </div>
+            ))}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  )
+);
+MoveTableBody.displayName = 'MoveTableBody';
 
 // Context Menu Component
 const MoveContextMenu: React.FC<{
@@ -536,7 +683,10 @@ const ConfirmPopover: React.FC<{
         boxShadow: 'var(--shadow-lg)',
         padding: '12px',
         maxWidth: '280px',
-        zIndex: 150,
+        // Stacks above the undo toast (z 150): both are fixed to the bottom
+        // center, and the toast must never swallow clicks meant for the
+        // destructive-action confirm dialog.
+        zIndex: 160,
         animation: 'gsd-fade-in-rise 150ms ease-out forwards',
       }}
     >
@@ -831,10 +981,17 @@ export const MoveList: React.FC = () => {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [showLegend]);
 
-  // Close context menu on outside click
+  // Close context menu on outside click. Pointer events that originate inside
+  // the menu itself must be ignored: the browser fires pointerdown before the
+  // button's click, so unmounting the menu on that pointerdown would swallow
+  // every mouse click on a menu item.
   useEffect(() => {
     if (!contextMenuState) return;
-    const handleClick = () => {
+    const handleClick = (e: Event) => {
+      const target = e.target as Element | null;
+      if (target && typeof target.closest === 'function' && target.closest('[data-testid="move-context-menu"]')) {
+        return;
+      }
       setContextMenuState(null);
     };
     // Use setTimeout to allow the originating click to propagate first
@@ -955,9 +1112,34 @@ export const MoveList: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Transform game tree into paired move rows
+  // Transform game tree into paired move rows. Per-move derived data (position,
+  // variations, classification) is built here so re-renders caused by selection
+  // changes stay cheap regardless of game length.
   const rows = useMemo(() => {
     if (!tree || !tree.root || tree.root.children.length === 0) return [];
+
+    const classify = new Map<number, MoveClassification>();
+    for (const c of classifications || []) classify.set(c.ply, c);
+
+    const withDerived = (entry: { node: PlyNode; path: number[]; ply?: number }): MoveRowEntry => {
+      const fen = getFenForPath(tree, entry.path);
+      let position: ChessPosition | undefined;
+      if (fen) {
+        try {
+          position = ChessPosition.fromFen(fen);
+        } catch {
+          position = undefined;
+        }
+      }
+      return {
+        ...entry,
+        position,
+        variations: fen ? evaluationsByFen[fen]?.variations : undefined,
+        classification: entry.ply !== undefined ? classify.get(entry.ply) ?? null : undefined,
+        comment: entry.node.comment,
+        nags: entry.node.nags,
+      };
+    };
 
     const result: MoveRow[] = [];
     let current = tree.root;
@@ -1002,19 +1184,15 @@ export const MoveList: React.FC = () => {
 
       result.push({
         moveNumber: whiteChild.moveNumber,
-        white: {
-          node: whiteChild,
-          path: whitePath,
-          ply: whitePly,
-        },
-        whiteVariations: whiteVariations.length > 0 ? whiteVariations : undefined,
-        black: blackData,
-        blackVariations: blackVariations && blackVariations.length > 0 ? blackVariations : undefined,
+        white: withDerived({ node: whiteChild, path: whitePath, ply: whitePly }),
+        whiteVariations: whiteVariations.length > 0 ? whiteVariations.map(withDerived) : undefined,
+        black: blackData ? withDerived(blackData) : undefined,
+        blackVariations: blackVariations && blackVariations.length > 0 ? blackVariations.map(withDerived) : undefined,
       });
     }
 
     return result;
-  }, [tree]);
+  }, [tree, evaluationsByFen, classifications]);
 
   const totalPlies = useMemo(() => {
     if (!tree || !tree.root) return 0;
@@ -1110,6 +1288,7 @@ export const MoveList: React.FC = () => {
             disabled={totalPlies === 0 || pgnCopyBusy}
             aria-busy={pgnCopyBusy || undefined}
             aria-disabled={totalPlies === 0 || pgnCopyBusy}
+            tabIndex={-1}
             onClick={handleCopyPgn}
             className={`h-7 w-7 inline-flex items-center justify-center rounded-md transition cursor-pointer ${
               totalPlies === 0 || pgnCopyBusy
@@ -1125,6 +1304,7 @@ export const MoveList: React.FC = () => {
             title={totalPlies === 0 ? 'Load a game to export PGN' : 'Download .pgn'}
             disabled={totalPlies === 0}
             aria-disabled={totalPlies === 0}
+            tabIndex={-1}
             onClick={handleDownloadPgn}
             className={`h-7 w-7 inline-flex items-center justify-center rounded-md transition cursor-pointer ${
               totalPlies === 0
@@ -1193,94 +1373,12 @@ export const MoveList: React.FC = () => {
             </p>
           </div>
         ) : (
-          <table data-testid="move-table" className="relative w-full text-xs text-left border-collapse table-fixed">
-            <thead className="sticky top-0 bg-[var(--surface-2)] text-[var(--text-secondary)] border-b border-[var(--surface-border)] select-none z-10 font-semibold text-[11px]">
-              <tr>
-                <th scope="col" className="w-10 py-0.5 px-2 text-center text-[var(--text-muted)]">#</th>
-                <th scope="col" className="w-[45%] py-0.5 px-2">White</th>
-                <th scope="col" className="w-[45%] py-0.5 px-2">Black</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--surface-border)]/40">
-              {rows.map((row) => (
-                <React.Fragment key={`row-${row.moveNumber}`}>
-                  <tr className="hover:bg-[var(--surface-hover)]/50 transition-colors">
-                    <td className="w-10 py-0 px-2 text-center font-mono text-[11px] text-[var(--text-muted)] select-none">
-                      {row.moveNumber}.
-                    </td>
-                    <td className="py-0 px-1 align-middle">
-                      {row.white && (
-                        <MoveSpan
-                          testId={`move-${row.white.path.join('-')}`}
-                          label={`${row.moveNumber}. `}
-                          san={row.white.node.san}
-                          path={row.white.path}
-                          classification={classifications?.find((c) => c.ply === row.white!.ply)}
-                          onSelect={handleSelect}
-                          onOpenContextMenu={handleOpenContextMenu}
-                          variations={evaluationsByFen[getFenForPath(tree, row.white.path)]?.variations}
-                          position={getFenForPath(tree, row.white.path) ? ChessPosition.fromFen(getFenForPath(tree, row.white.path)) : undefined}
-                          ecoCode={ecoCode || undefined}
-                        />
-                      )}
-                    </td>
-                    <td className="py-0 px-1 align-middle">
-                      {row.black && (
-                        <MoveSpan
-                          testId={`move-${row.black.path.join('-')}`}
-                          label={`${row.moveNumber}... `}
-                          san={row.black.node.san}
-                          path={row.black.path}
-                          classification={classifications?.find((c) => c.ply === row.black!.ply)}
-                          onSelect={handleSelect}
-                          onOpenContextMenu={handleOpenContextMenu}
-                          variations={evaluationsByFen[getFenForPath(tree, row.black.path)]?.variations}
-                          position={getFenForPath(tree, row.black.path) ? ChessPosition.fromFen(getFenForPath(tree, row.black.path)) : undefined}
-                          ecoCode={ecoCode || undefined}
-                        />
-                      )}
-                    </td>
-                  </tr>
-
-                  {/* White variations */}
-                  {row.whiteVariations?.map((v) => (
-                    <tr key={`wvar-${v.path.join('-')}`} className="bg-[var(--surface-2)]/40">
-                      <td colSpan={3} className="px-3 py-1 text-[11px] text-[var(--text-muted)] italic border-l-2 border-[var(--surface-border)]">
-                        <span className="mr-1">( {row.moveNumber}.</span>
-                        <MoveSpan
-                          testId={`move-${v.path.join('-')}`}
-                          label={`${row.moveNumber}. `}
-                          san={v.node.san}
-                          path={v.path}
-                          onSelect={handleSelect}
-                          onOpenContextMenu={handleOpenContextMenu}
-                        />
-                        <span className="ml-1">)</span>
-                      </td>
-                    </tr>
-                  ))}
-
-                  {/* Black variations */}
-                  {row.blackVariations?.map((v) => (
-                    <tr key={`bvar-${v.path.join('-')}`} className="bg-[var(--surface-2)]/40">
-                      <td colSpan={3} className="px-3 py-1 text-[11px] text-[var(--text-muted)] italic border-l-2 border-[var(--surface-border)]">
-                        <span className="mr-1">( {row.moveNumber}...</span>
-                        <MoveSpan
-                          testId={`move-${v.path.join('-')}`}
-                          label={`${row.moveNumber}... `}
-                          san={v.node.san}
-                          path={v.path}
-                          onSelect={handleSelect}
-                          onOpenContextMenu={handleOpenContextMenu}
-                        />
-                        <span className="ml-1">)</span>
-                      </td>
-                    </tr>
-                  ))}
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
+          <MoveTableBody
+            rows={rows}
+            onSelect={handleSelect}
+            onOpenContextMenu={handleOpenContextMenu}
+            ecoCode={ecoCode || undefined}
+          />
         )}
       </div>
 

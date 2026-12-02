@@ -39,6 +39,12 @@ export default defineConfig({
     url: 'http://localhost:3000',
     timeout: 120000,
     reuseExistingServer: true,
+    stdout: 'ignore',
+    stderr: 'pipe',
+    gracefulShutdown: {
+      signal: 'SIGTERM',
+      timeout: 500,
+    },
     env: {
       NEXT_PUBLIC_E2E: '1',
       NODE_ENV: 'production',

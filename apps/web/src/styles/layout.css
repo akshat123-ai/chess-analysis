@@ -391,7 +391,7 @@
 @container main-area (min-width: 1068px) {
   .chess-board-aspect {
     --eval-bar-total-w: 36px;
-    --board-chrome-h: 136px;
+    --board-chrome-h: 114px;
     --panel-w: clamp(444px, 25vw, 480px);
     --layout-gap: 24px;
     --avail-w: calc(100cqw - var(--panel-w) - var(--layout-gap) - var(--eval-bar-total-w));
@@ -405,7 +405,7 @@
 @container main-area (min-width: 968px) and (max-width: 1067px) {
   .chess-board-aspect {
     --eval-bar-total-w: 40px;
-    --board-chrome-h: 136px;
+    --board-chrome-h: 114px;
     --panel-w: clamp(444px, 44vw, 460px);
     --layout-gap: 12px;
     --avail-w: calc(100cqw - var(--panel-w) - var(--layout-gap) - var(--eval-bar-total-w));
@@ -419,7 +419,7 @@
 @container main-area (max-width: 967px) {
   .chess-board-aspect {
     --eval-bar-total-w: 40px;
-    --board-chrome-h: 136px;
+    --board-chrome-h: 114px;
     --panel-w: clamp(260px, 35vw, 380px);
     --layout-gap: 20px;
     --avail-w: calc(100cqw - var(--panel-w) - var(--layout-gap) - var(--eval-bar-total-w));
@@ -1190,6 +1190,17 @@ button[data-variant="danger"]:hover {
   max-height: 28px;
   line-height: 24px;
   box-sizing: border-box;
+}
+
+/* Move list rows
+   - `content-visibility: auto` lets the browser skip layout/paint for rows
+     outside the scrollport, so a 1000-ply game does not lay out every row on
+     each arrow-key step.
+   - `contain-intrinsic-size` keeps the scroll height stable for skipped rows.
+*/
+.move-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 27px;
 }
 
 /* Move Inspector Strip (D-04)

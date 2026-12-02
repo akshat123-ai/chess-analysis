@@ -1,6 +1,9 @@
 import { test, expect } from '../fixtures';
 import fs from 'fs';
 import path from 'path';
+import { startTestServer, stopTestServer } from '../server-helper';
+
+let backendServer: Awaited<ReturnType<typeof startTestServer>> | null = null;
 
 // Helper to show a tab panel via DOM manipulation (since React state updates don't trigger re-renders in production build)
 async function showTabPanel(page: any, panelTestId: string, parentIndex = 1) {
@@ -231,6 +234,15 @@ async function injectMockClassification(page: any) {
 
 test.describe('Phase 2 Full Flow E2E', () => {
   test.describe.configure({ mode: 'serial' });
+
+  test.beforeAll(async () => {
+    backendServer = await startTestServer({ port: 3001 });
+  });
+
+  test.afterAll(async () => {
+    await stopTestServer(backendServer);
+    backendServer = null;
+  });
 
   const fixturesPath = path.resolve(__dirname, '../../../../tests/reference/fixtures.json');
   const fixtures = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
@@ -641,10 +653,11 @@ test.describe('Phase 2 Full Flow E2E', () => {
     // Wait for the arrow to be added and rendered
     await page.waitForTimeout(1000);
 
-    // Verify at least one arrow exists in the store
+    // Verify at least one arrow exists in the store (annotations are per-FEN)
     const hasArrow = await page.evaluate(() => {
       const store = (window as any).useChessStore?.getState();
-      return store?.annotations?.arrows?.length > 0;
+      const byFen = store?.annotations?.annotationsByFen || {};
+      return Object.values(byFen).some((a: any) => (a?.arrows?.length || 0) > 0);
     });
     expect(hasArrow).toBe(true);
 
@@ -678,10 +691,11 @@ test.describe('Phase 2 Full Flow E2E', () => {
     await page.reload();
     await page.waitForLoadState('networkidle');
 
-    // Verify annotation is restored (at least one arrow in store)
+    // Verify annotation is restored (at least one arrow in per-FEN store)
     const restoredHasArrow = await page.evaluate(() => {
       const store = (window as any).useChessStore?.getState();
-      return store?.annotations?.arrows?.length > 0;
+      const byFen = store?.annotations?.annotationsByFen || {};
+      return Object.values(byFen).some((a: any) => (a?.arrows?.length || 0) > 0);
     });
     expect(restoredHasArrow).toBe(true);
   });

@@ -167,7 +167,7 @@ const STATES = [
       await page.waitForSelector('[data-testid="eval-bar"]', { state: 'visible', timeout: 5000 });
       await page.waitForSelector('[data-testid="eval-graph"]', { state: 'visible', timeout: 5000 });
       await page.waitForSelector('[data-testid="summary-panel"]', { state: 'visible', timeout: 5000 });
-      await page.waitForSelector('[data-testid="board-class-badge"]', { state: 'visible', timeout: 5000 });
+      await page.waitForSelector('[data-testid^="class-badge-"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
@@ -420,6 +420,7 @@ for (const vp of VIEWPORTS) {
 
         // Tab inside Engine tab to reach start-analysis-btn
         await page.keyboard.press('Tab'); // toggle-panel-collapse
+        await page.keyboard.press('Tab'); // multipv-chip-1 (roving tabindex)
         await page.keyboard.press('Tab'); // engine-source-server
         await page.keyboard.press('Tab'); // engine-source-wasm
         await page.keyboard.press('Tab'); // deep-depth-input
@@ -429,6 +430,7 @@ for (const vp of VIEWPORTS) {
 
         // Shift+Tab back to tab bar
         await page.keyboard.down('Shift');
+        await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');

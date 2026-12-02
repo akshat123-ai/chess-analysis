@@ -11,7 +11,7 @@ import { useChessStore } from '../../src/store/chessStore';
 const mockUseChessStore = useChessStore as unknown as Mock;
 
 // Test utilities
-const createMockTree = (fenBefore: string, children: Record<number, any> = {}) => ({
+const createMockTree = (fenBefore: string, children: Array<any> = []) => ({
   root: {
     fenBefore,
     fenAfter: fenBefore,
@@ -29,7 +29,25 @@ const createMockTree = (fenBefore: string, children: Record<number, any> = {}) =
 
 describe('EcoBadge (Task 2)', () => {
   const baseMockStore = {
-    tree: createMockTree('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'),
+    tree: createMockTree(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      [
+        createMockTree(
+          'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+          [
+            createMockTree(
+              'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+              [
+                createMockTree(
+                  'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+                  []
+                ),
+              ]
+            ),
+          ]
+        ),
+      ]
+    ),
     currentPath: [0, 0, 0], // e4 e5 Nf3 Nc6 Bb5
     ecoCode: null,
     ecoName: null,
@@ -196,11 +214,19 @@ describe('EcoBadge (Task 2)', () => {
 
     // Change tree and increment key to force remount
     renderKey++;
-    
+
     mockUseChessStore.mockImplementation((selector?: any) => {
       const mockStore = {
         ...getMockStore(),
-        tree: createMockTree('new fen'),
+        tree: createMockTree(
+          'new fen',
+          [
+            createMockTree('new fen', []),
+            createMockTree('new fen after 1.e4', [
+              createMockTree('new fen after 1.e4 e5', []),
+            ]),
+          ]
+        ),
         currentPath: [1, 0], // different path
       };
       if (typeof selector === 'function') {

@@ -151,7 +151,7 @@ export interface ChessState {
   ecoCode: string | null;
   ecoName: string | null;
   ecoLoading: boolean;
-  detectECO: (moves: string[]) => Promise<void>;
+  detectECO: (fens: string[]) => Promise<void>;
 
   // Server Analysis state
   isAnalyzing: boolean;
@@ -275,6 +275,8 @@ export interface ChessState {
 }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+// Guards against out-of-order opening lookups while the user steps quickly.
+let ecoRequestId = 0;
 const defaultTree = buildGameTree('[Event "?"]\n\n*');
 
 /**
@@ -376,28 +378,33 @@ export const useChessStore = create<ChessState>((set, get) => ({
   ecoCode: null,
   ecoName: null,
   ecoLoading: false,
-  detectECO: async (moves: string[]) => {
-    set({ ecoLoading: true });
+  detectECO: async (fens: string[]) => {
+    // Navigation can outpace opening detection (rapid arrow keys). Only the
+    // newest request may commit its result.
+    const requestId = ++ecoRequestId;
     try {
-      // Dynamic import @chess/core/eco directly - lazy loaded, not bundled in main chunk
-      const { detectGameOpening } = await import('@chess/core/eco');
-      // Convert UCI moves to FENs by replaying the game
-      const { ChessPosition } = await import('@chess/core');
-      let chess = ChessPosition.fromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-      const fens: string[] = [];
-      for (const uci of moves) {
-        const result = chess.applyMove(uci);
-        fens.push(result.position.fenStr);
-        chess = result.position; // Update chess to new position
+      if (fens.length === 0) {
+        if (get().ecoCode !== null || get().ecoName !== null || get().ecoLoading) {
+          set({ ecoCode: null, ecoName: null, ecoLoading: false });
+        }
+        return;
       }
+      // The ECO book is a FEN → opening map, so callers pass the FENs along the
+      // line under review. Replaying the whole move list here (the previous
+      // behaviour) made every navigation O(ply) work on a 1000-ply game.
+      const { detectGameOpening } = await import('@chess/core/eco');
       const opening = await detectGameOpening(fens);
-      if (opening) {
-        set({ ecoCode: opening.eco, ecoName: opening.name, ecoLoading: false });
-      } else {
-        set({ ecoCode: null, ecoName: null, ecoLoading: false });
+      if (requestId !== ecoRequestId) return;
+      const ecoCode = opening?.eco ?? null;
+      const ecoName = opening?.name ?? null;
+      if (get().ecoCode !== ecoCode || get().ecoName !== ecoName || get().ecoLoading) {
+        set({ ecoCode, ecoName, ecoLoading: false });
       }
     } catch (e) {
-      set({ ecoCode: null, ecoName: null, ecoLoading: false });
+      if (requestId !== ecoRequestId) return;
+      if (get().ecoCode !== null || get().ecoName !== null || get().ecoLoading) {
+        set({ ecoCode: null, ecoName: null, ecoLoading: false });
+      }
     }
   },
 
@@ -469,14 +476,38 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const currentTree = state.tree;
       const newTree = fn(currentTree);
 
+      // Mutations can invalidate the selection: deleting or truncating the
+      // node at currentPath leaves a dangling path that makes every later
+      // getNodeAtPath call throw ("Invalid path: index N out of bounds"),
+      // crashing the app into the error boundary. Clamp the selection to the
+      // deepest prefix that still exists in the new tree, and drop any move
+      // preview (its moves may no longer exist; goToPath clears previews too).
+      const currentPath = clampPathToTree(newTree, state.currentPath);
+
       // Store undo snapshot before mutation
-      set(s => ({ tree: newTree, treeMutation: { ...s.treeMutation, undoSnapshot: currentTree } }));
+      set(s => ({
+        tree: newTree,
+        currentPath,
+        previewPath: null,
+        positionCounts: positionCountsForPath(newTree, currentPath),
+        treeMutation: { ...s.treeMutation, undoSnapshot: currentTree },
+      }));
     },
     undoTreeMutation: () => {
       const state = get();
       const snapshot = state.treeMutation.undoSnapshot;
       if (snapshot) {
-        set(s => ({ tree: snapshot, treeMutation: { ...s.treeMutation, undoSnapshot: null } }));
+        // The pre-mutation tree may not contain the post-mutation selection
+        // (e.g. undoing a promote-to-mainline that re-parented it), so clamp
+        // here too before restoring.
+        const currentPath = clampPathToTree(snapshot, state.currentPath);
+        set(s => ({
+          tree: snapshot,
+          currentPath,
+          previewPath: null,
+          positionCounts: positionCountsForPath(snapshot, currentPath),
+          treeMutation: { ...s.treeMutation, undoSnapshot: null },
+        }));
       }
     },
     undoSnapshot: null,
@@ -1677,6 +1708,22 @@ export const useChessStore = create<ChessState>((set, get) => ({
   clearError: () => set({ error: null }),
   reset: () => get().newGame(),
 }));
+
+/**
+ * Returns the deepest prefix of `path` that exists in `tree`, so a selection
+ * that outlived a tree mutation (delete/truncate/promote/undo) always points
+ * at a real node instead of making getNodeAtPath throw.
+ */
+function clampPathToTree(tree: GameTree, path: number[]): number[] {
+  const valid: number[] = [];
+  let node: PlyNode = tree.root;
+  for (const index of path) {
+    if (index < 0 || index >= node.children.length) break;
+    valid.push(index);
+    node = node.children[index];
+  }
+  return valid;
+}
 
 function isRealBrowserSession(): boolean {
   return (
