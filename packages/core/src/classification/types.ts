@@ -76,6 +76,7 @@ export interface MoveClassification {
   reliability: 'high' | 'medium' | 'low';
   bestUci?: string;
   provisional?: boolean;
+  fenBefore?: string;
 }
 
 export interface ClassificationConfig {

@@ -177,7 +177,8 @@ export interface PerformanceElo {
   black: number | null;
 }
 
-function countPieces(fen: string): number {
+function countPieces(fen: string | undefined): number {
+  if (!fen) return 32; // Default to starting position piece count
   const boardPart = fen.split(' ')[0];
   return boardPart.split('').filter(c => c !== '/' && c !== '1' && c !== '2' && c !== '3' && c !== '4' && c !== '5' && c !== '6' && c !== '7' && c !== '8').length;
 }

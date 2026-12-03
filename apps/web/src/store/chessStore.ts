@@ -27,6 +27,8 @@ import {
   deleteVariation,
   truncateFromNode,
   exportPgnWithAnnotations,
+  calculatePhaseAccuracy,
+  calculatePerformanceElo,
 } from '@chess/core';
 import type { WasmStockfishEngine } from '@chess/engine/wasm';
 import { getApiBaseUrl } from '../utils/apiUrl';
@@ -570,12 +572,28 @@ export const useChessStore = create<ChessState>((set, get) => ({
     const state = get();
     const pgn = exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen);
     const { buildShareUrlWithDegradation } = await import('@chess/core');
-    return (await buildShareUrlWithDegradation({
+    const result = await buildShareUrlWithDegradation({
       pgn,
       ply: state.currentPath.length,
       ann: state.annotations.annotationsByFen as any,
       summary: state.summary || undefined,
-    })).url;
+    });
+    if (result.tooLong) {
+      throw new Error('TOO_LONG');
+    }
+    if (result.degraded) {
+      // Show subtle toast via store error (non-blocking)
+      // Using a special prefix to distinguish from actual errors
+      set(s => ({ error: 'DEGRADED:' + result.url }));
+      // Clear the degraded message after a short delay
+      setTimeout(() => {
+        const currentError = get().error;
+        if (currentError?.startsWith('DEGRADED:')) {
+          set({ error: null });
+        }
+      }, 3000);
+    }
+    return result.url;
   },
   loadFromShareHash: async (hash: string) => {
     const { parseSharePayload } = await import('@chess/core');
@@ -840,7 +858,15 @@ export const useChessStore = create<ChessState>((set, get) => ({
   },
 
   setAnalysisResults: (classification: MoveClassification[], summary: GameClassificationSummary) => {
-    set({ classification, summary });
+    const totalPlies = classification.length;
+    const phaseAccuracy = calculatePhaseAccuracy(classification, totalPlies);
+    const performanceElo = calculatePerformanceElo(summary);
+    const enrichedSummary = {
+      ...summary,
+      phaseAccuracy,
+      performanceElo,
+    };
+    set({ classification, summary: enrichedSummary });
   },
 
   startServerAnalysis: async (options?: { quickDepth?: number; deepDepth?: number }) => {
