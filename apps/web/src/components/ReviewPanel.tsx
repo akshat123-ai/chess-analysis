@@ -62,9 +62,17 @@ export const ReviewPanel = React.memo(() => {
   const variations: AnalysisVariation[] = (position ? evaluationsByFen[position.fen()]?.variations || [] : []) as AnalysisVariation[];
   const eco = ecoCode || undefined;
 
-  // Critical moment index
-  const critIdx = criticalPlies.findIndex(p => p > reviewMode.currentPly) - 1;
-  const criticalIndex = Math.max(0, critIdx);
+  // Critical moment index: the last critical moment at or before the current
+  // ply (so standing on the final critical moment shows "Y of Y", and plies
+  // past it keep showing the last one rather than wrapping to 1).
+  const criticalIndex = useMemo(() => {
+    let idx = -1;
+    for (let i = 0; i < criticalPlies.length; i++) {
+      if (criticalPlies[i] <= reviewMode.currentPly) idx = i;
+      else break;
+    }
+    return Math.max(0, idx);
+  }, [criticalPlies, reviewMode.currentPly]);
 
   // Auto-play interval
   const speedMs = { 1: 2000, 1.5: 1333, 2: 1000 };
@@ -102,7 +110,7 @@ export const ReviewPanel = React.memo(() => {
           setReviewMode({ ...reviewMode, currentPly: next });
           goToPath(Array(next).fill(0));
         }
-      } else if (e.key === 'm' && !e.shiftKey) {
+      } else if ((e.key === 'm' && !e.shiftKey) || e.key === ']') {
         e.preventDefault();
         const nextCrit = criticalPlies.find(p => p > reviewMode.currentPly);
         const target = nextCrit ?? criticalPlies[0];
