@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect, useCallback } from 'react';
+import React, { useMemo, useEffect, useCallback, useState, useRef } from 'react';
 import { useChessStore } from '../store/chessStore';
 import {
   GameClassificationSummary,
@@ -10,6 +10,7 @@ import {
   CoachOutput,
   AnalysisVariation,
   ChessPosition,
+  exportPgnWithAnnotations,
 } from '@chess/core';
 import { DrillMode } from '../features/drill/DrillMode';
 import { getNodeAtPath } from '@chess/core';
@@ -44,6 +45,57 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
   const setReviewMode = useChessStore(s => s.setReviewMode);
   const setActiveTab = useChessStore(s => s.setActiveTab);
   const buildShareUrl = useChessStore(s => s.buildShareUrl);
+  const [shareToast, setShareToast] = useState<{ message: string; action?: { label: string; onClick: () => void } } | null>(null);
+  const shareTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const triggerDownloadPgnFallback = useCallback(() => {
+    const state = useChessStore.getState();
+    const pgn = exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen);
+    if (!pgn) return;
+    const whiteName = (state.tree.headers.White || 'White').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'White';
+    const blackName = (state.tree.headers.Black || 'Black').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'Black';
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const filename = `${whiteName}-${blackName}-${dateStr}.pgn`;
+    const blob = new Blob([pgn], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, []);
+
+  const handleShare = useCallback(async () => {
+    try {
+      const url = await buildShareUrl();
+      try {
+        await navigator.clipboard.writeText(url);
+        setShareToast({ message: 'Link copied' });
+      } catch {
+        setShareToast({ message: 'Clipboard blocked. Link ready — press Ctrl+C' });
+      }
+      shareTimeoutRef.current = setTimeout(() => setShareToast(null), 3000);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg === 'TOO_LONG') {
+        setShareToast({
+          message: 'Game too long for URL — use Download .pgn',
+          action: { label: 'Download .pgn', onClick: () => { triggerDownloadPgnFallback(); setShareToast(null); } },
+        });
+      } else {
+        useChessStore.setState({ error: msg });
+      }
+    }
+  }, [buildShareUrl, triggerDownloadPgnFallback]);
+
+  // Cleanup toast timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (shareTimeoutRef.current) clearTimeout(shareTimeoutRef.current);
+    };
+  }, []);
 
   const summary = propSummary !== undefined ? propSummary : storeSummary;
   // Stub extension for phaseAccuracy/performanceElo (filled in Plan 02)
@@ -212,7 +264,7 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
       data-testid="summary-panel"
       role="region"
       aria-label="Game Analysis Summary"
-      className="w-full text-[var(--text-primary)] flex flex-col gap-3.5"
+      className="w-full text-[var(--text-primary)] flex flex-col gap-3.5 relative"
     >
       <div className="flex justify-between items-center border-b border-[var(--surface-border)] pb-2">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -256,17 +308,19 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
         </div>
       </div>
 
-      {/* Phase Accuracy row (Plan 02) */}
-      {s?.phaseAccuracy && (
-        <div className="flex flex-wrap gap-2 justify-center text-xs font-mono text-[var(--text-secondary)] px-2">
-          <span data-testid="phase-accuracy-opening">
-            Opening: {s.phaseAccuracy.opening != null ? `${s.phaseAccuracy.opening}%` : '—'}
+      {/* Phase Accuracy row (D-11) — hidden when any phase is null (game too short) */}
+      {s?.phaseAccuracy && s.phaseAccuracy.opening != null && s.phaseAccuracy.middlegame != null && s.phaseAccuracy.endgame != null && (
+        <div className="flex flex-wrap items-center justify-center gap-x-1.5 px-2">
+          <span data-testid="phase-accuracy-opening" className="font-mono font-semibold text-xs text-[var(--text-secondary)]">
+            Opening: {s.phaseAccuracy.opening.toFixed(1)}%
           </span>
-          <span data-testid="phase-accuracy-middlegame">
-            Middlegame: {s.phaseAccuracy.middlegame != null ? `${s.phaseAccuracy.middlegame}%` : '—'}
+          <span aria-hidden="true" className="text-xs text-[var(--text-muted)]">&middot;</span>
+          <span data-testid="phase-accuracy-middlegame" className="font-mono font-semibold text-xs text-[var(--text-secondary)]">
+            Middlegame: {s.phaseAccuracy.middlegame.toFixed(1)}%
           </span>
-          <span data-testid="phase-accuracy-endgame">
-            Endgame: {s.phaseAccuracy.endgame != null ? `${s.phaseAccuracy.endgame}%` : '—'}
+          <span aria-hidden="true" className="text-xs text-[var(--text-muted)]">&middot;</span>
+          <span data-testid="phase-accuracy-endgame" className="font-mono font-semibold text-xs text-[var(--text-secondary)]">
+            Endgame: {s.phaseAccuracy.endgame.toFixed(1)}%
           </span>
         </div>
       )}
@@ -296,38 +350,7 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
         <button
           id="summary-share-link-btn"
           data-testid="summary-share-link-btn"
-          onClick={async () => {
-            try {
-              const url = await buildShareUrl();
-              try {
-                await navigator.clipboard.writeText(url);
-              } catch {
-                // Clipboard blocked, ignore for now
-              }
-            } catch (err) {
-              const msg = err instanceof Error ? err.message : String(err);
-              if (msg === 'TOO_LONG') {
-                // Trigger download using the same logic as MoveList
-                const state = useChessStore.getState();
-                const pgn = await import('@chess/core').then(m => m.exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen));
-                if (pgn) {
-                  const whiteName = (state.tree.headers.White || 'White').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'White';
-                  const blackName = (state.tree.headers.Black || 'Black').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'Black';
-                  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-                  const filename = `${whiteName}-${blackName}-${dateStr}.pgn`;
-                  const blob = new Blob([pgn], { type: 'text/plain;charset=utf-8' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = filename;
-                  document.body.appendChild(a);
-                  a.click();
-                  document.body.removeChild(a);
-                  URL.revokeObjectURL(url);
-                }
-              }
-            }
-          }}
+          onClick={handleShare}
           className="btn-secondary text-xs px-4 py-2 rounded font-semibold transition flex items-center gap-1"
           aria-label="Share link"
         >
@@ -491,6 +514,36 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* Share toast (Plan 03 pattern) */}
+      {shareToast && (
+        <div
+          data-testid="share-link-toast"
+          className="absolute top-2 right-2 z-50 bg-[var(--surface-2)] border border-[var(--surface-border)] text-[var(--text-primary)] text-xs px-3 py-2 rounded-lg shadow-lg"
+          role="status"
+          aria-live="polite"
+        >
+          {shareToast.message}
+          {shareToast.action && (
+            <button
+              data-testid="share-link-toast-action"
+              onClick={shareToast.action.onClick}
+              className="ml-2 text-[var(--accent)] underline cursor-pointer"
+            >
+              {shareToast.action.label}
+            </button>
+          )}
+          {!shareToast.action && shareToast.message === 'Link copied' && (
+            <button
+              data-testid="share-link-toast-action"
+              onClick={() => setShareToast(null)}
+              className="ml-2 text-[var(--accent)] underline cursor-pointer"
+            >
+              Undo
+            </button>
+          )}
         </div>
       )}
     </div>
