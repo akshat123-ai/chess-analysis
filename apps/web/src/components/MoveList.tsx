@@ -1056,6 +1056,11 @@ export const MoveList: React.FC = () => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
+
+      // Yield ArrowLeft/ArrowRight to ReviewPanel when Review Mode is active (D-13)
+      const reviewMode = useChessStore.getState().reviewMode;
+      if (reviewMode.active && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+
       if (
         e.target instanceof HTMLElement &&
         (e.target instanceof HTMLInputElement ||

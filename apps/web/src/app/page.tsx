@@ -454,8 +454,28 @@ export default function Page() {
                       } catch {
                         // ignore clipboard errors in tests
                       }
-                    } catch {
-                      // ignore
+                    } catch (err) {
+                      const msg = err instanceof Error ? err.message : String(err);
+                      if (msg === 'TOO_LONG') {
+                        // Trigger download using the same logic as MoveList
+                        const state = useChessStore.getState();
+                        const pgn = exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen);
+                        if (pgn) {
+                          const whiteName = (state.tree.headers.White || 'White').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'White';
+                          const blackName = (state.tree.headers.Black || 'Black').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'Black';
+                          const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+                          const filename = `${whiteName}-${blackName}-${dateStr}.pgn`;
+                          const blob = new Blob([pgn], { type: 'text/plain;charset=utf-8' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = filename;
+                          document.body.appendChild(a);
+                          a.click();
+                          document.body.removeChild(a);
+                          URL.revokeObjectURL(url);
+                        }
+                      }
                     }
                     setShowPgnMenu(false);
                   }}

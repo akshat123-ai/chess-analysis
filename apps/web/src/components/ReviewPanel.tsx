@@ -8,6 +8,7 @@ import {
   getNodeAtPath,
   MoveClassification,
   ChessPosition,
+  exportPgnWithAnnotations,
 } from '@chess/core';
 import type { AnalysisVariation } from '@chess/core';
 import { type GameClassificationSummary } from '@chess/core';
@@ -157,7 +158,7 @@ export const ReviewPanel = React.memo(() => {
   const ecoCode = useChessStore(s => s.ecoCode);
 
   const panelRef = useRef<HTMLDivElement>(null);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; action?: { label: string; onClick: () => void } } | null>(null);
 
   const totalPlies = useMemo(() => {
     if (!tree.root) return 0;
@@ -250,19 +251,44 @@ export const ReviewPanel = React.memo(() => {
       const url = await buildShareUrl();
       try {
         await navigator.clipboard.writeText(url);
-        setToastMsg('Link copied');
+        setToast({ message: 'Link copied' });
       } catch {
-        setToastMsg('Clipboard blocked. Link ready — press Ctrl+C');
+        setToast({ message: 'Clipboard blocked. Link ready — press Ctrl+C' });
       }
+      setTimeout(() => setToast(null), 3000);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (msg === 'TOO_LONG') {
-        setToastMsg('Game too long for URL — use Download .pgn');
+        setToast({
+          message: 'Game too long for URL — use Download .pgn',
+          action: {
+            label: 'Download .pgn',
+            onClick: () => {
+              // Trigger download using the same logic as MoveList
+              const state = useChessStore.getState();
+              const pgn = exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen);
+              if (pgn) {
+                const whiteName = (state.tree.headers.White || 'White').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'White';
+                const blackName = (state.tree.headers.Black || 'Black').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'Black';
+                const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+                const filename = `${whiteName}-${blackName}-${dateStr}.pgn`;
+                const blob = new Blob([pgn], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }
+              setToast(null);
+            },
+          },
+        });
       } else {
         useChessStore.setState({ error: msg });
       }
-    } finally {
-      setTimeout(() => setToastMsg(null), 3000);
     }
   };
 
@@ -276,18 +302,27 @@ export const ReviewPanel = React.memo(() => {
       className="flex flex-col h-full min-h-0 bg-[var(--surface-1)] outline-none"
     >
       {/* Toast notification */}
-      {toastMsg && (
+      {toast && (
         <div
           data-testid="share-link-toast"
           className="absolute top-2 right-2 z-50 bg-[var(--surface-2)] border border-[var(--surface-border)] text-[var(--text-primary)] text-xs px-3 py-2 rounded-lg shadow-lg"
           role="status"
           aria-live="polite"
         >
-          {toastMsg}
-          {toastMsg === 'Link copied' && (
+          {toast.message}
+          {toast.action && (
             <button
               data-testid="share-link-toast-action"
-              onClick={() => setToastMsg(null)}
+              onClick={toast.action.onClick}
+              className="ml-2 text-[var(--accent)] underline cursor-pointer"
+            >
+              {toast.action.label}
+            </button>
+          )}
+          {!toast.action && toast.message === 'Link copied' && (
+            <button
+              data-testid="share-link-toast-action"
+              onClick={() => setToast(null)}
               className="ml-2 text-[var(--accent)] underline cursor-pointer"
             >
               Undo

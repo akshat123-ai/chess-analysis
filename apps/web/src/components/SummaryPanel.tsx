@@ -304,8 +304,28 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
               } catch {
                 // Clipboard blocked, ignore for now
               }
-            } catch {
-              // Error handled by store
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err);
+              if (msg === 'TOO_LONG') {
+                // Trigger download using the same logic as MoveList
+                const state = useChessStore.getState();
+                const pgn = await import('@chess/core').then(m => m.exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen));
+                if (pgn) {
+                  const whiteName = (state.tree.headers.White || 'White').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'White';
+                  const blackName = (state.tree.headers.Black || 'Black').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'Black';
+                  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+                  const filename = `${whiteName}-${blackName}-${dateStr}.pgn`;
+                  const blob = new Blob([pgn], { type: 'text/plain;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = filename;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                }
+              }
             }
           }}
           className="btn-secondary text-xs px-4 py-2 rounded font-semibold transition flex items-center gap-1"
