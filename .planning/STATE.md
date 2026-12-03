@@ -1,9 +1,9 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 6 context gathered
-last_updated: "2026-12-02T18:44:08.419Z"
-state_head: a2ac46499b839f5104212187d884edf4f96c2599
+stopped_at: Phase 06 UI-SPEC approved
+last_updated: "2026-12-03T10:28:50.883Z"
+state_head: 2f71b84a6ba6cf0c159df5f9a0883c78323488e2
 progress:
   total_phases: 8
   completed_phases: 2
@@ -180,6 +180,11 @@ Total Phases: 2
 17. ~~Phase 5 Plan 02: Rendering + Layout + Threat~~ ✅ DONE — Per-FEN AnnotationLayer, filled-square shape, Shift+right-click, red Show Threat arrow + legend toggle, layout.css inspector strip + mobile growth (commits e4939aa, d3fc686)
 18. ~~Phase 5 Plan 03: MoveList UI + PGN Actions~~ ✅ DONE — Context menu (right-click/kebab/Shift+F10), confirm popover, undo toast, PGN toolbar, inspector (NAG chips + comment autosave), row indicators, header PGN menu (commits 8fcee1e, 9586a32, f84f035)
 19. **Next: Phase 5 CLOSEOUT — run `/gsd-verify-work 5`** — All 3 Phase 5 plans complete, all suites green
+20. [x] **Phase 06 Plan 01 executed** — Review Mode tracer + share module (commit a2c07ce):
+    - Core: `share.ts` with SharePayload, buildSharePayload/parseSharePayload/buildShareUrlWithDegradation, lazy lz-string
+    - Store: reviewMode state slice (active/currentPly/autoPlay), setReviewMode, buildShareUrl, loadFromShareHash; auto-pause on makeMove/enterDrill/tab-switch
+    - UI: ReviewPanel (CoachCard, nav controls, auto-play speeds, Share Link toast), SummaryPanel entry buttons, page.tsx review tab in PRIMARY_TABS, MoveList keyboard yield
+    - Tests: 12 share unit tests + 7 ReviewPanel component tests; bundle budget 542.75 KB < 595.79 KB
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -212,9 +217,9 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-02T18:44:07.748Z
-**Stopped at:** Phase 6 context gathered
-**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-CONTEXT.md
+**Last session:** 2026-12-03T10:28:50.196Z
+**Stopped at:** Phase 06 UI-SPEC approved
+**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-UI-SPEC.md
 
 ## Performance Metrics
 

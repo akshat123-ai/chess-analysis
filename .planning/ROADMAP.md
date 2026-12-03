@@ -76,6 +76,17 @@ Plans:
 - Accuracy %, blunder/mistake/inaccuracy counts, critical moments list
 - Compressed shareable URLs (lz-string) encoding full analysis state
 - URL < 2000 chars; loads in < 2s on 3G
+- Phase accuracy (Opening/Middlegame/Endgame) + Performance Elo (White/Black)
+
+**Plans:** 6 plans
+
+Plans:
+- [x] 06-01-PLAN.md — Tracer: Core share.ts + reviewMode store slice + ReviewPanel + SummaryPanel entry + page.tsx tab (end-to-end happy path, commit a2c07ce)
+- [ ] 06-02-PLAN.md — Phase Accuracy + Performance Elo in @chess/core (calculatePhaseAccuracy, calculatePerformanceElo with tests)
+- [ ] 06-03-PLAN.md — Share payload degradation ladder + validation (summary → ann → PGN-only, safe error handling)
+- [ ] 06-04-PLAN.md — ReviewPanel full + CoachCard sub-component + layout.css zero-scroll rules
+- [ ] 06-05-PLAN.md — SummaryPanel + page.tsx integration (Start Game Review, Share Link ×3, phase accuracy/perf Elo display, MoveList keyboard guard)
+- [ ] 06-06-PLAN.md — E2E test suites (review mode, sharing) + bundle budget gate + full verification
 
 ## Milestone 3: Cross-Cutting Polish (Phases 7-8)
 
