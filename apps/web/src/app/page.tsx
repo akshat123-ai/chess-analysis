@@ -40,6 +40,7 @@ import {
   ClipboardCopy,
   Download,
   Share2,
+  List,
 } from 'lucide-react';
 
 const BoardEditor = dynamic(() => import('../components/BoardEditor').then((m) => m.BoardEditor), { ssr: false });
@@ -92,7 +93,7 @@ const TAB_ICONS: Record<ActiveTab, React.ReactNode> = {
   analysis: <Zap size={13} aria-hidden="true" />,
   import: <Upload size={13} aria-hidden="true" />,
   play: <Swords size={13} aria-hidden="true" />,
-  review: <GitBranch size={13} aria-hidden="true" />,
+  review: <List size={13} aria-hidden="true" />,
 };
 
 const TAB_LABELS: Record<ActiveTab, string> = {
