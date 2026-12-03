@@ -9,7 +9,8 @@
     "forceConsistentCasingInFileNames": true,
     "baseUrl": ".",
     "paths": {
-      "@chess/core": ["packages/core/src"]
+      "@chess/core": ["packages/core/src"],
+      "@chess/core/*": ["packages/core/src/*"]
     }
   }
 }

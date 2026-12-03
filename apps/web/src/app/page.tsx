@@ -9,6 +9,7 @@ import { EngineControls } from '../components/EngineControls';
 import { PositionDetailsPanel } from '../components/PositionDetailsPanel';
 import { GameInputs } from '../components/GameInputs';
 import { MoveList } from '../components/MoveList';
+import { ReviewPanel } from '../components/ReviewPanel';
 import { EcoBadge } from '../features/opening/EcoBadge';
 import dynamic from 'next/dynamic';
 import { MultiGamePicker } from '../components/MultiGamePicker';
@@ -38,6 +39,7 @@ import {
   VolumeX,
   ClipboardCopy,
   Download,
+  Share2,
 } from 'lucide-react';
 
 const BoardEditor = dynamic(() => import('../components/BoardEditor').then((m) => m.BoardEditor), { ssr: false });
@@ -76,9 +78,9 @@ const onProfilerRender: ProfilerOnRenderCallback = (
   }
 };
 
-type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play';
-const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play'];
-const PRIMARY_TABS: ActiveTab[] = ['summary', 'lines', 'play', 'import', 'inputs'];
+type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review';
+const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play', 'review'];
+const PRIMARY_TABS: ActiveTab[] = ['summary', 'lines', 'play', 'import', 'inputs', 'review'];
 const MORE_TABS: ActiveTab[] = ['engine', 'details', 'analysis'];
 
 const TAB_ICONS: Record<ActiveTab, React.ReactNode> = {
@@ -90,6 +92,7 @@ const TAB_ICONS: Record<ActiveTab, React.ReactNode> = {
   analysis: <Zap size={13} aria-hidden="true" />,
   import: <Upload size={13} aria-hidden="true" />,
   play: <Swords size={13} aria-hidden="true" />,
+  review: <GitBranch size={13} aria-hidden="true" />,
 };
 
 const TAB_LABELS: Record<ActiveTab, string> = {
@@ -101,6 +104,7 @@ const TAB_LABELS: Record<ActiveTab, string> = {
   analysis: 'Full Analysis',
   import: 'Import',
   play: 'Play',
+  review: 'Review',
 };
 
 export default function Page() {
@@ -174,7 +178,7 @@ export default function Page() {
     return () => observer.disconnect();
   }, []);
 
-  const KEYBOARD_NAV_ORDER: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play'];
+  const KEYBOARD_NAV_ORDER: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play', 'review'];
 
   const handleTabKeyDown = (e: React.KeyboardEvent, currentTab: ActiveTab) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -437,6 +441,29 @@ export default function Page() {
                   <Download size={14} aria-hidden="true" />
                   <span>Download .pgn</span>
                 </button>
+
+                {/* Share Link */}
+                <button
+                  data-testid="pgn-menu-share-link"
+                  role="menuitem"
+                  onClick={async () => {
+                    try {
+                      const url = await useChessStore.getState().buildShareUrl();
+                      try {
+                        await navigator.clipboard.writeText(url);
+                      } catch {
+                        // ignore clipboard errors in tests
+                      }
+                    } catch {
+                      // ignore
+                    }
+                    setShowPgnMenu(false);
+                  }}
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                >
+                  <Share2 size={14} aria-hidden="true" />
+                  <span>Share Link</span>
+                </button>
               </div>
             )}
           </div>
@@ -688,6 +715,11 @@ export default function Page() {
                       setIsCollapsed(false);
                     }}
                   />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'review' ? 'block' : 'hidden'} style={{ display: activeTab === 'review' ? 'block' : 'none' }}>
+                <Profiler id="ReviewPanel" onRender={onProfilerRender}>
+                  <ReviewPanel />
                 </Profiler>
               </div>
             </div>

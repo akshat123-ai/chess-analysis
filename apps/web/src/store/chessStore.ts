@@ -26,6 +26,7 @@ import {
   promoteUp,
   deleteVariation,
   truncateFromNode,
+  exportPgnWithAnnotations,
 } from '@chess/core';
 import type { WasmStockfishEngine } from '@chess/engine/wasm';
 import { getApiBaseUrl } from '../utils/apiUrl';
@@ -113,6 +114,18 @@ export interface AudioState {
   initAudio: () => void;
 }
 
+// Review Mode State (Phase 06)
+export interface ReviewModeAutoPlay {
+  active: boolean;
+  speed: 1 | 1.5 | 2;
+}
+
+export interface ReviewModeState {
+  active: boolean;
+  currentPly: number;
+  autoPlay: ReviewModeAutoPlay;
+}
+
 export interface ChessState {
   tree: GameTree;
   trees: GameTree[];
@@ -125,8 +138,8 @@ export interface ChessState {
   resigned: 'w' | 'b' | null;
 
   // UI State
-  activeTab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play';
-  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play') => void;
+  activeTab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review';
+  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review') => void;
 
   // Play Mode State (Part 3)
   playMode: PlayModeState;
@@ -183,6 +196,12 @@ export interface ChessState {
 
   // Audio State (Wave 3 - Task 2)
   audio: AudioState;
+
+  // Review Mode State (Phase 06)
+  reviewMode: ReviewModeState;
+  setReviewMode: (patch: Partial<ReviewModeState>) => void;
+  buildShareUrl: () => Promise<string>;
+  loadFromShareHash: (hash: string) => Promise<void>;
 
   // Actions
   loadPgn: (pgn: string) => void;
@@ -327,7 +346,12 @@ export const useChessStore = create<ChessState>((set, get) => ({
   resigned: null,
 
   activeTab: 'summary' as const,
-  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play') => set({ activeTab: tab }),
+  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review') => {
+    set({ activeTab: tab });
+    if (tab !== 'review' && get().reviewMode.autoPlay.active) {
+      set(s => ({ reviewMode: { ...s.reviewMode, autoPlay: { ...s.reviewMode.autoPlay, active: false } } }));
+    }
+  },
 
   playMode: {
     active: false,
@@ -533,6 +557,35 @@ export const useChessStore = create<ChessState>((set, get) => ({
     muted: false,
     toggleMute: () => false,
     initAudio: () => {},
+  },
+
+  // Review Mode State initial (Phase 06)
+  reviewMode: {
+    active: false,
+    currentPly: 0,
+    autoPlay: { active: false, speed: 1 },
+  },
+  setReviewMode: (patch) => set(s => ({ reviewMode: { ...s.reviewMode, ...patch } })),
+  buildShareUrl: async () => {
+    const state = get();
+    const pgn = exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen);
+    const { buildShareUrlWithDegradation } = await import('@chess/core');
+    return (await buildShareUrlWithDegradation({
+      pgn,
+      ply: state.currentPath.length,
+      ann: state.annotations.annotationsByFen as any,
+      summary: state.summary || undefined,
+    })).url;
+  },
+  loadFromShareHash: async (hash: string) => {
+    const { parseSharePayload } = await import('@chess/core');
+    const payload = await parseSharePayload(hash);
+    if (!payload) throw new Error('INVALID_HASH');
+    get().loadPgn(payload.pgn);
+    if (payload.ann) {
+      set(s => ({ annotations: { ...s.annotations, annotationsByFen: payload.ann! } }));
+    }
+    setTimeout(() => get().goToPath(Array(Math.min(payload.ply, 100)).fill(0)), 0);
   },
 
   setFlipped: (valOrFn) => {
@@ -752,6 +805,12 @@ export const useChessStore = create<ChessState>((set, get) => ({
         previewPath: null,
         previewFen: null,
       });
+
+      // Auto-pause review mode auto-play on board move (D-16)
+      const rm = get().reviewMode;
+      if (rm.autoPlay.active) {
+        set(s => ({ reviewMode: { ...s.reviewMode, autoPlay: { ...s.reviewMode.autoPlay, active: false } } }));
+      }
 
       if (get().playMode.active) {
         const nextNode = getNodeAtPath(newTree, newPath);
@@ -1291,6 +1350,10 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
   // Drill Actions (Wave 4)
   enterDrill: (params: { fenBefore: string; bestMoveUci: string; classification: MoveClassification }) => {
+    // Auto-pause review mode auto-play when entering drill (D-16)
+    if (get().reviewMode.autoPlay.active) {
+      set(s => ({ reviewMode: { ...s.reviewMode, autoPlay: { ...s.reviewMode.autoPlay, active: false } } }));
+    }
     set((state) => ({
       drill: {
         active: true,

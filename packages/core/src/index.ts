@@ -16,4 +16,5 @@ export * from './profiles';
 export * from './coach';
 export * from './drill';
 export * from './game-analysis-store';
+export * from './share';
 // Note: eco is exported via package.json "exports" subpath "./eco"

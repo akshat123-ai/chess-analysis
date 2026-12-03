@@ -13,7 +13,7 @@ import {
 } from '@chess/core';
 import { DrillMode } from '../features/drill/DrillMode';
 import { getNodeAtPath } from '@chess/core';
-import { BarChart2 } from 'lucide-react';
+import { BarChart2, Share2 } from 'lucide-react';
 
 export interface SummaryPanelProps {
   summary?: GameClassificationSummary | null;
@@ -41,8 +41,13 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
   );
   const enterDrill = useChessStore(s => s.enterDrill);
   const tree = useChessStore(s => s.tree);
+  const setReviewMode = useChessStore(s => s.setReviewMode);
+  const setActiveTab = useChessStore(s => s.setActiveTab);
+  const buildShareUrl = useChessStore(s => s.buildShareUrl);
 
   const summary = propSummary !== undefined ? propSummary : storeSummary;
+  // Stub extension for phaseAccuracy/performanceElo (filled in Plan 02)
+  const s = summary as GameClassificationSummary & { phaseAccuracy?: { opening?: number; middlegame?: number; endgame?: number }; performanceElo?: { white?: number; black?: number } } | null;
   const classification =
     propClassification !== undefined ? propClassification : storeClassification;
 
@@ -249,6 +254,66 @@ export const SummaryPanel = React.memo<SummaryPanelProps>(({
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Phase Accuracy row (Plan 02) */}
+      {s?.phaseAccuracy && (
+        <div className="flex flex-wrap gap-2 justify-center text-xs font-mono text-[var(--text-secondary)] px-2">
+          <span data-testid="phase-accuracy-opening">
+            Opening: {s.phaseAccuracy.opening != null ? `${s.phaseAccuracy.opening}%` : '—'}
+          </span>
+          <span data-testid="phase-accuracy-middlegame">
+            Middlegame: {s.phaseAccuracy.middlegame != null ? `${s.phaseAccuracy.middlegame}%` : '—'}
+          </span>
+          <span data-testid="phase-accuracy-endgame">
+            Endgame: {s.phaseAccuracy.endgame != null ? `${s.phaseAccuracy.endgame}%` : '—'}
+          </span>
+        </div>
+      )}
+
+      {/* Performance Elo row (Plan 02) */}
+      {s?.performanceElo && (
+        <div className="flex gap-4 justify-center text-sm font-mono text-[var(--text-primary)]">
+          <span data-testid="performance-elo-white">White: {s.performanceElo.white ?? '—'}</span>
+          <span data-testid="performance-elo-black">Black: {s.performanceElo.black ?? '—'}</span>
+        </div>
+      )}
+
+      {/* Action Buttons: Start Game Review + Share Link */}
+      <div className="flex gap-2 justify-center items-center">
+        <button
+          id="summary-start-review-btn"
+          data-testid="summary-start-review-btn"
+          onClick={() => {
+            setReviewMode({ active: true, currentPly: 0 });
+            setActiveTab('review');
+          }}
+          className="btn-primary text-xs px-4 py-2 rounded font-semibold transition"
+          aria-label="Start Game Review"
+        >
+          Start Game Review
+        </button>
+        <button
+          id="summary-share-link-btn"
+          data-testid="summary-share-link-btn"
+          onClick={async () => {
+            try {
+              const url = await buildShareUrl();
+              try {
+                await navigator.clipboard.writeText(url);
+              } catch {
+                // Clipboard blocked, ignore for now
+              }
+            } catch {
+              // Error handled by store
+            }
+          }}
+          className="btn-secondary text-xs px-4 py-2 rounded font-semibold transition flex items-center gap-1"
+          aria-label="Share link"
+        >
+          <Share2 size={13} aria-hidden="true" />
+          Share Link
+        </button>
       </div>
 
       {/* Mistake Navigation Buttons */}
