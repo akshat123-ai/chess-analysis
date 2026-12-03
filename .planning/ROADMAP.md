@@ -82,7 +82,7 @@ Plans:
 
 Plans:
 - [x] 06-01-PLAN.md — Tracer: Core share.ts + reviewMode store slice + ReviewPanel + SummaryPanel entry + page.tsx tab (end-to-end happy path, commit a2c07ce)
-- [ ] 06-02-PLAN.md — Phase Accuracy + Performance Elo in @chess/core (calculatePhaseAccuracy, calculatePerformanceElo with tests)
+- [x] 06-02-PLAN.md — Phase Accuracy + Performance Elo in @chess/core (calculatePhaseAccuracy, calculatePerformanceElo with tests, commits 2967869, 05eab58)
 - [ ] 06-03-PLAN.md — Share payload degradation ladder + validation (summary → ann → PGN-only, safe error handling)
 - [ ] 06-04-PLAN.md — ReviewPanel full + CoachCard sub-component + layout.css zero-scroll rules
 - [ ] 06-05-PLAN.md — SummaryPanel + page.tsx integration (Start Game Review, Share Link ×3, phase accuracy/perf Elo display, MoveList keyboard guard)

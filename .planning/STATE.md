@@ -156,6 +156,9 @@ Total Phases: 2
 - [Phase 05]: Store slice bug fix: annotations.setComment/setNag and treeMutation.mutateTree/undoTreeMutation were no-op stubs in initial state; real implementations moved into slice init blocks, top-level delegates (Rule 1)
 - [Phase 05]: NAG chip removal path calls treeMutation.mutateTree directly (not setNag); tests spy on mutateTree for removal assertions
 - [Phase 05]: Header PGN overflow menu: clipboard copy + Blob download with White-Black-YYYY-MM-DD filename sanitized to [A-Za-z0-9-], 24-char cap; closes on outside-click overlay + Escape
+- [Phase 06-02]: Phase accuracy boundaries (D-11): Opening = ply ≤ 15 OR pieceCount > 32 (ply takes precedence); Endgame = pieceCount ≤ 16; Middlegame = between; per-phase accuracy uses same weighted+harmonic mean as overall
+- [Phase 06-02]: Performance Elo formula (D-12): 1500 + (accuracy - 50) * 20 - ACPL * 2 ± opponentAdj, opponentAdj = (opponentAcc - 50) * 5, clamped [100, 3000]
+- [Phase 06-02]: chessStore.setAnalysisResults enriched minimally/additively to avoid conflicts with parallel Plan 06-03 store changes
 
 ## Blockers
 - None currently
@@ -185,6 +188,20 @@ Total Phases: 2
     - Store: reviewMode state slice (active/currentPly/autoPlay), setReviewMode, buildShareUrl, loadFromShareHash; auto-pause on makeMove/enterDrill/tab-switch
     - UI: ReviewPanel (CoachCard, nav controls, auto-play speeds, Share Link toast), SummaryPanel entry buttons, page.tsx review tab in PRIMARY_TABS, MoveList keyboard yield
     - Tests: 12 share unit tests + 7 ReviewPanel component tests; bundle budget 542.75 KB < 595.79 KB
+21. [x] **Phase 06 Plan 02 executed** — Phase Accuracy + Performance Elo (commits 2967869, 05eab58):
+    - Core: `calculatePhaseAccuracy` (Opening/Middlegame/Endgame split per D-11: opening = ply ≤ 15 OR pieceCount > 32; endgame = pieceCount ≤ 16; same weighted+harmonic mean methodology as overall accuracy)
+    - Core: `calculatePerformanceElo` (Lichess-style per D-12: 1500 + (acc-50)*20 - ACPL*2 ± (oppAcc-50)*5, clamped [100, 3000])
+    - Core: `summarizeGame` now returns summary with phaseAccuracy + performanceElo attached
+    - Core: `MoveClassification` gained optional `fenBefore` field for piece counting
+    - Store: `setAnalysisResults` computes phaseAccuracy + performanceElo via core functions and attaches to summary
+    - Tests: 16 new summary tests (phase boundaries, rounding, Elo clamping, edge cases); core 318 green, web 243 green
+22. [x] **Phase 06 Plan 03 executed** — Share degradation ladder + validation (commits 4519d0c, 74a7086):
+    - Core tests: 18 share unit tests covering full degradation (summary→ann→PGN-only→tooLong), SSR handling, null/non-object validation
+    - Store: `buildShareUrl` throws `Error('TOO_LONG')` on tooLong; degraded notice via special error prefix cleared after 3s
+    - UI: ReviewPanel handleShare shows "Link copied" toast with Undo; TOO_LONG triggers Download .pgn toast action button
+    - SummaryPanel + page.tsx header Share Link both catch TOO_LONG and trigger .pgn download fallback
+    - MoveList: yields ArrowLeft/ArrowRight to ReviewPanel in review mode (D-13 keyboard contract)
+    - All three Share Link locations (D-09) handle errors consistently
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -217,12 +234,13 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-03T10:28:50.196Z
-**Stopped at:** Phase 06 UI-SPEC approved
-**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-UI-SPEC.md
+**Last session:** 2026-12-03T21:52:00Z
+**Stopped at:** Completed 06-02-PLAN.md (Phase Accuracy + Performance Elo)
+**Resume file:** None
 
 ## Performance Metrics
 
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 05 P03 | 1.5h | 3 tasks | 5 files |
+| Phase 06 P02 | 41m | 2 tasks | 4 files |
