@@ -2,8 +2,6 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
 import {
-  CLASS_SYMBOLS,
-  getCoachAdvice,
   findCriticalPlies,
   getNodeAtPath,
   MoveClassification,
@@ -13,130 +11,13 @@ import {
 import type { AnalysisVariation } from '@chess/core';
 import { type GameClassificationSummary } from '@chess/core';
 import { ChevronLeft, ChevronRight, Share2, X } from 'lucide-react';
+import { CoachCard } from './CoachCard';
 
 /** Local extension of GameClassificationSummary with Phase-06 stub fields (filled in Plan 02). */
 interface GameClassificationSummaryWithStubs extends GameClassificationSummary {
   phaseAccuracy?: { opening?: number; middlegame?: number; endgame?: number };
   performanceElo?: { white?: number; black?: number };
 }
-
-interface CoachCardProps {
-  classification: MoveClassification | null;
-  position: ChessPosition | null;
-  variations: AnalysisVariation[];
-  ecoCode: string | undefined;
-  onShowBestLine: (uci: string) => void;
-  onRetryMistake: (fen: string, bestUci: string, classification: MoveClassification) => void;
-}
-
-export const CoachCard = React.memo<CoachCardProps>(({
-  classification,
-  position,
-  variations,
-  ecoCode,
-  onShowBestLine,
-  onRetryMistake,
-}) => {
-  if (!classification) {
-    return (
-      <div data-testid="coach-card" className="text-center py-8 text-[var(--text-muted)] text-xs">
-        No analysis available for this position.
-      </div>
-    );
-  }
-
-  const advice = getCoachAdvice({
-    move: classification.playedUci,
-    classification,
-    position: position!,
-    variations,
-    ecoCode,
-  });
-
-  const errorClasses = ['Inaccuracy', 'Mistake', 'Blunder', 'Missed Win'];
-  const isError = errorClasses.includes(classification.class);
-
-  const classColor = (() => {
-    switch (classification.class) {
-      case 'Brilliant': case 'Great': return 'text-emerald-400 dark:text-emerald-400';
-      case 'Best': return 'text-sky-400 dark:text-sky-400';
-      case 'Excellent': return 'text-blue-400 dark:text-blue-400';
-      case 'Good': return 'text-violet-400 dark:text-violet-400';
-      case 'Inaccuracy': return 'text-amber-400 dark:text-amber-400';
-      case 'Mistake': return 'text-orange-400 dark:text-orange-400';
-      case 'Blunder': return 'text-red-400 dark:text-red-400';
-      case 'Missed Win': return 'text-rose-500 dark:text-rose-500';
-      default: return 'text-[var(--text-secondary)]';
-    }
-  })();
-
-  return (
-    <div
-      data-testid="coach-card"
-      role="article"
-      aria-label={`Move classification: ${classification.class}`}
-      className="bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-lg p-4 flex flex-col gap-3"
-    >
-      {/* Classification badge + swing */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span
-            data-testid="coach-card-class-badge"
-            className={`font-mono font-bold text-sm ${classColor}`}
-          >
-            {CLASS_SYMBOLS[classification.class]} {classification.class}
-          </span>
-        </div>
-        <span
-          data-testid="coach-card-swing"
-          className="text-xs font-mono text-[var(--text-secondary)]"
-        >
-          -{classification.winPctLoss.toFixed(1)}% win chance · {classification.cpLoss} cp
-        </span>
-      </div>
-
-      {/* Coach explanation */}
-      {advice && (
-        <p
-          data-testid="coach-card-text"
-          className="text-xs text-[var(--text-secondary)] leading-relaxed min-h-[3rem] max-h-[5rem] overflow-y-auto"
-        >
-          {advice.text}
-          {advice.refutation && (
-            <span className="ml-2 text-[11px] opacity-70 font-mono">{advice.refutation}</span>
-          )}
-          {advice.motif && (
-            <span className="ml-2 text-[11px] opacity-60">Motif: {advice.motif}</span>
-          )}
-        </p>
-      )}
-
-      {/* Action buttons */}
-      <div className="flex gap-2 pt-1">
-        <button
-          data-testid="coach-card-show-best"
-          onClick={() => onShowBestLine(classification.bestUci || '')}
-          className="btn-secondary text-xs px-3 py-1.5 rounded font-semibold transition cursor-pointer"
-        >
-          Show Best Line
-        </button>
-        {isError && classification.playedUci && (
-          <button
-            data-testid="coach-card-retry"
-            onClick={() => {
-              const fen = position?.fen() || '';
-              onRetryMistake(fen, classification.bestUci || '', classification);
-            }}
-            className="btn-primary text-xs px-3 py-1.5 rounded font-semibold transition cursor-pointer"
-          >
-            Retry Mistake
-          </button>
-        )}
-      </div>
-    </div>
-  );
-});
-CoachCard.displayName = 'CoachCard';
 
 /**
  * Review Panel — Phase 06 tracer implementation.
@@ -299,7 +180,7 @@ export const ReviewPanel = React.memo(() => {
       role="region"
       aria-label="Game Review"
       tabIndex={-1}
-      className="flex flex-col h-full min-h-0 bg-[var(--surface-1)] outline-none"
+      className="review-panel flex flex-col h-full min-h-0 bg-[var(--surface-1)] outline-none"
     >
       {/* Toast notification */}
       {toast && (
@@ -381,7 +262,7 @@ export const ReviewPanel = React.memo(() => {
       )}
 
       {/* Coach Card */}
-      <div className="flex-1 overflow-y-auto p-3 min-h-0">
+      <div className="coach-card min-h-0">
         <CoachCard
           classification={currentClassification}
           position={position}
