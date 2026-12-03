@@ -2,7 +2,7 @@
 gsd_state_version: "1.0"
 status: in_progress
 stopped_at: Phase 06 UI-SPEC approved
-last_updated: "2026-12-03T10:28:50.883Z"
+last_updated: "2026-12-03T18:00:20.767Z"
 state_head: 2f71b84a6ba6cf0c159df5f9a0883c78323488e2
 progress:
   total_phases: 8
@@ -159,6 +159,9 @@ Total Phases: 2
 - [Phase 06-02]: Phase accuracy boundaries (D-11): Opening = ply ≤ 15 OR pieceCount > 32 (ply takes precedence); Endgame = pieceCount ≤ 16; Middlegame = between; per-phase accuracy uses same weighted+harmonic mean as overall
 - [Phase 06-02]: Performance Elo formula (D-12): 1500 + (accuracy - 50) * 20 - ACPL * 2 ± opponentAdj, opponentAdj = (opponentAcc - 50) * 5, clamped [100, 3000]
 - [Phase 06-02]: chessStore.setAnalysisResults enriched minimally/additively to avoid conflicts with parallel Plan 06-03 store changes
+- [Phase 06-05]: Phase accuracy row hides entirely when any phase is null (game too short) — no em-dash placeholders; values rendered with toFixed(1) so whole-number accuracies still display X.X%
+- [Phase 06-05]: SummaryPanel Share Link reuses the Plan 03 toast pattern verbatim (Link copied/Undo, Clipboard blocked, TOO_LONG + Download .pgn) replacing silent-catch + immediate download; 3s auto-dismiss with unmount cleanup
+- [Phase 06-05]: Review tab icon uses lucide List — was duplicating the Lines tab's GitBranch glyph
 
 ## Blockers
 - None currently
@@ -202,6 +205,12 @@ Total Phases: 2
     - SummaryPanel + page.tsx header Share Link both catch TOO_LONG and trigger .pgn download fallback
     - MoveList: yields ArrowLeft/ArrowRight to ReviewPanel in review mode (D-13 keyboard contract)
     - All three Share Link locations (D-09) handle errors consistently
+23. [x] **Phase 06 Plan 05 executed** — SummaryPanel + page.tsx integration (commits e0c8ba4 RED, c63b098 GREEN, f66c8ad):
+    - SummaryPanel: Start Game Review primary (setReviewMode ply 0 + review tab) and Share Link secondary with the full Plan 03 toast contract (Link copied/Undo, Clipboard blocked, TOO_LONG + Download .pgn action; other errors via store error banner)
+    - Phase accuracy row: "Opening: X.X% · Middlegame: Y.Y% · Endgame: Z.Z%" via toFixed(1), per-span semibold mono styling, hidden entirely when any phase is null (game too short); Performance Elo row "White: NNNN | Black: MMMM"
+    - page.tsx: review tab icon switched to lucide List (was duplicating Lines' GitBranch); verified review tab in PRIMARY_TABS/TAB_LABELS/KEYBOARD_NAV_ORDER, header pgn-menu-share-link after Download .pgn, MoveList D-13 guard (pre-existing from 06-03)
+    - Tests: 14 new summaryPanel unit tests via TDD RED→GREEN; web unit suite 287/287 green (32 files); typecheck + next build clean
+    - Note: original RED/GREEN commits were orphaned when the parallel 06-04 executor ran `git reset HEAD~1` on the shared wave branch; re-committed preserving RED→GREEN ancestry (merge-base verified)
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -234,9 +243,9 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-03T17:05:00.000Z
-**Stopped at:** Phase 06 Plan 03 complete — share degradation ladder + validation + UI integration
-**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-04-PLAN.md
+**Last session:** 2026-12-03T18:00:20.767Z
+**Stopped at:** Phase 06 Plan 05 complete — SummaryPanel review/share entry points, phase accuracy + Performance Elo displays, TDD-locked contracts (14 unit tests). Plans 01–05 executed (06-04's SUMMARY committed by the parallel wave-3 executor; its STATE/ROADMAP updates not observed — see 06-04-SUMMARY.md)
+**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-06-PLAN.md
 
 ## Performance Metrics
 
@@ -244,3 +253,4 @@ Total Phases: 2
 |------|----------|-------|-------|
 | Phase 05 P03 | 1.5h | 3 tasks | 5 files |
 | Phase 06 P02 | 41m | 2 tasks | 4 files |
+| Phase 06 P05 | 34m | 2 tasks | 4 files |
