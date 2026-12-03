@@ -119,7 +119,14 @@ User explicitly adds **phase accuracy** (Opening/Middlegame/Endgame split by mat
 cd apps/web && pnpm add lz-string@1.5.0
 ```
 
-**Version verification:**
+**Version verification:** Before writing the Standard Stack table, verify each recommended package exists and is current using the ecosystem-appropriate command:
+```bash
+npm view [package] version          # Node.js phases
+pip index versions [package]        # Python phases
+cargo search [package]              # Rust phases
+```
+Document the verified version and publish date. Training data versions may be months stale — always confirm against the correct ecosystem registry.
+
 ```bash
 npm view lz-string version
 # 1.5.0 (published 2020-12-15) — stable, no updates in 5+ years, widely used
@@ -920,6 +927,9 @@ reviewMode: {
 
 ## Assumptions Log
 
+> List all claims tagged `[ASSUMED]` in this research. The planner and discuss-phase use this
+> section to identify decisions that need user confirmation before execution.
+
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
 | A1 | `lz-string@1.5.0` is the correct version to use (already in lockfile) | Standard Stack | Bundle size different; API mismatch — verified via npm registry |
@@ -930,29 +940,35 @@ reviewMode: {
 
 **All other claims verified via codebase reads (Context7/official docs not needed — internal project code).**
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Exact phase accuracy thresholds**
+1. **Exact phase accuracy thresholds** — **RESOLVED: 2026-12-03**
    - What we know: CONTEXT.md D-11 gives "e.g., opening = first 15 plies or ≤ 32 pieces, endgame = ≤ 16 pieces, middlegame = between"
    - What's unclear: Exact piece-count vs ply precedence when they conflict (e.g., 14 plies but 20 pieces)
    - Recommendation: Implement as `isOpening = ply <= 15 || pieceCount > 32; isEndgame = pieceCount <= 16` (ply wins for opening, piece count for endgame); add unit tests in `summary.test.ts`
+   - **Decision:** Implement exactly as recommended. Ply ≤ 15 takes precedence for opening boundary; piece count > 32 is secondary. Endgame is purely piece count ≤ 16. Middlegame is everything between.
 
-2. **Performance Elo formula details**
+2. **Performance Elo formula details** — **RESOLVED: 2026-12-03**
    - What we know: "Lichess-style: derive from game accuracy + ACPL + opponent modeling" (D-12)
    - What's unclear: Exact coefficients; whether to use population rating or relative
    - Recommendation: Start with `1500 + (accuracy - 50) * 20 - ACPL * 2 ± opponentAdj`; validate against known Lichess games; add core tests
+   - **Decision:** Implement Lichess-style formula as: `whitePerf = round(1500 + (whiteAcc - 50) * 20 - whiteAcpl * 2 + (blackAcc - 50) * 5)`, `blackPerf = round(1500 + (blackAcc - 50) * 20 - blackAcpl * 2 + (whiteAcc - 50) * 5)`, clamped to [100, 3000]. Opponent adjustment uses opponent's accuracy deviation from 50.
 
-3. **Share URL toast UX for "too long"**
+3. **Share URL toast UX for "too long"** — **RESOLVED: 2026-12-03**
    - What we know: Show "Game too long for URL — use Download .pgn" (UI-SPEC copywriting)
    - What's unclear: Whether to auto-fallback to Download PGN or just toast
    - Recommendation: Toast with action button "Download .pgn" that triggers existing download handler
+   - **Decision:** Toast with action button "Download .pgn" that calls the existing PGN download handler. No auto-fallback.
 
-4. **Auto-play speed persistence**
+4. **Auto-play speed persistence** — **RESOLVED: 2026-12-03**
    - What we know: Speed stored in `reviewMode.autoPlay.speed` (1 | 1.5 | 2)
    - What's unclear: Persist to localStorage across sessions?
    - Recommendation: Yes, persist as `chess.reviewAutoPlaySpeed` like `chess.multipv`
+   - **Decision:** Persist auto-play speed to localStorage key `chess.reviewAutoPlaySpeed` (same pattern as `chess.multipv`). Initialize store slice from localStorage on load.
 
 ## Environment Availability
+
+> Skip this section if the phase has no external dependencies (code/config-only changes).
 
 | Dependency | Required By | Available | Version | Fallback |
 |------------|-------------|-----------|---------|----------|
@@ -1051,7 +1067,6 @@ reviewMode: {
 
 ### Secondary (MEDIUM confidence)
 - `D:/app/Chess App/chess engine/.planning/ROADMAP.md` — Phase 6 goal, R10/R11 scope, dependencies
-- `D:/app/Chess App/chess engine/.planning/REQUIREMENTS.md` — R10 (game review mode), R11 (shareable URLs), acceptance criteria
 - `D:/app/Chess App/chess engine/.planning/STATE.md` — Completed phases, key technical context, test baselines
 
 ### Tertiary (LOW confidence)
