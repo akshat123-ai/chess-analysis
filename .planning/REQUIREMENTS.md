@@ -94,12 +94,43 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (filled by roadmap) | — | Pending |
+| R6-01 | Phase 8 | Pending |
+| R6-02 | Phase 8 | Pending |
+| R6-03 | Phase 8 | Pending |
+| R6-04 | Phase 8 | Pending |
+| R7-01 | Phase 8 | Pending |
+| R7-02 | Phase 8 | Pending |
+| R7-03 | Phase 8 | Pending |
+| P13-01 | Phase 9 | Pending |
+| P13-02 | Phase 9 | Pending |
+| P13-03 | Phase 9 | Pending |
+| P13-04 | Phase 9 | Pending |
+| P13-05 | Phase 9 | Pending |
+| P14-01 | Phase 7 | Pending |
+| P14-02 | Phase 7 | Pending |
+| P14-03 | Phase 7 | Pending |
+| P14-04 | Phase 7 | Pending |
+| P14-05 | Phase 7 | Pending |
+| P14-06 | Phase 7 | Pending |
+| P14-07 | Phase 7 | Pending |
+| R12-01 | Phase 10 | Pending |
+| R12-02 | Phase 10 | Pending |
+| NFR1-01 | Phase 10 | Pending |
+| NFR1-02 | Phase 10 | Pending |
+| NFR1-03 | Phase 10 | Pending |
+| NFR2-01 | Phase 10 | Pending |
+| NFR2-02 | Phase 10 | Pending |
+| NFR2-03 | Phase 10 | Pending |
+| NFR3-01 | Phase 11 | Pending |
+| NFR3-02 | Phase 11 | Pending |
+| DOC-01 | Phase 11 | Pending |
+| DOC-02 | Phase 11 | Pending |
+| DOC-03 | Phase 11 | Pending |
 
 **Coverage:**
 - v3.0 requirements: 32 total
-- Mapped to phases: 0 (roadmap pending)
-- Unmapped: 32 ⚠️
+- Mapped to phases: 32 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-04*

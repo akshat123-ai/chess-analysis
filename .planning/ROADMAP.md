@@ -1,29 +1,109 @@
-# Chess Analysis Web App Upgrade - Roadmap
+# Roadmap: Chess Analysis Web App Upgrade
 
 ## Milestones
 
-- ? **v2.0 Interactive Review Experience** � Phases 1-6 (shipped 2026-12-04)
-- ?? **v3.0 Cross-Cutting Polish** � Phases 7-8 (planned)
+- ✅ **v2.0 Interactive Review Experience** — Phases 1-6 (shipped 2026-12-04)
+- 🚧 **v3.0 Full Release** — Phases 7-11 (in progress)
 
 ## Phases
 
 <details>
-<summary>? v2.0 Interactive Review Experience (Phases 1-6) � SHIPPED 2026-12-04</summary>
+<summary>✅ v2.0 Interactive Review Experience (Phases 1-6) — SHIPPED 2026-12-04</summary>
 
-- [x] Phase 1: Multi-PV + Cache + ECO (4/4 plans) � completed 2026-11-26
-- [x] Phase 2: Engine Power + Interactive UI (3/4 plans, Plan 04 Drill deferred to Phase 6) � completed 2026-11-27
-- [ ] Phase 3: Cloud Engine Fallback + Streaming UX (0/0 plans) � not started
-- [ ] Phase 4: Interactive Eval Graph + Tooltips (deferred to Milestone 3) � 0/0 plans
-- [x] Phase 5: Annotation Layer + Side-by-Side Layout (3/3 plans) � completed 2026-12-04
-- [x] Phase 6: Game Review Mode + Sharing (6/6 plans) � completed 2026-12-04
-
-</details>
-
-<details>
-<summary>?? v3.0 Cross-Cutting Polish (Phases 7-8) � PLANNED</summary>
-
-- [ ] Phase 7: Theme Parity + Accessibility + Performance (0/0 plans)
-- [ ] Phase 8: Integration Testing + Documentation + Release (0/0 plans)
+- [x] **Phase 1: Multi-PV + Cache + ECO** — 4/4 plans completed 2026-11-26
+- [x] **Phase 2: Engine Power + Interactive UI** — 4/4 plans completed 2026-11-27
+- [x] **Phase 5: Annotation Layer + Side-by-Side Layout** — 3/3 plans completed 2026-12-04
+- [x] **Phase 6: Game Review Mode + Sharing** — 6/6 plans completed 2026-12-04
+- [ ] Phase 3: Cloud Engine Fallback — deferred to out of scope
+- [ ] Phase 4: Interactive Eval Graph — deferred to Phase 8 (v3.0)
 
 </details>
 
+### 🚧 v3.0 Full Release (In Progress)
+
+**Milestone Goal:** Complete the interactive experience — explorable eval graph, play-mode premoves, Lichess opening explorer — and bring the whole app to full release polish: theme parity, WCAG 2.1 AA accessibility, performance budgets, full E2E coverage, and updated docs.
+
+- [ ] **Phase 7: Lichess Opening Explorer** — Server proxy + panel with masters/online DB stats, offline fallback
+- [ ] **Phase 8: Interactive Eval Graph + Tooltips** — Pan/zoom/click SVG graph, rich hover tooltips
+- [ ] **Phase 9: Play-Mode Premoves** — Single premove with ghost piece, cancel, engine-reply execution
+- [ ] **Phase 10: Theme Parity, Accessibility & Performance** — Cross-cutting token/a11y/perf audit of all v3.0 components
+- [ ] **Phase 11: Integration Testing, Docs & Release** — Full E2E coverage, docs update, release gate
+
+## Phase Details
+
+### Phase 7: Lichess Opening Explorer
+**Goal**: Users can explore openings and position statistics from Lichess databases in a dedicated panel, with offline resilience
+**Depends on**: Nothing (server proxy is independent; panel is a new component)
+**Requirements**: P14-01, P14-02, P14-03, P14-04, P14-05, P14-06, P14-07
+**Success Criteria** (what must be TRUE):
+  1. User can open the Opening Explorer panel and see next-move win/draw/loss percentages for the current position
+  2. User can switch between Masters and Lichess Online databases, apply a speed filter, and see ECO/opening names when Lichess returns them
+  3. Clicking a move in the explorer panel navigates the board to that move (or plays it in play mode)
+  4. Rapid position changes (arrow-key stepping) debounce explorer requests — no request storm occurs
+  5. When Lichess is unreachable (offline, 429, auth failure), the panel shows cached results or a graceful empty state and never breaks the page; Lichess attribution is displayed per ToS
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 8: Interactive Eval Graph + Tooltips
+**Goal**: Users can pan, zoom, and click the SVG eval graph; hovering shows rich move tooltips with classification data
+**Depends on**: Nothing (independent of premoves; isolated to EvalGraph.tsx + tooltip portal)
+**Requirements**: R6-01, R6-02, R6-03, R6-04, R7-01, R7-02, R7-03
+**Success Criteria** (what must be TRUE):
+  1. User can pan the eval graph horizontally by dragging when the game is longer than the visible viewport
+  2. User can zoom the eval graph with mouse wheel (0.5x–4x) and touch pinch
+  3. Clicking a point on the eval graph jumps the board and panels to that ply (works in analysis and review modes)
+  4. Hovering an eval-graph point shows a tooltip within 100 ms with move SAN, White-perspective eval (cp/mate), win%, classification badge, and coach summary; tooltip repositions collision-aware near viewport edges
+  5. Critical-moment markers from v2.0 review data remain visible and clickable while panning/zooming
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 9: Play-Mode Premoves
+**Goal**: Users can queue a single premove while playing Stockfish; it executes automatically on engine reply with ghost-piece visuals and safe cancellation
+**Depends on**: Phase 8 (store/board patterns stabilized; graph interaction layer in place)
+**Requirements**: P13-01, P13-02, P13-03, P13-04, P13-05
+**Success Criteria** (what must be TRUE):
+  1. While playing Stockfish, user clicks an out-of-turn move and sees a ghost piece at the destination square with the origin highlighted; the premove executes automatically when the engine replies
+  2. User can cancel a queued premove via right-click or Escape without breaking existing right-click annotation gestures
+  3. Premove input is disabled (no ghost piece, no queue accepted) while the user is in check
+  4. An illegal premove is discarded on engine reply with a visible notice; the game continues from a consistent state (no stuck turn, no stale board)
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 10: Theme Parity, Accessibility & Performance
+**Goal**: All v3.0 components render correctly in both themes, pass WCAG 2.1 AA, and meet performance budgets (17 ms ply-step, 610,092 B first-load bundle)
+**Depends on**: Phase 7, Phase 8, Phase 9 (audits all new v3.0 surfaces)
+**Requirements**: R12-01, R12-02, NFR1-01, NFR1-02, NFR1-03, NFR2-01, NFR2-02, NFR2-03
+**Success Criteria** (what must be TRUE):
+  1. All v3.0 components (EvalGraph, tooltip, premove highlights, OpeningExplorerPanel, ReviewPanel, CoachCard) render correctly in both dark and light themes with design-token-based colors (no hardcoded hex)
+  2. All v3.0 interactive elements pass WCAG 2.1 AA via axe-core in Playwright with zero critical/serious violations; full keyboard navigation works for graph pan/zoom/navigate, tooltip, premove cancel, and explorer panel with visible focus
+  3. Dynamic content (engine move in play mode, premove accepted/cancelled, game result, graph navigation) is announced via ARIA live regions
+  4. Ply-step interaction (arrow-key stepping) stays < 17 ms with graph+tooltip mounted at 1280×720, 1366×768, 1440×900, and 360×640
+  5. First-load JS stays < 610,092 bytes with v3.0 features added; panning/zooming a 100+ ply game is CSS-transform driven with no per-pointer-move React re-render storm
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 11: Integration Testing, Docs & Release
+**Goal**: Full integration suite green, E2E coverage for all v3.0 features, docs updated, and release gate passed
+**Depends on**: Phase 10 (all features and quality gates must be in place before integration verification)
+**Requirements**: NFR3-01, NFR3-02, DOC-01, DOC-02, DOC-03
+**Success Criteria** (what must be TRUE):
+  1. Root `pnpm typecheck && pnpm lint && pnpm test` (including `check-test-counts.mjs`) is green across all 4 packages
+  2. Playwright E2E covers each v3.0 feature happy path (graph interactions, premove cycle, explorer panel, theme/a11y) and the v2.0 regression suite stays green
+  3. README.md reflects v3.0 features (interactive eval graph, premoves, opening explorer, theme parity/accessibility)
+  4. ARCHITECTURE.md documents the explorer proxy route, premove state flow, graph interaction layer, and a11y/theme test infrastructure
+  5. PROGRESS.md reflects v2.0 + v3.0 completion status
+**Plans**: TBD
+
+## Progress
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Multi-PV + Cache + ECO | v2.0 | 4/4 | Complete | 2026-11-26 |
+| 2. Engine Power + Interactive UI | v2.0 | 4/4 | Complete | 2026-11-27 |
+| 5. Annotation Layer + Layout | v2.0 | 3/3 | Complete | 2026-12-04 |
+| 6. Game Review Mode + Sharing | v2.0 | 6/6 | Complete | 2026-12-04 |
+| 7. Lichess Opening Explorer | v3.0 | 0/TBD | Not started | - |
+| 8. Interactive Eval Graph + Tooltips | v3.0 | 0/TBD | Not started | - |
+| 9. Play-Mode Premoves | v3.0 | 0/TBD | Not started | - |
+| 10. Theme Parity, A11y & Performance | v3.0 | 0/TBD | Not started | - |
+| 11. Integration Testing & Docs | v3.0 | 0/TBD | Not started | - |
