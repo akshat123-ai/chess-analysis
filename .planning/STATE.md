@@ -209,13 +209,18 @@ Total Phases: 2
     - SummaryPanel + page.tsx header Share Link both catch TOO_LONG and trigger .pgn download fallback
     - MoveList: yields ArrowLeft/ArrowRight to ReviewPanel in review mode (D-13 keyboard contract)
     - All three Share Link locations (D-09) handle errors consistently
-23. [x] **Phase 06 Plan 05 executed** — SummaryPanel + page.tsx integration (commits e0c8ba4 RED, c63b098 GREEN, f66c8ad):
+23. [x] **Phase 06 Plan 04 executed** — ReviewPanel full + CoachCard + layout.css zero-scroll rules (commit 31f0b50):
+    - UI: `CoachCard` extracted as a sub-component (classification badge + CLASS_SYMBOLS glyph, win%/cp, coach text, Show Best Line / Retry Mistake); ReviewPanel navigation (ArrowLeft/Right, m/], Shift+M/[), auto-play with 1×/1.5×/2× speeds + aria-checked radiogroup, progress indicator ("Ply X / Y" + "Critical Moment N of M"), auto-pause on move/drill/tab-switch
+    - Layout: zero-scroll height-first rules in layout.css; zero-scroll E2E 7/7 at 1280×720, 1366×768, 1440×900, 360×640
+    - Tests: 37 reviewMode unit tests; typecheck clean; next build green
+    - Note: STATE/ROADMAP updates were not observed by the 06-05 executor — ROADMAP checkbox reconciled by the 06-06 docs commit (9cdb844); this STATE item added by orchestrator reconciliation
+ 24. [x] **Phase 06 Plan 05 executed** — SummaryPanel + page.tsx integration (commits e0c8ba4 RED, c63b098 GREEN, f66c8ad):
     - SummaryPanel: Start Game Review primary (setReviewMode ply 0 + review tab) and Share Link secondary with the full Plan 03 toast contract (Link copied/Undo, Clipboard blocked, TOO_LONG + Download .pgn action; other errors via store error banner)
     - Phase accuracy row: "Opening: X.X% · Middlegame: Y.Y% · Endgame: Z.Z%" via toFixed(1), per-span semibold mono styling, hidden entirely when any phase is null (game too short); Performance Elo row "White: NNNN | Black: MMMM"
     - page.tsx: review tab icon switched to lucide List (was duplicating Lines' GitBranch); verified review tab in PRIMARY_TABS/TAB_LABELS/KEYBOARD_NAV_ORDER, header pgn-menu-share-link after Download .pgn, MoveList D-13 guard (pre-existing from 06-03)
     - Tests: 14 new summaryPanel unit tests via TDD RED→GREEN; web unit suite 287/287 green (32 files); typecheck + next build clean
     - Note: original RED/GREEN commits were orphaned when the parallel 06-04 executor ran `git reset HEAD~1` on the shared wave branch; re-committed preserving RED→GREEN ancestry (merge-base verified)
- 24. [x] **Phase 06 Plan 06 executed** — final verification (commits 743106b, f7c5b6c):
+ 25. [x] **Phase 06 Plan 06 executed** — final verification (commits 743106b, f7c5b6c):
     - 19 review-mode E2E scenarios (`phase6-review-mode.spec.ts`): entry, Coach Card, ply stepping, m/]/Shift+M/[ critical jumps, auto-play speeds + auto-pause (move/drill/tab), phase accuracy + Performance Elo in both panels, zero-scroll at 4 viewports
     - 8 sharing E2E scenarios (`phase6-sharing.spec.ts`): 3 entry points, URL < 2000 chars, load-from-share restores ply + annotations, malformed/wrong-version banner, too-long Download .pgn
     - App fixes surfaced by the new tests: ReviewPanel `]` key (D-13) + critical-counter semantics; page.tsx `#s=` mount wiring (Rule 2); PGN-menu backdrop z-40→z-20 (header z-30 stacking context was swallowing menu clicks — real user bug); chessStore `as any` lint blocker removed
@@ -253,9 +258,9 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-04T07:18:50.855Z
-**Stopped at:** Phase 06 Plan 06 complete — 19 review-mode + 8 sharing E2E scenarios green against the standalone build, bundle budget 443 KB < 610,092 B, typecheck + lint green. All 6 Phase 06 plans executed. (Earlier in-session pause record at bc96d81 is stale — that execution continued and finished.)
-**Resume file:** None — next action is `/gsd-verify-work 06`
+**Last session:** 2026-12-04 (resume session)
+**Stopped at:** Phase 06 all 6 plans executed — 06-04 STATE records reconciled (item 23 inserted, perf P04 row added), pause handoff consumed. Next: `/gsd-verify-work 06`
+**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-06-SUMMARY.md
 
 ## Performance Metrics
 
@@ -263,5 +268,6 @@ Total Phases: 2
 |------|----------|-------|-------|
 | Phase 05 P03 | 1.5h | 3 tasks | 5 files |
 | Phase 06 P02 | 41m | 2 tasks | 4 files |
+| Phase 06 P04 | 25m | 2 tasks | 4 files |
 | Phase 06 P05 | 34m | 2 tasks | 4 files |
 | Phase 06 P06 | 9h | 2 tasks | 5 files |
