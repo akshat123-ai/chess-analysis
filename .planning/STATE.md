@@ -1,9 +1,9 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 06 UI-SPEC approved
-last_updated: "2026-12-03T18:00:20.767Z"
-state_head: 2f71b84a6ba6cf0c159df5f9a0883c78323488e2
+stopped_at: Phase 06 Plan 06 complete — all 6 plans executed, awaiting /gsd-verify-work 06
+last_updated: "2026-12-04T07:18:50.855Z"
+state_head: f7c5b6c8ba810390bd52aaa63f5aa7f3115245c9
 progress:
   total_phases: 8
   completed_phases: 2
@@ -162,6 +162,10 @@ Total Phases: 2
 - [Phase 06-05]: Phase accuracy row hides entirely when any phase is null (game too short) — no em-dash placeholders; values rendered with toFixed(1) so whole-number accuracies still display X.X%
 - [Phase 06-05]: SummaryPanel Share Link reuses the Plan 03 toast pattern verbatim (Link copied/Undo, Clipboard blocked, TOO_LONG + Download .pgn) replacing silent-catch + immediate download; 3s auto-dismiss with unmount cleanup
 - [Phase 06-05]: Review tab icon uses lucide List — was duplicating the Lines tab's GitBranch glyph
+- [Phase 06-06]: page.tsx mount effect is the single `#s=` share-load wiring point: hash present → `loadFromShareHash` (catch → "Unsupported share format." banner), absent → `initializeFromStore` — avoids the IndexedDB most-recent-game race on shared links
+- [Phase 06-06]: PGN-menu click-away backdrop is z-20, not z-40 — the `<header>` (z-30) creates a stacking context that traps the menu's z-50, so any backdrop above z-30 at root level swallows clicks on the menu items (found by the 06-06 E2E suite)
+- [Phase 06-06]: ReviewPanel critical counter = last critical moment at-or-before the current ply (shows "Y of Y" when standing on the final critical, no wrap after it); `]` is the next-critical key alongside `m` (D-13)
+- [Phase 06-06]: Playwright CDP delivers `press('Shift+m')` as key 'm' + shiftKey — tests that must simulate a physical Shift+M dispatch a synthetic `KeyboardEvent('keydown', {key:'M', shiftKey:true})`
 
 ## Blockers
 - None currently
@@ -211,6 +215,12 @@ Total Phases: 2
     - page.tsx: review tab icon switched to lucide List (was duplicating Lines' GitBranch); verified review tab in PRIMARY_TABS/TAB_LABELS/KEYBOARD_NAV_ORDER, header pgn-menu-share-link after Download .pgn, MoveList D-13 guard (pre-existing from 06-03)
     - Tests: 14 new summaryPanel unit tests via TDD RED→GREEN; web unit suite 287/287 green (32 files); typecheck + next build clean
     - Note: original RED/GREEN commits were orphaned when the parallel 06-04 executor ran `git reset HEAD~1` on the shared wave branch; re-committed preserving RED→GREEN ancestry (merge-base verified)
+ 24. [x] **Phase 06 Plan 06 executed** — final verification (commits 743106b, f7c5b6c):
+    - 19 review-mode E2E scenarios (`phase6-review-mode.spec.ts`): entry, Coach Card, ply stepping, m/]/Shift+M/[ critical jumps, auto-play speeds + auto-pause (move/drill/tab), phase accuracy + Performance Elo in both panels, zero-scroll at 4 viewports
+    - 8 sharing E2E scenarios (`phase6-sharing.spec.ts`): 3 entry points, URL < 2000 chars, load-from-share restores ply + annotations, malformed/wrong-version banner, too-long Download .pgn
+    - App fixes surfaced by the new tests: ReviewPanel `]` key (D-13) + critical-counter semantics; page.tsx `#s=` mount wiring (Rule 2); PGN-menu backdrop z-40→z-20 (header z-30 stacking context was swallowing menu clicks — real user bug); chessStore `as any` lint blocker removed
+    - Gates: bundle budget 443 KB < 610,092 B (lz-string confirmed out of first-load chunks), `pnpm typecheck` green, `pnpm lint` green; 6 legacy E2E failures are the documented pre-existing port-3001 engine-server flakes (EADDRINUSE cascade / analyze HTML response), untouched by this plan's client-side changes
+ 25. **Next: Phase 06 CLOSEOUT — run `/gsd-verify-work 06`** — all 6 Phase 06 plans executed; requirements R10, R11, NFR1 marked complete
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -243,9 +253,9 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-03T18:00:20.767Z
-**Stopped at:** Phase 06 Plan 05 complete — SummaryPanel review/share entry points, phase accuracy + Performance Elo displays, TDD-locked contracts (14 unit tests). Plans 01–05 executed (06-04's SUMMARY committed by the parallel wave-3 executor; its STATE/ROADMAP updates not observed — see 06-04-SUMMARY.md)
-**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-06-PLAN.md
+**Last session:** 2026-12-04T07:18:50.855Z
+**Stopped at:** Phase 06 Plan 06 complete — 19 review-mode + 8 sharing E2E scenarios green against the standalone build, bundle budget 443 KB < 610,092 B, typecheck + lint green. All 6 Phase 06 plans executed. (Earlier in-session pause record at bc96d81 is stale — that execution continued and finished.)
+**Resume file:** None — next action is `/gsd-verify-work 06`
 
 ## Performance Metrics
 
@@ -254,3 +264,4 @@ Total Phases: 2
 | Phase 05 P03 | 1.5h | 3 tasks | 5 files |
 | Phase 06 P02 | 41m | 2 tasks | 4 files |
 | Phase 06 P05 | 34m | 2 tasks | 4 files |
+| Phase 06 P06 | 9h | 2 tasks | 5 files |

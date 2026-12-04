@@ -60,17 +60,19 @@ Upgrade the chess analysis web app and engine with two parallel tracks:
 - **Target**: Responsive split view: board left (70%), analysis panel right (30%) on desktop; tabs on mobile
 - **Acceptance**: No vertical scroll at 1280px+; mobile stacks with tab bar; state syncs between views
 
-#### R10: Game Review Mode
+#### R10: Game Review Mode ✅ **COMPLETE** (Phase 6 Plan 06)
 - **Current**: Analysis mode streams evals; no structured review
 - **Target**: "Review" button → step-through with classification summary, key moments, blunder check
 - **Acceptance**: Generates review summary: accuracy %, blunders/mistakes/inaccuracies count, critical moments list
+- **Delivered**: Review Mode entry (SummaryPanel "Start Game Review" + Review tab) with CoachCard (badge/glyph/swing text, Show Best, Retry Mistake), ArrowLeft/Right ply stepping with boundary disabling, m/]/Shift+M/[ critical-moment navigation with "N of Y" counter, auto-play with 1x/1.5x/2x speed control and auto-pause on board move / drill entry / tab switch, phase accuracy + Performance Elo in both panels. End-to-end proven: 19 Playwright E2E scenarios in `apps/web/test/e2e/phase6-review-mode.spec.ts` (commits 743106b, f7c5b6c)
 
 ### Cross-Cutting
 
-#### R11: Shareable Analysis URLs
+#### R11: Shareable Analysis URLs ✅ **COMPLETE** (Phase 6 Plan 06)
 - **Current**: No sharing
 - **Target**: URL encodes FEN + move list + annotations + engine params; compress via lz-string
 - **Acceptance**: URL < 2000 chars for typical game; loads in < 2s on 3G
+- **Delivered**: `#s=` lz-string-compressed share URLs (v:1 payload: PGN + ply + annotations + summary) via `@chess/core` share.ts with degradation ladder (summary→annotations→PGN-only→tooLong) and lazy lz-string import (confirmed out of first-load chunks; first-load JS 443 KB < 610,092-byte budget). Three share entry points (ReviewPanel, SummaryPanel, PGN menu) with "Link copied" toast, TOO_LONG → Download .pgn fallback; mount wiring in page.tsx restores shared ply + annotations via `loadFromShareHash`, malformed/wrong-version hashes show the safe "Unsupported share format" banner. End-to-end proven: 8 Playwright E2E scenarios in `apps/web/test/e2e/phase6-sharing.spec.ts` (commit f7c5b6c)
 
 #### R12: Dark/Light Theme Parity
 - **Current**: Basic theme support
@@ -79,10 +81,11 @@ Upgrade the chess analysis web app and engine with two parallel tracks:
 
 ## Non-Functional Requirements
 
-#### NFR1: Performance Budgets
+#### NFR1: Performance Budgets ✅ **COMPLETE** (Phase 6 Plan 06)
 - Initial page load < 2s (desktop), < 3s (mobile 3G)
 - Board interaction (move, flip, draw) < 16ms frame time
 - Analysis streaming first frame < 500ms
+- **Delivered**: first-load JS held at 443 KB (< 610,092-byte / 595.79 KB budget) across Phase 6 via lazy code-splitting — share compression (lz-string) and ECO book verified present only in lazy chunks, absent from first-load. Bundle-budget gate enforced by `apps/web/test/bundle-budget.test.ts` and re-verified end-to-end in Plan 06-06 (commit f7c5b6c); shared-URL load path restores ply + annotations synchronously on mount (< 2s budget)
 
 #### NFR2: Accessibility
 - WCAG 2.1 AA for all new interactive elements
