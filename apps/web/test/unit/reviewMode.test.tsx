@@ -154,7 +154,7 @@ describe('CoachCard Component', () => {
     );
     const badge = screen.getByTestId('coach-card-class-badge');
     expect(badge).toHaveTextContent('⁈ Inaccuracy');
-    expect(badge).toHaveClass('text-amber-400');
+    expect(badge).toHaveClass('text-amber-600');
   });
 
   it('renders classification badge with correct symbol and color for Blunder', () => {
@@ -171,7 +171,7 @@ describe('CoachCard Component', () => {
     );
     const badge = screen.getByTestId('coach-card-class-badge');
     expect(badge).toHaveTextContent('⁇ Blunder');
-    expect(badge).toHaveClass('text-red-400');
+    expect(badge).toHaveClass('text-red-600');
   });
 
   it('renders swing with win% and cp loss', () => {

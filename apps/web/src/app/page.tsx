@@ -572,7 +572,26 @@ export default function Page() {
       )}
 
       {/* Error Toast / Banner */}
-      {error && (
+      {/* DEGRADED: shares are a success with a note — route them to a subtle
+          neutral banner instead of the destructive red error banner. */}
+      {error && error.startsWith('DEGRADED:') ? (
+        <div
+          data-testid="degraded-share-banner"
+          className="bg-[var(--surface-2)] border border-[var(--surface-border)] text-[var(--text-secondary)] px-4 py-2 mx-4 mt-2 rounded-lg shadow-md flex items-center justify-between text-xs shrink-0 z-20"
+          role="status"
+        >
+          <div className="flex items-center gap-2">
+            <span className="font-semibold">Note:</span>
+            <span>Share link shortened — some details omitted to fit the URL.</span>
+          </div>
+          <button
+            onClick={clearError}
+            className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline ml-3 transition cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : error ? (
         <div
           data-testid="error-banner"
           className="bg-red-100 dark:bg-[#2d1215] border border-red-300 dark:border-red-900/60 text-red-800 dark:text-red-200 px-4 py-2 mx-4 mt-2 rounded-lg shadow-md flex items-center justify-between text-xs shrink-0 z-20"
@@ -589,7 +608,7 @@ export default function Page() {
             Dismiss
           </button>
         </div>
-      )}
+      ) : null}
 
       {/* App Main Content Area */}
       <main className="app-main flex-1 min-h-0 w-full overflow-hidden">

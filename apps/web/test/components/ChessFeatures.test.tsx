@@ -42,6 +42,13 @@ describe('Chess Component Features', () => {
     expect(screen.getByTestId('error-banner')).toBeInTheDocument();
   });
 
+  it('routes DEGRADED share notices to the subtle banner, not the destructive error banner', () => {
+    useChessStore.setState({ error: 'DEGRADED:https://example.com/#s=abc123' });
+    render(<Page />);
+    expect(screen.getByTestId('degraded-share-banner')).toHaveTextContent('Share link shortened — some details omitted to fit the URL.');
+    expect(screen.queryByTestId('error-banner')).not.toBeInTheDocument();
+  });
+
   it('game picker works', () => {
     useChessStore.getState().loadPgn('[Event "1"]\n\n1. e4 *\n\n[Event "2"]\n\n1. d4 *');
     render(<Page />);

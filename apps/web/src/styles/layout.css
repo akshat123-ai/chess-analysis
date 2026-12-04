@@ -170,6 +170,7 @@
   }
 
   .side-panel-tab-body {
+    position: relative; /* Phase 06: anchor panel-scoped share toasts (absolute top-2 right-2) */
     flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
@@ -247,6 +248,7 @@
   }
 
   .side-panel-tab-body {
+    position: relative; /* Phase 06: anchor panel-scoped share toasts (absolute top-2 right-2) */
     flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
@@ -312,6 +314,7 @@
   }
 
   .side-panel-tab-body {
+    position: relative; /* Phase 06: anchor panel-scoped share toasts (absolute top-2 right-2) */
     flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
@@ -1260,7 +1263,7 @@ button[data-variant="danger"]:hover {
    ========================================================================== */
 
 .review-panel {
-  @apply flex flex-col h-full min-h-0 bg-[var(--surface-1)];
+  @apply relative flex flex-col h-full min-h-0 bg-[var(--surface-1)];
 }
 
 .review-panel-header {
