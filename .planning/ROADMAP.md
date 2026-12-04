@@ -41,9 +41,9 @@ Plans:
 - Client-side streaming state machine with retry/backoff
 - Visual progress indicator during deep analysis
 
-## Milestone 2: Interactive Review Experience (Phases 4-6)
+## Milestone 2: Interactive Review Experience (Phases 5-6; Phase 4 deferred)
 
-### Phase 4: Interactive Eval Graph + Tooltips (Track B Core)
+### Phase 4: Interactive Eval Graph + Tooltips (Track B Core) — **DEFERRED**
 **Goal**: Transform static eval graph into explorable analysis surface
 **Canonical Refs**: REQUIREMENTS.md R6, R7
 **Description**:
@@ -51,6 +51,7 @@ Plans:
 - Hover tooltips on graph points and move list entries
 - Click-to-navigate from graph to board position
 - White-perspective eval display with win% conversion
+**Status**: Deferred to Milestone 3 — R6/R7 not yet delivered; CoachCard (Phase 6) provides classification tooltips on move list entries, but EvalGraph pan/zoom and graph-point tooltips remain static.
 
 ### Phase 5: Annotation Layer + Side-by-Side Layout (Track B Layout)
 **Goal**: Persistent drawing tools and responsive split-view layout
@@ -114,7 +115,7 @@ Phase 1 ──► Phase 2 ──► Phase 3
    │          │          │
    ▼          ▼          ▼
 Phase 4 ◄────────────────┘
-   │
+   │  (deferred)
    ▼
 Phase 5 ──► Phase 6
    │
