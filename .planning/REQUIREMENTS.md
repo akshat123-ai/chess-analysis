@@ -1,0 +1,106 @@
+# Requirements: Chess Analysis Web App Upgrade — Milestone v3.0 Full Release
+
+**Defined:** 2026-12-04
+**Core Value:** Lichess-quality game review — accuracy %, phase accuracy, Performance Elo, critical-moment coaching — running fully in the browser with no cloud dependency.
+**Milestone:** v3.0 Full Release
+
+**Continuity:** R6, R7, R12, NFR2, NFR3 carried forward from v2.0 (unstarted there); re-scoped below for v3.0. R3 (Cloud Engine Fallback) moved to Out of Scope by user decision.
+
+## v3.0 Requirements
+
+### Interactive Eval Graph
+
+- [ ] **R6-01**: User can pan the eval graph horizontally by dragging when the game is longer than the visible viewport
+- [ ] **R6-02**: User can zoom the eval graph with mouse wheel (0.5x–4x) and touch pinch
+- [ ] **R6-03**: User can click a point on the eval graph to jump the board and panels to that ply (works in analysis and review modes)
+- [ ] **R6-04**: Critical-moment markers (from v2.0 review data) stay visible and clickable while panning/zooming
+- [ ] **R7-01**: Hovering an eval-graph point shows a tooltip with move SAN, White-perspective eval (cp/mate), and win%
+- [ ] **R7-02**: The tooltip includes the move classification badge and coach summary (e.g., "Inaccuracy: best was Nf3") when classification data exists for that ply
+- [ ] **R7-03**: The tooltip appears < 100 ms and repositions collision-aware near viewport edges (flip/shift, never clipped)
+
+### Play Mode Premoves
+
+- [ ] **P13-01**: While playing Stockfish, the user can queue a single premove that executes automatically when the engine replies
+- [ ] **P13-02**: A queued premove renders a ghost piece at the destination square and highlights the origin square
+- [ ] **P13-03**: The user can cancel a queued premove via right-click or Escape without breaking existing right-click annotation gestures
+- [ ] **P13-04**: Premove input is disabled while the user is in check
+- [ ] **P13-05**: An illegal premove is discarded on engine reply with a visible notice, and the game continues from a consistent state (no stuck turn, no stale board)
+
+### Lichess Opening Explorer
+
+- [ ] **P14-01**: The user can open an Opening Explorer panel showing next-move win/draw/loss percentages for the current position
+- [ ] **P14-02**: The explorer offers the Masters database and the Lichess online database with a speed filter (bullet/blitz/rapid/classical), showing ECO/opening names when Lichess returns them
+- [ ] **P14-03**: Clicking an explorer move navigates (or plays, in play mode) the board to that move
+- [ ] **P14-04**: Explorer API calls are proxied through `@chess/server` reusing the existing SSRF guard, byte cap, and 429 handling; the Lichess token is supplied via server env and never exposed to the client
+- [ ] **P14-05**: Explorer responses are cached (SQLite, 7-day TTL); when Lichess is unreachable (offline, 429, auth failure) the panel falls back to cached results or a graceful empty state and never breaks the page
+- [ ] **P14-06**: Rapid position changes (arrow-key stepping) debounce explorer requests so no request storm occurs
+- [ ] **P14-07**: The explorer panel displays Lichess attribution per Lichess ToS
+
+### Theme Parity & Accessibility
+
+- [ ] **R12-01**: All v2.0 + v3.0 components (ReviewPanel, CoachCard, EcoBadge, MoveList menu & inspector, SummaryPanel, EvalGraph + tooltip, premove highlights, OpeningExplorerPanel) render correctly in both dark and light themes
+- [ ] **R12-02**: Chart and interaction colors (eval graph fills, threat arrows, classification glyphs, premove highlight) are design tokens with verified contrast in both themes — no hardcoded hex in v3.0 components
+- [ ] **NFR2-01**: All v3.0 interactive elements pass WCAG 2.1 AA via axe-core in a real browser (Playwright) with zero critical or serious violations
+- [ ] **NFR2-02**: Full keyboard navigation for new features — graph pan/zoom/navigate, tooltip, premove cancel, explorer panel — with visible focus and sane tab order
+- [ ] **NFR2-03**: Dynamic content (engine move in play mode, premove accepted/cancelled, game result, graph navigation) is announced via ARIA live regions
+
+### Performance Budgets
+
+- [ ] **NFR1-01**: Ply-step interaction (arrow-key stepping) stays < 17 ms with the interactive eval graph and tooltip mounted, verified at 1280×720, 1366×768, 1440×900, and 360×640
+- [ ] **NFR1-02**: First-load JS stays < 610,092 bytes with v3.0 features added (new runtime deps lazy-loadable or within headroom; axe-core in devDependencies only)
+- [ ] **NFR1-03**: Panning/zooming a 100+ ply game stays smooth (CSS-transform driven, no per-pointer-move React re-render storm)
+
+### Integration Testing, Docs & Release
+
+- [ ] **NFR3-01**: Root `pnpm typecheck && pnpm lint && pnpm test` (including `check-test-counts.mjs`) green across all 4 packages
+- [ ] **NFR3-02**: Playwright E2E covers each new feature's happy path (graph interactions, premove cycle, explorer panel, theme/a11y checks) and the v2.0 regression suite stays green
+- [ ] **DOC-01**: `README.md` updated to reflect v3.0 features (interactive eval graph, premoves, opening explorer, theme parity/accessibility)
+- [ ] **DOC-02**: `ARCHITECTURE.md` updated (explorer proxy route, premove state flow, graph interaction layer, a11y/theme test infrastructure)
+- [ ] **DOC-03**: `PROGRESS.md` updated reflecting v2.0 + v3.0 completion status
+
+## Future Requirements
+
+Deferred, not in the current roadmap.
+
+### Play Mode
+
+- **P13-F01**: Multi-premove queue (depth 2+) with sequential execution and fail-cancels-rest semantics
+
+### Opening Explorer
+
+- **P14-F01**: Rating-band and date-range (since/until) filters for the Lichess online database
+- **P14-F02**: Per-user Lichess token in a settings UI (v3.0 uses a shared server-env token)
+
+### Eval Graph
+
+- **R6-F01**: Double-click fit-to-game zoom reset; vertical eval-range pan (anti-feature: auto-zoom on load)
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| R3 Cloud Engine Fallback (external auth + cloud delegation) | Excluded by user decision for v3.0 — local Stockfish WASM is the core value |
+| Multiplayer / real-time play | Carried from v2.0; not core value |
+| Puzzle generation / training modes | Carried from v2.0 |
+| Mobile app (React Native) | Carried from v2.0 |
+| Endgame tablebase integration | Carried from v2.0 |
+| Per-user Lichess token settings UI | Env-token MVP this milestone; deferred to P14-F02 |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| (filled by roadmap) | — | Pending |
+
+**Coverage:**
+- v3.0 requirements: 32 total
+- Mapped to phases: 0 (roadmap pending)
+- Unmapped: 32 ⚠️
+
+---
+*Requirements defined: 2026-12-04*
+*Last updated: 2026-12-04 after initial definition*
