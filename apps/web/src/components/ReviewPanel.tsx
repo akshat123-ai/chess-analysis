@@ -80,15 +80,20 @@ export const ReviewPanel = React.memo(() => {
     if (!reviewMode.autoPlay.active) return;
     const ms = speedMs[reviewMode.autoPlay.speed];
     const id = setTimeout(() => {
-      if (reviewMode.currentPly < totalPlies) {
-        const nextPly = reviewMode.currentPly + 1;
-        setReviewMode({ ...reviewMode, currentPly: nextPly });
-        goToPath(Array(nextPly).fill(0));
+      // Use getState() to avoid stale closure on currentPly (WR-03)
+      const state = useChessStore.getState();
+      if (state.reviewMode.currentPly < totalPlies) {
+        const nextPly = state.reviewMode.currentPly + 1;
+        state.setReviewMode({ ...state.reviewMode, currentPly: nextPly });
+        state.goToPath(Array(nextPly).fill(0));
       } else {
-        setReviewMode({ ...reviewMode, autoPlay: { ...reviewMode.autoPlay, active: false } });
+        state.setReviewMode({ ...state.reviewMode, autoPlay: { ...state.reviewMode.autoPlay, active: false } });
       }
     }, ms);
     return () => clearTimeout(id);
+    // Re-scheduling loop: this effect MUST re-run on every ply change so the
+    // next setTimeout is scheduled (E2E: "auto-play advances over time" + "stops
+    // at end"). getState() inside the callback additionally guards the read.
   }, [reviewMode.autoPlay.active, reviewMode.autoPlay.speed, reviewMode.currentPly, totalPlies]);
 
   // Keyboard handler

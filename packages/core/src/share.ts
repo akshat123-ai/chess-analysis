@@ -31,7 +31,9 @@ export async function parseSharePayload(hash: string): Promise<SharePayload | nu
   try {
     const mod = await import('lz-string');
     decompress = mod.decompressFromEncodedURIComponent;
-  } catch {
+  } catch (e) {
+    // Only suppress decompression failures, not module load failures (WR-05)
+    if (e instanceof Error && e.name === 'ChunkLoadError') throw e;
     return null;
   }
 

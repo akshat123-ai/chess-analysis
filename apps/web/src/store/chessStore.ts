@@ -143,6 +143,10 @@ export interface ChessState {
   activeTab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review';
   setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review') => void;
 
+  // Share-hash loading guard (prevents async IndexedDB hydration from clobbering share payload)
+  _loadingFromShareHash: boolean;
+  loadFromShareHashTimeout: ReturnType<typeof setTimeout> | null;
+
   // Play Mode State (Part 3)
   playMode: PlayModeState;
 
@@ -346,6 +350,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
   pgn: null,
   flipped: false,
   resigned: null,
+  _loadingFromShareHash: false,
+  loadFromShareHashTimeout: null,
 
   activeTab: 'summary' as const,
   setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review') => {
@@ -599,11 +605,34 @@ export const useChessStore = create<ChessState>((set, get) => ({
     const { parseSharePayload } = await import('@chess/core');
     const payload = await parseSharePayload(hash);
     if (!payload) throw new Error('INVALID_HASH');
+    // Guard against async IndexedDB hydration clobbering share payload (WR-01)
+    set({ _loadingFromShareHash: true });
     get().loadPgn(payload.pgn);
     if (payload.ann) {
       set(s => ({ annotations: { ...s.annotations, annotationsByFen: payload.ann! } }));
     }
-    setTimeout(() => get().goToPath(Array(Math.min(payload.ply, 100)).fill(0)), 0);
+    if (payload.summary) {
+      // Restore summary; the async IndexedDB hydration in loadPgn will overwrite
+      // classifications but we preserve the summary for immediate display
+      set(s => ({ summary: payload.summary! }));
+    }
+    // Clamp to actual game length (mainline depth) instead of hardcoded 100 (CR-03)
+    const state = get();
+    let maxPly = 0;
+    let node = state.tree.root;
+    while (node.children && node.children.length > 0) {
+      node = node.children[0];
+      maxPly++;
+    }
+    const targetPly = Math.min(payload.ply, maxPly);
+    // Track timeout ID for cleanup (WR-02)
+    const timeoutId = setTimeout(() => {
+      set(s => ({ loadFromShareHashTimeout: null }));
+      get().goToPath(Array(targetPly).fill(0));
+    }, 0);
+    set({ loadFromShareHashTimeout: timeoutId });
+    // Clear the guard after navigation fires
+    setTimeout(() => set({ _loadingFromShareHash: false }), 0);
   },
 
   setFlipped: (valOrFn) => {
@@ -651,6 +680,12 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
   loadPgn: (pgn: string) => {
     try {
+      // Clear any pending share-hash navigation (WR-02)
+      const timeout = get().loadFromShareHashTimeout;
+      if (timeout !== null) {
+        clearTimeout(timeout);
+        set({ loadFromShareHashTimeout: null });
+      }
       // Parse PGN with annotation extraction (Phase 05)
       const { trees, annotationsByFen } = parsePgnAnnotations(pgn);
       if (trees.length === 0) throw new InvalidPgnError('No games found in PGN');
@@ -675,15 +710,16 @@ export const useChessStore = create<ChessState>((set, get) => ({
       });
 
       // Asynchronously hydrate saved IndexedDB analysis/annotations in background
-      // Guard with pgn check to prevent race conditions if loadPgn called again
+      // Guard with pgn check + _loadingFromShareHash flag to prevent race conditions
+      // if loadPgn called again OR if we're loading from a share hash (share payload is authoritative)
       const currentPgn = pgn;
       (async () => {
         try {
           const store = await createGameAnalysisStore();
           const id = computePgnHash(currentPgn);
           const record = await store.get(id);
-          // Only hydrate if this PGN is still the current one
-          if (get().pgn === currentPgn && record) {
+          // Only hydrate if this PGN is still the current one AND not loading from share hash
+          if (get().pgn === currentPgn && !get()._loadingFromShareHash && record) {
             get().loadAnnotations(record);
             // Also restore full analysis data if available
             if (record.analysis) {

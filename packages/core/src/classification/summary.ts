@@ -1,6 +1,5 @@
 import { calculateAcpl, calculateGameAccuracy, weightedMean, harmonicMean, populationStandardDeviation } from './accuracy';
 import { CriticalMoment, GameClassificationSummary, MoveClass, MoveClassification, PlayerStats } from './types';
-import { calculateMaterial } from '../material';
 
 function createEmptyCounts(): Record<MoveClass, number> {
   return {
