@@ -1,5 +1,16 @@
 # Chess Analysis Web App Upgrade
 
+## Current Milestone: v3.0 Full Release
+
+**Goal:** Complete the interactive experience — explorable eval graph, play-mode premoves, Lichess opening explorer — and bring the whole app to full release polish: theme parity, WCAG 2.1 AA accessibility, performance budgets, full E2E coverage, and updated docs.
+
+**Target features:**
+- Interactive Eval Graph + Tooltips: pan/zoom SVG `EvalGraph`, hover tooltips (move SAN, eval, win%, classification/coach summary), click-to-navigate to board position
+- Play-Mode Premoves: single/queued premoves on `ChessBoard`/`PlayPanel` with visual highlight, cancelable (right-click/Escape), executed on Stockfish reply via `@chess/core`
+- Lichess Opening Explorer / Masters stats: panel proxied through `@chess/server` (reusing `importers/fetcher.ts` SSRF + byte-cap + 429 protections), graceful offline fallback
+- Theme parity (dark/light) across all v2.0 + v3.0 components; WCAG 2.1 AA axe + keyboard pass; <17 ms ply-step render budget; <610,092 B initial bundle budget
+- Full integration testing (root typecheck/lint/test + `check-test-counts.mjs` + Playwright E2E) and updated `README.md`, `ARCHITECTURE.md`, `PROGRESS.md`
+
 ## What This Is
 
 A local-first chess analysis platform: Stockfish WASM engine with Multi-PV lines, Lichess-grade move classification, persistent analysis caching, ECO opening detection, an annotation drawing layer, a zero-scroll side-by-side layout, and a structured Game Review Mode with compressed shareable analysis URLs.
@@ -38,15 +49,17 @@ Monorepo using pnpm workspaces with 4 packages:
 
 ### Active
 
-- [ ] R3 Cloud Engine Fallback (Phase 3, never started)
-- [ ] R6 Interactive Eval Graph — pan/zoom + graph-point tooltips (Phase 4, deferred from Milestone 2)
-- [ ] R7 Move Classification Tooltips on graph points (move-list coverage shipped via CoachCard; graph tooltips pending with R6)
-- [ ] R12 Dark/Light Theme Parity (Phase 7)
-- [ ] NFR2 Accessibility WCAG 2.1 AA (Phase 7)
-- [ ] NFR3 Browser Support matrix (Phase 8)
+- [ ] R6 Interactive Eval Graph — pan/zoom on SVG `EvalGraph`, graph-point tooltips (v3.0)
+- [ ] R7 Move Classification Tooltips on graph points — richer hover tooltip: SAN, eval, win%, classification/coach summary (move-list coverage shipped via CoachCard in v2.0; graph tooltips land with R6)
+- [ ] P13 Play-Mode Premoves — single/queued premove with highlight, cancelable, executed on Stockfish reply (v3.0)
+- [ ] P14 Lichess Opening Explorer — server-proxied explorer/Masters stats with offline fallback (v3.0)
+- [ ] R12 Dark/Light Theme Parity across all v2.0 + v3.0 components (v3.0)
+- [ ] NFR2 Accessibility WCAG 2.1 AA — axe + full keyboard navigation pass (v3.0)
+- [ ] NFR3 Browser Support matrix + full integration testing + docs (v3.0)
 
 ### Out of Scope
 
+- R3 Cloud Engine Fallback — external auth + cloud engine delegation explicitly excluded from v3.0; local Stockfish WASM is the core value
 - Multiplayer / real-time play
 - Puzzle generation / training modes
 - Mobile app (React Native)
@@ -82,5 +95,22 @@ Known debt: 6 legacy E2E specs fail with port-3001 engine-server EADDRINUSE flak
 
 TypeScript, React 18, Zustand, Vite, Express, Stockfish WASM (pthread + single-thread fallback), node:sqlite, IndexedDB, lz-string, Vitest, Playwright, pnpm workspaces
 
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
 ---
-*Last updated: 2026-12-04 after v2.0 milestone*
+*Last updated: 2026-12-04 at v3.0 milestone start*
