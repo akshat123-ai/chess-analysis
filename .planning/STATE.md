@@ -225,7 +225,11 @@ Total Phases: 2
     - 8 sharing E2E scenarios (`phase6-sharing.spec.ts`): 3 entry points, URL < 2000 chars, load-from-share restores ply + annotations, malformed/wrong-version banner, too-long Download .pgn
     - App fixes surfaced by the new tests: ReviewPanel `]` key (D-13) + critical-counter semantics; page.tsx `#s=` mount wiring (Rule 2); PGN-menu backdrop z-40→z-20 (header z-30 stacking context was swallowing menu clicks — real user bug); chessStore `as any` lint blocker removed
     - Gates: bundle budget 443 KB < 610,092 B (lz-string confirmed out of first-load chunks), `pnpm typecheck` green, `pnpm lint` green; 6 legacy E2E failures are the documented pre-existing port-3001 engine-server flakes (EADDRINUSE cascade / analyze HTML response), untouched by this plan's client-side changes
- 25. **Next: Phase 06 CLOSEOUT — run `/gsd-verify-work 06`** — all 6 Phase 06 plans executed; requirements R10, R11, NFR1 marked complete
+ 26. [x] **Phase 06 UAT complete** (commit 6a7d3be; fix commit ade29d1):
+    - 06-UAT.md: 24/24 checks passing — 15 automated coverage + 9 human-confirmed (tests 1–5, 7–9 verified by user against the E2E suites; test 6 found + fixed)
+    - UAT issue 1: PGN-menu Share Link copied silently with no toast feedback — fixed in `apps/web/src/app/page.tsx` (dedicated `pgn-share-toast` testid; Link copied/Undo, Clipboard blocked, TOO_LONG + Download .pgn action, mirroring SummaryPanel/ReviewPanel); `phase6-sharing.spec.ts` extended to 9 tests (PGN-menu Link-copied + PGN-menu TOO_LONG download cases), 9/9 green
+    - Gates re-verified on the fix: typecheck ✓, lint ✓, bundle 542.75 KB < 595.79 KB gate (lz-string out of first-load)
+ 27. **Next: Phase 06 CLOSEOUT — run `/gsd-execute-phase 06`** to run the verification step (gsd-verifier → 06-VERIFICATION.md); UAT is complete
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
@@ -258,9 +262,9 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-04 (resume session)
-**Stopped at:** Phase 06 all 6 plans executed — 06-04 STATE records reconciled (item 23 inserted, perf P04 row added), pause handoff consumed. Next: `/gsd-verify-work 06`
-**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-06-SUMMARY.md
+**Last session:** 2026-12-04 (UAT session)
+**Stopped at:** Phase 06 UAT complete — 24/24 checks passing; PGN-menu toast gap fixed (ade29d1) and re-verified by E2E (9/9 sharing). Next: `/gsd-execute-phase 06` (verification step → 06-VERIFICATION.md), then milestone flow
+**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-UAT.md
 
 ## Performance Metrics
 
