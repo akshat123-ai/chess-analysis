@@ -100,6 +100,10 @@ human_verification:
   - test: "Visual regression: dark/light themes for AnnotationLayer, MoveArrows legend, MoveList inspector, PGN menu"
     expected: "No visual regressions vs baseline"
     why_human: "Playwright visual tests exist but not executed this session"
+audit_acknowledged:
+  milestone: 2
+  at: 2026-12-04
+  status: gaps_found
 ---
 
 # Phase 5: Annotation Layer + Side-by-Side Layout Verification Report

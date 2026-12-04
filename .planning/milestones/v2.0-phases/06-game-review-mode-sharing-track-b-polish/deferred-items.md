@@ -8,3 +8,4 @@
 - **Origin:** Pre-existing at base commit 41d2b15 (introduced by 06-01/06-03 share module work, committed before 06-05 started)
 - **Why deferred:** chessStore.ts is not in 06-05's allowed file set (06-05 scope: SummaryPanel.tsx, page.tsx, MoveList.tsx, summaryPanel.test.tsx). Parallel 06-04 plan also shares the store file. Fix belongs to a store-owning plan or a lint-cleanup pass.
 - **Impact:** `pnpm lint` exits 1 with this single error; all 06-05 files are lint-clean. Typecheck and all 287 web unit tests pass.
+  status: acknowledged
