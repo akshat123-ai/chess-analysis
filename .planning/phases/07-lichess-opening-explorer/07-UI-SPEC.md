@@ -1,10 +1,11 @@
 ---
 phase: "7"
 slug: "lichess-opening-explorer"
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-04"
+reviewed_at: "2026-12-04"
 ---
 
 # Phase 7 — UI Design Contract
@@ -107,7 +108,7 @@ Additional copy elements:
 
 ## UI Considerations
 
-Applicable state considerations resolved: 6 covered, 1 backstop, 0 unresolved
+Applicable state considerations resolved: 8 covered, 1 backstop, 0 unresolved
 
 | Category | Element(s) | Status | Resolution / Reason |
 |----------|------------|--------|---------------------|
@@ -117,8 +118,12 @@ Applicable state considerations resolved: 6 covered, 1 backstop, 0 unresolved
 | error | Lichess unreachable (offline, 429, 401, 5xx) | ✅ covered | Inline fallback banner: "Explorer unavailable — using local ECO book" + Retry Connection button + local ECO book continuations |
 | error | Server proxy error (500, network) | ✅ covered | Same fallback banner; never triggers global error banner |
 | partial | Some moves have ECO data, others don't | ✅ covered | ECO badge renders only when `opening.eco`/`opening.name` present; no empty badge |
+| populated | Explorer moves table (happy path, typical volume) | ✅ covered | Each row renders move SAN, three-segment win/draw/loss bar, average rating, and ECO badge when present; bar segments proportional to white/draw/black totals; rows ordered by total games descending |
+| zero-one-many | Explorer moves table (1 move vs many) | ✅ covered | Table renders identically at 1 row or 100+ rows — no count-dependent copy; container scrolls rather than growing the panel |
 | overflow | Moves table exceeds panel height (many moves) | 🧪 backstop | Table container has `max-h-[calc(100%-120px)] overflow-y-auto` — visual regression test at verify time |
 | long-text | Opening name truncation in ECO badge | ✅ covered | EcoBadge uses `truncate` + `maxWidth` prop; tooltip shows full name on hover |
+
+Manual review of unclassified surfaces (UI-consideration probe, 2026-12-04): database selector pills (E2), ECO badge (E4), attribution link (E9), and win% tooltip (E10) are static client-side controls with no async data — no additional state categories apply beyond the partial/long-text coverage already recorded for E4. User confirmed no missed element kinds.
 
 ---
 
@@ -139,12 +144,12 @@ The primary visual anchor of the `OpeningExplorerPanel` is the **moves table win
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved — gsd-ui-checker verified 2026-12-04 (all 7 dimensions PASS, 0 BLOCK, 0 FLAG)
