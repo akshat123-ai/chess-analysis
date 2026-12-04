@@ -1,15 +1,15 @@
 ---
 gsd_state_version: "1.0"
 status: in_progress
-stopped_at: Phase 06 Plan 06 complete — all 6 plans executed, awaiting /gsd-verify-work 06
-last_updated: "2026-12-04T07:18:50.855Z"
-state_head: f7c5b6c8ba810390bd52aaa63f5aa7f3115245c9
+stopped_at: Phase 06 COMPLETE — verification passed, ready for Milestone 2 closeout
+last_updated: "2026-12-04T20:05:00.000Z"
+state_head: a0e737d
 progress:
   total_phases: 8
-  completed_phases: 2
-  total_plans: 11
-  completed_plans: 11
-  percent: 25
+  completed_phases: 3
+  total_plans: 17
+  completed_plans: 17
+  percent: 37.5
 ---
 
 Total Phases: 2
@@ -178,18 +178,18 @@ Total Phases: 2
 5. ~~Execute Phase 1 Plan 02: Persistent Cache (SQLite + IndexedDB)~~ ✅ DONE
 6. ~~Execute Phase 1 Plan 03: ECO Opening Book~~ ✅ DONE
 7. ~~Execute Phase 1 Plan 04: Request Deduplication~~ ✅ DONE
-8. ~~Phase 1 CLOSEOUT: Commit all changes, update ROADMAP.md, run `/gsd-verify-work 1`~~ ✅ DONE
+- [x] **Phase 1 CLOSEOUT: Commit all changes, update ROADMAP.md, run `/gsd-verify-work 1`**
 9. ~~Run `/gsd-discuss-phase 2` for "Engine Power + Interactive UI" scope~~ ✅ DONE — `02-CONTEXT.md` locked
 10. ~~Run `gsd-plan-phase 2` to create detailed PLAN.md~~ ✅ DONE
 11. ~~Execute Phase 2 Plan 01~~ ✅ DONE
 12. ~~Execute Phase 2 Plan 02~~ ✅ DONE
 13. ~~Execute Phase 2 Plan 03~~ ✅ DONE
 14. ~~Execute Phase 2 Plan 04~~ ✅ DONE
-15. **Phase 2 CLOSEOUT: All 4 plans complete, all test suites green, commit d334ca7**
+- [x] **Phase 2 CLOSEOUT: All 4 plans complete, all test suites green, commit d334ca7**
 16. ~~Phase 5 Plan 01: Core Foundation~~ ✅ DONE
 17. ~~Phase 5 Plan 02: Rendering + Layout + Threat~~ ✅ DONE — Per-FEN AnnotationLayer, filled-square shape, Shift+right-click, red Show Threat arrow + legend toggle, layout.css inspector strip + mobile growth (commits e4939aa, d3fc686)
 18. ~~Phase 5 Plan 03: MoveList UI + PGN Actions~~ ✅ DONE — Context menu (right-click/kebab/Shift+F10), confirm popover, undo toast, PGN toolbar, inspector (NAG chips + comment autosave), row indicators, header PGN menu (commits 8fcee1e, 9586a32, f84f035)
-19. **Next: Phase 5 CLOSEOUT — run `/gsd-verify-work 5`** — All 3 Phase 5 plans complete, all suites green
+- [x] **Phase 5 CLOSEOUT — run `/gsd-verify-work 5` — All 3 Phase 5 plans complete, all suites green**
 20. [x] **Phase 06 Plan 01 executed** — Review Mode tracer + share module (commit a2c07ce):
     - Core: `share.ts` with SharePayload, buildSharePayload/parseSharePayload/buildShareUrlWithDegradation, lazy lz-string
     - Store: reviewMode state slice (active/currentPly/autoPlay), setReviewMode, buildShareUrl, loadFromShareHash; auto-pause on makeMove/enterDrill/tab-switch
@@ -229,7 +229,7 @@ Total Phases: 2
     - 06-UAT.md: 24/24 checks passing — 15 automated coverage + 9 human-confirmed (tests 1–5, 7–9 verified by user against the E2E suites; test 6 found + fixed)
     - UAT issue 1: PGN-menu Share Link copied silently with no toast feedback — fixed in `apps/web/src/app/page.tsx` (dedicated `pgn-share-toast` testid; Link copied/Undo, Clipboard blocked, TOO_LONG + Download .pgn action, mirroring SummaryPanel/ReviewPanel); `phase6-sharing.spec.ts` extended to 9 tests (PGN-menu Link-copied + PGN-menu TOO_LONG download cases), 9/9 green
     - Gates re-verified on the fix: typecheck ✓, lint ✓, bundle 542.75 KB < 595.79 KB gate (lz-string out of first-load)
- 27. **Next: Phase 06 CLOSEOUT — run `/gsd-execute-phase 06`** to run the verification step (gsd-verifier → 06-VERIFICATION.md); UAT is complete
+- [x] **Phase 6 CLOSEOUT: All 6 plans complete, verification passed (18/18 must-haves), 06-VERIFICATION.md created, commit a0e737d** — Phase 06 complete
 
 ## Key Technical Context
 - **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
