@@ -1,7 +1,7 @@
 ---
 gsd_state_version: "1.0"
 status: Awaiting next milestone
-stopped_at: Phase 06 COMPLETE — verification passed, ready for Milestone 2 closeout
+stopped_at: Milestone v2.0 complete and archived (tag v2.0) — next: /gsd-new-milestone
 last_updated: "2026-12-04T11:16:38.788Z"
 last_activity: 2026-12-04
 last_activity_desc: Milestone v2.0 completed and archived
@@ -264,9 +264,9 @@ Total Phases: 2
 
 ## Session
 
-**Last session:** 2026-12-04 (UAT session)
-**Stopped at:** Phase 06 UAT complete — 24/24 checks passing; PGN-menu toast gap fixed (ade29d1) and re-verified by E2E (9/9 sharing). Next: `/gsd-execute-phase 06` (verification step → 06-VERIFICATION.md), then milestone flow
-**Resume file:** .planning/phases/06-game-review-mode-sharing-track-b-polish/06-UAT.md
+**Last session:** 2026-12-04 (Milestone closeout)
+**Stopped at:** Milestone v2.0 "Interactive Review Experience" complete and archived (tag v2.0) — roadmap/requirements/phases archived to `.planning/milestones/v2.0-*`; REQUIREMENTS.md removed for the next milestone
+**Resume file:** .planning/MILESTONES.md
 
 ## Performance Metrics
 
