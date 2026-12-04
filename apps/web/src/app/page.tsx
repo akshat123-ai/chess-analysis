@@ -136,7 +136,22 @@ export default function Page() {
   // Initialize preferences on client mount to prevent SSR hydration mismatch
   useEffect(() => {
     useChessStore.getState().initPreferences();
-    useChessStore.getState().initializeFromStore();
+    // R11: a #s= share hash takes over initial load — restore the shared game,
+    // ply and annotations; anything unparsable surfaces the UI-SPEC banner.
+    // Otherwise fall back to the most recent locally saved game.
+    const shareHash = typeof window !== 'undefined' ? window.location.hash : '';
+    if (shareHash.startsWith('#s=')) {
+      useChessStore
+        .getState()
+        .loadFromShareHash(shareHash)
+        .catch(() => {
+          useChessStore.setState({
+            error: 'Unsupported share format. The link may be from an older version.',
+          });
+        });
+    } else {
+      useChessStore.getState().initializeFromStore();
+    }
   }, []);
 
   // Expose store for E2E tests (run on client only)
@@ -492,9 +507,12 @@ export default function Page() {
       </header>
 
       {/* Close PGN menu on outside click / Escape */}
+      {/* PGN menu click-away backdrop — must sit BELOW the header (z-30):
+          the menu lives inside the header's stacking context, so a backdrop
+          above z-30 would swallow clicks on the menu items themselves. */}
       {showPgnMenu && (
         <div
-          className="fixed inset-0 z-40"
+          className="fixed inset-0 z-20"
           onClick={() => setShowPgnMenu(false)}
           onKeyDown={(e) => { if (e.key === 'Escape') setShowPgnMenu(false); }}
           role="presentation"

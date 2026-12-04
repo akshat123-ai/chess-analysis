@@ -575,7 +575,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
     const result = await buildShareUrlWithDegradation({
       pgn,
       ply: state.currentPath.length,
-      ann: state.annotations.annotationsByFen as any,
+      ann: state.annotations.annotationsByFen,
       summary: state.summary || undefined,
     });
     if (result.tooLong) {
