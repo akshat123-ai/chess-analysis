@@ -128,6 +128,8 @@ export default function Page() {
   const [showEditor, setShowEditor] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showPgnMenu, setShowPgnMenu] = useState(false);
+  const [pgnShareToast, setPgnShareToast] = useState<{ message: string; action?: { label: string; onClick: () => void } } | null>(null);
+  const pgnShareToastTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeTab = useChessStore((s) => s.activeTab);
   const setActiveTab = useChessStore((s) => s.setActiveTab);
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -153,6 +155,34 @@ export default function Page() {
       useChessStore.getState().initializeFromStore();
     }
   }, []);
+
+  // Cleanup PGN-menu share toast timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (pgnShareToastTimer.current) clearTimeout(pgnShareToastTimer.current);
+    };
+  }, []);
+
+  // TOO_LONG fallback: download the annotated PGN (same filename rule as
+  // SummaryPanel's triggerDownloadPgnFallback).
+  const triggerDownloadPgnFallback = () => {
+    const state = useChessStore.getState();
+    const pgn = exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen);
+    if (!pgn) return;
+    const whiteName = (state.tree.headers.White || 'White').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'White';
+    const blackName = (state.tree.headers.Black || 'Black').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'Black';
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const filename = `${whiteName}-${blackName}-${dateStr}.pgn`;
+    const blob = new Blob([pgn], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
   // Expose store for E2E tests (run on client only)
   if (typeof window !== 'undefined') {
@@ -463,43 +493,65 @@ export default function Page() {
                   data-testid="pgn-menu-share-link"
                   role="menuitem"
                   onClick={async () => {
+                    setShowPgnMenu(false);
                     try {
                       const url = await useChessStore.getState().buildShareUrl();
                       try {
                         await navigator.clipboard.writeText(url);
+                        setPgnShareToast({ message: 'Link copied' });
                       } catch {
-                        // ignore clipboard errors in tests
+                        setPgnShareToast({ message: 'Clipboard blocked. Link ready — press Ctrl+C' });
                       }
+                      if (pgnShareToastTimer.current) clearTimeout(pgnShareToastTimer.current);
+                      pgnShareToastTimer.current = setTimeout(() => setPgnShareToast(null), 3000);
                     } catch (err) {
                       const msg = err instanceof Error ? err.message : String(err);
                       if (msg === 'TOO_LONG') {
-                        // Trigger download using the same logic as MoveList
-                        const state = useChessStore.getState();
-                        const pgn = exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen);
-                        if (pgn) {
-                          const whiteName = (state.tree.headers.White || 'White').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'White';
-                          const blackName = (state.tree.headers.Black || 'Black').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'Black';
-                          const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-                          const filename = `${whiteName}-${blackName}-${dateStr}.pgn`;
-                          const blob = new Blob([pgn], { type: 'text/plain;charset=utf-8' });
-                          const url = URL.createObjectURL(blob);
-                          const a = document.createElement('a');
-                          a.href = url;
-                          a.download = filename;
-                          document.body.appendChild(a);
-                          a.click();
-                          document.body.removeChild(a);
-                          URL.revokeObjectURL(url);
-                        }
+                        // Persist until the user acts — mirrors SummaryPanel's TOO_LONG toast.
+                        setPgnShareToast({
+                          message: 'Game too long for URL — use Download .pgn',
+                          action: { label: 'Download .pgn', onClick: () => { triggerDownloadPgnFallback(); setPgnShareToast(null); } },
+                        });
+                      } else {
+                        useChessStore.setState({ error: msg });
                       }
                     }
-                    setShowPgnMenu(false);
                   }}
                   className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
                 >
                   <Share2 size={14} aria-hidden="true" />
                   <span>Share Link</span>
                 </button>
+              </div>
+            )}
+
+            {/* PGN-menu share toast (same feedback as SummaryPanel/ReviewPanel) */}
+            {pgnShareToast && (
+              <div
+                data-testid="pgn-share-toast"
+                className="absolute right-0 top-full mt-1 z-50 bg-[var(--surface-2)] border border-[var(--surface-border)] text-[var(--text-primary)] text-xs px-3 py-2 rounded-lg shadow-lg"
+                role="status"
+                aria-live="polite"
+              >
+                {pgnShareToast.message}
+                {pgnShareToast.action && (
+                  <button
+                    data-testid="pgn-share-toast-action"
+                    onClick={pgnShareToast.action.onClick}
+                    className="ml-2 text-[var(--accent)] underline cursor-pointer"
+                  >
+                    {pgnShareToast.action.label}
+                  </button>
+                )}
+                {!pgnShareToast.action && pgnShareToast.message === 'Link copied' && (
+                  <button
+                    data-testid="pgn-share-toast-action"
+                    onClick={() => setPgnShareToast(null)}
+                    className="ml-2 text-[var(--accent)] underline cursor-pointer"
+                  >
+                    Undo
+                  </button>
+                )}
               </div>
             )}
           </div>

@@ -3,8 +3,8 @@
  *
  * Covers the R11 shareable-analysis-URL flows end to end:
  *   1. Entry points: ReviewPanel "Share Link", SummaryPanel share button and
- *      the PGN menu item all put a #s= URL on the clipboard; the panels show
- *      the "Link copied" toast (PGN menu copies silently per spec).
+ *      the PGN menu item all put a #s= URL on the clipboard and show the
+ *      "Link copied" toast.
  *   2. Loading a shared URL in a fresh session restores the shared ply and
  *      the annotations (mount wiring calls loadFromShareHash).
  *   3. Malformed and wrong-version hashes surface the error banner with the
@@ -155,7 +155,7 @@ test.describe('Phase 6 sharing: entry points', () => {
     expect(url).toContain('#s=');
   });
 
-  test('PGN menu share item copies a #s= URL', async ({ page }) => {
+  test('PGN menu share item copies a #s= URL and shows the Link-copied toast', async ({ page }) => {
     await grantClipboard(page);
     await gotoApp(page);
     await loadPgn(page, GAME_PGN);
@@ -164,6 +164,8 @@ test.describe('Phase 6 sharing: entry points', () => {
     await expect(page.locator('[data-testid="pgn-menu"]')).toBeVisible();
     await page.locator('[data-testid="pgn-menu-share-link"]').click();
 
+    // The PGN menu now shows the same toast feedback as the panel entry points.
+    await expect(page.locator('[data-testid="pgn-share-toast"]')).toContainText('Link copied');
     const url = await readClipboard(page);
     expect(url).toContain('#s=');
   });
@@ -272,6 +274,24 @@ test.describe('Phase 6 sharing: too-long game', () => {
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('[data-testid="share-link-toast-action"]').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/\.pgn$/);
+  });
+
+  test('over-budget game offers Download .pgn from the PGN-menu toast and downloads', async ({ page }) => {
+    await gotoApp(page);
+    const longPgn = generateTooLongPgn();
+    await loadPgn(page, longPgn);
+
+    await page.locator('[data-testid="header-more-btn"]').click();
+    await expect(page.locator('[data-testid="pgn-menu"]')).toBeVisible();
+    await page.locator('[data-testid="pgn-menu-share-link"]').click();
+
+    const toast = page.locator('[data-testid="pgn-share-toast"]');
+    await expect(toast).toContainText('Game too long for URL — use Download .pgn');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('[data-testid="pgn-share-toast-action"]').click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.pgn$/);
   });
