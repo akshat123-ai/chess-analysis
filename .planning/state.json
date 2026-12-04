@@ -1,12 +1,12 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": null,
+  "milestone": "v3.0",
   "phases": [],
   "next": {
     "command": "/gsd-debug",
     "label": "Debug the blocker",
     "reason": "Blocked · 1 blocker(s) — resolve before continuing"
   },
-  "updated_at": "2026-12-04T11:16:38.858Z"
+  "updated_at": "2026-12-04T12:00:38.492Z"
 }
