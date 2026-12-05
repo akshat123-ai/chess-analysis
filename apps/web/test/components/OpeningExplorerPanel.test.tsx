@@ -125,7 +125,7 @@ describe('OpeningExplorerPanel component', () => {
 
   it('shows pulsing loading skeletons while a request is in flight', async () => {
     vi.useFakeTimers();
-    global.fetch = vi.fn(() => new Promise(() => {})); // stays pending
+    global.fetch = vi.fn(() => new Promise<Response>(() => {})); // stays pending
     render(<OpeningExplorerPanel isActive />);
 
     await tick(350);

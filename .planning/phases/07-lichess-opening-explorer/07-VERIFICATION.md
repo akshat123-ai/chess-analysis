@@ -4,20 +4,31 @@ verified: 2026-12-05T13:55:00Z
 status: gaps_found
 score: 6/7 must-haves verified
 covered_files:
-  - apps/server/src/routes/explorer.ts
-  - apps/server/src/cache-backend.ts
-  - apps/server/src/importers/fetcher.ts
+  - .planning/phases/07-lichess-opening-explorer/07-00-PLAN.md
+  - .planning/phases/07-lichess-opening-explorer/07-00-SUMMARY.md
+  - .planning/phases/07-lichess-opening-explorer/07-01-PLAN.md
+  - .planning/phases/07-lichess-opening-explorer/07-01-SUMMARY.md
+  - .planning/phases/07-lichess-opening-explorer/07-02-PLAN.md
+  - .planning/phases/07-lichess-opening-explorer/07-02-SUMMARY.md
+  - .planning/phases/07-lichess-opening-explorer/07-03-PLAN.md
+  - .planning/phases/07-lichess-opening-explorer/07-03-SUMMARY.md
+  - .planning/phases/07-lichess-opening-explorer/07-04-PLAN.md
+  - .planning/phases/07-lichess-opening-explorer/07-04-SUMMARY.md
+  - .planning/phases/07-lichess-opening-explorer/07-05-PLAN.md
   - apps/server/src/app.ts
+  - apps/server/src/cache-backend.ts
   - apps/server/src/config.ts
   - apps/server/src/importers/config.ts
-  - apps/server/test/explorer.test.ts
+  - apps/server/src/importers/fetcher.ts
+  - apps/server/src/routes/explorer.ts
   - apps/server/test/explorer-cache.test.ts
-  - apps/web/src/components/OpeningExplorerPanel.tsx
+  - apps/server/test/explorer.test.ts
   - apps/web/src/app/page.tsx
+  - apps/web/src/components/OpeningExplorerPanel.tsx
   - apps/web/src/store/chessStore.ts
   - apps/web/test/components/OpeningExplorerPanel.test.tsx
   - apps/web/test/e2e/explorer.spec.ts
-covered_digest: "v4:sha256:a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456"
+covered_digest: "v4:sha256:786bdb796f753c64b518b1991bb9dcd061d97e3756ff80bb19d8e63ab55a2828"
 behavior_unverified: 1
 overrides_applied: 0
 re_verification:
@@ -114,6 +125,9 @@ human_verification:
 | Web component tests | `pnpm --filter @chess/web test:unit -- OpeningExplorerPanel` | 21 tests pass | ✓ PASS |
 | Bundle budget | `pnpm --filter @chess/web test:bundle-budget` | 542.75 KB / 595.79 KB | ✓ PASS |
 | E2E happy path | `pnpm --filter @chess/web test:e2e -- explorer.spec.ts` | 1 skipped (stub) | ✗ FAIL |
+| Full suite `pnpm test` (root) | `pnpm test` | core 317 ✓, engine 64 ✓, server 196/198 ✓ (2 pre-existing stockfish env failures), web-unit 309 ✓; E2E: 169 pass, 5 fail (4 EADDRINUSE + 1 pre-existing perf), 34 did not run (cascade), 1 skipped (explorer E2E stub) | ⚠️ PARTIAL |
+
+**Note on full-suite E2E failures:** 4 of the 5 E2E failures are `EADDRINUSE` on port 3001 (a dev/test server was left running on the host — environmental, not caused by Phase 7). The 5th is the pre-existing `board.spec.ts` 1000-ply performance flake. The explorer E2E stub (`explorer.spec.ts`) is skipped as expected (Plan 07-05 not executed). Phase 7's own unit-level suites (server + web component) are fully green.
 
 ### Probe Execution
 
@@ -149,11 +163,11 @@ No `TBD`, `FIXME`, `XXX` markers found in Phase 7 implementation files.
 
 ### Gaps Summary
 
-**1 Blocker Gap:** Plan 07-05 (Client component and E2E tests) has not been executed. The E2E test file `apps/web/test/e2e/explorer.spec.ts` contains only a `test.skip()` placeholder. This means the Phase 7 feature lacks Playwright E2E coverage for the happy path (open panel, switch DB, click move, fallback behavior).
+**1 Blocker Gap:** Plan 07-05 (Client component and E2E tests) has not been executed. The E2E test file `apps/web/test/e2e/explorer.spec.ts` contains only a `test.skip()` placeholder. This means the Phase 7 feature lacks Playwright E2E coverage for the happy path (open panel, switch DB, click move, fallback behavior). Confirmed by full-suite run: `explorer.spec.ts` is the "1 skipped" E2E entry.
 
 **1 Behavior-Unverified Truth:** Success Criterion #4 (rapid position changes debounce requests) is implemented in code and unit-tested with fake timers, but the real browser network behavior (actual AbortController cancellation, real request timing) has not been verified. This requires manual testing with DevTools Network tab.
 
-**2 Pre-existing Environmental Failures:** `play.test.ts` and `shutdown.test.ts` each have 1 test failing due to stray `stockfish.exe` processes on the Windows host. These are documented in `deferred-items.md` and are NOT caused by Phase 7 changes.
+**2 Pre-existing Environmental Failures (full-suite context):** `play.test.ts` + `shutdown.test.ts` (stray stockfish.exe processes) and 4 E2E `EADDRINUSE` on port 3001 + 1 pre-existing `board.spec.ts` performance flake. All are host-environment artifacts documented in `deferred-items.md` and unrelated to Phase 7 changes.
 
 ---
 

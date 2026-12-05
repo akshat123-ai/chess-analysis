@@ -233,7 +233,7 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
       )}
 
       {/* Moves table */}
-      {data && (
+      {data && data.moves.length > 0 && (
         <div className="space-y-1 flex-1 overflow-auto" role="list" aria-label="Opening moves">
           {data.moves.map((m, i) => {
             const moveTotal = m.white + m.draws + m.black;
