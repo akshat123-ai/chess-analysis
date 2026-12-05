@@ -101,7 +101,7 @@ export const explorerRoutes: FastifyPluginAsync = async (fastify: FastifyInstanc
       if (error instanceof ImportError) {
         switch (error.code) {
           case 'UPSTREAM_RATE_LIMITED': {
-            const retryAfter = (error as ImportError & { retryAfter?: number }).retryAfter || 60;
+            const retryAfter = error.retryAfterSeconds || 60;
             return reply.status(429).header('Retry-After', String(retryAfter)).send({
               error: 'UPSTREAM_RATE_LIMITED',
               message: error.message,
@@ -110,7 +110,14 @@ export const explorerRoutes: FastifyPluginAsync = async (fastify: FastifyInstanc
           }
           case 'UPSTREAM_AUTH_FAILED':
             return reply.status(502).send({ error: 'UPSTREAM_AUTH_FAILED', message: 'Upstream authentication failed' });
+          case 'IMPORT_TOO_LARGE':
+            return reply.status(413).send({ error: 'IMPORT_TOO_LARGE', message: error.message });
+          case 'IMPORT_TIMEOUT':
+            return reply.status(504).send({ error: 'IMPORT_TIMEOUT', message: error.message });
           case 'UPSTREAM_UNAVAILABLE':
+            // Unexpected upstream 5xx — surface a stable error to the client AND
+            // report it so operators see degraded upstream health.
+            getErrorReporter().captureException(error, { reqId: request.id, route: request.url });
             return reply.status(502).send({ error: 'UPSTREAM_UNAVAILABLE', message: 'Upstream service unavailable' });
           default:
             break;
