@@ -624,22 +624,22 @@ export async function getOpening(fen: string): Promise<(OpeningInfo & { ply: num
 | A4 | Local ECO book (`@chess/core/eco`) covers enough positions for usable fallback | Fallback UI | If coverage poor, fallback shows empty — but 3865 openings is substantial |
 | A5 | `normalizeFenKey` from `@chess/core` matches Lichess FEN normalization | Cache Key | If mismatch, cache misses; verified by existing importer usage |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Cache eviction policy for explorer_cache**
    - What we know: Analysis cache uses LRU by `accessed_at` with 50k cap / 30d TTL.
    - What's unclear: Explorer cache cap (5000? 10000?) and whether LRU is needed or simple TTL sweep suffices.
-   - Recommendation: Start with 5000 entries, 7-day TTL, simple `DELETE WHERE expires_at < now()` on init + periodic; add LRU if needed.
+   - **RESOLVED:** Start with 5000 entries, 7-day TTL, simple `DELETE WHERE expires_at < now()` on init + periodic; add LRU if needed. (Adopted in Plan 01-T3)
 
 2. **Exact `speeds` parameter format for Lichess API**
    - What we know: Spec says `type: array, items: $ref: Speed.yaml` (enum: bullet, blitz, rapid, classical).
    - What's unclear: Whether comma-joined `blitz,rapid,classical` is correct or space-separated.
-   - Recommendation: Comma-joined per `URLSearchParams` behavior; test with fake upstream in unit tests.
+   - **RESOLVED:** Comma-joined per `URLSearchParams` behavior; test with fake upstream in unit tests. (Adopted in Plan 01-T1 route query params)
 
 3. **Play mode move click: `makeMove` expects SAN or UCI?**
    - What we know: `makeMove(sanOrUci: string)` accepts both per `chessStore.ts:823`.
    - What's unclear: Explorer API returns `uci` field; should we pass UCI or convert to SAN?
-   - Recommendation: Pass `uci` directly — `makeMove` handles both via `addMove` in core.
+   - **RESOLVED:** Pass `uci` directly — `makeMove` handles both via `addMove` in core. (Adopted in Plan 02-T1 / Plan 03-T3 click handler)
 
 ## Environment Availability
 
