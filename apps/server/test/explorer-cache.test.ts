@@ -261,10 +261,10 @@ describe('SqlitePersistentCache (cacheType: explorer) — :memory: database', ()
         await cache2.close();
       }
     } finally {
-      // Cleanup
-      try { fs.unlinkSync(dbPath); } catch {}
-      try { fs.unlinkSync(`${dbPath}-wal`); } catch {}
-      try { fs.unlinkSync(`${dbPath}-shm`); } catch {}
+      // Cleanup — ignore errors (files may not exist on Windows)
+      try { fs.unlinkSync(dbPath); } catch { /* ignore */ }
+      try { fs.unlinkSync(`${dbPath}-wal`); } catch { /* ignore */ }
+      try { fs.unlinkSync(`${dbPath}-shm`); } catch { /* ignore */ }
     }
   });
 
@@ -292,10 +292,10 @@ describe('SqlitePersistentCache (cacheType: explorer) — :memory: database', ()
         await verifyCache.close();
       }
     } finally {
-      // Cleanup
-      try { fs.unlinkSync(dbPath); } catch {}
-      try { fs.unlinkSync(`${dbPath}-wal`); } catch {}
-      try { fs.unlinkSync(`${dbPath}-shm`); } catch {}
+      // Cleanup — ignore errors (files may not exist on Windows)
+      try { fs.unlinkSync(dbPath); } catch { /* ignore */ }
+      try { fs.unlinkSync(`${dbPath}-wal`); } catch { /* ignore */ }
+      try { fs.unlinkSync(`${dbPath}-shm`); } catch { /* ignore */ }
     }
   });
 
