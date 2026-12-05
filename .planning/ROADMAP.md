@@ -41,8 +41,16 @@
   3. Clicking a move in the explorer panel navigates the board to that move (or plays it in play mode)
   4. Rapid position changes (arrow-key stepping) debounce explorer requests — no request storm occurs
   5. When Lichess is unreachable (offline, 429, auth failure), the panel shows cached results or a graceful empty state and never breaks the page; Lichess attribution is displayed per ToS
-**Plans**: TBD
+**Plans**: 6 plans
 **UI hint**: yes
+
+Plans:
+- [ ] 07-00-PLAN.md — Wave 0 test stubs for server and client test suites
+- [ ] 07-01-PLAN.md — Server proxy route (/api/explorer) with SafeFetcher, SQLite cache (7-day TTL), EXPLORER_BASE_URL config
+- [ ] 07-02-PLAN.md — Client tab registration (MORE_TABS), lazy-loaded OpeningExplorerPanel, DB selector + speed pills + localStorage
+- [ ] 07-03-PLAN.md — 350ms debounce + AbortController, ECO badges, local ECO fallback, fallback banner, UI polish + attribution
+- [ ] 07-04-PLAN.md — Server unit and cache tests for /api/explorer and SqlitePersistentCache
+- [ ] 07-05-PLAN.md — Client component and E2E tests for OpeningExplorerPanel
 
 ### Phase 8: Interactive Eval Graph + Tooltips
 **Goal**: Users can pan, zoom, and click the SVG eval graph; hovering shows rich move tooltips with classification data
@@ -102,7 +110,7 @@
 | 2. Engine Power + Interactive UI | v2.0 | 4/4 | Complete | 2026-11-27 |
 | 5. Annotation Layer + Layout | v2.0 | 3/3 | Complete | 2026-12-04 |
 | 6. Game Review Mode + Sharing | v2.0 | 6/6 | Complete | 2026-12-04 |
-| 7. Lichess Opening Explorer | v3.0 | 0/TBD | Not started | - |
+| 7. Lichess Opening Explorer | v3.0 | 0/6 | Planned | - |
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 0/TBD | Not started | - |
 | 9. Play-Mode Premoves | v3.0 | 0/TBD | Not started | - |
 | 10. Theme Parity, A11y & Performance | v3.0 | 0/TBD | Not started | - |

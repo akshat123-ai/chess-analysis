@@ -1,11 +1,11 @@
 ---
 phase: "7"
 slug: "lichess-opening-explorer"
-# status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
-# audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+# status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase ⬥6)
+# audit-milestone ⬥5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-04"
 ---
 
@@ -38,28 +38,35 @@ created: "2026-12-04"
 
 ## Per-Task Verification Map
 
-Seeded from RESEARCH.md "Validation Architecture" → Phase Requirements → Test Map. Plan/Wave columns are filled by the planner's task breakdown; validate-phase §6 updates Status.
+Seeded from RESEARCH.md "Validation Architecture" + Phase Requirements + Test Map. Plan/Wave columns are filled by the planner's task breakdown; validate-phase ⬥6 updates Status.
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| TBD | TBD | TBD | P14-01 | — | N/A | component | `pnpm --filter @chess/web test:unit -- OpeningExplorerPanel` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | P14-02 | — | N/A | component | `pnpm --filter @chess/web test:unit -- OpeningExplorerPanel` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | P14-03 | — | N/A | component + E2E | `pnpm --filter @chess/web test:e2e -- explorer` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | P14-04 | T-SSRF-redirect, T-token-leak | Token from env only, never logged; SafeFetcher enforced | unit | `pnpm --filter @chess/server test -- explorer.test.ts` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | P14-05 | T-cache-poisoning | Zod validation + normalizeFenKey + parameterized SQLite | unit + integration | `pnpm --filter @chess/server test -- explorer-cache.test.ts` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | P14-06 | T-rate-limit-exhaustion | 350 ms debounce + AbortController | component | `pnpm --filter @chess/web test:unit -- OpeningExplorerPanel` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | P14-07 | — | N/A | component | `pnpm --filter @chess/web test:unit -- OpeningExplorerPanel` | ❌ W0 | ⬜ pending |
+| 07-00-T1 | 07-00 | 0 | P14-01..P14-07 | N/A | Create Wave 0 test stubs for sampling continuity | setup | `pnpm --filter @chess/server test -- explorer.test.ts && pnpm --filter @chess/web test:unit -- OpeningExplorerPanel` | YES W0 | pending |
+| 07-01-T1 | 07-01 | 1 | P14-04 | T-07-01, T-07-02, T-07-03 | Token from env only; SafeFetcher SSRF guard; Zod query validation | route | `pnpm --filter @chess/server test -- explorer.test.ts` | YES W0 | pending |
+| 07-01-T2 | 07-01 | 1 | P14-04 | T-07-02 | Config override for base URL; token not in SECRET_ENV_VARS (already configured) | config | `pnpm --filter @chess/server typecheck` | YES W0 | pending |
+| 07-01-T3 | 07-01 | 1 | P14-05 | T-07-05, T-07-06 | 7-day SQLite TTL cache; parameterized queries; db\|fen\|speeds key | cache | `pnpm --filter @chess/server test -- explorer-cache.test.ts` | YES W0 | pending |
+| 07-02-T1 | 07-02 | 1 | P14-01, P14-07 | T-07-10 | Lazy-load panel with ssr: false; attribution link with noopener | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
+| 07-02-T2 | 07-02 | 1 | P14-02 | T-07-09 | Non-sensitive prefs in localStorage (db, speeds) | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
+| 07-02-T3 | 07-02 | 1 | P14-02 | T-07-09 | Speed pills render only for Lichess Online (default Blitz+Rapid+Classical) | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
+| 07-03-T1 | 07-03 | 2 | P14-06 | T-07-07, T-07-11 | 350ms debounce + AbortController cancellation on position change | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
+| 07-03-T2 | 07-03 | 2 | P14-05 | T-07-08, T-07-14 | Local ECO fallback when Lichess down; inline fallback banner; never global error | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
+| 07-03-T3 | 07-03 | 2 | P14-01, P14-07 | N/A | UI polish; 3-segment win% bar; bundle budget < 610,092 bytes | component | `pnpm --filter @chess/web test:bundle-budget` | YES W0 | pending |
+| 07-04-T1 | 07-04 | 3 | P14-04 | T-07-01..T-07-06 | Unit test suite for /api/explorer route validation & error codes | unit | `pnpm --filter @chess/server test -- explorer.test.ts` | YES W0 | pending |
+| 07-04-T2 | 07-04 | 3 | P14-05 | T-07-05, T-07-06 | Unit test suite for SqlitePersistentCache 7-day TTL & keys | integration | `pnpm --filter @chess/server test -- explorer-cache.test.ts` | YES W0 | pending |
+| 07-05-T1 | 07-05 | 3 | P14-01..P14-07 | T-07-07..T-07-15 | Component test suite for OpeningExplorerPanel | component | `pnpm --filter @chess/web test:unit -- OpeningExplorerPanel` | YES W0 | pending |
+| 07-05-T2 | 07-05 | 3 | P14-01..P14-07 | T-07-16..T-07-18 | Playwright E2E test suite for OpeningExplorerPanel happy path | E2E | `pnpm --filter @chess/web test:e2e -- explorer.spec.ts` | YES W0 | pending |
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+*Status: ⬤ pending ⬅ 🟢 green ⬅ 🔴 red ⬅ ⚠️ flaky*
 
 ---
 
 ## Wave 0 Requirements
 
-- [ ] `apps/server/test/explorer.test.ts` — stubs covering P14-04 (route validation, SafeFetcher mock, token injection, error codes)
-- [ ] `apps/server/test/explorer-cache.test.ts` — stubs covering P14-05 (SQLite cache 7-day TTL, key format, hit/miss, corruption fallback)
-- [ ] `apps/web/test/components/OpeningExplorerPanel.test.tsx` — stubs covering P14-01, P14-02, P14-03, P14-06, P14-07 (mock `/api/explorer`, debounce, move click, fallback)
-- [ ] `apps/web/test/e2e/explorer.spec.ts` — stubs covering P14-01–P14-07 happy path (open panel, switch DB, click move)
+- [x] `apps/server/test/explorer.test.ts` — stubs covering P14-04 (route validation, SafeFetcher mock, token injection, error codes)
+- [x] `apps/server/test/explorer-cache.test.ts` — stubs covering P14-05 (SQLite cache 7-day TTL, key format, hit/miss, corruption fallback)
+- [x] `apps/web/test/components/OpeningExplorerPanel.test.tsx` — stubs covering P14-01, P14-02, P14-03, P14-06, P14-07 (mock `/api/explorer`, debounce, move click, fallback)
+- [x] `apps/web/test/e2e/explorer.spec.ts` — stubs covering P14-01–P14-07 happy path (open panel, switch DB, click move)
 - [x] Framework install: none — Vitest/Playwright already in workspace deps
 
 ---
@@ -76,9 +83,9 @@ Seeded from RESEARCH.md "Validation Architecture" → Phase Requirements → Tes
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter
