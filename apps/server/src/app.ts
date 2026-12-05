@@ -10,6 +10,7 @@ import type { Duplex } from 'stream';
 import { JobStore, JobEvent } from './jobStore';
 import { importRoutes } from './routes/import';
 import { playRoutes } from './routes/play';
+import { explorerRoutes } from './routes/explorer';
 import { getServerConfig, ServerConfig } from './config';
 import { metricsRegistry } from './metrics';
 import { getErrorReporter } from './errorReporter';
@@ -449,6 +450,7 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
 
   await fastify.register(importRoutes);
   await fastify.register(playRoutes);
+  await fastify.register(explorerRoutes);
 
   // 1. GET /health (liveness, no dependencies, exempt from rate limit)
   fastify.get('/health', { config: { rateLimit: false } }, async () => {
