@@ -40,6 +40,7 @@ All machine-readable error codes emitted by `@chess/server` HTTP and SSE endpoin
 | `FORBIDDEN` | 403 | Client forbidden from accessing endpoint (e.g. `/metrics` from non-loopback without token/trust proxy). |
 | `HEADER_FIELDS_TOO_LARGE` | 431 | HTTP request header fields exceed size limit. |
 | `IMPORT_TIMEOUT` | 504 | Upstream game import (Chess.com / Lichess) timed out. |
+| `IMPORT_TOO_LARGE` | 413 | Upstream response exceeded the streaming byte cap (`IMPORT_MAX_BYTES`); the fetch was aborted. |
 | `INTERNAL_ERROR` | 500 | Unhandled server exception or internal processing error. |
 | `INVALID_FEN` | 400 | Malformed or structurally invalid FEN string. |
 | `INVALID_GAME_ID` | 400 | Invalid game ID format in import request. |
@@ -58,6 +59,7 @@ All machine-readable error codes emitted by `@chess/server` HTTP and SSE endpoin
 | `TOO_MANY_PLIES` | 400 | Game exceeds maximum allowable ply count for analysis. |
 | `UNAUTHORIZED` | 401 | Missing or invalid authentication credentials (e.g. METRICS_TOKEN mismatch). |
 | `UNSUPPORTED_VARIANT` | 400 | Chess variant not supported (e.g. Chess960, King of the Hill). |
+| `UPSTREAM_AUTH_FAILED` | 502 | Upstream rejected the configured credentials (401/403), e.g. a missing/invalid Lichess token. |
 | `UPSTREAM_BAD_RESPONSE` | 502 | Upstream service returned an invalid or unparseable response. |
 | `UPSTREAM_UNAVAILABLE` | 502 | Upstream platform (Chess.com or Lichess) unreachable or returned 5xx. |
 

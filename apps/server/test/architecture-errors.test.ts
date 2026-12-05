@@ -48,7 +48,7 @@ describe('Server Error Code Documentation Guard', () => {
     const docContent = fs.readFileSync(architectureDocPath, 'utf8');
 
     const emittedCodes = findEmittedErrorCodes(serverSrc);
-    expect(emittedCodes.length).toBe(24);
+    expect(emittedCodes.length).toBe(27);
 
     const missingCodes: string[] = [];
     for (const code of emittedCodes) {
