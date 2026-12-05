@@ -45,10 +45,15 @@
 **UI hint**: yes
 
 Plans:
+**Wave 1**
 - [ ] 07-00-PLAN.md — Wave 0 test stubs for server and client test suites
 - [ ] 07-01-PLAN.md — Server proxy route (/api/explorer) with SafeFetcher, SQLite cache (7-day TTL), EXPLORER_BASE_URL config
 - [ ] 07-02-PLAN.md — Client tab registration (MORE_TABS), lazy-loaded OpeningExplorerPanel, DB selector + speed pills + localStorage
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 07-03-PLAN.md — 350ms debounce + AbortController, ECO badges, local ECO fallback, fallback banner, UI polish + attribution
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 07-04-PLAN.md — Server unit and cache tests for /api/explorer and SqlitePersistentCache
 - [ ] 07-05-PLAN.md — Client component and E2E tests for OpeningExplorerPanel
 

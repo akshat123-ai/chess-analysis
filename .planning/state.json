@@ -1,12 +1,58 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v3.0",
-  "phases": [],
+  "milestone": "v3.0 — Full Release",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Multi-PV + Cache + ECO",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Engine Power + Interactive UI",
+      "status": "complete"
+    },
+    {
+      "number": "5",
+      "name": "Annotation Layer + Layout",
+      "status": "complete"
+    },
+    {
+      "number": "6",
+      "name": "Game Review Mode + Sharing",
+      "status": "complete"
+    },
+    {
+      "number": "7",
+      "name": "Lichess Opening Explorer",
+      "status": "in_progress"
+    },
+    {
+      "number": "8",
+      "name": "Interactive Eval Graph + Tooltips",
+      "status": "pending"
+    },
+    {
+      "number": "9",
+      "name": "Play-Mode Premoves",
+      "status": "pending"
+    },
+    {
+      "number": "10",
+      "name": "Theme Parity, A11y & Performance",
+      "status": "pending"
+    },
+    {
+      "number": "11",
+      "name": "Integration Testing & Docs",
+      "status": "pending"
+    }
+  ],
   "next": {
-    "command": "/gsd-debug",
-    "label": "Debug the blocker",
-    "reason": "Blocked · 1 blocker(s) — resolve before continuing"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (plan phase 07)",
+    "reason": "Phase 1 of 5 — needs a plan"
   },
-  "updated_at": "2026-12-04T12:00:38.492Z"
+  "updated_at": "2026-12-05T11:31:19.028Z"
 }
