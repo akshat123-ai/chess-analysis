@@ -68,6 +68,7 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
   });
 
   const abortRef = useRef<AbortController | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Get current FEN from preview or current position
   const node = currentPath.length > 0 ? getNodeAtPath(tree, currentPath) : tree.root;
@@ -115,15 +116,23 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
     }
   }, [db, speeds]);
 
-  // Only fetch when panel is active
+  // Debounced trigger: fetch when panel active and position settles (D-06: 350ms debounce + AbortController)
   useEffect(() => {
-    if (isActive) {
+    if (!isActive) return;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
       fetchExplorer(currentFen);
-    }
+    }, 350);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, [isActive, currentFen, fetchExplorer]);
 
-  // Cleanup on unmount
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Cleanup on unmount: abort in-flight request and clear any pending debounce
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+  }, []);
 
   const handleMoveClick = (uci: string) => {
     if (playMode.active) {
