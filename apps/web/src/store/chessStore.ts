@@ -140,8 +140,8 @@ export interface ChessState {
   resigned: 'w' | 'b' | null;
 
   // UI State
-  activeTab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review';
-  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review') => void;
+  activeTab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review' | 'explorer';
+  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review' | 'explorer') => void;
 
   // Share-hash loading guard (prevents async IndexedDB hydration from clobbering share payload)
   _loadingFromShareHash: boolean;
@@ -354,7 +354,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
   loadFromShareHashTimeout: null,
 
   activeTab: 'summary' as const,
-  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review') => {
+  setActiveTab: (tab: 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review' | 'explorer') => {
     set({ activeTab: tab });
     if (tab !== 'review' && get().reviewMode.autoPlay.active) {
       set(s => ({ reviewMode: { ...s.reviewMode, autoPlay: { ...s.reviewMode.autoPlay, active: false } } }));

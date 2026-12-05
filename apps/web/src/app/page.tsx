@@ -41,12 +41,14 @@ import {
   Download,
   Share2,
   List,
+  Search,
 } from 'lucide-react';
 
 const BoardEditor = dynamic(() => import('../components/BoardEditor').then((m) => m.BoardEditor), { ssr: false });
 const AnalysisPanel = dynamic(() => import('../components/AnalysisPanel').then((m) => m.AnalysisPanel), { ssr: false });
 const ImportTab = dynamic(() => import('../components/ImportTab').then((m) => m.ImportTab), { ssr: false });
 const PlayPanel = dynamic(() => import('../components/PlayPanel').then((m) => m.PlayPanel), { ssr: false });
+const OpeningExplorerPanel = dynamic(() => import('../components/OpeningExplorerPanel').then((m) => m.OpeningExplorerPanel), { ssr: false });
 
 interface ReferenceFixture {
   name: string;
@@ -79,10 +81,10 @@ const onProfilerRender: ProfilerOnRenderCallback = (
   }
 };
 
-type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review';
-const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play', 'review'];
+type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review' | 'explorer';
+const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play', 'review', 'explorer'];
 const PRIMARY_TABS: ActiveTab[] = ['summary', 'lines', 'play', 'import', 'inputs', 'review'];
-const MORE_TABS: ActiveTab[] = ['engine', 'details', 'analysis'];
+const MORE_TABS: ActiveTab[] = ['engine', 'details', 'analysis', 'explorer'];
 
 const TAB_ICONS: Record<ActiveTab, React.ReactNode> = {
   summary: <BarChart2 size={13} aria-hidden="true" />,
@@ -94,6 +96,7 @@ const TAB_ICONS: Record<ActiveTab, React.ReactNode> = {
   import: <Upload size={13} aria-hidden="true" />,
   play: <Swords size={13} aria-hidden="true" />,
   review: <List size={13} aria-hidden="true" />,
+  explorer: <Search size={13} aria-hidden="true" />,
 };
 
 const TAB_LABELS: Record<ActiveTab, string> = {
@@ -106,6 +109,7 @@ const TAB_LABELS: Record<ActiveTab, string> = {
   import: 'Import',
   play: 'Play',
   review: 'Review',
+  explorer: 'Opening Explorer',
 };
 
 export default function Page() {
@@ -224,7 +228,7 @@ export default function Page() {
     return () => observer.disconnect();
   }, []);
 
-  const KEYBOARD_NAV_ORDER: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play', 'review'];
+  const KEYBOARD_NAV_ORDER: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play', 'review', 'explorer'];
 
   const handleTabKeyDown = (e: React.KeyboardEvent, currentTab: ActiveTab) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -830,6 +834,11 @@ export default function Page() {
               <div className={activeTab === 'review' ? 'block' : 'hidden'} style={{ display: activeTab === 'review' ? 'block' : 'none' }}>
                 <Profiler id="ReviewPanel" onRender={onProfilerRender}>
                   <ReviewPanel />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'explorer' ? 'block' : 'hidden'} style={{ display: activeTab === 'explorer' ? 'block' : 'none' }}>
+                <Profiler id="OpeningExplorerPanel" onRender={onProfilerRender}>
+                  <OpeningExplorerPanel isActive={activeTab === 'explorer' && !isCollapsed} />
                 </Profiler>
               </div>
             </div>

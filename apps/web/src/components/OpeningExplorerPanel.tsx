@@ -1,0 +1,194 @@
+'use client';
+
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useChessStore } from '../store/chessStore';
+import { getApiBaseUrl } from '../utils/apiUrl';
+import { normalizeFenKey, PlyNode, getNodeAtPath } from '@chess/core';
+
+export interface ExplorerMove {
+  uci: string;
+  san: string;
+  white: number;
+  draws: number;
+  black: number;
+  averageRating: number;
+  opening?: {
+    eco: string;
+    name: string;
+  };
+}
+
+export interface ExplorerResponse {
+  white: number;
+  draws: number;
+  black: number;
+  moves: ExplorerMove[];
+  topGames?: Array<{
+    white: string;
+    black: string;
+    result: string;
+    year: number;
+    eco: string;
+  }>;
+  recentGames?: Array<{
+    white: string;
+    black: string;
+    result: string;
+    date: string;
+    eco: string;
+  }>;
+}
+
+interface OpeningExplorerPanelProps {
+  isActive?: boolean;
+}
+
+export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.memo(({ isActive = false }) => {
+  const { tree, currentPath, previewFen, playMode, goToPath, makeMove } = useChessStore();
+
+  const [data, setData] = useState<ExplorerResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fallbackMode, setFallbackMode] = useState(false);
+
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Get current FEN from preview or current position
+  const node = currentPath.length > 0 ? getNodeAtPath(tree, currentPath) : tree.root;
+  const currentFen = previewFen || node?.fenAfter || node?.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  // Fetch explorer data when panel becomes active
+  const fetchExplorer = useCallback(async (fen: string) => {
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+
+    setLoading(true);
+    setError(null);
+    setFallbackMode(false);
+
+    const normalizedFen = normalizeFenKey(fen);
+    const params = new URLSearchParams({ fen: normalizedFen, db: 'masters', moves: '20', topGames: '4' });
+
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/explorer?${params}`, { signal: ac.signal });
+      if (!res.ok) {
+        if (res.status === 429) throw Object.assign(new Error('rate limited'), { statusCode: 429 });
+        if (res.status === 401 || res.status === 403) throw Object.assign(new Error('auth failed'), { statusCode: res.status });
+        throw Object.assign(new Error('upstream error'), { statusCode: res.status });
+      }
+      const json = await res.json();
+      setData(json);
+      setFallbackMode(false);
+    } catch (err: unknown) {
+      if ((err as Error).name === 'AbortError') return;
+      setError('Explorer unavailable — using local ECO book');
+      setFallbackMode(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Only fetch when panel is active
+  useEffect(() => {
+    if (isActive) {
+      fetchExplorer(currentFen);
+    }
+  }, [isActive, currentFen, fetchExplorer]);
+
+  // Cleanup on unmount
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const handleMoveClick = (uci: string) => {
+    if (playMode.active) {
+      makeMove(uci);
+    } else {
+      // Find child index matching the UCI
+      const currentNode = getNodeAtPath(tree, currentPath);
+      const childIndex = currentNode.children?.findIndex(child => child.uci === uci);
+      if (childIndex !== undefined && childIndex >= 0) {
+        goToPath([...currentPath, childIndex]);
+      }
+    }
+  };
+
+  const totalGames = (data?.white || 0) + (data?.draws || 0) + (data?.black || 0);
+
+  return (
+    <div className="flex flex-col h-full p-4 bg-[var(--surface-1)] text-[var(--text-primary)]">
+      {/* Loading skeletons */}
+      {loading && !data && (
+        <div className="space-y-2 flex-1 overflow-auto" role="list" aria-label="Opening moves">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="h-8 bg-[var(--surface-2)] animate-pulse rounded" role="listitem" />
+          ))}
+        </div>
+      )}
+
+      {/* Moves table */}
+      {data && (
+        <div className="space-y-1 flex-1 overflow-auto" role="list" aria-label="Opening moves">
+          {data.moves.map((m, i) => {
+            const moveTotal = m.white + m.draws + m.black;
+            const whitePct = moveTotal > 0 ? (m.white / moveTotal) * 100 : 0;
+            const drawPct = moveTotal > 0 ? (m.draws / moveTotal) * 100 : 0;
+            const blackPct = moveTotal > 0 ? (m.black / moveTotal) * 100 : 0;
+
+            return (
+              <button
+                key={`${m.uci}-${i}`}
+                onClick={() => handleMoveClick(m.uci)}
+                className="w-full text-left p-2 rounded hover:bg-[var(--surface-hover)] transition flex items-center gap-2"
+                role="listitem"
+                aria-label={`${m.san}, White ${m.white}, Draw ${m.draws}, Black ${m.black}, Average rating ${m.averageRating}`}
+              >
+                <span className="font-mono text-sm w-10">{m.san}</span>
+                <div className="flex-1 h-3 bg-[var(--surface-3)] rounded overflow-hidden flex" role="img" aria-label={`White ${m.white}, Draw ${m.draws}, Black ${m.black}`}>
+                  <div className="bg-[var(--success)]" style={{ width: `${whitePct}%` }} />
+                  <div className="bg-[var(--text-muted)]" style={{ width: `${drawPct}%` }} />
+                  <div className="bg-[var(--danger)]" style={{ width: `${blackPct}%` }} />
+                </div>
+                <span className="text-xs text-[var(--text-muted)] w-16 text-right">{m.averageRating}</span>
+                {m.opening?.eco && (
+                  <span
+                    className="px-1.5 py-0.5 text-xs bg-[var(--surface-2)] text-[var(--primary)] rounded border border-[var(--surface-border)] truncate max-w-[80px]"
+                    title={m.opening.name}
+                  >
+                    {m.opening.eco}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!loading && !data && !fallbackMode && (
+        <div className="flex-1 flex items-center justify-center text-[var(--text-muted)] text-sm">
+          No opening data available
+        </div>
+      )}
+
+      {/* Fallback banner */}
+      {fallbackMode && (
+        <div className="mb-3 p-2 bg-[var(--surface-2)] border border-[var(--surface-border)] rounded-md text-xs">
+          <span>Explorer unavailable — using local ECO book</span>
+          <button onClick={() => fetchExplorer(currentFen)} className="ml-2 px-2 py-0.5 text-xs bg-[var(--accent)] text-white rounded">
+            Retry Connection
+          </button>
+        </div>
+      )}
+
+      {/* Attribution */}
+      <a
+        href="https://lichess.org/opening"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-3 text-xs text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] transition self-center"
+      >
+        Opening stats via Lichess Explorer
+      </a>
+    </div>
+  );
+});
