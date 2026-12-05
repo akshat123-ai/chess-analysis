@@ -55,7 +55,7 @@ Seeded from RESEARCH.md "Validation Architecture" + Phase Requirements + Test Ma
 | 07-04-T1 | 07-04 | 3 | P14-04 | T-07-01..T-07-06 | Unit test suite for /api/explorer route validation & error codes | unit | `pnpm --filter @chess/server test -- explorer.test.ts` | YES W0 | 🟢 green |
 | 07-04-T2 | 07-04 | 3 | P14-05 | T-07-05, T-07-06 | Unit test suite for SqlitePersistentCache 7-day TTL & keys | integration | `pnpm --filter @chess/server test -- explorer-cache.test.ts` | YES W0 | 🟢 green |
 | 07-05-T1 | 07-05 | 3 | P14-01..P14-07 | T-07-07..T-07-15 | Component test suite for OpeningExplorerPanel | component | `pnpm --filter @chess/web test:unit -- OpeningExplorerPanel` | YES W0 | 🟢 green |
-| 07-05-T2 | 07-05 | 3 | P14-01..P14-07 | T-07-16..T-07-18 | Playwright E2E test suite for OpeningExplorerPanel happy path | E2E | `pnpm --filter @chess/web test:e2e -- explorer.spec.ts` | YES W0 | pending |
+| 07-05-T2 | 07-05 | 3 | P14-01..P14-07 | T-07-16..T-07-18 | Playwright E2E test suite for OpeningExplorerPanel happy path | E2E | `pnpm --filter @chess/web test:e2e -- explorer.spec.ts` | YES W0 | 🟢 green |
 
 *Status: ⬤ pending ⬅ 🟢 green ⬅ 🔴 red ⬅ ⚠️ flaky*
 
