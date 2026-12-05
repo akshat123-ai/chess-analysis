@@ -238,11 +238,21 @@ export class SqlitePersistentCache implements PersistentCacheBackend {
 
   /**
    * Build a cache key for explorer entries.
-   * Format: db|normalizedFen|speeds (speeds sorted, comma-joined, empty for masters)
+   * Format: db|normalizedFen|speeds (speeds sorted, deduplicated, comma-joined, empty for masters)
    */
   static buildExplorerCacheKey(db: string, fen: string, speeds?: string): string {
     const normalizedFen = normalizeFenKey(fen);
-    const speedsPart = speeds ? speeds.split(',').sort().join(',') : '';
+    const speedsPart = speeds
+      ? speeds
+          .split(',')
+          .filter((s) => s.length > 0)
+          .reduce((acc, s) => {
+            if (!acc.includes(s)) acc.push(s);
+            return acc;
+          }, [] as string[])
+          .sort()
+          .join(',')
+      : '';
     return `${db}|${normalizedFen}|${speedsPart}`;
   }
 
