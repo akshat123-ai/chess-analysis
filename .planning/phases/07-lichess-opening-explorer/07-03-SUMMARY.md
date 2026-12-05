@@ -33,7 +33,7 @@ actuals:
   tasks: 3
   commits: 4
   plan_head_before: "a16598d673e61ed7800ca4973167b718bca05b38"
-  plan_head_after: "1e7f358f7b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7"
+  plan_head_after: "8468d725727d0528152e5f43af5daf3e251e3ec3"
 decisions:
   - "Used dynamic import('@chess/core/eco') for getOpening to avoid bundling 2.3MB eco tree in first-load"
   - "Equal distribution (white=1, draws=1, black=1) for local book continuations — simple and honest"
@@ -208,10 +208,11 @@ Each task was committed atomically:
 - `b176f3a` (Task 1: debounce + AbortController) - FOUND in history
 - `c41fa26` (Task 2: local ECO fallback) - FOUND in history
 - `1e7f358` (Plan metadata: docs complete) - FOUND in history
+- `8468d72` (Self-check + actuals) - FOUND in history
 
 ### Metrics
 - Plan head before: `a16598d673e61ed7800ca4973167b718bca05b38`
-- Plan head after: `1e7f358f7b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7`
+- Plan head after: `8468d725727d0528152e5f43af5daf3e251e3ec3`
 - Commits in plan: 4
 - Files modified: 2 (OpeningExplorerPanel.tsx, 07-VALIDATION.md)
 - Actual tokens (chars/4): ~1250
