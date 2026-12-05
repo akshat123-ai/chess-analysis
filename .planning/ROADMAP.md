@@ -55,8 +55,8 @@ Plans:
 - [x] 07-03-PLAN.md — 350ms debounce + AbortController, ECO badges, local ECO fallback, fallback banner, UI polish + attribution
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 07-04-PLAN.md — Server unit and cache tests for /api/explorer and SqlitePersistentCache
-- [ ] 07-05-PLAN.md — Client component and E2E tests for OpeningExplorerPanel
+- [x] 07-04-PLAN.md — Server unit and cache tests for /api/explorer and SqlitePersistentCache
+- [x] 07-05-PLAN.md — Client component and E2E tests for OpeningExplorerPanel
 
 ### Phase 8: Interactive Eval Graph + Tooltips
 **Goal**: Users can pan, zoom, and click the SVG eval graph; hovering shows rich move tooltips with classification data
@@ -116,7 +116,7 @@ Plans:
 | 2. Engine Power + Interactive UI | v2.0 | 4/4 | Complete | 2026-11-27 |
 | 5. Annotation Layer + Layout | v2.0 | 3/3 | Complete | 2026-12-04 |
 | 6. Game Review Mode + Sharing | v2.0 | 6/6 | Complete | 2026-12-04 |
-| 7. Lichess Opening Explorer | v3.0 | 4/6 | In Progress | 2026-12-05 |
+| 7. Lichess Opening Explorer | v3.0 | 6/6 | Complete | 2026-12-05 |
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 0/TBD | Not started | - |
 | 9. Play-Mode Premoves | v3.0 | 0/TBD | Not started | - |
 | 10. Theme Parity, A11y & Performance | v3.0 | 0/TBD | Not started | - |

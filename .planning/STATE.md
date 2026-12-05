@@ -5,17 +5,30 @@ milestone_name: Full Release
 current_phase: 07
 current_phase_name: Lichess Opening Explorer
 status: complete
-stopped_at: "Phase 7 complete — all 6 plans executed, 14 tasks across 4 waves, verification PASSED"
-last_updated: "2026-12-05T20:40:00.000Z"
+stopped_at: "Completed Plan 07-05 (Client test coverage: OpeningExplorerPanel component + E2E happy path)"
+last_updated: "2026-12-05T20:50:00.000Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 7 complete — server proxy, cache, client panel, E2E tests, verification PASSED
-state_head: 69fbd7d5b6c35d7c0f60f1f4e1e2c2e9a8b3d4f5
+last_activity_desc: Plan 07-05 complete — 21 component tests + 9 E2E tests, all client requirements (P14-01, P14-02, P14-03, P14-06, P14-07) verified
+state_head: 2e22670b26b01dd4e3bac404da2b1d3ce4e373f3
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 6
   completed_plans: 6
   percent: 100
+---
+
+# Chess Analysis Web App Upgrade - Project State
+
+## Plan 07-05 Execution Summary
+
+**Completed:** 2026-12-05T20:50:00Z
+**Duration:** 35 min
+**Tasks:** 2 (component tests + E2E tests)
+**Commits:** 3 (ef87749, 69fbd7d, 2e22670)
+**Tests:** 21 component + 9 E2E = 30 new tests
+**Requirements verified:** P14-01, P14-02, P14-03, P14-06, P14-07
+
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -39,19 +52,19 @@ Progress: [██████████] 100%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4 (v3.0)
-- Average duration: 22 min
-- Total execution time: 1.47 hours (v3.0)
+- Total plans completed: 6 (v3.0)
+- Average duration: 24 min
+- Total execution time: 2.4 hours (v3.0)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 07-lichess-opening-explorer | 6 | 125 min | 21 min |
+| 07-lichess-opening-explorer | 6 | 160 min | 27 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min)
-- Trend: 25 min/plan
+- Last 6 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min), 07-04 (25 min), 07-05 (35 min)
+- Trend: 27 min/plan
 
 *Updated after each plan completion*
 
@@ -84,6 +97,8 @@ Recent decisions affecting current work:
 - [v3.0 Phase 7 Plan 03]: Equal distribution (white=1, draws=1, black=1) for local book continuations — honest, no fake stats
 - [v3.0 Phase 7 Plan 03]: Empty state subtitle: 'Try a different position or database' (per plan spec)
 - [v3.0 Phase 7 Plan 03]: Fallback banner uses error state variable (eliminates unused-variable lint risk)
+- [v3.0 Phase 7 Plan 04]: Server test coverage (43 tests: 22 explorer route + 21 cache) with SafeFetcher 401/403 handling
+- [v3.0 Phase 7 Plan 05]: Client test coverage (21 component tests + 9 E2E) with real store, mocked fetch, fake timers, Playwright route mock + store injection
 
 ### Pending Todos
 
@@ -105,9 +120,10 @@ None yet.
 | future | P14-F01: Rating-band and date-range filters for Lichess online database | deferred | 2026-12-04 | v3.0+ |
 | future | P14-F02: Per-user Lichess token in settings UI (v3.0 uses shared server-env token) | deferred | 2026-12-04 | v3.0+ |
 | future | R6-F01: Double-click fit-to-game zoom reset; vertical eval-range pan | deferred | 2026-12-04 | v3.0+ |
+| pre-existing-flake | Server shutdown.test.ts: "expected 0 orphan engine processes, got 1" (Graceful Shutdown Subprocess Test) — did not reproduce in this run (198/198 pass) | documented | 2026-12-05 | v3.0 |
 
 ## Session Continuity
 
-Last session: 2026-12-04T16:40:17.616Z
-Stopped at: Phase 7 UI-SPEC approved
-Resume file: .planning/phases/07-lichess-opening-explorer/07-UI-SPEC.md
+Last session: 2026-12-05T20:50:00.000Z
+Stopped at: Completed Plan 07-05 (Client test coverage: OpeningExplorerPanel component + E2E happy path)
+Resume file: None
