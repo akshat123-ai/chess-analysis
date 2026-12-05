@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { getApiBaseUrl } from '../utils/apiUrl';
-import { normalizeFenKey, PlyNode, getNodeAtPath } from '@chess/core';
+import { normalizeFenKey, PlyNode, getNodeAtPath, ChessPosition } from '@chess/core';
 
 export interface ExplorerMove {
   uci: string;
@@ -111,10 +111,50 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
       if ((err as Error).name === 'AbortError') return;
       setError('Explorer unavailable — using local ECO book');
       setFallbackMode(true);
+      // Attempt local ECO fallback
+      try {
+        const { getOpening } = await import('@chess/core/eco');
+        const opening = await getOpening(fen);
+        if (opening) {
+          setData(buildLocalFallback(opening, fen));
+        }
+      } catch {
+        // getOpening can fail (invalid FEN, etc.) — silently continue with fallback banner only
+      }
     } finally {
       setLoading(false);
     }
   }, [db, speeds]);
+
+  // Build synthetic explorer response from local ECO book for fallback mode
+  const buildLocalFallback = useCallback((opening: { eco: string; name: string; ply: number }, fen: string): ExplorerResponse => {
+    let legalMoves: { uci: string; san: string }[] = [];
+    try {
+      const position = ChessPosition.fromFen(fen);
+      legalMoves = position.legalMovesVerbose().map(m => ({
+        uci: m.from + m.to + (m.promotion || ''),
+        san: m.san,
+      }));
+    } catch {
+      // Invalid FEN — return minimal response
+    }
+    const moves: ExplorerMove[] = legalMoves.map((m, i) => ({
+      uci: m.uci,
+      san: m.san,
+      white: 1,
+      draws: 1,
+      black: 1,
+      averageRating: 0,
+      opening: { eco: opening.eco, name: opening.name },
+    }));
+    const total = moves.length;
+    return {
+      white: total,
+      draws: total,
+      black: total,
+      moves,
+    };
+  }, []);
 
   // Debounced trigger: fetch when panel active and position settles (D-06: 350ms debounce + AbortController)
   useEffect(() => {
@@ -230,17 +270,18 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
         </div>
       )}
 
-      {/* Empty state */}
-      {!loading && !data && !fallbackMode && (
-        <div className="flex-1 flex items-center justify-center text-[var(--text-muted)] text-sm">
-          No opening data available
+      {/* Empty state: no data, or data with empty moves array */}
+      {!loading && (!data || (data && data.moves.length === 0)) && !fallbackMode && (
+        <div className="flex-1 flex flex-col items-center justify-center text-[var(--text-muted)] text-sm gap-1">
+          <span>No opening data available</span>
+          <span className="text-xs">Try a different position or database</span>
         </div>
       )}
 
       {/* Fallback banner */}
       {fallbackMode && (
         <div className="mb-3 p-2 bg-[var(--surface-2)] border border-[var(--surface-border)] rounded-md text-xs">
-          <span>Explorer unavailable — using local ECO book</span>
+          <span>{error ?? 'Explorer unavailable — using local ECO book'}</span>
           <button onClick={() => fetchExplorer(currentFen)} className="ml-2 px-2 py-0.5 text-xs bg-[var(--accent)] text-white rounded">
             Retry Connection
           </button>
