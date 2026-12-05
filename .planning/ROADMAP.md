@@ -23,7 +23,7 @@
 
 **Milestone Goal:** Complete the interactive experience — explorable eval graph, play-mode premoves, Lichess opening explorer — and bring the whole app to full release polish: theme parity, WCAG 2.1 AA accessibility, performance budgets, full E2E coverage, and updated docs.
 
-- [ ] **Phase 7: Lichess Opening Explorer** — Server proxy + panel with masters/online DB stats, offline fallback
+- [x] **Phase 7: Lichess Opening Explorer** — Server proxy + panel with masters/online DB stats, offline fallback
 - [ ] **Phase 8: Interactive Eval Graph + Tooltips** — Pan/zoom/click SVG graph, rich hover tooltips
 - [ ] **Phase 9: Play-Mode Premoves** — Single premove with ghost piece, cancel, engine-reply execution
 - [ ] **Phase 10: Theme Parity, Accessibility & Performance** — Cross-cutting token/a11y/perf audit of all v3.0 components
@@ -32,6 +32,7 @@
 ## Phase Details
 
 ### Phase 7: Lichess Opening Explorer
+**Status**: ✓ **COMPLETE** (2026-12-05)
 **Goal**: Users can explore openings and position statistics from Lichess databases in a dedicated panel, with offline resilience
 **Depends on**: Nothing (server proxy is independent; panel is a new component)
 **Requirements**: P14-01, P14-02, P14-03, P14-04, P14-05, P14-06, P14-07
