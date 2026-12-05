@@ -5,17 +5,17 @@ milestone_name: Full Release
 current_phase: 07
 current_phase_name: Lichess Opening Explorer
 status: executing
-stopped_at: Completed Plan 07-01 (Server proxy route with cache)
-last_updated: "2026-12-05T18:15:00.000Z"
+stopped_at: Completed Plan 07-02 (Client tab & explorer panel)
+last_updated: "2026-12-05T12:52:43Z"
 last_activity: 2026-12-05
-last_activity_desc: Plan 07-01 complete — /api/explorer proxy with SafeFetcher, SQLite cache (7-day TTL), config wiring
+last_activity_desc: Plan 07-02 complete — explorer tab in More menu, lazy-loaded OpeningExplorerPanel, DB selector + speed pills (localStorage prefs)
 state_head: 2acb6b10ddd47e20b3efd4dae29ded044df3cfb8
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 6
-  completed_plans: 2
-  percent: 33
+  completed_plans: 3
+  percent: 50
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -30,28 +30,28 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 07 (Lichess Opening Explorer) — EXECUTING
-Plan: 2 of 4 in current phase
-Status: Plan 07-01 complete, ready for 07-02
-Last activity: 2026-12-05 — Plan 07-01 complete (/api/explorer proxy with SafeFetcher, SQLite cache, config wiring)
+Plan: 3 of 6 in current phase
+Status: Plan 07-02 complete, ready for 07-03
+Last activity: 2026-12-05 — Plan 07-02 complete (explorer tab, lazy panel, DB/speed pills with localStorage)
 
-Progress: [██░░░░░░░░] 33%
+Progress: [████░░░░░░] 50%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2 (v3.0)
-- Average duration: 10 min
-- Total execution time: 0.17 hours (v3.0)
+- Total plans completed: 3 (v3.0)
+- Average duration: 18 min
+- Total execution time: 0.92 hours (v3.0)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 07-lichess-opening-explorer | 2 | 20 min | 10 min |
+| 07-lichess-opening-explorer | 3 | 55 min | 18 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-00 (5 min), 07-01 (15 min)
-- Trend: 10 min/plan
+- Last 5 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min)
+- Trend: 18 min/plan
 
 *Updated after each plan completion*
 
@@ -71,6 +71,13 @@ Recent decisions affecting current work:
 - [v3.0 Phase 7 Plan 01]: EXPLORER_BASE_URL not in SECRET_ENV_VARS (not a secret)
 - [v3.0 Phase 7 Plan 01]: Cache key uses normalizeFenKey (first 4 FEN parts) + sorted speeds for deduplication
 - [v3.0 Phase 7 Plan 01]: 7-day TTL sweep runs on init via DELETE WHERE expires_at < now()
+- [v3.0 Phase 7 Plan 02]: Added explorer tab to MORE_TABS (not PRIMARY_TABS) to keep primary tab bar at 444px width (D-01)
+- [v3.0 Phase 7 Plan 02]: Panel only fetches when active (isActive prop) to avoid background API calls (D-02)
+- [v3.0 Phase 7 Plan 02]: Database selector (Masters/Lichess Online) persists to localStorage key 'chess.explorerPrefs' (D-11)
+- [v3.0 Phase 7 Plan 02]: Speed filter pills (Bullet/Blitz/Rapid/Classical) only shown for Lichess Online (D-10)
+- [v3.0 Phase 7 Plan 02]: Default speeds: Blitz + Rapid + Classical (D-10)
+- [v3.0 Phase 7 Plan 02]: Attribution link: 'Opening stats via Lichess Explorer' with noopener noreferrer (D-09)
+- [v3.0 Phase 7 Plan 02]: Win% bar uses three segments with design tokens: --success, --text-muted, --danger
 
 ### Pending Todos
 
