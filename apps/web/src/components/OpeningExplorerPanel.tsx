@@ -51,11 +51,26 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
   const [error, setError] = useState<string | null>(null);
   const [fallbackMode, setFallbackMode] = useState(false);
 
+  // Database selector state - persisted in localStorage
+  const [db, setDb] = useState<'masters' | 'lichess'>(() => {
+    if (typeof window !== 'undefined') {
+      return (JSON.parse(localStorage.getItem('chess.explorerPrefs') || '{}').db as 'masters' | 'lichess') || 'masters';
+    }
+    return 'masters';
+  });
+
   const abortRef = useRef<AbortController | null>(null);
 
   // Get current FEN from preview or current position
   const node = currentPath.length > 0 ? getNodeAtPath(tree, currentPath) : tree.root;
   const currentFen = previewFen || node?.fenAfter || node?.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  // Persist preferences to localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('chess.explorerPrefs', JSON.stringify({ db }));
+    }
+  }, [db]);
 
   // Fetch explorer data when panel becomes active
   const fetchExplorer = useCallback(async (fen: string) => {
@@ -68,7 +83,7 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
     setFallbackMode(false);
 
     const normalizedFen = normalizeFenKey(fen);
-    const params = new URLSearchParams({ fen: normalizedFen, db: 'masters', moves: '20', topGames: '4' });
+    const params = new URLSearchParams({ fen: normalizedFen, db, moves: '20', topGames: '4' });
 
     try {
       const res = await fetch(`${getApiBaseUrl()}/api/explorer?${params}`, { signal: ac.signal });
@@ -87,7 +102,7 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [db]);
 
   // Only fetch when panel is active
   useEffect(() => {
@@ -116,6 +131,21 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
 
   return (
     <div className="flex flex-col h-full p-4 bg-[var(--surface-1)] text-[var(--text-primary)]">
+      {/* Database selector pills */}
+      <div className="flex gap-1 mb-3" role="radiogroup" aria-label="Database">
+        {(['masters', 'lichess'] as const).map(d => (
+          <button
+            key={d}
+            onClick={() => setDb(d)}
+            className={`px-2 py-1 text-xs rounded-md transition ${
+              db === d ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
+            }`}
+          >
+            {d === 'masters' ? 'Masters' : 'Lichess Online'}
+          </button>
+        ))}
+      </div>
+
       {/* Loading skeletons */}
       {loading && !data && (
         <div className="space-y-2 flex-1 overflow-auto" role="list" aria-label="Opening moves">
