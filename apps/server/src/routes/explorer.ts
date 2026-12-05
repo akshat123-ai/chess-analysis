@@ -4,6 +4,8 @@ import { getErrorReporter } from '../errorReporter';
 import { getImporterConfig } from '../importers/config';
 import { SafeFetcher } from '../importers/fetcher';
 import { ImportError } from '../importers/types';
+import { getCacheBackend } from '../app';
+import { SqlitePersistentCache } from '../cache-backend';
 
 export const explorerQuerySchema = z.object({
   fen: z.string().min(1),
@@ -29,6 +31,18 @@ export const explorerRoutes: FastifyPluginAsync = async (fastify: FastifyInstanc
     }
 
     const { fen, db, speeds, play, moves, topGames } = parsed.data;
+
+    // Build cache key: db|normalizedFen|speeds (speeds sorted, empty for masters)
+    const cacheKey = SqlitePersistentCache.buildExplorerCacheKey(db, fen, speeds);
+
+    // Check cache first
+    const cacheBackend = getCacheBackend();
+    if (cacheBackend) {
+      const cached = await cacheBackend.getExplorer(cacheKey);
+      if (cached !== undefined) {
+        return reply.status(200).send(cached);
+      }
+    }
 
     const config = getImporterConfig();
     const baseUrl = config.explorerBaseUrl.replace(/\/+$/, '');
@@ -70,7 +84,14 @@ export const explorerRoutes: FastifyPluginAsync = async (fastify: FastifyInstanc
         cacheKey: fullUrl,
       });
 
-      return reply.status(200).send(result.text);
+      const jsonResponse = JSON.parse(result.text);
+
+      // Store in cache
+      if (cacheBackend) {
+        await cacheBackend.setExplorer(cacheKey, jsonResponse);
+      }
+
+      return reply.status(200).send(jsonResponse);
     } catch (error: unknown) {
       const err = error as Error;
       if (err.message === 'Job cancelled' || err.name === 'AbortError') {

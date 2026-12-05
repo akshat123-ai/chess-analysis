@@ -63,6 +63,7 @@ export const getJobStore = () => jobStore;
 export const getOrchestrator = () => orchestrator;
 export const getCache = () => cache;
 export const getPool = () => pool;
+export const getCacheBackend = () => cacheBackend;
 export const getActiveSseCount = () => activeSseResponses.size;
 export const getSseIpCount = (ip: string) => sseIpCounts.get(ip) || 0;
 export const clearSseCounts = () => {

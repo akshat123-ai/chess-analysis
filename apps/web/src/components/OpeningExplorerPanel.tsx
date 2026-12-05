@@ -59,6 +59,14 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
     return 'masters';
   });
 
+  // Speed filter state - persisted in localStorage (only for Lichess Online)
+  const [speeds, setSpeeds] = useState<string[]>(() => {
+    if (typeof window !== 'undefined') {
+      return JSON.parse(localStorage.getItem('chess.explorerPrefs') || '{}').speeds || ['blitz', 'rapid', 'classical'];
+    }
+    return ['blitz', 'rapid', 'classical'];
+  });
+
   const abortRef = useRef<AbortController | null>(null);
 
   // Get current FEN from preview or current position
@@ -68,9 +76,9 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
   // Persist preferences to localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('chess.explorerPrefs', JSON.stringify({ db }));
+      localStorage.setItem('chess.explorerPrefs', JSON.stringify({ db, speeds }));
     }
-  }, [db]);
+  }, [db, speeds]);
 
   // Fetch explorer data when panel becomes active
   const fetchExplorer = useCallback(async (fen: string) => {
@@ -84,6 +92,9 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
 
     const normalizedFen = normalizeFenKey(fen);
     const params = new URLSearchParams({ fen: normalizedFen, db, moves: '20', topGames: '4' });
+    if (db === 'lichess' && speeds.length > 0) {
+      params.set('speeds', speeds.join(','));
+    }
 
     try {
       const res = await fetch(`${getApiBaseUrl()}/api/explorer?${params}`, { signal: ac.signal });
@@ -102,7 +113,7 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
     } finally {
       setLoading(false);
     }
-  }, [db]);
+  }, [db, speeds]);
 
   // Only fetch when panel is active
   useEffect(() => {
@@ -145,6 +156,23 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
           </button>
         ))}
       </div>
+
+      {/* Speed filter pills (only for Lichess Online) */}
+      {db === 'lichess' && (
+        <div className="flex flex-wrap gap-1 mb-3" role="group" aria-label="Speed filter">
+          {(['bullet', 'blitz', 'rapid', 'classical'] as const).map(s => (
+            <button
+              key={s}
+              onClick={() => setSpeeds(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s])}
+              className={`px-2 py-1 text-xs rounded-md transition ${
+                speeds.includes(s) ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
+              }`}
+            >
+              {s.charAt(0).toUpperCase() + s.slice(1)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Loading skeletons */}
       {loading && !data && (
