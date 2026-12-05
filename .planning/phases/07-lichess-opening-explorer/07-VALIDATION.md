@@ -49,9 +49,9 @@ Seeded from RESEARCH.md "Validation Architecture" + Phase Requirements + Test Ma
 | 07-02-T1 | 07-02 | 1 | P14-01, P14-07 | T-07-10 | Lazy-load panel with ssr: false; attribution link with noopener | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
 | 07-02-T2 | 07-02 | 1 | P14-02 | T-07-09 | Non-sensitive prefs in localStorage (db, speeds) | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
 | 07-02-T3 | 07-02 | 1 | P14-02 | T-07-09 | Speed pills render only for Lichess Online (default Blitz+Rapid+Classical) | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
-| 07-03-T1 | 07-03 | 2 | P14-06 | T-07-07, T-07-11 | 350ms debounce + AbortController cancellation on position change | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
-| 07-03-T2 | 07-03 | 2 | P14-05 | T-07-08, T-07-14 | Local ECO fallback when Lichess down; inline fallback banner; never global error | component | `pnpm --filter @chess/web typecheck` | YES W0 | pending |
-| 07-03-T3 | 07-03 | 2 | P14-01, P14-07 | N/A | UI polish; 3-segment win% bar; bundle budget < 610,092 bytes | component | `pnpm --filter @chess/web test:bundle-budget` | YES W0 | pending |
+| 07-03-T1 | 07-03 | 2 | P14-06 | T-07-07, T-07-11 | 350ms debounce + AbortController cancellation on position change | component | `pnpm --filter @chess/web typecheck` | YES W0 | 🟢 green |
+| 07-03-T2 | 07-03 | 2 | P14-05 | T-07-08, T-07-14 | Local ECO fallback when Lichess down; inline fallback banner; never global error | component | `pnpm --filter @chess/web typecheck` | YES W0 | 🟢 green |
+| 07-03-T3 | 07-03 | 2 | P14-01, P14-07 | N/A | UI polish; 3-segment win% bar; bundle budget < 610,092 bytes | component | `pnpm --filter @chess/web test:bundle-budget` | YES W0 | 🟢 green |
 | 07-04-T1 | 07-04 | 3 | P14-04 | T-07-01..T-07-06 | Unit test suite for /api/explorer route validation & error codes | unit | `pnpm --filter @chess/server test -- explorer.test.ts` | YES W0 | pending |
 | 07-04-T2 | 07-04 | 3 | P14-05 | T-07-05, T-07-06 | Unit test suite for SqlitePersistentCache 7-day TTL & keys | integration | `pnpm --filter @chess/server test -- explorer-cache.test.ts` | YES W0 | pending |
 | 07-05-T1 | 07-05 | 3 | P14-01..P14-07 | T-07-07..T-07-15 | Component test suite for OpeningExplorerPanel | component | `pnpm --filter @chess/web test:unit -- OpeningExplorerPanel` | YES W0 | pending |

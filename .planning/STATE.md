@@ -5,17 +5,17 @@ milestone_name: Full Release
 current_phase: 07
 current_phase_name: Lichess Opening Explorer
 status: executing
-stopped_at: Completed Plan 07-02 (Client tab & explorer panel)
-last_updated: "2026-12-05T12:52:43Z"
+stopped_at: Completed Plan 07-03 (Debounce + ECO fallback + UI polish)
+last_updated: "2026-12-05T13:37:43Z"
 last_activity: 2026-12-05
-last_activity_desc: Plan 07-02 complete — explorer tab in More menu, lazy-loaded OpeningExplorerPanel, DB selector + speed pills (localStorage prefs)
-state_head: 2acb6b10ddd47e20b3efd4dae29ded044df3cfb8
+last_activity_desc: Plan 07-03 complete — 350ms debounce + AbortController, local ECO fallback via getOpening, ECO badges, empty state subtitle, bundle budget verified
+state_head: c41fa268e8a1c7b9f4b3e8c9d1a2f6e7b8c9d0e1
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 6
-  completed_plans: 3
-  percent: 50
+  completed_plans: 4
+  percent: 67
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -30,28 +30,28 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 07 (Lichess Opening Explorer) — EXECUTING
-Plan: 3 of 6 in current phase
-Status: Plan 07-02 complete, ready for 07-03
-Last activity: 2026-12-05 — Plan 07-02 complete (explorer tab, lazy panel, DB/speed pills with localStorage)
+Plan: 4 of 6 in current phase
+Status: Plan 07-03 complete, ready for 07-04
+Last activity: 2026-12-05 — Plan 07-03 complete (350ms debounce + AbortController, local ECO fallback, ECO badges, empty state subtitle, bundle budget)
 
-Progress: [████░░░░░░] 50%
+Progress: [██████░░░░] 67%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3 (v3.0)
-- Average duration: 18 min
-- Total execution time: 0.92 hours (v3.0)
+- Total plans completed: 4 (v3.0)
+- Average duration: 22 min
+- Total execution time: 1.47 hours (v3.0)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 07-lichess-opening-explorer | 3 | 55 min | 18 min |
+| 07-lichess-opening-explorer | 4 | 88 min | 22 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min)
-- Trend: 18 min/plan
+- Last 5 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min)
+- Trend: 25 min/plan
 
 *Updated after each plan completion*
 
@@ -78,6 +78,12 @@ Recent decisions affecting current work:
 - [v3.0 Phase 7 Plan 02]: Default speeds: Blitz + Rapid + Classical (D-10)
 - [v3.0 Phase 7 Plan 02]: Attribution link: 'Opening stats via Lichess Explorer' with noopener noreferrer (D-09)
 - [v3.0 Phase 7 Plan 02]: Win% bar uses three segments with design tokens: --success, --text-muted, --danger
+- [v3.0 Phase 7 Plan 03]: 350ms debounce + AbortController on position changes prevents request storm (D-06, P14-06)
+- [v3.0 Phase 7 Plan 03]: Local ECO fallback via dynamic import('@chess/core/eco') → getOpening(fen) when Lichess unreachable (D-08, P14-05)
+- [v3.0 Phase 7 Plan 03]: Dynamic import keeps 2.3MB eco tree out of first-load bundle (NFR1-02)
+- [v3.0 Phase 7 Plan 03]: Equal distribution (white=1, draws=1, black=1) for local book continuations — honest, no fake stats
+- [v3.0 Phase 7 Plan 03]: Empty state subtitle: 'Try a different position or database' (per plan spec)
+- [v3.0 Phase 7 Plan 03]: Fallback banner uses error state variable (eliminates unused-variable lint risk)
 
 ### Pending Todos
 

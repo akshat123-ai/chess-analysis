@@ -51,7 +51,7 @@ Plans:
 - [x] 07-02-PLAN.md — Client tab registration (MORE_TABS), lazy-loaded OpeningExplorerPanel, DB selector + speed pills + localStorage
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 07-03-PLAN.md — 350ms debounce + AbortController, ECO badges, local ECO fallback, fallback banner, UI polish + attribution
+- [x] 07-03-PLAN.md — 350ms debounce + AbortController, ECO badges, local ECO fallback, fallback banner, UI polish + attribution
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 07-04-PLAN.md — Server unit and cache tests for /api/explorer and SqlitePersistentCache
@@ -115,7 +115,7 @@ Plans:
 | 2. Engine Power + Interactive UI | v2.0 | 4/4 | Complete | 2026-11-27 |
 | 5. Annotation Layer + Layout | v2.0 | 3/3 | Complete | 2026-12-04 |
 | 6. Game Review Mode + Sharing | v2.0 | 6/6 | Complete | 2026-12-04 |
-| 7. Lichess Opening Explorer | v3.0 | 3/6 | In Progress | 2026-12-05 |
+| 7. Lichess Opening Explorer | v3.0 | 4/6 | In Progress | 2026-12-05 |
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 0/TBD | Not started | - |
 | 9. Play-Mode Premoves | v3.0 | 0/TBD | Not started | - |
 | 10. Theme Parity, A11y & Performance | v3.0 | 0/TBD | Not started | - |
