@@ -186,5 +186,17 @@ None - no external service configuration required. All tests use mocked Lichess 
 
 ---
 
+## Self-Check
+
+**PASSED**
+
+- SUMMARY.md exists at `.planning/phases/07-lichess-opening-explorer/07-05-SUMMARY.md`
+- All task commits exist in history: ef87749, 69fbd7d, 2e22670, f8370b0
+- Key deliverables exist: `OpeningExplorerPanel.test.tsx` (21 tests), `explorer.spec.ts` (9 tests)
+- Verification commands pass: server 198/198, web unit 309/309, E2E 9/9
+- STATE.md updated with decisions, metrics, session, deferred items
+- ROADMAP.md updated to 6/6 plans complete
+- REQUIREMENTS.md already has P14-01..P14-07 checked
+
 *Phase: 07-lichess-opening-explorer*
 *Completed: 2026-12-05*
