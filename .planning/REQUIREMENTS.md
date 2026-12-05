@@ -28,13 +28,13 @@
 
 ### Lichess Opening Explorer
 
-- [ ] **P14-01**: The user can open an Opening Explorer panel showing next-move win/draw/loss percentages for the current position
-- [ ] **P14-02**: The explorer offers the Masters database and the Lichess online database with a speed filter (bullet/blitz/rapid/classical), showing ECO/opening names when Lichess returns them
+- [x] **P14-01**: The user can open an Opening Explorer panel showing next-move win/draw/loss percentages for the current position
+- [x] **P14-02**: The explorer offers the Masters database and the Lichess online database with a speed filter (bullet/blitz/rapid/classical), showing ECO/opening names when Lichess returns them
 - [ ] **P14-03**: Clicking an explorer move navigates (or plays, in play mode) the board to that move
 - [ ] **P14-04**: Explorer API calls are proxied through `@chess/server` reusing the existing SSRF guard, byte cap, and 429 handling; the Lichess token is supplied via server env and never exposed to the client
 - [ ] **P14-05**: Explorer responses are cached (SQLite, 7-day TTL); when Lichess is unreachable (offline, 429, auth failure) the panel falls back to cached results or a graceful empty state and never breaks the page
 - [ ] **P14-06**: Rapid position changes (arrow-key stepping) debounce explorer requests so no request storm occurs
-- [ ] **P14-07**: The explorer panel displays Lichess attribution per Lichess ToS
+- [x] **P14-07**: The explorer panel displays Lichess attribution per Lichess ToS
 
 ### Theme Parity & Accessibility
 
@@ -106,13 +106,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | P13-03 | Phase 9 | Pending |
 | P13-04 | Phase 9 | Pending |
 | P13-05 | Phase 9 | Pending |
-| P14-01 | Phase 7 | Pending |
-| P14-02 | Phase 7 | Pending |
+| P14-01 | Phase 7 | Complete |
+| P14-02 | Phase 7 | Complete |
 | P14-03 | Phase 7 | Pending |
 | P14-04 | Phase 7 | Pending |
 | P14-05 | Phase 7 | Pending |
 | P14-06 | Phase 7 | Pending |
-| P14-07 | Phase 7 | Pending |
+| P14-07 | Phase 7 | Complete |
 | R12-01 | Phase 10 | Pending |
 | R12-02 | Phase 10 | Pending |
 | NFR1-01 | Phase 10 | Pending |
