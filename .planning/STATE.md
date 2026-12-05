@@ -5,17 +5,17 @@ milestone_name: Full Release
 current_phase: 07
 current_phase_name: Lichess Opening Explorer
 status: executing
-stopped_at: Completed Plan 07-00 (Wave 0 test stubs)
-last_updated: "2026-12-05T17:55:00.000Z"
+stopped_at: Completed Plan 07-01 (Server proxy route with cache)
+last_updated: "2026-12-05T18:15:00.000Z"
 last_activity: 2026-12-05
-last_activity_desc: Plan 07-00 complete — Wave 0 test stubs created
-state_head: 98fef09e88ae361c94fbab4b21ebd68e830e4496
+last_activity_desc: Plan 07-01 complete — /api/explorer proxy with SafeFetcher, SQLite cache (7-day TTL), config wiring
+state_head: 2acb6b10ddd47e20b3efd4dae29ded044df3cfb8
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 6
-  completed_plans: 1
-  percent: 17
+  completed_plans: 2
+  percent: 33
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -30,28 +30,28 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 07 (Lichess Opening Explorer) — EXECUTING
-Plan: 1 of 4 in current phase
-Status: Plan 07-00 complete, ready for 07-01
-Last activity: 2026-12-05 — Plan 07-00 complete (Wave 0 test stubs)
+Plan: 2 of 4 in current phase
+Status: Plan 07-01 complete, ready for 07-02
+Last activity: 2026-12-05 — Plan 07-01 complete (/api/explorer proxy with SafeFetcher, SQLite cache, config wiring)
 
-Progress: [█░░░░░░░░░] 17%
+Progress: [██░░░░░░░░] 33%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1 (v3.0)
-- Average duration: 5 min
-- Total execution time: 0.08 hours (v3.0)
+- Total plans completed: 2 (v3.0)
+- Average duration: 10 min
+- Total execution time: 0.17 hours (v3.0)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 07-lichess-opening-explorer | 1 | 5 min | 5 min |
+| 07-lichess-opening-explorer | 2 | 20 min | 10 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-00 (5 min)
-- Trend: 5 min/plan
+- Last 5 plans: 07-00 (5 min), 07-01 (15 min)
+- Trend: 10 min/plan
 
 *Updated after each plan completion*
 
@@ -66,6 +66,11 @@ Recent decisions affecting current work:
 - [v2.0 Phase 6]: Performance Elo: 1500 + (acc-50)*20 - ACPL*2 ± (oppAcc-50)*5, clamped [100, 3000]
 - [v3.0 Milestone]: R3 Cloud Engine Fallback moved to Out of Scope by user decision
 - [v3.0 Phase 7 Plan 00]: Used it.skip() for Wave 0 test stubs to ensure Nyquist sampling continuity without blocking test runs
+- [v3.0 Phase 7 Plan 01]: Reused SafeFetcher for serial queue, byte cap, SSRF guard, 429 backoff instead of duplicating logic
+- [v3.0 Phase 7 Plan 01]: Separate explorer_cache table from analysis cache with 7-day TTL (expires_at column)
+- [v3.0 Phase 7 Plan 01]: EXPLORER_BASE_URL not in SECRET_ENV_VARS (not a secret)
+- [v3.0 Phase 7 Plan 01]: Cache key uses normalizeFenKey (first 4 FEN parts) + sorted speeds for deduplication
+- [v3.0 Phase 7 Plan 01]: 7-day TTL sweep runs on init via DELETE WHERE expires_at < now()
 
 ### Pending Todos
 
