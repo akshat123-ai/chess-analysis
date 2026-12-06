@@ -4,18 +4,18 @@ milestone: v3.0
 milestone_name: Full Release
 current_phase: 08
 current_phase_name: Interactive Eval Graph + Tooltips
-status: in_progress
-stopped_at: Phase 8 Wave 3 complete
-last_updated: "2026-12-06T17:31:00.000Z"
+status: verifying
+stopped_at: Completed 08-GAP-PLAN.md
+last_updated: "2026-12-06T12:42:00.776Z"
 last_activity: 2026-12-06
 last_activity_desc: Plan 08-03 complete — tooltip rows 3-5 (classification/best/coach) + EcoBadge maxWidth fix + token verification
-state_head: c6bb9fc
+state_head: 978e5e0d8d889e264afc08332780a0f625cda047
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 10
-  completed_plans: 10
-  percent: 100
+  total_plans: 11
+  completed_plans: 11
+  percent: 20
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -72,10 +72,10 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 08 (Interactive Eval Graph + Tooltips) — **COMPLETE**
 Plan: 3 of 3 in current phase (all plans done)
-Status: Phase 8 complete (Plan 08-03 — tooltip rows 3-5, EcoBadge maxWidth fix, token verification)
+Status: Phase complete — ready for verification
 Last activity: 2026-12-06 — Phase 8 complete (all R6/R7 requirements satisfied, R12-02 token-compliant)
 
-Progress: [██████████] 100%
+Progress: [██░░░░░░░░] 20%
 
 ## Performance Metrics
 
@@ -96,6 +96,11 @@ Progress: [██████████] 100%
 - Trend: 21 min/plan (9-plan avg)
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 08 P04 | 1800 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -139,6 +144,11 @@ Recent decisions affecting current work:
 - [v3.0 Phase 8 Plan 02]: Review mode click calls setReviewMode({ currentPly: ply }) AND pauses autoPlay — mirrors Phase 6's "auto-pause on board move" pathway
 - [v3.0 Phase 8 Plan 02]: Auto-pan effect dependency array includes reviewMode.active and reviewMode.currentPly — minimal pan (16px margin) via transform-only write, no React re-render
 - [v3.0 Phase 8 Plan 02]: Focus ring uses SVG filter="drop-shadow(0 0 2px var(--focus-ring))" — visible at all zoom levels without layout shift
+- [Phase 08]: Pinch zoom uses ref-driven applyTransform/commitTransform pattern (D-05) - no React re-render per pointer move
+- [Phase 08]: Pure geometry helpers exported at module scope for deterministic unit tests (pinchScaleFactor, pinchTargetScale, pinchTranslateX)
+- [Phase 08]: Clamp (0.5x-4x) applied inside useGraphViewport.applyTransform, not in pinch helpers (D-02)
+- [Phase 08]: Root tests/ mirror kept byte-identical to apps/web/test/ as stale mirror
+- [Phase 08]: touch-none CSS class on SVG now correct - forwards touch pointer events to handler
 
 ### Pending Todos
 
@@ -164,6 +174,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-06T17:31:00Z
-Stopped at: Phase 8 complete (all 3 plans done)
-Resume file: None (Phase 8 fully complete)
+Last session: 2026-12-06T12:42:00.076Z
+Stopped at: Completed 08-GAP-PLAN.md
+Resume file: None
