@@ -29,9 +29,9 @@ decisions:
 actuals:
   tokens: 31000
   tasks: 2
-  commits: 3
-  plan_head_before: "a1b2c3d4"
-  plan_head_after: "e5f6g7h8"
+  commits: 2
+  plan_head_before: "978e5e0"
+  plan_head_after: "8295a37"
 status: complete
 ---
 
