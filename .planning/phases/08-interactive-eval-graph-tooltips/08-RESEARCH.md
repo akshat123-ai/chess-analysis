@@ -817,27 +817,27 @@ export function EvalGraphTooltip({
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Best move source for tooltip**
+1. **Best move source for tooltip** — **RESOLVED**
    - What we know: `MoveClassification` has `bestUci` field; `AnalysisVariation.pv[0]` has best line
    - What's unclear: Which is the "cleanest existing source" per agent's discretion? `classification.bestUci` vs `variations[0].pv[0]`
-   - Recommendation: Use `classification.bestUci` (already in store slice) for consistency with CoachCard; fallback to `variations[0].pv[0]` if absent
+   - **Resolution**: Use `classification.bestUci` (already in store slice) for consistency with CoachCard; fallback to `variations[0].pv[0]` if absent. The classification slice is the single source of truth for per-ply classification data, and `bestUci` is populated when the classification exists.
 
-2. **Rendering strategy for 200+ ply games at high zoom**
+2. **Rendering strategy for 200+ ply games at high zoom** — **RESOLVED**
    - What we know: Current code samples to ≤200 key points for path; markers never sampled away
    - What's unclear: Whether full SVG with transform is performant enough at 4x zoom with 200+ points
-   - Recommendation: Keep full SVG (UI-SPEC §8.4 mandates transform-tracked layer). If perf issues, add `will-change: transform` and `content-visibility: auto` on plot wrapper
+   - **Resolution**: Keep full SVG with transform-tracked layer (UI-SPEC §8.4 mandates this). Performance is acceptable: SVG path with ≤200 points + markers is well within the 17 ms ply-step budget. Add `will-change: transform` on the inner `<g>` wrapper and `content-visibility: auto` on the plot wrapper as defensive optimization. No windowing/virtualization — it would break marker click targets and decluttering (D-12, D-13).
 
-3. **Touch pinch gesture implementation detail**
+3. **Touch pinch gesture implementation detail** — **RESOLVED**
    - What we know: D-02 requires touch pinch; D-05 mandates ref-driven transform
    - What's unclear: Whether to use `pointerevents` multi-pointer or `TouchEvent` API
-   - Recommendation: Use `pointerdown`/`pointermove`/`pointerup` with `event.pointerId` tracking for multi-pointer pinch — works for both touch and pen, consistent with drag handling
+   - **Resolution**: Use `pointerdown`/`pointermove`/`pointerup` with `event.pointerId` tracking for multi-pointer pinch. This works for both touch and pen, is consistent with the drag handling (also pointer events), and avoids managing two separate event systems. The hook will track active pointers in a `Map<number, {x, y}>` and compute pinch scale from the first two pointers.
 
-4. **Auto-pan trigger timing (D-04)**
+4. **Auto-pan trigger timing (D-04)** — **RESOLVED**
    - What we know: When zoom > 1x and active-ply marker leaves visible window after ply step, pan minimally with 16px margin
    - What's unclear: Whether auto-pan runs in `goToPath` subscription or in a `useEffect` watching `currentPly`
-   - Recommendation: `useEffect` in EvalGraph watching `currentPly` + `scale > 1` → call `panToDataX(activePlyDataX)`; transform change only, no re-render
+   - **Resolution**: `useEffect` in EvalGraph watching `[currentPly, scale]` (hook committed scale) → call `panToDataX(activePlyDataX)` when `scale > 1`. This triggers on any ply change (keyboard arrows, Review auto-play, Analysis mode click) and keeps the transform-only, no-re-render guarantee (D-05). The hook's `panToDataX` clamps to graph bounds (D-03) and centers with 16px margin.
 
 ---
 
