@@ -11,9 +11,9 @@
 ### Interactive Eval Graph
 
 - [x] **R6-01**: User can pan the eval graph horizontally by dragging when the game is longer than the visible viewport
-- [ ] **R6-02**: User can zoom the eval graph with mouse wheel (0.5x–4x) and touch pinch
-- [ ] **R6-03**: User can click a point on the eval graph to jump the board and panels to that ply (works in analysis and review modes)
-- [ ] **R6-04**: Critical-moment markers (from v2.0 review data) stay visible and clickable while panning/zooming
+- [x] **R6-02**: User can zoom the eval graph with mouse wheel (0.5x–4x) and touch pinch
+- [x] **R6-03**: User can click a point on the eval graph to jump the board and panels to that ply (works in analysis and review modes)
+- [x] **R6-04**: Critical-moment markers (from v2.0 review data) stay visible and clickable while panning/zooming
 - [x] **R7-01**: Hovering an eval-graph point shows a tooltip with move SAN, White-perspective eval (cp/mate), and win%
 - [ ] **R7-02**: The tooltip includes the move classification badge and coach summary (e.g., "Inaccuracy: best was Nf3") when classification data exists for that ply
 - [ ] **R7-03**: The tooltip appears < 100 ms and repositions collision-aware near viewport edges (flip/shift, never clipped)
@@ -95,9 +95,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | R6-01 | Phase 8 | Complete |
-| R6-02 | Phase 8 | Pending |
-| R6-03 | Phase 8 | Pending |
-| R6-04 | Phase 8 | Pending |
+| R6-02 | Phase 8 | Complete |
+| R6-03 | Phase 8 | Complete |
+| R6-04 | Phase 8 | Complete |
 | R7-01 | Phase 8 | Complete |
 | R7-02 | Phase 8 | Pending |
 | R7-03 | Phase 8 | Pending |

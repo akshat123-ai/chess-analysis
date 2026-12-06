@@ -79,7 +79,7 @@ Plans:
 - [x] 08-01-PLAN.md — Tracer slice: useGraphViewport hook + EvalGraph with ref-driven transform, pan/zoom, Analysis-mode click nav, basic portal tooltip (SAN/eval/win%)
 
 **Wave 2**
-- [ ] 08-02-PLAN.md — Complete EvalGraph: zoom cluster, Review/Play mode click nav, keyboard nav, critical markers with decluttering, auto-pan on ply step
+- [x] 08-02-PLAN.md — Complete EvalGraph: zoom cluster, Review/Play mode click nav, keyboard nav, critical markers with decluttering, auto-pan on ply step
 
 **Wave 3**
 - [ ] 08-03-PLAN.md — Complete EvalGraphTooltip (classification, best move, coach rows), tokens.css classification+graph tokens, page.tsx EcoBadge maxWidth fix
@@ -130,7 +130,7 @@ Plans:
 | 5. Annotation Layer + Layout | v2.0 | 3/3 | Complete | 2026-12-04 |
 | 6. Game Review Mode + Sharing | v2.0 | 6/6 | Complete | 2026-12-04 |
 | 7. Lichess Opening Explorer | v3.0 | 6/6 | Complete | 2026-12-05 |
-| 8. Interactive Eval Graph + Tooltips | v3.0 | 2/4 | In progress | 2026-12-06 (Waves 0-1) |
+| 8. Interactive Eval Graph + Tooltips | v3.0 | 3/4 | In progress | 2026-12-06 (Waves 0-2) |
 | 9. Play-Mode Premoves | v3.0 | 0/TBD | Not started | - |
 | 10. Theme Parity, A11y & Performance | v3.0 | 0/TBD | Not started | - |
 | 11. Integration Testing & Docs | v3.0 | 0/TBD | Not started | - |

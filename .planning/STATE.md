@@ -5,17 +5,17 @@ milestone_name: Full Release
 current_phase: 08
 current_phase_name: Interactive Eval Graph + Tooltips
 status: in_progress
-stopped_at: Phase 8 Wave 1 complete
-last_updated: "2026-12-06T11:43:35.000Z"
+stopped_at: Phase 8 Wave 2 complete
+last_updated: "2026-12-06T11:49:01.539Z"
 last_activity: 2026-12-06
 last_activity_desc: Plan 08-01 complete — useGraphViewport hook + interactive EvalGraph (pan/zoom/click nav) + portal tooltip (rows 1-2)
-state_head: 9c5203feab6a78239a7ecf22b158830465f23148
+state_head: 5ffc19938773b15870367b83bb52e6d0a4278772
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 10
-  completed_plans: 8
-  percent: 20
+  completed_plans: 9
+  percent: 22
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -39,6 +39,15 @@ progress:
 **Tests:** full web unit suite 309 passed / 0 failed (incl. 28 skipped Wave 0 stubs)
 **Commits:** 0424953 (hook), cfeda6a (EvalGraph), 9c5203f (tooltip), b057ab7 (Wave 0 record backfill)
 
+## Plan 08-02 Execution Summary
+
+**Completed:** 2026-12-06T17:49:00Z
+**Duration:** 5 min
+**Tasks:** 2 (mode-aware click nav + keyboard focus ring; critical markers/decluttering complete from Wave 1)
+**Files modified:** EvalGraph.tsx (Review mode click routing, auto-pan on reviewMode.currentPly, keyboard focus ring)
+**Tests:** full web unit suite 309 passed / 0 failed (incl. 28 skipped Wave 0 stubs)
+**Commits:** 5ffc199 (mode-aware nav + focus ring + review auto-pan)
+
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -53,29 +62,29 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 08 (Interactive Eval Graph + Tooltips) — **IN PROGRESS**
-Plan: 2 of 4 in current phase
-Status: Wave 1 complete (Plan 08-01 — tracer slice)
-Last activity: 2026-12-06 — Phase 8 Wave 1 complete (useGraphViewport + interactive EvalGraph + tooltip rows 1-2)
+Plan: 3 of 4 in current phase
+Status: Wave 2 complete (Plan 08-02 — mode-aware click nav, keyboard, auto-pan on review)
+Last activity: 2026-12-06 — Phase 8 Wave 2 complete (Review/Play click routing, keyboard focus ring, auto-pan watches reviewMode.currentPly)
 
-Progress: [██░░░░░░░░] 20%
+Progress: [███░░░░░░░] 22%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7 (v3.0)
-- Average duration: 23 min
-- Total execution time: 2.6 hours (v3.0)
+- Total plans completed: 8 (v3.0)
+- Average duration: 21 min
+- Total execution time: 2.7 hours (v3.0)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 07-lichess-opening-explorer | 6 | 160 min | 27 min |
-| 08-interactive-eval-graph-tooltips | 2 | 24 min | 12 min |
+| 08-interactive-eval-graph-tooltips | 3 | 29 min | 10 min |
 
 **Recent Trend:**
-- Last 8 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min), 07-04 (25 min), 07-05 (35 min), 08-00 (12 min), 08-01 (12 min)
-- Trend: 23 min/plan (8-plan avg)
+- Last 9 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min), 07-04 (25 min), 07-05 (35 min), 08-00 (12 min), 08-01 (12 min), 08-02 (5 min)
+- Trend: 21 min/plan (9-plan avg)
 
 *Updated after each plan completion*
 
@@ -118,6 +127,9 @@ Recent decisions affecting current work:
 - [v3.0 Phase 8 Plan 01]: Hover tooltip anchors at the hovered point's screen position (dataToScreen + transform y about the 50% line), not per-move cursor coords — zero extra re-renders
 - [v3.0 Phase 8 Plan 01]: Pinch zoom (R6-02) + Review-mode click routing (R6-03/D-07) deferred to Plan 08-02; tooltip rows 3-5 (classification/best/coach) deferred to Plan 08-03
 - [v3.0 Phase 8 Plan 01]: R6-01 + R7-01 marked complete after tracer; R6-02/R6-03 stay pending (shared with Plan 08-02 frontmatter)
+- [v3.0 Phase 8 Plan 02]: Review mode click calls setReviewMode({ currentPly: ply }) AND pauses autoPlay — mirrors Phase 6's "auto-pause on board move" pathway
+- [v3.0 Phase 8 Plan 02]: Auto-pan effect dependency array includes reviewMode.active and reviewMode.currentPly — minimal pan (16px margin) via transform-only write, no React re-render
+- [v3.0 Phase 8 Plan 02]: Focus ring uses SVG filter="drop-shadow(0 0 2px var(--focus-ring))" — visible at all zoom levels without layout shift
 
 ### Pending Todos
 
@@ -143,6 +155,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-06T11:43:35.000Z
-Stopped at: Phase 8 Wave 1 complete
-Resume file: .planning/phases/08-interactive-eval-graph-tooltips/08-02-PLAN.md
+Last session: 2026-12-06T11:49:41Z
+Stopped at: Phase 8 Wave 2 complete
+Resume file: .planning/phases/08-interactive-eval-graph-tooltips/08-03-PLAN.md
