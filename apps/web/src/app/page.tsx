@@ -646,7 +646,7 @@ export default function Page() {
             <Profiler id="EvalGraph" onRender={onProfilerRender}>
               <EvalGraph
                 headerAccessory={
-                  <EcoBadge maxWidth={Math.max(180, Math.min(300, panelWidth - 160))} />
+                  <EcoBadge maxWidth={Math.max(96, Math.min(280, panelWidth - 260))} />
                 }
               />
             </Profiler>

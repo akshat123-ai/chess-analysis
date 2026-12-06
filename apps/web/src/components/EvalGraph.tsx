@@ -13,8 +13,6 @@ import {
   MoveClassification,
   Evaluation,
   getCoachAdvice,
-  CoachOutput,
-  CLASS_SYMBOLS,
   ChessPosition,
 } from '@chess/core';
 
@@ -526,7 +524,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       ? getCoachAdvice({
           move: classification.playedUci, // Use the played UCI from classification
           classification,
-          position: new ChessPosition(point.fen), // Build position from point's FEN for missed-book and tactical motif detection
+          position: ChessPosition.fromFen(point.fen), // Build position from point's FEN for missed-book and tactical motif detection
           variations: [],
           ecoCode: undefined,
         })

@@ -1,19 +1,24 @@
 'use client';
 import React, { useLayoutEffect, useState } from 'react';
 import ReactDOM from 'react-dom';
-import { Evaluation } from '@chess/core';
+import { Evaluation, MoveClassification, CoachOutput, CLASS_SYMBOLS } from '@chess/core';
 
 /**
- * EvalGraphTooltip — Phase 8 portal tooltip (D-10, R7-01).
+ * EvalGraphTooltip — Phase 8 portal tooltip (D-10, R7-01, R7-02).
  *
  * Renders via `ReactDOM.createPortal` to `document.body` with `position: fixed`
  * so it escapes the graph card's `overflow` and is never clipped at the card
  * edges. Position is anchor-relative with collision flips (right → left →
  * above → below) and an 8px minimum viewport margin.
  *
- * Tracer slice (Plan 08-01): rows 1–2 only — move identity, eval + win%.
- * Conditional rows 3–5 (classification badge, best move, coach summary) land
- * in Plan 08-03.
+ * Full anatomy (UI-SPEC §8.3):
+ *   Row 1: Move identity (SAN + move number)
+ *   Row 2: Eval (cp/mate) + Win%
+ *   Row 3: Classification badge + glyph + swing (conditional)
+ *   Row 4: Best move (conditional)
+ *   Row 5: Coach summary + refutation + motif (conditional)
+ *
+ * Conditional rows 3–5 render ONLY when data exists (D-11).
  *
  * No entry/exit animation (UI-SPEC §8.3): an opacity transition would push
  * perceived appearance past the 100 ms budget (R7-03).
@@ -26,6 +31,12 @@ export interface EvalGraphTooltipData {
   san: string;
   evalWhite: Evaluation | { kind: 'cp' | 'mate'; value: number; matedSide?: 'w' | 'b' } | null;
   winPercent: number | null;
+  /** Classification data for this ply (conditional row 3) */
+  classification?: MoveClassification | null;
+  /** Best move UCI when available (conditional row 4) */
+  bestUci?: string;
+  /** Coach advice when non-null (conditional row 5) */
+  coachAdvice?: CoachOutput | null;
 }
 
 export interface EvalGraphTooltipProps {
@@ -53,6 +64,11 @@ interface TooltipPosition {
   x: number;
   y: number;
   flip: 'right' | 'left' | 'above' | 'below';
+}
+
+/** Convert a class name like "Missed Win" to kebab-case token suffix like "missed-win" */
+function classToTokenSuffix(className: string): string {
+  return className.toLowerCase().replace(/\s+/g, '-');
 }
 
 function computePosition(anchorX: number, anchorY: number): TooltipPosition {
@@ -105,6 +121,10 @@ export function EvalGraphTooltip({
       ? formatEvalLabel(data.evalWhite as Evaluation)
       : '-';
 
+  const hasClassification = data.classification !== null && data.classification !== undefined;
+  const hasBestMove = data.bestUci && data.bestUci.length > 0;
+  const hasCoachAdvice = data.coachAdvice !== null && data.coachAdvice !== undefined;
+
   return ReactDOM.createPortal(
     <div
       id="eval-graph-tooltip"
@@ -137,6 +157,57 @@ export function EvalGraphTooltip({
             : '—'}
         </span>
       </div>
+
+      {/* Row 3: Classification badge + glyph + swing (conditional — only when classification exists) */}
+      {hasClassification && (
+        <div className="mt-2 flex items-center gap-1.5">
+          <span
+            className="text-[12px] font-bold font-mono"
+            style={{ color: `var(--class-${classToTokenSuffix(data.classification!.class)})` }}
+          >
+            {CLASS_SYMBOLS[data.classification!.class]} {data.classification!.class}
+          </span>
+          {data.classification!.winPctLoss !== undefined && data.classification!.cpLoss !== undefined && (
+            <>
+              <span className="text-[var(--text-muted)]">·</span>
+              <span className="text-[12px] font-normal font-mono text-[var(--text-muted)]">
+                −{data.classification!.winPctLoss.toFixed(1)}% win chance · {data.classification!.cpLoss} cp
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Row 4: Best move (conditional — only when bestUci exists) */}
+      {hasBestMove && (
+        <div className="mt-2 flex items-center gap-1.5">
+          <span className="text-[12px] font-normal text-[var(--text-muted)]">Best</span>
+          <span className="text-[12px] font-normal font-mono text-[var(--primary)]" data-testid="graph-tooltip-best">
+            {data.bestUci}
+          </span>
+        </div>
+      )}
+
+      {/* Row 5: Coach summary + refutation + motif (conditional — only when getCoachAdvice returns non-null) */}
+      {hasCoachAdvice && (
+        <div
+          className="mt-2 text-[12px] font-normal text-[var(--text-secondary)]"
+          style={{ fontFamily: 'var(--font-sans)', lineHeight: '1.5' }}
+          data-testid="graph-tooltip-coach"
+        >
+          {data.coachAdvice!.text}
+          {data.coachAdvice!.refutation && (
+            <span className="ml-2 text-[11px] opacity-70 font-mono">
+              {data.coachAdvice!.refutation}
+            </span>
+          )}
+          {data.coachAdvice!.motif && (
+            <span className="ml-2 text-[11px] opacity-60">
+              Motif: {data.coachAdvice!.motif}
+            </span>
+          )}
+        </div>
+      )}
     </div>,
     document.body,
   );
