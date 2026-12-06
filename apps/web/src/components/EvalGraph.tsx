@@ -90,19 +90,31 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   const storeEvaluationsByFen = useChessStore(s => s.evaluationsByFen);
   const storeClassifications = useChessStore(s => s.classification);
   const playModeActive = useChessStore(s => s.playMode.active);
+  const reviewMode = useChessStore(s => s.reviewMode);
+  const setReviewMode = useChessStore(s => s.setReviewMode);
 
   const currentPly = propCurrentPly !== undefined ? propCurrentPly : storeCurrentPly;
 
-  // D-06: Analysis-mode click navigation (tracer slice). Review/Play mode
-  // routing completes in Plan 08-02; D-08 guard (play mode no-op) is here.
+  // D-06/D-07/D-08: Mode-aware click navigation.
+  // Analysis: goToPath + MoveList scroll (D-06)
+  // Review: goToPath + currentPly + pause autoPlay (D-07)
+  // Play: disabled, no-op (D-08)
   const navigateToPly = useCallback(
     (ply: number) => {
-      if (playModeActive) return;
+      if (playModeActive) return; // D-08: Play mode — no-op
       if (propOnSelectPly) {
         propOnSelectPly(ply);
         return;
       }
+      // Analysis mode or Review mode: always goToPath
       storeGoToPath(Array(ply).fill(0));
+      // Review mode: update currentPly and pause autoPlay (D-07)
+      if (reviewMode.active) {
+        setReviewMode({ currentPly: ply });
+        if (reviewMode.autoPlay.active) {
+          setReviewMode({ autoPlay: { ...reviewMode.autoPlay, active: false } });
+        }
+      }
       if (ply > 0) {
         // D-06: scroll the MoveList so the move stays visible.
         // MoveList move spans use data-testid="move-{path}" with the mainline
@@ -111,7 +123,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
         document.querySelector(`[data-testid="${testId}"]`)?.scrollIntoView({ block: 'nearest' });
       }
     },
-    [playModeActive, propOnSelectPly, storeGoToPath]
+    [playModeActive, reviewMode.active, reviewMode.autoPlay.active, propOnSelectPly, storeGoToPath, setReviewMode]
   );
 
   // Extract mainline points if dataPoints not provided as props
@@ -383,11 +395,14 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
 
   // --- Auto-pan on ply step (D-04) ------------------------------------------
   // Transform-only: panToDataX writes the live refs + DOM, then commits.
+  // Triggers on currentPly (analysis) OR reviewMode.currentPly (review auto-play).
   useEffect(() => {
     if (scale > 1 && points.length > 1) {
-      panToDataX(getX(Math.min(currentPly, maxPly)));
+      // Use reviewMode.currentPly when in Review mode, else currentPly
+      const activePly = reviewMode.active ? reviewMode.currentPly : currentPly;
+      panToDataX(getX(Math.min(activePly, maxPly)));
     }
-  }, [scale, currentPly, panToDataX, points.length, getX, maxPly]);
+  }, [scale, currentPly, reviewMode.active, reviewMode.currentPly, panToDataX, points.length, getX, maxPly]);
 
   // Generate SVG Path segments handling partial data (gaps for missing positions)
   // Window / sample points when total points exceed 200 to keep SVG rendering fast
@@ -653,6 +668,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
                   ? 'var(--class-blunder)'
                   : 'var(--class-missed-win)';
             const accessibleName = `Ply ${p.ply}: ${p.moveNumber}${p.color === 'w' ? '.' : '...'}${p.san} ${cls}`;
+            const isFocused = focusedIndex === idx;
 
             return (
               <g
@@ -687,33 +703,61 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
                     {symbol}
                   </text>
                 )}
+                {/* Focus ring for keyboard navigation (UI-SPEC §8.5) */}
+                {isFocused && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={10}
+                    fill="none"
+                    stroke="var(--focus-ring)"
+                    strokeWidth={2}
+                    filter="drop-shadow(0 0 2px var(--focus-ring))"
+                  />
+                )}
               </g>
             );
           })}
 
           {/* Hover and click hit points across the timeline for games up to 200 plies */}
           {points.length <= 200 &&
-            points.map((p, idx) => (
-              <circle
-                key={`hit-${idx}`}
-                cx={getX(idx)}
-                cy={p.winPercent !== null && p.winPercent !== undefined ? getY(p.winPercent) : MID_Y}
-                r={8}
-                fill="transparent"
-                data-testid={`graph-point-${p.ply}`}
-                onClick={e => {
-                  e.stopPropagation();
-                  setFocusedIndex(idx);
-                  navigateToPly(p.ply);
-                }}
-                onMouseEnter={() => {
-                  const anchor = pointScreenAnchor(idx);
-                  setHoveredFromIndex(idx, anchor.ax, anchor.ay);
-                }}
-                onMouseLeave={() => setHoveredFromIndex(null)}
-                className="cursor-pointer"
-              />
-            ))}
+            points.map((p, idx) => {
+              const isFocused = focusedIndex === idx;
+              const anchor = pointScreenAnchor(idx);
+              return (
+                <g
+                  key={`hit-${idx}`}
+                  data-testid={`graph-point-${p.ply}`}
+                  className="cursor-pointer"
+                  onClick={e => {
+                    e.stopPropagation();
+                    setFocusedIndex(idx);
+                    navigateToPly(p.ply);
+                  }}
+                  onMouseEnter={() => setHoveredFromIndex(idx, anchor.ax, anchor.ay)}
+                  onMouseLeave={() => setHoveredFromIndex(null)}
+                >
+                  <circle
+                    cx={getX(idx)}
+                    cy={p.winPercent !== null && p.winPercent !== undefined ? getY(p.winPercent) : MID_Y}
+                    r={8}
+                    fill="transparent"
+                  />
+                  {/* Focus ring for keyboard navigation (UI-SPEC §8.5) */}
+                  {isFocused && (
+                    <circle
+                      cx={getX(idx)}
+                      cy={p.winPercent !== null && p.winPercent !== undefined ? getY(p.winPercent) : MID_Y}
+                      r={10}
+                      fill="none"
+                      stroke="var(--focus-ring)"
+                      strokeWidth={2}
+                      filter="drop-shadow(0 0 2px var(--focus-ring))"
+                    />
+                  )}
+                </g>
+              );
+            })}
 
           {/* Current / Focused ply marker (transform-tracked, D-12) */}
           <g data-testid="current-ply-marker">
