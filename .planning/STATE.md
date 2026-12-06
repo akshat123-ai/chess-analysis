@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v3.0
 milestone_name: Full Release
-current_phase: 08
-current_phase_name: Interactive Eval Graph + Tooltips
-status: verifying
-stopped_at: Phase 8 complete - all 7 must-haves verified
-last_updated: "2026-12-06T12:53:20.998Z"
+current_phase: 09
+current_phase_name: Play-Mode Premoves
+status: planning
+stopped_at: Phase 9 UI-SPEC approved
+last_updated: "2026-12-06T19:11:48.885Z"
 last_activity: 2026-12-06
-last_activity_desc: Plan 08-03 complete — tooltip rows 3-5 (classification/best/coach) + EcoBadge maxWidth fix + token verification
-state_head: 29538dacb00e0966e7f8dfc62ff23def6616bf9f
+last_activity_desc: Phase 9 UI-SPEC approved — violet premove tokens, ghost/notice contract, interaction gating predicate locked; ready for /gsd-plan-phase
+state_head: 6f25e9366a47ef471dce217c8d732ab1fb4df6b5
 progress:
   total_phases: 5
   completed_phases: 1
@@ -174,6 +174,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-06T12:53:20.613Z
-Stopped at: Phase 8 complete - all 7 must-haves verified
-Resume file: None (Phase 8 fully complete)
+Last session: 2026-12-06T19:11:48.439Z
+Stopped at: Phase 9 UI-SPEC approved
+Resume file: .planning/phases/09-play-mode-premoves/09-UI-SPEC.md
