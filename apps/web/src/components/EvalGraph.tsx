@@ -72,6 +72,39 @@ const CLICK_DURATION_MS = 200;
 // Wheel-zoom commit throttle (D-05: commit on gesture end / throttled, never per event).
 const WHEEL_COMMIT_DELAY_MS = 150;
 
+// --- Pinch zoom pure helpers (exported for unit testing) -----------------------
+/**
+ * Compute scale factor from two fingers' distance change.
+ * startDistance > 0 guarded; zero start distance returns 1 (no zoom).
+ */
+export function pinchScaleFactor(startDistance: number, currentDistance: number): number {
+  return startDistance > 0 ? currentDistance / startDistance : 1;
+}
+
+/**
+ * Target scale from start scale and distance ratio. Does NOT clamp —
+ * the 0.5x-4x clamp (D-02) is applied inside useGraphViewport.applyTransform.
+ */
+export function pinchTargetScale(startScale: number, startDistance: number, currentDistance: number): number {
+  return startScale * pinchScaleFactor(startDistance, currentDistance);
+}
+
+/**
+ * TranslateX that keeps the data point under the pinch midpoint stationary.
+ * Same anchor math as the wheel handler (RESEARCH Pitfall 4).
+ */
+export function pinchTranslateX(midVbX: number, anchorDataX: number, targetScale: number): number {
+  return midVbX - anchorDataX * targetScale;
+}
+
+/**
+ * Convert client X to viewBox X, mirroring the inline conversion used by
+ * hover and wheel handlers so pinch reuses one conversion.
+ */
+function clientToVbX(clientX: number, rect: DOMRect): number {
+  return ((clientX - rect.left) / Math.max(1, rect.width)) * VIEW_WIDTH;
+}
+
 /** Shared class string for the zoom-cluster buttons (UI-SPEC §8.2). */
 const ZOOM_BUTTON_CLASS =
   'w-6 h-6 flex items-center justify-center rounded-[var(--radius-xs)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus:outline-none focus-visible:[box-shadow:var(--focus-ring)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[var(--text-secondary)]';
@@ -242,6 +275,12 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   const [isDragging, setIsDragging] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
+  // --- Pinch zoom refs (R6-02) -----------------------------------------------
+  // Track all active pointers by pointerId -> { clientX, clientY }
+  const activePointers = useRef(new Map<number, { x: number; y: number }>());
+  // Captured start state for the pinch gesture (active only while 2 pointers down)
+  const pinch = useRef<{ startDistance: number; startScale: number; anchorDataX: number } | null>(null);
+
   const setHoveredFromIndex = useCallback(
     (idx: number | null, anchorX?: number, anchorY?: number) => {
       if (idx === null) {
@@ -294,17 +333,47 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    dragState.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      lastX: e.clientX,
-      startTx: getTranslateX(),
-      scale: getScale(),
-      downTime: performance.now(),
-      moved: false,
-    };
+    // Track this pointer
+    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture?.(e.pointerId);
+
+    // If we now have 2 pointers, start a pinch gesture
+    if (activePointers.current.size === 2) {
+      // Cancel any single-pointer drag
+      dragState.current = null;
+      setIsDragging(false);
+      setHoveredFromIndex(null);
+
+      const pointers = Array.from(activePointers.current.values());
+      const a = pointers[0];
+      const b = pointers[1];
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+
+      const startDistance = Math.hypot(b.x - a.x, b.y - a.y);
+      const midVbX = clientToVbX((a.x + b.x) / 2, rect);
+      pinch.current = {
+        startDistance,
+        startScale: getScale(),
+        anchorDataX: screenToData(midVbX),
+      };
+      return;
+    }
+
+    // Single pointer: initialize drag as before
+    if (activePointers.current.size === 1) {
+      dragState.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        startTx: getTranslateX(),
+        scale: getScale(),
+        downTime: performance.now(),
+        moved: false,
+      };
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -312,6 +381,26 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     const svg = svgRef.current;
     if (!svg) return;
 
+    // Update active pointer position
+    if (activePointers.current.has(e.pointerId)) {
+      activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Pinch gesture: two pointers down with pinch state
+    if (activePointers.current.size >= 2 && pinch.current) {
+      const pointers = Array.from(activePointers.current.values());
+      const a = pointers[0];
+      const b = pointers[1];
+      const rect = svg.getBoundingClientRect();
+
+      const curDistance = Math.hypot(b.x - a.x, b.y - a.y);
+      const midVbX = clientToVbX((a.x + b.x) / 2, rect);
+      const targetScale = pinchTargetScale(pinch.current.startScale, pinch.current.startDistance, curDistance);
+      applyTransform(targetScale, pinchTranslateX(midVbX, pinch.current.anchorDataX, targetScale));
+      return; // No hover, no pan while pinching.
+    }
+
+    // Single-pointer drag (existing behavior unchanged)
     if (drag && e.pointerId === drag.pointerId) {
       const rect = svg.getBoundingClientRect();
       const dxVB = ((e.clientX - drag.lastX) / Math.max(1, rect.width)) * VIEW_WIDTH;
@@ -343,6 +432,35 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   };
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    const wasPinch = activePointers.current.size >= 2;
+
+    // Remove the pointer from tracking
+    activePointers.current.delete(e.pointerId);
+
+    // If this was a pinch gesture ending
+    if (wasPinch) {
+      if (activePointers.current.size < 2 && pinch.current) {
+        commitTransform();
+        pinch.current = null;
+      }
+      // If exactly one pointer remains, hand off to single-pointer drag
+      if (activePointers.current.size === 1) {
+        const remaining = Array.from(activePointers.current.values())[0];
+        dragState.current = {
+          pointerId: Array.from(activePointers.current.keys())[0],
+          startX: remaining.x,
+          startY: remaining.y,
+          lastX: remaining.x,
+          startTx: getTranslateX(),
+          scale: getScale(),
+          downTime: performance.now(),
+          moved: true, // Prevent click misfire
+        };
+      }
+      return;
+    }
+
+    // Single-pointer drag end (existing behavior unchanged)
     const drag = dragState.current;
     if (!drag || e.pointerId !== drag.pointerId) return;
     dragState.current = null;
