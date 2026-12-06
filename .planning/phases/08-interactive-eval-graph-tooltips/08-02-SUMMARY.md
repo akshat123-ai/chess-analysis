@@ -22,7 +22,7 @@ affects:
 actuals:
   tokens: 3680  # chars/4 over the files actually changed
   tasks: 2
-  commits: 1
+  commits: 3
 
 # Tech tracking
 tech-stack:
@@ -120,8 +120,8 @@ Each task was committed atomically:
 
 1. **Task 1: Complete zoom cluster + mode-aware click navigation + keyboard nav** - `5ffc199` (feat)
 2. **Task 2: Critical markers with decluttering + auto-pan on ply step** - (complete from Wave 1; auto-pan enhancement in Task 1 commit)
-
-**Plan metadata:** `5ffc199` (docs: complete plan)
+3. **Fix: use ChessPosition type for getCoachAdvice position param** - `82c537f` (fix)
+4. **Plan metadata:** `7ed0bc6` (docs: complete plan)
 
 ## Files Created/Modified
 
