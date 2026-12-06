@@ -6,15 +6,16 @@ import { resolve } from 'path';
 // Following Phase 7 Plan 00 pattern: it.skip() for Wave 0 stubs
 
 describe('No hardcoded hex in Phase 8 files', () => {
-  const projectRoot = resolve(__dirname, '..');
-  const evalGraphPath = resolve(projectRoot, 'apps/web/src/components/EvalGraph.tsx');
-  const evalGraphTooltipPath = resolve(projectRoot, 'apps/web/src/components/EvalGraphTooltip.tsx');
-  const useGraphViewportPath = resolve(projectRoot, 'apps/web/src/hooks/useGraphViewport.ts');
+  // Test file is in apps/web/test/, source files are in apps/web/src/
+  const testDir = __dirname;
+  const evalGraphPath = resolve(testDir, '../src/components/EvalGraph.tsx');
+  const evalGraphTooltipPath = resolve(testDir, '../src/components/EvalGraphTooltip.tsx');
+  const useGraphViewportPath = resolve(testDir, '../src/hooks/useGraphViewport.ts');
 
   // Regex to match hex color literals (3, 4, 6, or 8 digit)
   const hexColorRegex = /#[0-9a-fA-F]{3,8}/g;
 
-  it.skip('no hardcoded hex in EvalGraph.tsx', () => {
+  it('no hardcoded hex in EvalGraph.tsx', () => {
     // R12-02: No hardcoded hex in Phase 8 components after tokens added
     // Expected: EvalGraph.tsx uses only var(--class-*) and var(--graph-*) tokens
     // Current hardcoded hex to be replaced:
@@ -31,7 +32,7 @@ describe('No hardcoded hex in Phase 8 files', () => {
     expect(matches).toHaveLength(0);
   });
 
-  it.skip('no hardcoded hex in EvalGraphTooltip.tsx', () => {
+  it('no hardcoded hex in EvalGraphTooltip.tsx', () => {
     // R12-02: No hardcoded hex in tooltip component
     // Expected: EvalGraphTooltip.tsx uses only design tokens
     const content = readFileSync(evalGraphTooltipPath, 'utf-8');
@@ -39,7 +40,7 @@ describe('No hardcoded hex in Phase 8 files', () => {
     expect(matches).toHaveLength(0);
   });
 
-  it.skip('no hardcoded hex in useGraphViewport.ts', () => {
+  it('no hardcoded hex in useGraphViewport.ts', () => {
     // R12-02: No hardcoded hex in viewport hook
     // Expected: useGraphViewport.ts uses only design tokens (should have no colors at all)
     const content = readFileSync(useGraphViewportPath, 'utf-8');

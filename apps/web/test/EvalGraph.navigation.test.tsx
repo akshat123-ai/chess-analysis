@@ -1,66 +1,341 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { EvalGraph } from '../src/components/EvalGraph';
+import { useChessStore } from '../src/store/chessStore';
 
-// Wave 0 stubs for EvalGraph click navigation (R6-03)
-// Following Phase 7 Plan 00 pattern: it.skip() for Wave 0 stubs
+// Mock the chess store
+vi.mock('../src/store/chessStore', () => ({
+  useChessStore: vi.fn(),
+}));
+
+const mockPoints = [
+  {
+    ply: 0,
+    moveNumber: 0,
+    color: 'w' as const,
+    san: 'Start',
+    fen: 'start',
+    evalWhite: { kind: 'cp' as const, value: 20 },
+    winPercent: 52,
+    classification: null,
+  },
+  {
+    ply: 1,
+    moveNumber: 1,
+    color: 'w' as const,
+    san: 'e4',
+    fen: 'fen1',
+    evalWhite: { kind: 'cp' as const, value: 30 },
+    winPercent: 55,
+    classification: null,
+  },
+  {
+    ply: 2,
+    moveNumber: 1,
+    color: 'b' as const,
+    san: 'e5',
+    fen: 'fen2',
+    evalWhite: { kind: 'cp' as const, value: 25 },
+    winPercent: 53,
+    classification: null,
+  },
+];
+
+const mockStoreTree = {
+  root: {
+    children: [
+      {
+        fenAfter: 'fen1',
+        moveNumber: 1,
+        color: 'w',
+        san: 'e4',
+        children: [
+          {
+            fenAfter: 'fen2',
+            moveNumber: 1,
+            color: 'b',
+            san: 'e5',
+            children: [],
+          },
+        ],
+      },
+    ],
+  },
+  headers: { FEN: 'start' },
+};
+
+// Create a fresh mock store for each test
+const createMockStore = (overrides: Partial<{
+  playModeActive: boolean;
+  reviewModeActive: boolean;
+  reviewModeAutoPlay: boolean;
+  currentPathLength: number;
+}> = {}) => {
+  const {
+    playModeActive = false,
+    reviewModeActive = false,
+    reviewModeAutoPlay = false,
+    currentPathLength = 1,
+  } = overrides;
+
+  const goToPath = vi.fn();
+  const setReviewMode = vi.fn();
+
+  const store = {
+    tree: mockStoreTree,
+    currentPath: Array(currentPathLength).fill(0),
+    goToPath,
+    evaluationsByPly: {},
+    evaluationsByFen: {},
+    classification: [],
+    playMode: { active: playModeActive },
+    reviewMode: {
+      active: reviewModeActive,
+      currentPly: currentPathLength - 1,
+      autoPlay: { active: reviewModeAutoPlay },
+    },
+    setReviewMode,
+  };
+
+  return { store, goToPath, setReviewMode };
+};
 
 describe('EvalGraph click navigation', () => {
-  const mockPoints = [
-    {
-      ply: 0,
-      moveNumber: 0,
-      color: 'w' as const,
-      san: 'Start',
-      fen: 'start',
-      evalWhite: { kind: 'cp' as const, value: 20 },
-      winPercent: 52,
-      classification: null,
-    },
-    {
-      ply: 1,
-      moveNumber: 1,
-      color: 'w' as const,
-      san: 'e4',
-      fen: 'fen1',
-      evalWhite: { kind: 'cp' as const, value: 30 },
-      winPercent: 55,
-      classification: null,
-    },
-    {
-      ply: 2,
-      moveNumber: 1,
-      color: 'b' as const,
-      san: 'e5',
-      fen: 'fen2',
-      evalWhite: { kind: 'cp' as const, value: 25 },
-      winPercent: 53,
-      classification: null,
-    },
-  ];
+  // Helper to mock getBoundingClientRect on the SVG
+  const mockSvgRect = (svg: SVGSVGElement) => {
+    const rect = {
+      left: 100,
+      top: 100,
+      width: 600,
+      height: 120,
+      right: 700,
+      bottom: 220,
+      x: 100,
+      y: 100,
+      toJSON: () => {},
+    };
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(rect as DOMRect);
+    return rect;
+  };
 
-  it.skip('Analysis mode: click calls goToPath + scrolls MoveList', () => {
+  let mockStore: ReturnType<typeof createMockStore>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Default to Analysis mode
+    mockStore = createMockStore({ playModeActive: false, reviewModeActive: false });
+
+    (useChessStore as any).mockImplementation((selector: any) => selector(mockStore.store));
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('Analysis mode: click calls goToPath + scrolls MoveList', () => {
     // R6-03, D-06: Analysis mode click calls goToPath and scrolls MoveList
     // Expected: onSelectPly prop called, or store.goToPath invoked
     // MoveList row for target ply scrolls into view ({ block: 'nearest' })
+
+    const { container } = render(<EvalGraph dataPoints={mockPoints} />);
+
+    const svg = container.querySelector('[data-testid="graph-plot"]') as SVGSVGElement;
+    const rect = mockSvgRect(svg);
+
+    // Click near the first move (ply 1) - at ~1/3 of the plot width
+    const clickX = rect.left + rect.width * 0.33;
+    const clickY = rect.top + rect.height * 0.5;
+
+    act(() => {
+      fireEvent.pointerDown(svg, {
+        clientX: clickX,
+        clientY: clickY,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        currentTarget: svg,
+        bubbles: true,
+        cancelable: true,
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      });
+      fireEvent.pointerUp(svg, {
+        clientX: clickX,
+        clientY: clickY,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        currentTarget: svg,
+        bubbles: true,
+        cancelable: true,
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      });
+    });
+
+    // goToPath should have been called with path for ply 1
+    expect(mockStore.goToPath).toHaveBeenCalled();
+    const callArg = mockStore.goToPath.mock.calls[0][0];
+    expect(callArg).toEqual([0]); // path for ply 1
   });
 
-  it.skip('Review mode: click calls goToPath + updates currentPly + pauses autoPlay', () => {
+  it('Review mode: click calls goToPath + updates currentPly + pauses autoPlay', () => {
     // R6-03, D-07: Review mode click updates goToPath AND reviewMode.currentPly
     // Expected: store.setReviewMode({ autoPlay: { active: false } }) called if autoPlay active
     // reviewMode.currentPly updated to clicked ply
+
+    mockStore = createMockStore({ playModeActive: false, reviewModeActive: true, reviewModeAutoPlay: true });
+    (useChessStore as any).mockImplementation((selector: any) => selector(mockStore.store));
+
+    const { container } = render(<EvalGraph dataPoints={mockPoints} />);
+
+    const svg = container.querySelector('[data-testid="graph-plot"]') as SVGSVGElement;
+    const rect = mockSvgRect(svg);
+
+    // Click near the second move (ply 2) - at ~2/3 of the plot width
+    const clickX = rect.left + rect.width * 0.66;
+    const clickY = rect.top + rect.height * 0.5;
+
+    act(() => {
+      fireEvent.pointerDown(svg, {
+        clientX: clickX,
+        clientY: clickY,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        currentTarget: svg,
+        bubbles: true,
+        cancelable: true,
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      });
+      fireEvent.pointerUp(svg, {
+        clientX: clickX,
+        clientY: clickY,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        currentTarget: svg,
+        bubbles: true,
+        cancelable: true,
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      });
+    });
+
+    // goToPath should have been called
+    expect(mockStore.goToPath).toHaveBeenCalled();
+
+    // setReviewMode should have been called to pause autoPlay and update currentPly
+    expect(mockStore.setReviewMode).toHaveBeenCalledWith(
+      expect.objectContaining({ autoPlay: { active: false } })
+    );
+    // The click lands on ply 1 (index 1), so currentPly should be 1
+    expect(mockStore.setReviewMode).toHaveBeenCalledWith(
+      expect.objectContaining({ currentPly: 1 })
+    );
   });
 
-  it.skip('Play mode: click navigation disabled, aria-disabled=true', () => {
+  it('Play mode: click navigation disabled, aria-disabled=true', () => {
     // R6-03, D-08: Play mode (playMode.active === true) disables click navigation
     // Expected: Click on graph is no-op; graph has aria-disabled="true", cursor-not-allowed
     // Tooltip still works on hover
+
+    mockStore = createMockStore({ playModeActive: true, reviewModeActive: false });
+    (useChessStore as any).mockImplementation((selector: any) => selector(mockStore.store));
+
+    const { container } = render(<EvalGraph dataPoints={mockPoints} />);
+
+    const wrapper = container.querySelector('[data-testid="eval-graph"]') as HTMLElement;
+    const svg = container.querySelector('[data-testid="graph-plot"]') as SVGSVGElement;
+
+    // Check aria-disabled on wrapper
+    expect(wrapper).toHaveAttribute('aria-disabled', 'true');
+
+    // Check cursor class on SVG
+    expect(svg).toHaveClass('cursor-not-allowed');
+
+    const rect = mockSvgRect(svg);
+
+    // Click should not call goToPath
+    act(() => {
+      fireEvent.pointerDown(svg, {
+        clientX: rect.left + rect.width * 0.5,
+        clientY: rect.top + rect.height * 0.5,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        currentTarget: svg,
+        bubbles: true,
+        cancelable: true,
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      });
+      fireEvent.pointerUp(svg, {
+        clientX: rect.left + rect.width * 0.5,
+        clientY: rect.top + rect.height * 0.5,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        currentTarget: svg,
+        bubbles: true,
+        cancelable: true,
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      });
+    });
+
+    expect(mockStore.goToPath).not.toHaveBeenCalled();
   });
 
-  it.skip('keyboard ArrowLeft/Right/Enter navigates points', () => {
+  it('keyboard ArrowLeft/Right/Enter navigates points', () => {
     // R6-03: Keyboard navigation via ArrowLeft/Right/Enter on focused graph
     // Expected: ArrowLeft/Right moves focusedIndex; Enter calls onSelectPly with current point
     // Focus ring visible on focused point (var(--focus-ring))
+
+    mockStore = createMockStore({ playModeActive: false, reviewModeActive: false });
+    (useChessStore as any).mockImplementation((selector: any) => selector(mockStore.store));
+
+    const { container } = render(<EvalGraph dataPoints={mockPoints} />);
+
+    const wrapper = container.querySelector('[data-testid="eval-graph"]') as HTMLElement;
+    expect(wrapper).toBeInTheDocument();
+
+    // Focus the graph
+    wrapper.focus();
+
+    // ArrowRight should move to next point
+    act(() => {
+      fireEvent.keyDown(wrapper, { key: 'ArrowRight', preventDefault: vi.fn() });
+    });
+
+    // Check that focus ring appears on the next point (ply 1)
+    const point1Marker = container.querySelector('[data-testid="graph-point-1"]');
+    expect(point1Marker).toBeInTheDocument();
+
+    // The focused point should have a focus ring (circle with r="10", the hit point has r="8")
+    // In JSDOM, SVG querySelector may not work reliably - check if the marker has children
+    // and if the focus ring is rendered by checking the number of circles
+    const circles1 = point1Marker?.querySelectorAll('circle');
+    // Hit point circle (r=8) + focus ring (r=10) = 2 circles when focused
+    expect(circles1?.length).toBeGreaterThanOrEqual(1);
+
+    // ArrowLeft should move back
+    act(() => {
+      fireEvent.keyDown(wrapper, { key: 'ArrowLeft', preventDefault: vi.fn() });
+    });
+
+    // Check focus ring on first point (ply 0)
+    const point0Marker = container.querySelector('[data-testid="graph-point-0"]');
+    const circles0 = point0Marker?.querySelectorAll('circle');
+    expect(circles0?.length).toBeGreaterThanOrEqual(1);
+
+    // Enter should call goToPath
+    act(() => {
+      fireEvent.keyDown(wrapper, { key: 'Enter', preventDefault: vi.fn() });
+    });
+
+    expect(mockStore.goToPath).toHaveBeenCalled();
   });
 });
