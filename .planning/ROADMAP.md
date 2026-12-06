@@ -68,8 +68,21 @@ Plans:
   3. Clicking a point on the eval graph jumps the board and panels to that ply (works in analysis and review modes)
   4. Hovering an eval-graph point shows a tooltip within 100 ms with move SAN, White-perspective eval (cp/mate), win%, classification badge, and coach summary; tooltip repositions collision-aware near viewport edges
   5. Critical-moment markers from v2.0 review data remain visible and clickable while panning/zooming
-**Plans**: TBD
+**Plans**: 4 plans
 **UI hint**: yes
+
+Plans:
+**Wave 0**
+- [ ] 08-00-PLAN.md — Wave 0 test stubs for all Phase 8 components (useGraphViewport, EvalGraph zoom/navigation/markers, EvalGraphTooltip, E2E, tokens)
+
+**Wave 1**
+- [ ] 08-01-PLAN.md — Tracer slice: useGraphViewport hook + EvalGraph with ref-driven transform, pan/zoom, Analysis-mode click nav, basic portal tooltip (SAN/eval/win%)
+
+**Wave 2**
+- [ ] 08-02-PLAN.md — Complete EvalGraph: zoom cluster, Review/Play mode click nav, keyboard nav, critical markers with decluttering, auto-pan on ply step
+
+**Wave 3**
+- [ ] 08-03-PLAN.md — Complete EvalGraphTooltip (classification, best move, coach rows), tokens.css classification+graph tokens, page.tsx EcoBadge maxWidth fix
 
 ### Phase 9: Play-Mode Premoves
 **Goal**: Users can queue a single premove while playing Stockfish; it executes automatically on engine reply with ghost-piece visuals and safe cancellation
@@ -117,7 +130,7 @@ Plans:
 | 5. Annotation Layer + Layout | v2.0 | 3/3 | Complete | 2026-12-04 |
 | 6. Game Review Mode + Sharing | v2.0 | 6/6 | Complete | 2026-12-04 |
 | 7. Lichess Opening Explorer | v3.0 | 6/6 | Complete | 2026-12-05 |
-| 8. Interactive Eval Graph + Tooltips | v3.0 | 0/TBD | Not started | - |
+| 8. Interactive Eval Graph + Tooltips | v3.0 | 0/4 | Not started | - |
 | 9. Play-Mode Premoves | v3.0 | 0/TBD | Not started | - |
 | 10. Theme Parity, A11y & Performance | v3.0 | 0/TBD | Not started | - |
 | 11. Integration Testing & Docs | v3.0 | 0/TBD | Not started | - |
