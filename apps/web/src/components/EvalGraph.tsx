@@ -1,11 +1,16 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { Plus, Minus, RotateCcw } from 'lucide-react';
 import { useChessStore } from '../store/chessStore';
 import { findPositionEvaluation } from '../store/positionEval';
+import { useGraphViewport } from '../hooks/useGraphViewport';
+import {
+  EvalGraphTooltip,
+  EvalGraphTooltipData,
+} from './EvalGraphTooltip';
 import {
   formatEvalLabel,
   getEvalWinPercent,
   MoveClassification,
-  CLASS_SYMBOLS,
   Evaluation,
 } from '@chess/core';
 
@@ -48,174 +53,26 @@ export interface EvalGraphProps {
   headerAccessory?: React.ReactNode;
 }
 
-interface StaticEvalSvgProps {
-  paddingX: number;
-  paddingTop: number;
-  plotWidth: number;
-  plotHeight: number;
-  midY: number;
-  viewWidth: number;
-  areaD: string;
-  pathD: string;
-  points: EvalGraphDataPoint[];
-  getX: (idx: number) => number;
-  getY: (pct: number) => number;
-  onSelect: (ply: number) => void;
-  setHoveredIndex: (idx: number | null) => void;
-  setFocusedIndex: (idx: number) => void;
-}
+// SVG dimensions (viewBox units — the "data" coordinate space of useGraphViewport).
+const VIEW_WIDTH = 600;
+const VIEW_HEIGHT = 120;
+// paddingX leaves room for the axis label ("50%") drawn left of the plot area.
+const PADDING_X = 32;
+const PADDING_TOP = 12;
+const PADDING_BOTTOM = 20;
+const PLOT_WIDTH = VIEW_WIDTH - PADDING_X * 2;
+const PLOT_HEIGHT = VIEW_HEIGHT - PADDING_TOP - PADDING_BOTTOM;
+const MID_Y = PADDING_TOP + PLOT_HEIGHT / 2;
 
-const StaticEvalSvg = React.memo<StaticEvalSvgProps>(({
-  paddingX,
-  paddingTop,
-  plotWidth,
-  plotHeight,
-  midY,
-  viewWidth,
-  areaD,
-  pathD,
-  points,
-  getX,
-  getY,
-  onSelect,
-  setHoveredIndex,
-  setFocusedIndex,
-}) => {
-  const criticalMarkers = useMemo(() => {
-    const list: { p: EvalGraphDataPoint; idx: number }[] = [];
-    for (let idx = 0; idx < points.length; idx++) {
-      const p = points[idx];
-      if (!p.classification) continue;
-      const cls = p.classification.class;
-      if (cls !== 'Mistake' && cls !== 'Blunder' && cls !== 'Missed Win') continue;
-      if (p.winPercent === null || p.winPercent === undefined) continue;
-      list.push({ p, idx });
-    }
-    return list;
-  }, [points]);
+// Click-vs-drag thresholds (RESEARCH Pitfall 3).
+const CLICK_DISTANCE_PX = 4;
+const CLICK_DURATION_MS = 200;
+// Wheel-zoom commit throttle (D-05: commit on gesture end / throttled, never per event).
+const WHEEL_COMMIT_DELAY_MS = 150;
 
-  return (
-    <>
-      {/* Faint chart frame around plot area (F6) */}
-      <rect
-        x={paddingX}
-        y={paddingTop}
-        width={plotWidth}
-        height={plotHeight}
-        fill="none"
-        stroke="var(--surface-border)"
-        strokeWidth={1}
-        rx={3}
-        opacity={0.7}
-      />
-
-      {/* Baseline 50% dashed line (contrast >= 3:1 in both themes) */}
-      <line
-        x1={paddingX}
-        y1={midY}
-        x2={viewWidth - paddingX}
-        y2={midY}
-        stroke="var(--text-muted)"
-        strokeDasharray="4 4"
-        strokeWidth={1.5}
-      />
-
-      {/* 50% label (contrast >= 3:1 in both themes) */}
-      <text
-        x={paddingX - 5}
-        y={midY + 4}
-        textAnchor="end"
-        fontSize="11"
-        fill="var(--text-secondary)"
-        className="font-mono font-bold"
-      >
-        50%
-      </text>
-
-      {/* Area fill */}
-      {areaD && <path d={areaD} fill="rgba(59, 130, 246, 0.15)" />}
-
-      {/* Evaluation Line */}
-      {pathD && (
-        <path
-          d={pathD}
-          fill="none"
-          stroke="#38bdf8"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      )}
-
-      {/* Mistakes, Blunders and Missed Wins symbol markers */}
-      {criticalMarkers.map(({ p, idx }) => {
-        const cls = p.classification!.class;
-        const cx = getX(idx);
-        const cy = getY(p.winPercent!);
-        const symbol = cls === 'Mistake' ? '?' : cls === 'Blunder' ? '⁇' : '✕';
-        const badgeColor =
-          cls === 'Mistake' ? '#f59e0b' : cls === 'Blunder' ? '#ef4444' : '#a855f7';
-        const accessibleName = `Ply ${p.ply}: ${p.moveNumber}${p.color === 'w' ? '.' : '...'}${p.san} ${cls}`;
-
-        return (
-          <g
-            key={`marker-${p.ply}`}
-            data-testid={`graph-marker-ply-${p.ply}`}
-            aria-label={accessibleName}
-            className="cursor-pointer"
-            onClick={e => {
-              e.stopPropagation();
-              onSelect(p.ply);
-            }}
-            onMouseEnter={() => setHoveredIndex(idx)}
-            onMouseLeave={() => setHoveredIndex(null)}
-          >
-            <title>{accessibleName}</title>
-            <circle cx={cx} cy={cy} r={8} fill={badgeColor} stroke="#0f172a" strokeWidth={1.5} />
-            <text
-              x={cx}
-              y={cy + 3.5}
-              textAnchor="middle"
-              fontSize="10"
-              fontWeight="bold"
-              fill="#ffffff"
-              className="select-none pointer-events-none"
-            >
-              {symbol}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Hover and click hit points across the timeline for games up to 200 plies */}
-      {points.length <= 200 &&
-        points.map((p, idx) => (
-          <circle
-            key={`hit-${idx}`}
-            cx={getX(idx)}
-            cy={p.winPercent !== null ? getY(p.winPercent) : midY}
-            r={8}
-            fill="transparent"
-            data-testid={`graph-point-${p.ply}`}
-            onClick={e => {
-              e.stopPropagation();
-              setFocusedIndex(idx);
-              onSelect(p.ply);
-            }}
-            onPointerDown={e => {
-              e.stopPropagation();
-              setFocusedIndex(idx);
-              onSelect(p.ply);
-            }}
-            onMouseEnter={() => setHoveredIndex(idx)}
-            onMouseLeave={() => setHoveredIndex(null)}
-            className="cursor-pointer"
-          />
-        ))}
-    </>
-  );
-});
-StaticEvalSvg.displayName = 'StaticEvalSvg';
+/** Shared class string for the zoom-cluster buttons (UI-SPEC §8.2). */
+const ZOOM_BUTTON_CLASS =
+  'w-6 h-6 flex items-center justify-center rounded-[var(--radius-xs)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)] focus:outline-none focus-visible:[box-shadow:var(--focus-ring)] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[var(--text-secondary)]';
 
 export const EvalGraph = React.memo<EvalGraphProps>(({
   dataPoints: propDataPoints,
@@ -232,22 +89,30 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   const storeEvaluationsByPly = useChessStore(s => s.evaluationsByPly);
   const storeEvaluationsByFen = useChessStore(s => s.evaluationsByFen);
   const storeClassifications = useChessStore(s => s.classification);
+  const playModeActive = useChessStore(s => s.playMode.active);
 
   const currentPly = propCurrentPly !== undefined ? propCurrentPly : storeCurrentPly;
-  const onSelect = useCallback(
+
+  // D-06: Analysis-mode click navigation (tracer slice). Review/Play mode
+  // routing completes in Plan 08-02; D-08 guard (play mode no-op) is here.
+  const navigateToPly = useCallback(
     (ply: number) => {
+      if (playModeActive) return;
       if (propOnSelectPly) {
         propOnSelectPly(ply);
-      } else {
-        storeGoToPath(Array(ply).fill(0));
+        return;
+      }
+      storeGoToPath(Array(ply).fill(0));
+      if (ply > 0) {
+        // D-06: scroll the MoveList so the move stays visible.
+        // MoveList move spans use data-testid="move-{path}" with the mainline
+        // path [0,0,...,0] of length `ply`.
+        const testId = `move-${Array(ply).fill('0').join('-')}`;
+        document.querySelector(`[data-testid="${testId}"]`)?.scrollIntoView({ block: 'nearest' });
       }
     },
-    [propOnSelectPly, storeGoToPath]
+    [playModeActive, propOnSelectPly, storeGoToPath]
   );
-
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
-  const svgRef = useRef<SVGSVGElement | null>(null);
 
   // Extract mainline points if dataPoints not provided as props
   const points: EvalGraphDataPoint[] = useMemo(() => {
@@ -321,30 +186,208 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   const totalPoints = points.length;
   const maxPly = Math.max(1, totalPoints - 1);
 
-  // SVG Dimensions
-  const viewWidth = 600;
-  const viewHeight = 120;
-  // paddingX leaves room for the axis label ("50%") drawn left of the plot area.
-  const paddingX = 32;
-  const paddingTop = 12;
-  const paddingBottom = 20;
-  const plotWidth = viewWidth - paddingX * 2;
-  const plotHeight = viewHeight - paddingTop - paddingBottom;
-  const midY = paddingTop + plotHeight / 2;
+  const getX = useCallback((index: number) => PADDING_X + (index / maxPly) * PLOT_WIDTH, [maxPly]);
 
-  const getX = useCallback(
-    (index: number) => paddingX + (index / maxPly) * plotWidth,
-    [maxPly, plotWidth]
-  );
+  const getY = useCallback((winPct: number) => {
+    // 100% win rate is top (PADDING_TOP), 0% is bottom (PADDING_TOP + PLOT_HEIGHT)
+    const clamped = Math.max(0, Math.min(100, winPct));
+    return PADDING_TOP + PLOT_HEIGHT - (clamped / 100) * PLOT_HEIGHT;
+  }, []);
 
-  const getY = useCallback(
-    (winPct: number) => {
-      // 100% win rate is top (paddingTop), 0% is bottom (paddingTop + plotHeight)
-      const clamped = Math.max(0, Math.min(100, winPct));
-      return paddingTop + plotHeight - (clamped / 100) * plotHeight;
+  const idxFromDataX = useCallback(
+    (dataX: number) => {
+      const idx = Math.round(((dataX - PADDING_X) / PLOT_WIDTH) * maxPly);
+      return Math.max(0, Math.min(maxPly, idx));
     },
-    [plotHeight]
+    [maxPly]
   );
+
+  // D-01: 1x = whole game fitted; no auto-zoom on load.
+  const viewport = useGraphViewport(PLOT_WIDTH, VIEW_WIDTH, PADDING_X, 1);
+  const {
+    transformRef,
+    scale,
+    translateX,
+    applyTransform,
+    commitTransform,
+    screenToData,
+    dataToScreen,
+    getScale,
+    getTranslateX,
+    zoomIn,
+    zoomOut,
+    resetZoom,
+    panToDataX,
+    declutterMarkers,
+    isPannable,
+  } = viewport;
+
+  const [hovered, setHovered] = useState<{ idx: number; ax: number; ay: number } | null>(null);
+  const hoveredRef = useRef<number | null>(null);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  const setHoveredFromIndex = useCallback(
+    (idx: number | null, anchorX?: number, anchorY?: number) => {
+      if (idx === null) {
+        hoveredRef.current = null;
+        setHovered(null);
+        return;
+      }
+      // NFR1-03: only setState when the hovered point actually changes — a
+      // pointer move inside the same point re-anchors without re-rendering.
+      if (hoveredRef.current === idx && anchorX === undefined) return;
+      hoveredRef.current = idx;
+      setHovered({ idx, ax: anchorX ?? 0, ay: anchorY ?? 0 });
+    },
+    []
+  );
+
+  // Point's screen (client) anchor through the live transform — used for
+  // marker/point hover and keyboard focus so the tooltip tracks the point.
+  const pointScreenAnchor = useCallback(
+    (idx: number): { ax: number; ay: number } => {
+      const svg = svgRef.current;
+      const p = points[idx];
+      if (!svg || !p) return { ax: 0, ay: 0 };
+      const rect = svg.getBoundingClientRect();
+      const s = getScale();
+      const dataY = p.winPercent !== null && p.winPercent !== undefined ? getY(p.winPercent) : MID_Y;
+      // Transform origin is (0, MID_Y): y scales about the 50% line.
+      const vbY = MID_Y + (dataY - MID_Y) * s;
+      return {
+        ax: rect.left + (dataToScreen(getX(idx)) / VIEW_WIDTH) * rect.width,
+        ay: rect.top + (vbY / VIEW_HEIGHT) * rect.height,
+      };
+    },
+    [points, getScale, dataToScreen, getY, getX]
+  );
+
+  // --- Drag pan (D-01/R6-01) -------------------------------------------------
+  // Pointer capture on the outer SVG; the live tx is applied through
+  // applyTransform (ref + DOM write — no re-render per move, D-05).
+  const dragState = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    startTx: number;
+    scale: number;
+    downTime: number;
+    moved: boolean;
+  } | null>(null);
+
+  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragState.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      startTx: getTranslateX(),
+      scale: getScale(),
+      downTime: performance.now(),
+      moved: false,
+    };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const drag = dragState.current;
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    if (drag && e.pointerId === drag.pointerId) {
+      const rect = svg.getBoundingClientRect();
+      const dxVB = ((e.clientX - drag.lastX) / Math.max(1, rect.width)) * VIEW_WIDTH;
+      drag.lastX = e.clientX;
+      const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+      if (!drag.moved && dist > CLICK_DISTANCE_PX) {
+        drag.moved = true;
+        setIsDragging(true);
+        setHoveredFromIndex(null);
+      }
+      if (drag.moved) {
+        // Pan with the pointer: content moves opposite to translate.
+        applyTransform(drag.scale, drag.startTx - ((drag.startX - e.clientX) / Math.max(1, rect.width)) * VIEW_WIDTH);
+      }
+      return; // No hover updates mid-drag.
+    }
+
+    // Hover (D-09): nearest point via live refs; state only changes when the
+    // hovered index changes, never per pointer-move event (NFR1-03).
+    // Hover works even in play mode (D-08 disables navigation only).
+    if (points.length === 0) return;
+    const rect = svg.getBoundingClientRect();
+    const vbX = ((e.clientX - rect.left) / rect.width) * VIEW_WIDTH;
+    const idx = idxFromDataX(screenToData(vbX));
+    if (hoveredRef.current !== idx) {
+      const anchor = pointScreenAnchor(idx);
+      setHoveredFromIndex(idx, anchor.ax, anchor.ay);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    const drag = dragState.current;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    dragState.current = null;
+    setIsDragging(false);
+    commitTransform();
+    // RESEARCH Pitfall 3: only a short press without movement is a click.
+    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    const duration = performance.now() - drag.downTime;
+    if (drag.moved || dist >= CLICK_DISTANCE_PX || duration >= CLICK_DURATION_MS) return;
+    if (playModeActive) return; // D-08
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const vbX = ((e.clientX - rect.left) / rect.width) * VIEW_WIDTH;
+    const idx = idxFromDataX(screenToData(vbX));
+    if (idx < points.length) {
+      setFocusedIndex(idx);
+      navigateToPly(points[idx].ply);
+    }
+  };
+
+  const handlePointerLeave = () => {
+    setHoveredFromIndex(null);
+  };
+
+  // --- Wheel zoom (R6-02, D-02): anchored at the cursor, clamped 0.5x–4x -----
+  // Native listener with passive:false so preventDefault stops page scroll.
+  // Commits are throttled (D-05), never per wheel event.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    let commitTimer: number | undefined;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = svg.getBoundingClientRect();
+      const vbX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * VIEW_WIDTH;
+      const factor = Math.pow(1.25, -e.deltaY / 100);
+      const nextScale = getScale() * factor;
+      // Keep the data point under the cursor stationary (RESEARCH Pitfall 4).
+      const anchorDataX = screenToData(vbX);
+      applyTransform(nextScale, vbX - anchorDataX * nextScale);
+      setHoveredFromIndex(null);
+      if (commitTimer !== undefined) window.clearTimeout(commitTimer);
+      commitTimer = window.setTimeout(() => commitTransform(), WHEEL_COMMIT_DELAY_MS);
+    };
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      svg.removeEventListener('wheel', onWheel);
+      if (commitTimer !== undefined) window.clearTimeout(commitTimer);
+    };
+  }, [applyTransform, commitTransform, screenToData, getScale, setHoveredFromIndex]);
+
+  // --- Auto-pan on ply step (D-04) ------------------------------------------
+  // Transform-only: panToDataX writes the live refs + DOM, then commits.
+  useEffect(() => {
+    if (scale > 1 && points.length > 1) {
+      panToDataX(getX(Math.min(currentPly, maxPly)));
+    }
+  }, [scale, currentPly, panToDataX, points.length, getX, maxPly]);
 
   // Generate SVG Path segments handling partial data (gaps for missing positions)
   // Window / sample points when total points exceed 200 to keep SVG rendering fast
@@ -366,9 +409,9 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
         const last = currentSegment[currentSegment.length - 1];
         currentArea +=
           (currentArea ? ' ' : '') +
-          `M ${first.x} ${midY} L ${first.x} ${first.y}` +
+          `M ${first.x} ${MID_Y} L ${first.x} ${first.y}` +
           d.substring(d.indexOf(' L')) +
-          ` L ${last.x} ${midY} Z`;
+          ` L ${last.x} ${MID_Y} Z`;
 
         currentSegment = [];
       } else if (currentSegment.length === 1) {
@@ -398,38 +441,49 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     flushSegment();
 
     return { pathD: currentD, areaD: currentArea };
-  }, [points, getX, getY, midY]);
+  }, [points, getX, getY]);
 
-  // Click & pointer interactions
-  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!svgRef.current) return;
-    const rect = svgRef.current.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const relativeX = (clickX / rect.width) * viewWidth;
-    const boundedX = Math.max(paddingX, Math.min(viewWidth - paddingX, relativeX));
-    const ratio = (boundedX - paddingX) / plotWidth;
-    const targetIdx = Math.round(ratio * maxPly);
-    if (targetIdx >= 0 && targetIdx < points.length) {
-      setFocusedIndex(null);
-      onSelect(points[targetIdx].ply);
+  // Critical markers: Mistake / Blunder / Missed Win (existing behavior — keep).
+  // They live in the transform-tracked layer (D-12) and are decluttered per D-13.
+  const criticalMarkers = useMemo(() => {
+    const list: { p: EvalGraphDataPoint; idx: number; dataX: number }[] = [];
+    for (let idx = 0; idx < points.length; idx++) {
+      const p = points[idx];
+      if (!p.classification) continue;
+      const cls = p.classification.class;
+      if (cls !== 'Mistake' && cls !== 'Blunder' && cls !== 'Missed Win') continue;
+      if (p.winPercent === null || p.winPercent === undefined) continue;
+      list.push({ p, idx, dataX: getX(idx) });
     }
-  };
+    return declutterMarkers(list);
+  }, [points, getX, declutterMarkers]);
 
+  // --- Keyboard (arrows + Enter preserved from the static graph; Escape
+  // dismisses the tooltip, D-09) ----------------------------------------------
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      setHoveredFromIndex(null);
+      return;
+    }
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       const current = focusedIndex !== null ? focusedIndex : currentPly;
       const nextIdx = Math.max(0, current - 1);
       setFocusedIndex(nextIdx);
+      const anchor = pointScreenAnchor(nextIdx);
+      setHoveredFromIndex(nextIdx, anchor.ax, anchor.ay);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       const current = focusedIndex !== null ? focusedIndex : currentPly;
       const nextIdx = Math.min(points.length - 1, current + 1);
       setFocusedIndex(nextIdx);
+      const anchor = pointScreenAnchor(nextIdx);
+      setHoveredFromIndex(nextIdx, anchor.ax, anchor.ay);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const current = focusedIndex !== null ? focusedIndex : currentPly;
-      onSelect(points[current].ply);
+      const clamped = Math.max(0, Math.min(points.length - 1, current));
+      navigateToPly(points[clamped].ply);
       setFocusedIndex(null);
     }
   };
@@ -438,9 +492,23 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     return points.some(p => p.winPercent !== null && p.winPercent !== undefined);
   }, [points]);
 
-  const activeHoverPly = hoveredIndex !== null ? points[hoveredIndex] : null;
-  const markerIndex = focusedIndex !== null && focusedIndex !== undefined ? focusedIndex : currentPly;
-  const currentPlyX = getX(Math.min(markerIndex, maxPly));
+  const markerIndex = focusedIndex !== null && focusedIndex !== undefined ? focusedIndex : Math.min(currentPly, maxPly);
+  const currentPlyX = getX(markerIndex);
+
+  const tooltipPoint: EvalGraphTooltipData | null = hovered
+    ? points[hovered.idx] ?? null
+    : null;
+
+  const atHome = Math.abs(scale - 1) < 0.001 && Math.abs(translateX) < 0.001;
+
+  // UI-SPEC §8.5 cursor states.
+  const cursorClass = playModeActive
+    ? 'cursor-not-allowed'
+    : isDragging
+      ? 'cursor-grabbing'
+      : isPannable()
+        ? 'cursor-grab'
+        : 'cursor-default';
 
   return (
     <div
@@ -449,59 +517,212 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       role="region"
       aria-label="Evaluation graph"
       onKeyDown={handleKeyDown}
+      aria-disabled={playModeActive ? 'true' : undefined}
       className="eval-graph-card relative w-full h-[120px] min-h-[120px] max-h-[120px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-between box-border"
     >
       <div className="eval-graph-header flex justify-between items-center gap-2 text-xs text-[var(--text-secondary)] mb-0.5 px-1 shrink-0 min-w-0">
         <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">White Win Chance</span>
-        {headerAccessory}
+        <div className="flex items-center justify-end gap-2 min-w-0">
+          {/* Zoom cluster (UI-SPEC §8.2): +/−/Reset + readout. Hidden below 360px
+              (the card collapses to a strip); readout hidden below 700px. */}
+          <div
+            role="group"
+            aria-label="Zoom controls"
+            className="hidden min-[360px]:inline-flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-[var(--surface-border)] bg-[var(--surface-2)] px-1 py-0.5 shrink-0"
+          >
+            <button
+              type="button"
+              data-testid="graph-zoom-out"
+              aria-label="Zoom out"
+              aria-disabled={scale <= 0.5001 ? 'true' : undefined}
+              disabled={scale <= 0.5001}
+              onClick={zoomOut}
+              className={ZOOM_BUTTON_CLASS}
+            >
+              <Minus size={14} aria-hidden />
+            </button>
+            <button
+              type="button"
+              data-testid="graph-zoom-in"
+              aria-label="Zoom in"
+              aria-disabled={scale >= 3.9999 ? 'true' : undefined}
+              disabled={scale >= 3.9999}
+              onClick={zoomIn}
+              className={ZOOM_BUTTON_CLASS}
+            >
+              <Plus size={14} aria-hidden />
+            </button>
+            <button
+              type="button"
+              data-testid="graph-zoom-reset"
+              aria-label="Reset zoom"
+              aria-disabled={atHome ? 'true' : undefined}
+              disabled={atHome}
+              onClick={resetZoom}
+              className={ZOOM_BUTTON_CLASS}
+            >
+              <RotateCcw size={14} aria-hidden />
+            </button>
+            <span
+              data-testid="graph-zoom-level"
+              aria-label="Zoom level"
+              className="hidden min-[700px]:inline text-[11px] font-mono text-[var(--text-secondary)] tabular-nums w-[34px] text-center"
+            >
+              {Math.round(scale * 100)}%
+            </span>
+          </div>
+          {headerAccessory}
+        </div>
       </div>
 
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-        className="w-full h-[85px] overflow-visible cursor-pointer flex-1"
+        viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+        data-testid="graph-plot"
+        aria-disabled={playModeActive ? 'true' : undefined}
+        className={`w-full h-[85px] touch-none flex-1 ${cursorClass}`}
         onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onPointerLeave={handlePointerLeave}
       >
-        <StaticEvalSvg
-          paddingX={paddingX}
-          paddingTop={paddingTop}
-          plotWidth={plotWidth}
-          plotHeight={plotHeight}
-          midY={midY}
-          viewWidth={viewWidth}
-          areaD={areaD}
-          pathD={pathD}
-          points={points}
-          getX={getX}
-          getY={getY}
-          onSelect={onSelect}
-          setHoveredIndex={setHoveredIndex}
-          setFocusedIndex={setFocusedIndex}
+        {/* Static chart chrome (UI-SPEC §8.4): frame, 50% baseline, axis label.
+            They do NOT track the transform — the plot content scrolls under them. */}
+        <rect
+          x={PADDING_X}
+          y={PADDING_TOP}
+          width={PLOT_WIDTH}
+          height={PLOT_HEIGHT}
+          fill="none"
+          stroke="var(--surface-border)"
+          strokeWidth={1}
+          rx={3}
+          opacity={0.7}
         />
+        <line
+          x1={PADDING_X}
+          y1={MID_Y}
+          x2={VIEW_WIDTH - PADDING_X}
+          y2={MID_Y}
+          stroke="var(--text-muted)"
+          strokeDasharray="4 4"
+          strokeWidth={1.5}
+        />
+        <text
+          x={PADDING_X - 5}
+          y={MID_Y + 4}
+          textAnchor="end"
+          fontSize="11"
+          fill="var(--text-secondary)"
+          className="font-mono font-bold"
+        >
+          50%
+        </text>
 
-        {!hasData && (
-          <text
-            x={viewWidth / 2}
-            y={midY}
-            dy="-0.7em"
-            textAnchor="middle"
-            fill="var(--text-secondary)"
-            fontSize="13"
-            fontWeight="600"
-            className="pointer-events-none select-none"
-          >
-            Run analysis to see the evaluation curve
-          </text>
-        )}
+        {/* Transform-tracked layer (D-05/D-12): area, curve, markers, hit
+            points, current-ply cursor. The CSS transform is written here by
+            useGraphViewport (ref-updated during gestures, committed at end). */}
+        <g
+          ref={transformRef}
+          data-testid="graph-viewport"
+          style={{ transformOrigin: `0px ${MID_Y}px`, willChange: 'transform' }}
+        >
+          {areaD && <path d={areaD} fill="var(--graph-curve-area)" />}
+          {pathD && (
+            <path
+              d={pathD}
+              fill="none"
+              stroke="var(--graph-curve)"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
 
-        {/* Current / Focused ply marker */}
-        <g data-testid="current-ply-marker">
+          {/* Mistakes, Blunders and Missed Wins symbol markers (D-12/D-13) */}
+          {criticalMarkers.map(({ p, idx, dataX, showLabel }) => {
+            const cls = p.classification!.class;
+            const cx = dataX;
+            const cy = getY(p.winPercent!);
+            const symbol = cls === 'Mistake' ? '?' : cls === 'Blunder' ? '⁇' : '✕';
+            const markerFill =
+              cls === 'Mistake'
+                ? 'var(--class-mistake)'
+                : cls === 'Blunder'
+                  ? 'var(--class-blunder)'
+                  : 'var(--class-missed-win)';
+            const accessibleName = `Ply ${p.ply}: ${p.moveNumber}${p.color === 'w' ? '.' : '...'}${p.san} ${cls}`;
+
+            return (
+              <g
+                key={`marker-${p.ply}`}
+                data-testid={`graph-marker-ply-${p.ply}`}
+                aria-label={accessibleName}
+                aria-describedby="eval-graph-tooltip"
+                className="cursor-pointer"
+                onClick={e => {
+                  e.stopPropagation();
+                  navigateToPly(p.ply);
+                }}
+                onPointerDown={e => e.stopPropagation()}
+                onMouseEnter={() => {
+                  const anchor = pointScreenAnchor(idx);
+                  setHoveredFromIndex(idx, anchor.ax, anchor.ay);
+                }}
+                onMouseLeave={() => setHoveredFromIndex(null)}
+              >
+                <title>{accessibleName}</title>
+                <circle cx={cx} cy={cy} r={8} fill={markerFill} stroke="var(--graph-marker-ring)" strokeWidth={1.5} />
+                {showLabel && (
+                  <text
+                    x={cx}
+                    y={cy + 3.5}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fontWeight="bold"
+                    fill="var(--accent-fg)"
+                    className="select-none pointer-events-none"
+                  >
+                    {symbol}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+
+          {/* Hover and click hit points across the timeline for games up to 200 plies */}
+          {points.length <= 200 &&
+            points.map((p, idx) => (
+              <circle
+                key={`hit-${idx}`}
+                cx={getX(idx)}
+                cy={p.winPercent !== null && p.winPercent !== undefined ? getY(p.winPercent) : MID_Y}
+                r={8}
+                fill="transparent"
+                data-testid={`graph-point-${p.ply}`}
+                onClick={e => {
+                  e.stopPropagation();
+                  setFocusedIndex(idx);
+                  navigateToPly(p.ply);
+                }}
+                onMouseEnter={() => {
+                  const anchor = pointScreenAnchor(idx);
+                  setHoveredFromIndex(idx, anchor.ax, anchor.ay);
+                }}
+                onMouseLeave={() => setHoveredFromIndex(null)}
+                className="cursor-pointer"
+              />
+            ))}
+
+          {/* Current / Focused ply marker (transform-tracked, D-12) */}
+          <g data-testid="current-ply-marker">
             <line
               x1={currentPlyX}
-              y1={paddingTop}
+              y1={PADDING_TOP}
               x2={currentPlyX}
-              y2={paddingTop + plotHeight}
-              stroke="#facc15"
+              y2={PADDING_TOP + PLOT_HEIGHT}
+              stroke="var(--graph-cursor)"
               strokeWidth={2}
             />
             {points[markerIndex] && points[markerIndex].winPercent !== null && (
@@ -509,38 +730,40 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
                 cx={currentPlyX}
                 cy={getY(points[markerIndex].winPercent!)}
                 r={4}
-                fill="#facc15"
-                stroke="#0f172a"
+                fill="var(--graph-cursor)"
+                stroke="var(--graph-marker-ring)"
                 strokeWidth={1.5}
               />
             )}
           </g>
+        </g>
+
+        {!hasData && (
+          <text
+            x={VIEW_WIDTH / 2}
+            y={MID_Y}
+            dy="-0.7em"
+            textAnchor="middle"
+            fill="var(--text-secondary)"
+            fontSize="12"
+            fontWeight="600"
+            className="pointer-events-none select-none"
+          >
+            Run analysis to see the evaluation curve
+          </text>
+        )}
       </svg>
 
-      {/* Hover Tooltip */}
-      {activeHoverPly && (
-        <div
-          data-testid="graph-tooltip"
-          role="tooltip"
-          aria-label={`Move ${activeHoverPly.moveNumber} ${activeHoverPly.san} Evaluation`}
-          className="absolute z-20 top-2 right-3 bg-[var(--surface-2)] border border-[var(--surface-border)] rounded px-2.5 py-1 text-xs text-[var(--text-primary)] shadow-lg pointer-events-none flex items-center gap-2"
-        >
-          <span className="font-bold text-[var(--text-primary)]">
-            {activeHoverPly.ply === 0
-              ? 'Start'
-              : `${activeHoverPly.moveNumber}${activeHoverPly.color === 'w' ? '.' : '...'}${activeHoverPly.san}`}
-          </span>
-          <span className="text-[var(--primary)] font-mono">
-            {formatEvalLabel(activeHoverPly.evalWhite as Evaluation)}
-          </span>
-          {activeHoverPly.classification && (
-            <span className="text-amber-500 dark:text-amber-300 font-semibold flex items-center gap-0.5">
-              {activeHoverPly.classification.class}{' '}
-              {CLASS_SYMBOLS[activeHoverPly.classification.class] || ''}
-            </span>
-          )}
-        </div>
-      )}
+      {/* Hover / focus tooltip — React Portal to document.body (D-10).
+          Tracer slice: rows 1–2 only (move line, eval + win%); conditional
+          rows 3–5 land in Plan 08-03. */}
+      <EvalGraphTooltip
+        data={tooltipPoint}
+        anchorX={hovered?.ax ?? 0}
+        anchorY={hovered?.ay ?? 0}
+        isVisible={tooltipPoint !== null}
+        formatEvalLabel={formatEvalLabel}
+      />
     </div>
   );
 });

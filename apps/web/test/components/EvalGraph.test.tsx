@@ -13,9 +13,11 @@ describe('EvalGraph Component (Step 2)', () => {
     // Render with store connection
     render(<EvalGraph />);
 
-    // Click on graph point for ply 2 (1...e5)
+    // Click on graph point for ply 2 (1...e5).
+    // Phase 8: navigation fires on pointerup/click (drag-aware click detection,
+    // RESEARCH Pitfall 3) — a bare pointerdown now starts a pan gesture instead.
     const ply2Hit = screen.getByTestId('graph-point-2');
-    fireEvent.pointerDown(ply2Hit);
+    fireEvent.click(ply2Hit);
 
     // Verify store's currentPath moved to ply 2
     const currentPath = useChessStore.getState().currentPath;
