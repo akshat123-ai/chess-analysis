@@ -5,10 +5,10 @@ milestone_name: Full Release
 current_phase: 09
 current_phase_name: Play-Mode Premoves
 status: planning
-stopped_at: Phase 9 UI-SPEC approved — paused for the day
-last_updated: "2026-12-06T19:29:00.000Z"
+stopped_at: Phase 9 paused — violet UI-SPEC restored (d2b8a0f); 3 minor fixes + plan-phase remain
+last_updated: "2026-12-06T19:45:00.000Z"
 last_activity: 2026-12-06
-last_activity_desc: Phase 9 UI-SPEC approved — violet premove tokens, ghost/notice contract, interaction gating predicate locked; ready for /gsd-plan-phase
+last_activity_desc: UI-SPEC overwrite incident resolved — violet restored from 44e3c0e as d2b8a0f; 3 minor consistency fixes queued for resume
 state_head: 6f25e9366a47ef471dce217c8d732ab1fb4df6b5
 progress:
   total_phases: 5
