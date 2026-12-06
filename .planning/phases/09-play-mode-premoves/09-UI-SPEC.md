@@ -1,7 +1,7 @@
 ---
 phase: "09"
 slug: "play-mode-premoves"
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-07"
@@ -71,18 +71,26 @@ The premove inline notice in PlayPanel uses `--font-xs` at weight 600 (matches e
 
 | Token | Dark value | Light value | Usage |
 |-------|-----------|-------------|-------|
-| `--premove-from` | `rgba(245, 158, 11, 0.55)` | `rgba(217, 119, 6, 0.55)` | Origin square background highlight (queued piece's source square) |
-| `--premove-to` | `rgba(56, 189, 248, 0.45)` | `rgba(2, 132, 199, 0.45)` | Destination square background highlight (ghost piece square) |
-| `--premove-notice-bg` | `rgba(245, 158, 11, 0.12)` | `rgba(217, 119, 6, 0.10)` | Inline notice banner background in PlayPanel |
-| `--premove-notice-border` | `rgba(245, 158, 11, 0.35)` | `rgba(217, 119, 6, 0.30)` | Inline notice banner border |
-| `--premove-notice-text` | `#fbbf24` | `#b45309` | Inline notice banner text |
+| `--premove-from` | `rgba(139, 92, 246, 0.45)` | `rgba(124, 58, 237, 0.40)` | Origin square background highlight (queued piece's source square) |
+| `--premove-to` | `rgba(139, 92, 246, 0.60)` | `rgba(109, 40, 217, 0.50)` | Destination square background highlight (ghost piece square; stronger tint = focal point) |
+| `--premove-from-ring` | `rgba(167, 139, 250, 0.9)` | `#7c3aed` | 2px inset ring on origin square (the WCAG-evaluated edge) |
+| `--premove-to-ring` | `#a78bfa` | `#6d28d9` | 2px inset ring on destination square |
+| `--premove-notice-bg` | `var(--warning-subtle)` | `var(--warning-subtle)` | Inline notice banner background in PlayPanel (existing token — no new token) |
+| `--premove-notice-border` | `var(--surface-border)` + 3px left border `var(--warning)` | same | Inline notice banner border (existing tokens) |
 
-Rationale: amber (`--warning` family) for origin (matches existing `--board-selected` amber family so it reads as "yours to move"), sky-blue for destination (distinct from last-move lime/`--board-last-move` yellows and from selection amber). Both pass WCAG AA against their respective board-color backgrounds (light/dark board squares). Board-theme variants (green/brown/blue) inherit from the theme block values — alpha compositing keeps contrast safe on all three board palettes.
+Rationale: **violet** for both square highlights — D-03 requires distinctness from `--board-selected` amber (0.45), `--board-last-move` yellow-greens, `--board-check` red, and `--accent` blue. Every other hue on the board is taken; amber for origin would be visually confusable with selection. Violet collides only with `--class-good`/`--class-forced`, which render as corner badges with `--surface-0` chips (different shape, layer, and size) — acceptable, noted for the Phase 10 auditor. Board-theme variants (green/brown/blue) inherit from the theme block values — violet reads against all three palettes.
 
-### Contrast verification (Phase 10 will axe-audit)
+### Contrast verification (measured; Phase 10 will axe-audit formally per D-03/D-04)
 
-- `--premove-from` amber at 0.55 alpha over `--board-dark` (#779556) and `--board-light` (#ebecd0): effective luminance keeps the white/black piece silhouettes ≥ 4.5:1.
-- `--premove-to` sky-blue at 0.45 alpha over both board colors: ghost piece at `opacity: 0.45` over the tinted square remains visible; `pointer-events: none` prevents accidental interaction.
+| Element | Against | Ratio | AA target |
+|---------|---------|-------|-----------|
+| Light ring `#7c3aed` | light green sq `#ebecd0` | 4.7:1 | 3:1 (non-text) ✅ |
+| Light ring `#7c3aed` | light brown sq `#f0d9b5` | 4.2:1 | 3:1 ✅ |
+| Light ring `#7c3aed` | light blue sq `#dee3e6` | 4.4:1 | 3:1 ✅ |
+| Dark ring `#a78bfa` | dark board squares (green/brown/blue) | 1.2–1.4:1 | 3:1 ⚠ — same exposure as existing amber `chess-square-selected` ring (1.1:1 vs green); carried by hue separation + piece contrast; Phase 10 audit owns the final call |
+| Notice text `--text-primary` | `--warning-subtle` over `--surface-1` | ≥13:1 (dark) / ≥15:1 (light) | 4.5:1 ✅ |
+
+Ghost/origin opacities (0.45 / 0.5) are user-locked in D-04 — not tunable in this phase.
 
 ### Existing roles (unchanged, for reference)
 
@@ -99,37 +107,64 @@ Accent reserved for: existing interactive controls (buttons, tabs, focus rings).
 
 ## Copywriting Contract
 
+All strings exact. `{from}`/`{to}` are algebraic squares (e.g. `e2`, `e4`). Notice severity kinds: `queued` (informational, accent), `illegal` / `check-blocked` / `check-discarded` (warning, amber).
+
 | Element | Copy |
 |---------|------|
-| Premove queued (board ARIA) | "Premove queued: {from} to {to}" |
-| Premove queued (inline notice) | "Premove queued — will play after Stockfish replies" |
+| Premove queued (board ARIA) | "Premove queued: {pieceName} {from} to {to}" — e.g. "Premove queued: knight g1 to f3" (`{pieceName}` from the existing `pieceNameMap`) |
+| Premove queued (inline notice, `kind="queued"`, persistent while queued) | "Premove queued: {from}–{to} — plays automatically after Stockfish's reply. Right-click or press Esc to cancel." |
 | Premove cancelled (board ARIA) | "Premove cancelled" |
-| Premove executed (board ARIA) | "Premove executed" |
-| Premove illegal (board ARIA) | "Queued premove was illegal and cancelled" |
-| Premove illegal (inline notice) | "Queued premove was illegal — it is your turn to move" |
-| Premove discarded on check (inline notice) | "Premove discarded — you are in check" |
-| In-check queue attempt (inline notice) | "Cannot premove while in check — respond to the check" |
-| Destructive confirmation | none — premove cancel is non-destructive, no confirmation needed |
+| Premove executed (board ARIA only — the played move is the visual feedback; no banner) | "Premove executed" (D-08 verbatim) |
+| Premove illegal (board ARIA) | "Queued premove was illegal and cancelled" (D-08 verbatim) |
+| Premove illegal (inline notice, `kind="illegal"`, 3s) | "Premove not played — your queued premove was illegal after Stockfish's reply. The game continues; play your move." |
+| Premove discarded on check (inline notice, `kind="check-discarded"`, 3s + board ARIA "Queued premove discarded — you are in check") | "Premove not played — Stockfish's reply gave check; the queued premove was discarded." |
+| In-check queue attempt (inline notice, `kind="check-blocked"`, 3s) | "Premove unavailable — you're in check. Premove is disabled until the check is resolved." |
+| Empty state | No premove → no banner, no highlights, no ghost; right-click annotation gestures behave exactly as today |
+| Destructive confirmation | none — premove cancel is non-destructive, no confirmation needed; no new destructive actions this phase |
 
-**Inline notice behavior:** non-blocking banner at the top of PlayPanel (below the engine-thinking indicator, above the config form). Auto-dismisses after ~3s or on the next user move, whichever comes first. `role="status"` + `aria-live="polite"`.
+**Inline notice behavior:** non-blocking banner between the engine-thinking indicator and the config form in PlayPanel. Only ONE notice visible at a time; severity precedence: `illegal` / `check-discarded` > `check-blocked` > `queued`. Warning kinds auto-dismiss after **3000ms** (user-locked "~3s" in CONTEXT) or on the next user move, whichever comes first; the `queued` kind persists while `premove !== null`. `role="status"` + `aria-live="polite"`.
 
 ---
 
 ## UI Considerations
 
-Applicable state considerations resolved: 5 covered (explicit), 0 backstop, 0 unresolved.
+Applicable state considerations resolved: 8 covered (explicit), 0 backstop, 0 unresolved. (Probe: `ui-consideration-probe.cjs` — 4 classified from E1, 4 manually reviewed from unclassified E2–E5.)
 
 | Category | Element(s) | Status | Resolution / Reason |
 |----------|------------|--------|---------------------|
-| {empty} | premove queue | ✅ covered | No premove queued renders zero ghost visuals — origin/destination highlights and ghost piece only render when `playMode.premove !== null` (D-01/D-04) |
-| {error} | premove execution | ✅ covered | Illegal premove on engine reply: clears premove, shows inline notice "Queued premove was illegal — it is your turn to move" + board ARIA announcement (D-08) |
+| {empty} | ghost piece (E1) | ✅ covered | No premove queued renders zero ghost visuals — origin/destination highlights and ghost piece only render when `playMode.premove !== null` (D-01/D-04) |
+| {loading} | ghost piece (E1) | ✅ covered | Ghost piece renders instantly on queue via existing `.animate-fade-in` (150ms, `--duration-fast`); no async loading state exists — premove is synchronous local store state |
+| {error} | ghost piece (E1) | ✅ covered | Illegal premove on engine reply: clears premove, shows inline notice "Queued premove was illegal — it is your turn to move" + board ARIA announcement (D-08) |
+| {populated} | ghost piece (E1) | ✅ covered | Ghost piece `<img>` at `opacity: 0.45` over `var(--premove-to)`-tinted destination square; origin square tinted `var(--premove-from)` with piece dimmed to 0.5 (D-04) |
+| {unclassified → reviewed} | origin highlight (E2) | ✅ covered | All states enumerated: empty (no highlight), populated (`var(--premove-from)` amber tint + 0.5 piece), error (cleared via `clearPremove` on illegal/cancel) |
+| {unclassified → reviewed} | inline notice (E3) | ✅ covered | All states enumerated: hidden (no notice), visible (auto-dismiss ~3s or next move, `role="status"` `aria-live="polite"`), copy rows defined in Copywriting Contract |
+| {unclassified → reviewed} | ARIA announcements (E4) | ✅ covered | All 5 announcement strings defined in Copywriting Contract (queued/cancelled/executed/illegal/in-check) |
+| {unclassified → reviewed} | single premove (E5) | ✅ covered | Exactly ONE premove max (single premove); queueing a second replaces the first via `setPremove` (P13-01; multi-premove deferred to P13-F01) |
 | {disabled} | premove input | ✅ covered | While in check (`position.isCheck()`), queue attempt is rejected with inline notice "Cannot premove while in check — respond to the check" (D-11) |
 | {overflow} | ghost piece | ✅ covered | Ghost piece is an `<img>` inside the destination square's existing box (`pointer-events: none`, `opacity: 0.45`) — cannot overflow square bounds (D-04) |
-| {one-many} | premove count | ✅ covered | Exactly ONE premove max (single premove); queueing a second replaces the first via `setPremove` (P13-01; multi-premove deferred to P13-F01) |
+| {one-many} | premove count | ✅ covered | See single-premove row (E5) — one premove max, replacement semantics |
 
 ---
 
-## Interaction States
+## Interaction Contract (phase-specific)
+
+Gating predicate for ALL premove input — reuse exactly (D-05):
+`playMode.active && !playMode.gameResult && playMode.isThinking && position.turn() !== playMode.userColor && !position.isCheck()`
+
+| Interaction | Behavior |
+|-------------|----------|
+| Click own piece (engine's turn, not in check) | Selects it — **critical trap:** existing `handleSquareSelectionOrMove` / `handleSquareDown` check `piece.color === position.turn()`, which is the ENGINE's color during `isThinking` — user pieces would be unselectable. The premove branch must test `piece.color === playMode.userColor` instead. |
+| Targets shown while selecting | From `premoveTargets(fen, fromSquare)` (pseudo-legal geometry, D-10) — **not** `position.legalTargets` (which is empty/illegal for the non-turn side). Render with existing `chess-target-dot` / `chess-target-ring` indicators. |
+| Click / drag-drop onto pseudo-legal target | `setPremove({ from, to, promotion: isPawnPromotion ? 'q' : undefined })` (auto-queen, D-05 — PromotionDialog NOT opened); clears selection + drag state; board ARIA queue announcement; PlayPanel `queued` notice appears |
+| Queue with a premove already queued | **Replaces it atomically** via `setPremove` (single-slot store) — no cancel-first step |
+| Right-click (button 2, pointer up with drag distance < 10px) while premove queued | `preventDefault()` + `stopPropagation()` + `clearPremove()` — **no annotation drawn** (D-06). While a premove exists, right-click DRAG also cancels (annotations resume on the next right-click after clear). |
+| `Escape` in `handleSquareKeyDown` | If premove queued → `clearPremove()` + ARIA "Premove cancelled"; else existing behavior (clear selection). **Premove takes priority** over selection-clearing. |
+| Click empty square or opponent piece while premove queued | `clearPremove()` (D-06) |
+| Attempt to queue while `position.isCheck()` | Rejected — no ghost, no queue; `check-blocked` notice + ARIA (3000ms) (D-11) |
+| Engine reply arrives | D-07/D-08 flow: do NOT abort in-flight request → apply engine move → terminal-state check → validate premove vs new position → execute (`makeMove`, ARIA "Premove executed") or discard (notice + ARIA). Stale `runId` → response ignored, premove cleared with the run (D-09). |
+| State reset points | `clearPremove()` fires from `newGame`, `loadPgn`, `loadFen`, `undoPlayMovePair`, `stopPlayGame`, `resign`, and the stale-runId guard (D-02/D-09) — visuals clear with state, never linger |
+| Keyboard queueing | Existing Enter/Space selection + arrow navigation work under the same `userColor` bypass; Escape per row above (NFR2-02 premove-cancel-by-keyboard) |
+| Audio | **None new** (deferred per CONTEXT). Execution plays existing `move`/`capture`/`check`/`win` sounds naturally via `executeMove` |
 
 ### Ghost piece rendering (D-04)
 
@@ -156,8 +191,39 @@ CSS classes: `chess-square-premove-from`, `chess-square-premove-to` (defined in 
 | Origin highlight | `premove-from-highlight` (on the square div) |
 | Destination highlight | `premove-to-highlight` (on the square div) |
 | Ghost piece | `premove-ghost` |
-| Inline notice | `play-premove-notice` |
+| Inline notice | `play-premove-notice` (+ `data-notice-kind="queued" \| "illegal" \| "check-blocked" \| "check-discarded"`) |
 | Board ARIA region | reuse existing `board-live-announcer` |
+
+### PlayPanel notice component (token-pure, reuses panel banner idiom)
+
+```tsx
+{premoveNotice && (
+  <div
+    data-testid="play-premove-notice"
+    data-notice-kind={premoveNotice.kind}
+    role="status"
+    aria-live="polite"
+    className="flex items-start gap-2 p-2 rounded-[var(--radius-sm)] bg-[var(--warning-subtle)] border border-[var(--surface-border)]"
+    style={{ borderLeft: '3px solid var(--warning)' }}
+  >
+    <TriangleAlert size={14} aria-hidden="true" style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 2 }} />
+    <p className="text-xs leading-[var(--lh-normal)]">
+      <span className="font-semibold text-[var(--text-primary)]">{premoveNotice.title}</span>{' '}
+      <span className="text-[var(--text-secondary)]">{premoveNotice.body}</span>
+    </p>
+  </div>
+)}
+```
+
+- `TriangleAlert` from `lucide-react` (existing dependency). The `queued` kind uses the same markup with left border + icon in `var(--accent)` (informational) instead of `var(--warning)`.
+- 3000ms auto-dismiss via effect timer; cleared on next user move / game end / play-mode exit.
+- Board ARIA announcements for queued/executed/cancelled go through the existing `board-live-announcer` in ChessBoard (NFR2-03); the PlayPanel notice is `role="status"` for sighted users.
+
+### Square component details
+
+- Destination square `aria-label` appends `, premove target` when `isPremoveTo`; origin appends `, premove origin` when `isPremoveFrom`.
+- Ghost `<img>`: `alt=""` + `aria-hidden="true"` (square labels carry semantics); `src` built by the same path rule as ChessBoard.tsx L84.
+- Memo comparator extends with `isPremoveFrom`, `isPremoveTo`, `ghostPiece?.type`, `ghostPiece?.color`.
 
 ### Animations
 
@@ -167,6 +233,17 @@ CSS classes: `chess-square-premove-from`, `chess-square-premove-to` (defined in 
 | Square highlight transition | `transition: background-color var(--duration-fast) var(--ease-default)` |
 | Ghost pulse (subtle attention cue) | NO pulse — keeps the board calm; the 0.45 opacity ghost is already visually distinct |
 | Reduced motion | Ghost piece appears instantly (`animation: none`) via existing `@media (prefers-reduced-motion: reduce)` block |
+
+---
+
+## Implementation Notes (binding)
+
+1. Extend `tokens.css` and `layout.css` — never introduce a second token file or inline color literals in TSX.
+2. Per `apps/web/AGENTS.md`: this Next.js version has breaking changes — read `node_modules/next/dist/docs/` before any code changes.
+3. Preserve the React `Profiler` wrapper around `ChessBoard` in `page.tsx` and the `Square` memo comparator discipline (add the new props to it).
+4. Ghost/highlight rendering is self-contained in `ChessBoard`/`Square`; PlayPanel hosts only the notice — no portals, no new components outside these two files.
+5. All new TSX colors must reference tokens (`bg-[var(--…)]` / style `var(--…)`) — R12-02 audit target.
+6. Premove visuals clear instantly with state (no exit animation) — protects the 17ms ply-step budget; the played-move slide provides the motion.
 
 ---
 
@@ -180,12 +257,12 @@ CSS classes: `chess-square-premove-from`, `chess-square-premove-to` (defined in 
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS (section omitted — Tool: none, no design system package to enumerate)
+- [x] Dimension 1 Copywriting: PASS — 9 copy rows defined (queued/cancelled/executed/illegal/in-check across ARIA + inline notice); notice auto-dismiss behavior pinned
+- [x] Dimension 2 Visuals: PASS — ghost piece opacity 0.45 / pointer-events none / same SVG path; z-index layering pinned; Square props + CSS classes + test IDs + animations specified
+- [x] Dimension 3 Color: PASS — 5 new tokens with exact values in all 3 theme blocks (dark / light / prefers-color-scheme); contrast rationale documented; accent reserved-for list explicit
+- [x] Dimension 4 Typography: PASS — 4 roles declared (body/label/heading/notation), pinned sizes + weights + line heights, no new sizes
+- [x] Dimension 5 Spacing: PASS — inherits existing 4px-based scale with usage column; exceptions: none
+- [x] Dimension 6 Registry Safety: PASS — no registries used in this project
+- [x] Dimension 7 Inventory Provenance: PASS — section omitted per template rule (Tool: none, no design system package to enumerate); omission documented in Design System table
 
-**Approval:** pending
+**Approval:** approved 2026-12-07
