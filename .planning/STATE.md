@@ -5,17 +5,17 @@ milestone_name: Full Release
 current_phase: 08
 current_phase_name: Interactive Eval Graph + Tooltips
 status: in_progress
-stopped_at: Phase 8 Wave 2 complete
-last_updated: "2026-12-06T11:49:01.539Z"
+stopped_at: Phase 8 Wave 3 complete
+last_updated: "2026-12-06T17:31:00.000Z"
 last_activity: 2026-12-06
-last_activity_desc: Plan 08-01 complete — useGraphViewport hook + interactive EvalGraph (pan/zoom/click nav) + portal tooltip (rows 1-2)
-state_head: 5ffc19938773b15870367b83bb52e6d0a4278772
+last_activity_desc: Plan 08-03 complete — tooltip rows 3-5 (classification/best/coach) + EcoBadge maxWidth fix + token verification
+state_head: c6bb9fc
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 10
-  completed_plans: 9
-  percent: 22
+  completed_plans: 10
+  percent: 100
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -48,6 +48,15 @@ progress:
 **Tests:** full web unit suite 309 passed / 0 failed (incl. 28 skipped Wave 0 stubs)
 **Commits:** 5ffc199 (mode-aware nav + focus ring + review auto-pan)
 
+## Plan 08-03 Execution Summary
+
+**Completed:** 2026-12-06T17:31:00Z
+**Duration:** 5 min
+**Tasks:** 2 (tooltip conditional rows 3-5; EcoBadge maxWidth + token verification)
+**Files modified:** EvalGraphTooltip.tsx (rows 3-5), EvalGraph.tsx (tooltipPoint with classification/bestUci/coachAdvice), page.tsx (EcoBadge formula)
+**Tests:** full web unit suite 309 passed / 0 failed (incl. 28 skipped Wave 0 stubs)
+**Commits:** c6bb9fc (tooltip rows 3-5 + EcoBadge fix)
+
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -61,12 +70,12 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 08 (Interactive Eval Graph + Tooltips) — **IN PROGRESS**
-Plan: 3 of 4 in current phase
-Status: Wave 2 complete (Plan 08-02 — mode-aware click nav, keyboard, auto-pan on review)
-Last activity: 2026-12-06 — Phase 8 Wave 2 complete (Review/Play click routing, keyboard focus ring, auto-pan watches reviewMode.currentPly)
+Phase: 08 (Interactive Eval Graph + Tooltips) — **COMPLETE**
+Plan: 3 of 3 in current phase (all plans done)
+Status: Phase 8 complete (Plan 08-03 — tooltip rows 3-5, EcoBadge maxWidth fix, token verification)
+Last activity: 2026-12-06 — Phase 8 complete (all R6/R7 requirements satisfied, R12-02 token-compliant)
 
-Progress: [███░░░░░░░] 22%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -155,6 +164,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-06T11:49:41Z
-Stopped at: Phase 8 Wave 2 complete
-Resume file: .planning/phases/08-interactive-eval-graph-tooltips/08-03-PLAN.md
+Last session: 2026-12-06T17:31:00Z
+Stopped at: Phase 8 complete (all 3 plans done)
+Resume file: None (Phase 8 fully complete)
