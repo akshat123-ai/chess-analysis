@@ -12,6 +12,10 @@ import {
   getEvalWinPercent,
   MoveClassification,
   Evaluation,
+  getCoachAdvice,
+  CoachOutput,
+  CLASS_SYMBOLS,
+  ChessPosition,
 } from '@chess/core';
 
 /**
@@ -510,9 +514,31 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
   const markerIndex = focusedIndex !== null && focusedIndex !== undefined ? focusedIndex : Math.min(currentPly, maxPly);
   const currentPlyX = getX(markerIndex);
 
-  const tooltipPoint: EvalGraphTooltipData | null = hovered
-    ? points[hovered.idx] ?? null
-    : null;
+  // Build tooltip data with conditional fields (classification, bestUci, coachAdvice)
+  const tooltipPoint: EvalGraphTooltipData | null = useMemo(() => {
+    if (!hovered) return null;
+    const point = points[hovered.idx];
+    if (!point) return null;
+
+    const classification = point.classification ?? null;
+    const bestUci = classification?.bestUci ?? '';
+    const coachAdvice = classification
+      ? getCoachAdvice({
+          move: classification.playedUci, // Use the played UCI from classification
+          classification,
+          position: new ChessPosition(point.fen), // Build position from point's FEN for missed-book and tactical motif detection
+          variations: [],
+          ecoCode: undefined,
+        })
+      : null;
+
+    return {
+      ...point,
+      classification,
+      bestUci,
+      coachAdvice,
+    };
+  }, [hovered, points]);
 
   const atHome = Math.abs(scale - 1) < 0.001 && Math.abs(translateX) < 0.001;
 
