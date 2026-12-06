@@ -136,11 +136,11 @@ Applicable state considerations resolved: 8 covered (explicit), 0 backstop, 0 un
 | {loading} | ghost piece (E1) | ✅ covered | Ghost piece renders instantly on queue via existing `.animate-fade-in` (150ms, `--duration-fast`); no async loading state exists — premove is synchronous local store state |
 | {error} | ghost piece (E1) | ✅ covered | Illegal premove on engine reply: clears premove, shows inline notice "Queued premove was illegal — it is your turn to move" + board ARIA announcement (D-08) |
 | {populated} | ghost piece (E1) | ✅ covered | Ghost piece `<img>` at `opacity: 0.45` over `var(--premove-to)`-tinted destination square; origin square tinted `var(--premove-from)` with piece dimmed to 0.5 (D-04) |
-| {unclassified → reviewed} | origin highlight (E2) | ✅ covered | All states enumerated: empty (no highlight), populated (`var(--premove-from)` amber tint + 0.5 piece), error (cleared via `clearPremove` on illegal/cancel) |
+| {unclassified → reviewed} | origin highlight (E2) | ✅ covered | All states enumerated: empty (no highlight), populated (`var(--premove-from)` violet tint + 0.5 piece), error (cleared via `clearPremove` on illegal/cancel) |
 | {unclassified → reviewed} | inline notice (E3) | ✅ covered | All states enumerated: hidden (no notice), visible (auto-dismiss ~3s or next move, `role="status"` `aria-live="polite"`), copy rows defined in Copywriting Contract |
 | {unclassified → reviewed} | ARIA announcements (E4) | ✅ covered | All 5 announcement strings defined in Copywriting Contract (queued/cancelled/executed/illegal/in-check) |
 | {unclassified → reviewed} | single premove (E5) | ✅ covered | Exactly ONE premove max (single premove); queueing a second replaces the first via `setPremove` (P13-01; multi-premove deferred to P13-F01) |
-| {disabled} | premove input | ✅ covered | While in check (`position.isCheck()`), queue attempt is rejected with inline notice "Cannot premove while in check — respond to the check" (D-11) |
+| {disabled} | premove input | ✅ covered | While in check (`position.isCheck()`), queue attempt is rejected with inline notice "Premove unavailable — you're in check. Premove is disabled until the check is resolved." (D-11) |
 | {overflow} | ghost piece | ✅ covered | Ghost piece is an `<img>` inside the destination square's existing box (`pointer-events: none`, `opacity: 0.45`) — cannot overflow square bounds (D-04) |
 | {one-many} | premove count | ✅ covered | See single-premove row (E5) — one premove max, replacement semantics |
 
