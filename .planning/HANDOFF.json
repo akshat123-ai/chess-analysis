@@ -10,12 +10,13 @@
   "status": "paused",
   "completed_tasks": [
     {"id": 1, "name": "discuss-phase (09-CONTEXT.md: 11 decisions D-01..D-11 locked + 09-DISCUSSION-LOG.md)", "status": "done", "commit": "8cca70d"},
-    {"id": 2, "name": "ui-phase (09-UI-SPEC.md: violet premove tokens, ghost/notice contract, interaction gating, 7/7 dimensions approved)", "status": "done", "commit": "44e3c0e + 8cca70d"}
+    {"id": 2, "name": "ui-phase (09-UI-SPEC.md: violet premove tokens, ghost/notice contract, interaction gating, 7/7 dimensions approved)", "status": "done", "commit": "44e3c0e, restored as d2b8a0f"}
   ],
   "remaining_tasks": [
-    {"id": 3, "name": "plan-phase 09 (PLAN.md generation via /gsd-plan-phase 9)", "status": "not_started"},
-    {"id": 4, "name": "execute-phase 09 (waves per plan)", "status": "not_started"},
-    {"id": 5, "name": "verify-work 09", "status": "not_started"}
+    {"id": 3, "name": "RE-APPLY 3 minor UI-SPEC consistency fixes (lost in overwrite incident, see context_notes): (a) UI Considerations {error} row must quote kind='illegal' copy not the old 'Queued premove was illegal — it is your turn to move' string, (b) Checker Sign-Off Dim 1: 9 copy rows → 10, (c) Dim 3: 5 new tokens → 4 (from/to + 2 rings; notice reuses existing tokens)", "status": "not_started"},
+    {"id": 4, "name": "plan-phase 09 (PLAN.md generation via /gsd-plan-phase 9)", "status": "not_started"},
+    {"id": 5, "name": "execute-phase 09 (waves per plan)", "status": "not_started"},
+    {"id": 6, "name": "verify-work 09", "status": "not_started"}
   ],
   "blockers": [],
   "async_jobs": [],
@@ -23,7 +24,7 @@
   "decisions": [
     {"decision": "Premove state lives in chessStore.playMode.premove with setPremove/clearPremove", "rationale": "single source of truth for board visuals, cancellation, undo/stop/newGame clearing", "phase": "09"},
     {"decision": "Ghost piece: destination img opacity 0.45 pointer-events none; origin piece dimmed 0.5; tokens --premove-from/--premove-to", "rationale": "user-locked opacities; token-pure per R12-02", "phase": "09"},
-    {"decision": "Token hue = violet (not amber) for square highlights", "rationale": "D-03 requires distinctness from amber selection/last-move yellows; every other board hue taken; collides only with class-badge chips (different shape/layer)", "phase": "09"},
+    {"decision": "Token hue = violet (not amber/yellow) for square highlights — CANONICAL at HEAD d2b8a0f", "rationale": "D-03 requires distinctness from amber selection/last-move yellows; yellow-300 origin (rejected version in 8cca70d/150c115 history) violates this; violet collides only with class-badge chips (different shape/layer)", "phase": "09"},
     {"decision": "Right-click cancels premove when premove exists (no annotation); annotation logic otherwise; Escape takes premove-cancel priority", "rationale": "clean behavioral separation per D-06", "phase": "09"},
     {"decision": "Do NOT abort in-flight engine request; on reply apply engine move, then validate premove vs new position, execute or discard with notice; runId stale guard", "rationale": "D-07/D-08/D-09", "phase": "09"},
     {"decision": "Queue-time validation = pseudo-legal geometry via premoveTargets() in @chess/core; final legality on engine reply", "rationale": "D-10", "phase": "09"},
@@ -31,6 +32,6 @@
     {"decision": "Promotion premoves auto-queen 'q', PromotionDialog not opened", "rationale": "D-05; multi-premove P13-F01 deferred", "phase": "09"}
   ],
   "uncommitted_files": [],
-  "next_action": "/clear then run /gsd-plan-phase 9 — planner consumes 09-CONTEXT.md + 09-UI-SPEC.md as binding design context",
-  "context_notes": "Session ended immediately after ui-phase completed. All planning inputs for Phase 9 are locked and committed; no code has been touched. The UI-SPEC on disk is the subagent's final violet-token version with orchestrator consistency fixes (stale copy row + sign-off counts corrected in 8cca70d)."
+  "next_action": "Re-apply the 3 minor UI-SPEC consistency fixes (remaining_tasks #3, exact strings in 09-CONTEXT-referenced copy table), verify with git show HEAD:...09-UI-SPEC.md | grep premove-from → violet rgba(139,92,246,...); then /clear and run /gsd-plan-phase 9",
+  "context_notes": "OVERWRITE INCIDENT (resolved): both gsd-ui-researcher subagents wrote competing UI-SPEC versions after the orchestrator had committed. Subagent 2 (violet, ses_...8fqn) won at 44e3c0e. Subagent 1 (yellow/orange, ses_...qKA) landed its write between the orchestrator's 3 consistency edits and the 8cca70d commit — so 8cca70d/150c115 committed the yellow/orange version and silently discarded the fixes. Detected via grep-after-restore mismatch + git show audit across commits. Recovered: git checkout 44e3c0e -- 09-UI-SPEC.md, committed as d2b8a0f. Yellow/orange version remains in history (8cca70d) but is NOT canonical (violates D-03 distinct-from-yellows). The 3 minor consistency fixes were lost and must be re-applied (remaining_tasks #3) — they touch: the UI Considerations {error} row, Checker Sign-Off Dim 1 count, Dim 3 count."
 }
