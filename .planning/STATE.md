@@ -5,17 +5,17 @@ milestone_name: Full Release
 current_phase: 08
 current_phase_name: Interactive Eval Graph + Tooltips
 status: in_progress
-stopped_at: Phase 8 Plan 00 complete (Wave 0)
-last_updated: "2026-12-06T17:03:00.000Z"
+stopped_at: Phase 8 Wave 1 complete
+last_updated: "2026-12-06T11:43:35.000Z"
 last_activity: 2026-12-06
-last_activity_desc: Plan 08-00 complete — 8 test stub files + Phase 8 design tokens (--class-*, --graph-*) in tokens.css
-state_head: 9afd66447fe2ec7b4e416f040d291fd5335bfcda
+last_activity_desc: Plan 08-01 complete — useGraphViewport hook + interactive EvalGraph (pan/zoom/click nav) + portal tooltip (rows 1-2)
+state_head: 9c5203feab6a78239a7ecf22b158830465f23148
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 14
-  completed_plans: 7
-  percent: 25
+  total_plans: 10
+  completed_plans: 8
+  percent: 20
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -28,6 +28,16 @@ progress:
 **Files created:** 8 test files (root + apps/web), 2 stub components
 **Files modified:** tokens.css (Phase 8 tokens)
 **Tests:** 28 new skipped tests (Nyquist gates for Waves 1-3)
+
+## Plan 08-01 Execution Summary
+
+**Completed:** 2026-12-06T17:13:00Z
+**Duration:** 12 min
+**Tasks:** 3 (useGraphViewport hook, EvalGraph rewrite, EvalGraphTooltip portal)
+**Files created:** useGraphViewport.ts, EvalGraphTooltip.tsx (replaced Wave 0 stubs)
+**Files modified:** EvalGraph.tsx (transform-tracked layer), EvalGraph.test.tsx (click gesture contract)
+**Tests:** full web unit suite 309 passed / 0 failed (incl. 28 skipped Wave 0 stubs)
+**Commits:** 0424953 (hook), cfeda6a (EvalGraph), 9c5203f (tooltip), b057ab7 (Wave 0 record backfill)
 
 ---
 
@@ -43,29 +53,29 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 08 (Interactive Eval Graph + Tooltips) — **IN PROGRESS**
-Plan: 0 of 4 in current phase
-Status: Wave 0 complete (Plan 08-00)
-Last activity: 2026-12-06 — Phase 8 Wave 0 complete (8 test stubs + design tokens)
+Plan: 2 of 4 in current phase
+Status: Wave 1 complete (Plan 08-01 — tracer slice)
+Last activity: 2026-12-06 — Phase 8 Wave 1 complete (useGraphViewport + interactive EvalGraph + tooltip rows 1-2)
 
-Progress: [███░░░░░░░] 25%
+Progress: [██░░░░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6 (v3.0)
-- Average duration: 24 min
-- Total execution time: 2.4 hours (v3.0)
+- Total plans completed: 7 (v3.0)
+- Average duration: 23 min
+- Total execution time: 2.6 hours (v3.0)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 07-lichess-opening-explorer | 6 | 160 min | 27 min |
-| 08-interactive-eval-graph-tooltips | 1 | 12 min | 12 min |
+| 08-interactive-eval-graph-tooltips | 2 | 24 min | 12 min |
 
 **Recent Trend:**
-- Last 7 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min), 07-04 (25 min), 07-05 (35 min), 08-00 (12 min)
-- Trend: 24 min/plan (7-plan avg)
+- Last 8 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min), 07-04 (25 min), 07-05 (35 min), 08-00 (12 min), 08-01 (12 min)
+- Trend: 23 min/plan (8-plan avg)
 
 *Updated after each plan completion*
 
@@ -102,6 +112,12 @@ Recent decisions affecting current work:
 - [v3.0 Phase 7 Plan 05]: Client test coverage (21 component tests + 9 E2E) with real store, mocked fetch, fake timers, Playwright route mock + store injection
 - [v3.0 Phase 8 Plan 00]: Test files created in both tests/ (root) and apps/web/test/ (vitest include pattern) for discoverability
 - [v3.0 Phase 8 Plan 00]: Minimal stub components (EvalGraphTooltip, useGraphViewport) created to resolve test imports — full implementations in Wave 1
+- [v3.0 Phase 8 Plan 01]: Live transform kept in refs (scaleRef/translateXRef) written straight to <g style.transform>; React state commits only on gesture end via commitTransform (D-05, NFR1-03 17ms budget)
+- [v3.0 Phase 8 Plan 01]: Wheel zoom uses a native passive:false listener (React synthetic wheel is passive) with 150ms throttled commit; click vs drag = <4px && <200ms
+- [v3.0 Phase 8 Plan 01]: MoveList scroll target is data-testid="move-{path}" (mainline = zeros joined by '-'), not move-row-{ply} — plan selector did not exist (Rule 3 deviation)
+- [v3.0 Phase 8 Plan 01]: Hover tooltip anchors at the hovered point's screen position (dataToScreen + transform y about the 50% line), not per-move cursor coords — zero extra re-renders
+- [v3.0 Phase 8 Plan 01]: Pinch zoom (R6-02) + Review-mode click routing (R6-03/D-07) deferred to Plan 08-02; tooltip rows 3-5 (classification/best/coach) deferred to Plan 08-03
+- [v3.0 Phase 8 Plan 01]: R6-01 + R7-01 marked complete after tracer; R6-02/R6-03 stay pending (shared with Plan 08-02 frontmatter)
 
 ### Pending Todos
 
@@ -111,7 +127,7 @@ None yet.
 
 - [Phase 7]: Lichess explorer authentication requirement (2026-03 blog) — whether proxy calls need a token; proxy config must support optional auth
 - [Phase 7]: Lichess 429 rate-limit ceilings under real usage — load test in Phase 1; treat 429/401/403 as first-class UI states
-- [Phase 8]: SVG coordinate-space mismatch under pan/zoom — must establish transform state + screenToData/dataToScreen helpers before any gesture work
+- [Phase 8]: SVG coordinate-space mismatch under pan/zoom — resolved in Plan 08-01: useGraphViewport provides transform state + screenToData/dataToScreen live-ref helpers
 - [Phase 9]: Premove vs engine-reply race condition — premove queue in store; on enqueue while isThinking, abort in-flight request and re-request with post-premove FEN
 - [Phase 10]: First-load bundle budget breach — only ~167 KB headroom; axe-core (~100 KB) must stay in devDependencies only; dynamic import + ssr:false for new panels
 
@@ -127,6 +143,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-06T17:03:00.000Z
-Stopped at: Phase 8 Plan 00 complete (Wave 0)
-Resume file: .planning/phases/08-interactive-eval-graph-tooltips/08-01-PLAN.md
+Last session: 2026-12-06T11:43:35.000Z
+Stopped at: Phase 8 Wave 1 complete
+Resume file: .planning/phases/08-interactive-eval-graph-tooltips/08-02-PLAN.md
