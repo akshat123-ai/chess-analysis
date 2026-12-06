@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { EvalGraphTooltip } from '../apps/web/src/components/EvalGraphTooltip';
+import { EvalGraphTooltip } from '../src/components/EvalGraphTooltip';
 
 // Wave 0 stubs for EvalGraphTooltip collision flip (R7-03)
 // Following Phase 7 Plan 00 pattern: it.skip() for Wave 0 stubs

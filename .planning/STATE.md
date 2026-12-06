@@ -2,32 +2,32 @@
 gsd_state_version: "1.0"
 milestone: v3.0
 milestone_name: Full Release
-current_phase: 07
-current_phase_name: Lichess Opening Explorer
-status: complete
-stopped_at: Phase 8 plans created (4 plans, 3 waves)
-last_updated: "2026-12-06T10:26:37.729Z"
-last_activity: 2026-12-05
-last_activity_desc: Plan 07-05 complete — 21 component tests + 9 E2E tests, all client requirements (P14-01, P14-02, P14-03, P14-06, P14-07) verified
-state_head: 841d17d810287f73fe96ccfac26b6fbdd4e4dc56
+current_phase: 08
+current_phase_name: Interactive Eval Graph + Tooltips
+status: in_progress
+stopped_at: Phase 8 Plan 00 complete (Wave 0)
+last_updated: "2026-12-06T17:03:00.000Z"
+last_activity: 2026-12-06
+last_activity_desc: Plan 08-00 complete — 8 test stub files + Phase 8 design tokens (--class-*, --graph-*) in tokens.css
+state_head: 9afd66447fe2ec7b4e416f040d291fd5335bfcda
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 10
-  completed_plans: 6
-  percent: 20
+  total_plans: 14
+  completed_plans: 7
+  percent: 25
 ---
 
 # Chess Analysis Web App Upgrade - Project State
 
-## Plan 07-05 Execution Summary
+## Plan 08-00 Execution Summary
 
-**Completed:** 2026-12-05T20:50:00Z
-**Duration:** 35 min
-**Tasks:** 2 (component tests + E2E tests)
-**Commits:** 3 (ef87749, 69fbd7d, 2e22670)
-**Tests:** 21 component + 9 E2E = 30 new tests
-**Requirements verified:** P14-01, P14-02, P14-03, P14-06, P14-07
+**Completed:** 2026-12-06T17:03:00Z
+**Duration:** 12 min
+**Tasks:** 2 (test stubs + design tokens)
+**Files created:** 8 test files (root + apps/web), 2 stub components
+**Files modified:** tokens.css (Phase 8 tokens)
+**Tests:** 28 new skipped tests (Nyquist gates for Waves 1-3)
 
 ---
 
@@ -38,16 +38,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Lichess-quality game review — accuracy %, phase accuracy, Performance Elo, critical-moment coaching — running fully in the browser with no cloud dependency.
-**Current focus:** Phase 7 (Lichess Opening Explorer)
+**Current focus:** Phase 8 (Interactive Eval Graph + Tooltips)
 
 ## Current Position
 
-Phase: 07 (Lichess Opening Explorer) — **COMPLETE**
-Plan: 6 of 6 in current phase
-Status: All 6 plans executed, verification PASSED
-Last activity: 2026-12-05 — Phase 7 complete (6 plans, 14 tasks, 4 waves)
+Phase: 08 (Interactive Eval Graph + Tooltips) — **IN PROGRESS**
+Plan: 0 of 4 in current phase
+Status: Wave 0 complete (Plan 08-00)
+Last activity: 2026-12-06 — Phase 8 Wave 0 complete (8 test stubs + design tokens)
 
-Progress: [██░░░░░░░░] 20%
+Progress: [███░░░░░░░] 25%
 
 ## Performance Metrics
 
@@ -61,10 +61,11 @@ Progress: [██░░░░░░░░] 20%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 07-lichess-opening-explorer | 6 | 160 min | 27 min |
+| 08-interactive-eval-graph-tooltips | 1 | 12 min | 12 min |
 
 **Recent Trend:**
-- Last 6 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min), 07-04 (25 min), 07-05 (35 min)
-- Trend: 27 min/plan
+- Last 7 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min), 07-04 (25 min), 07-05 (35 min), 08-00 (12 min)
+- Trend: 24 min/plan (7-plan avg)
 
 *Updated after each plan completion*
 
@@ -99,6 +100,8 @@ Recent decisions affecting current work:
 - [v3.0 Phase 7 Plan 03]: Fallback banner uses error state variable (eliminates unused-variable lint risk)
 - [v3.0 Phase 7 Plan 04]: Server test coverage (43 tests: 22 explorer route + 21 cache) with SafeFetcher 401/403 handling
 - [v3.0 Phase 7 Plan 05]: Client test coverage (21 component tests + 9 E2E) with real store, mocked fetch, fake timers, Playwright route mock + store injection
+- [v3.0 Phase 8 Plan 00]: Test files created in both tests/ (root) and apps/web/test/ (vitest include pattern) for discoverability
+- [v3.0 Phase 8 Plan 00]: Minimal stub components (EvalGraphTooltip, useGraphViewport) created to resolve test imports — full implementations in Wave 1
 
 ### Pending Todos
 
@@ -124,6 +127,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-06T10:26:37.344Z
-Stopped at: Phase 8 plans created (4 plans, 3 waves)
+Last session: 2026-12-06T17:03:00.000Z
+Stopped at: Phase 8 Plan 00 complete (Wave 0)
 Resume file: .planning/phases/08-interactive-eval-graph-tooltips/08-01-PLAN.md

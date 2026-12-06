@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { EvalGraph } from '../apps/web/src/components/EvalGraph';
+import { EvalGraph } from '../src/components/EvalGraph';
 
 // Wave 0 stubs for EvalGraph zoom controls (R6-02)
 // Following Phase 7 Plan 00 pattern: it.skip() for Wave 0 stubs

@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { EvalGraphTooltip } from '../apps/web/src/components/EvalGraphTooltip';
+import { EvalGraphTooltip } from '../src/components/EvalGraphTooltip';
 import { MoveClassification, CoachOutput } from '@chess/core';
 
 // Wave 0 stubs for EvalGraphTooltip content (R7-01, R7-02)
@@ -20,7 +20,7 @@ describe('EvalGraphTooltip content', () => {
     coachAdvice: null,
   };
 
-  const formatEvalLabel = (eval: any) => eval?.kind === 'cp' ? `${eval.value > 0 ? '+' : ''}${eval.value / 100}` : `M${eval.value}`;
+  const formatEvalLabel = (e: any) => e?.kind === 'cp' ? `${e.value > 0 ? '+' : ''}${e.value / 100}` : `M${e.value}`;
 
   it.skip('tooltip shows SAN, eval (cp/mate), win% on hover', () => {
     // R7-01: Tooltip always shows move SAN, White-perspective eval, win%
