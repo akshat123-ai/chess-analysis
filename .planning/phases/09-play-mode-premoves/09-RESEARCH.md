@@ -543,11 +543,11 @@ Return shape = existing `LegalTarget` [VERIFIED: types/index.ts:72-78] so `Chess
 | A5 | Ghost piece on a capture destination paints ABOVE the enemy piece (DOM order, same z-layer 20) | Pattern 5 | If overlap looks wrong in practice, bump ghost to a dedicated z between piece(20) and badge(25) — CSS-only follow-up |
 | A6 | "Premove executed"/"cancelled" render only in the board live region, never as banners | Pattern 6 | Verified against UI-SPEC copy rows; low risk |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Right-click drag while a premove is queued (Q1/A1):** cancel-only (recommended, Pitfall P9) vs cancel-then-annotate. UI-SPEC row reads "annotations resume on the next right-click after clear" — supports cancel-only. **Recommendation:** implement cancel-only; ask user only if plan review surfaces a conflict.
-2. **Notice dismissal on "next user move":** UI-SPEC L125 says auto-dismiss 3000ms "or on the next user move, whichever comes first". `makeMove` cannot easily distinguish user vs engine calls. **What we know:** the 3s timer alone satisfies the visible behavior for all realistic cases (engine replies arrive >3s later at 0.5s movetime minimum… actually a 0.2s movetime could reply within 3s). **Recommendation:** 3s timer + overwrite-on-next-notice + clear on game end / play-mode exit; skip move-triggered clearing.
-3. **`premoveTargets` en-passant `isEnPassant` flag:** at queue time the ep square isn't in the FEN, so anticipated-ep targets must return `isEnPassant: false` (they render as capture dots/rings, not ep-specific). Post-reply `legalTargets` correctly flags the real ep. No open risk — documented here so the plan encodes it.
+1. **Right-click drag while a premove is queued (Q1/A1):** cancel-only (recommended, Pitfall P9) vs cancel-then-annotate. **(RESOLVED)** — implement cancel-only.
+2. **Notice dismissal on "next user move":** UI-SPEC L125 says auto-dismiss 3000ms. **(RESOLVED)** — 3s timer + overwrite-on-next-notice + clear on game end / play-mode exit.
+3. **`premoveTargets` en-passant `isEnPassant` flag:** at queue time the ep square isn't in the FEN. **(RESOLVED)** — anticipated-ep targets return `isEnPassant: false`.
 
 ## Environment Availability
 

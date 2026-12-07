@@ -95,8 +95,22 @@ Plans:
   2. User can cancel a queued premove via right-click or Escape without breaking existing right-click annotation gestures
   3. Premove input is disabled (no ghost piece, no queue accepted) while the user is in check
   4. An illegal premove is discarded on engine reply with a visible notice; the game continues from a consistent state (no stuck turn, no stale board)
-**Plans**: TBD
+**Plans**: 5 plans
 **UI hint**: yes
+
+Plans:
+**Wave 0**
+- [ ] 09-00-PLAN.md — Wave 0 test stubs for core geometry, store flow, and board component
+
+**Wave 1**
+- [ ] 09-01-PLAN.md — Tracer slice: premoveTargets geometry + playMode slice extension + Square ghost rendering
+
+**Wave 2** *(parallel after Wave 1)*
+- [ ] 09-02-PLAN.md — ChessBoard input handlers: premoveGated branch, click/drag queue, right-click/Escape cancel, in-check gate
+- [ ] 09-03-PLAN.md — Store engine-reply flow (runId guard, terminal gate, premove validation/execution) + PlayPanel notice banner
+
+**Wave 3** *(after Wave 2)*
+- [ ] 09-04-PLAN.md — CSS tokens + layout classes + test fixture updates + test-baseline.json bump + full suite green
 
 ### Phase 10: Theme Parity, Accessibility & Performance
 **Goal**: All v3.0 components render correctly in both themes, pass WCAG 2.1 AA, and meet performance budgets (17 ms ply-step, 610,092 B first-load bundle)
@@ -133,6 +147,6 @@ Plans:
 | 6. Game Review Mode + Sharing | v2.0 | 6/6 | Complete | 2026-12-04 |
 | 7. Lichess Opening Explorer | v3.0 | 6/6 | Complete | 2026-12-05 |
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 4/5 | In Progress | 2026-12-06 (Waves 0-2) |
-| 9. Play-Mode Premoves | v3.0 | 0/TBD | Not started | - |
+| 9. Play-Mode Premoves | v3.0 | 0/5 | Not started | - |
 | 10. Theme Parity, A11y & Performance | v3.0 | 0/TBD | Not started | - |
 | 11. Integration Testing & Docs | v3.0 | 0/TBD | Not started | - |
