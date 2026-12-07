@@ -1442,11 +1442,17 @@ export const useChessStore = create<ChessState>((set, get) => ({
       let premoveNotice: 'executed' | 'cancelled' | 'illegal' | 'check-discarded' | 'check-blocked' | null = null;
 
       if (queuedPremove) {
+        // Check if engine's move puts user in check (D-09/D-10: check-discarded)
+        const userInCheckAfterEngine = nextPos.turn() === state.playMode.userColor && nextPos.isCheck();
+
         // Verify legality of premove on the post-engine position
         const legalTargets = nextPos.legalMovesVerbose();
         const isLegal = legalTargets.some(m => m.from === queuedPremove.from && m.to === queuedPremove.to && (!queuedPremove.promotion || m.promotion === queuedPremove.promotion));
 
-        if (isLegal) {
+        if (userInCheckAfterEngine) {
+          // User is in check after engine move - discard premove with check-discarded notice
+          premoveNotice = 'check-discarded';
+        } else if (isLegal) {
           // Execute the premove
           get().makeMove(`${queuedPremove.from}${queuedPremove.to}${queuedPremove.promotion || ''}`);
           premoveNotice = 'executed';
