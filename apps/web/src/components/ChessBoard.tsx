@@ -550,6 +550,12 @@ export const ChessBoard: React.FC = () => {
       return;
     }
 
+    // If clicking on own piece while in check - show notice and don't allow premove (D-09)
+    if (isUserPiece && isInCheck) {
+      setPremoveNotice('check-blocked');
+      return;
+    }
+
     // If clicking on own piece (and not in check), select for premove
     if (isUserPiece && !isInCheck) {
       setPremoveSelectedSquare(sq);

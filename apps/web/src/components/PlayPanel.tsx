@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useChessStore } from '../store/chessStore';
 
 interface PlayPanelProps {
@@ -13,8 +13,19 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
   const stopPlayGame = useChessStore((state) => state.stopPlayGame);
   const undoPlayMovePair = useChessStore((state) => state.undoPlayMovePair);
   const resign = useChessStore((state) => state.resign);
+  const setPremoveNotice = useChessStore((state) => state.setPremoveNotice);
 
   const [colorChoice, setColorChoice] = useState<'w' | 'b' | 'random'>('w');
+
+  // Auto-dismiss premove notice after 3 seconds (D-10)
+  useEffect(() => {
+    if (playMode.premoveNotice) {
+      const timer = setTimeout(() => {
+        setPremoveNotice(null);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [playMode.premoveNotice, setPremoveNotice]);
   const [strength, setStrength] = useState<number>(1500);
   const [movetime, setMovetime] = useState<number>(0.5);
 
@@ -66,6 +77,22 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
           className="p-2.5 bg-amber-500/15 border border-amber-500/30 rounded font-bold text-amber-700 dark:text-amber-300 text-center text-xs"
         >
           Game Over: {playMode.gameResult}
+        </div>
+      )}
+
+      {/* Premove Notice Banner (D-10) */}
+      {playMode.premoveNotice && (
+        <div
+          data-testid="premove-notice"
+          className="p-2.5 bg-[var(--premove-notice-bg)] border border-[var(--premove-notice-border)] rounded text-[var(--premove-notice-text)] text-center text-xs animate-fade-in"
+          role="status"
+          aria-live="polite"
+        >
+          {playMode.premoveNotice === 'executed' && '✓ Premove executed'}
+          {playMode.premoveNotice === 'illegal' && '✗ Illegal premove discarded'}
+          {playMode.premoveNotice === 'cancelled' && '○ Premove cancelled'}
+          {playMode.premoveNotice === 'check-discarded' && '⚠ Premove discarded (in check)'}
+          {playMode.premoveNotice === 'check-blocked' && '⚠ Cannot premove while in check'}
         </div>
       )}
 
