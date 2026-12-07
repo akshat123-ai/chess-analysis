@@ -36,6 +36,8 @@ import { findEvaluationByFen, sameFen } from './positionEval';
 import { judgeDrillMove, DrillResult, CoachOutput } from '@chess/core';
 import { audioEngine } from '../features/audio/AudioEngine';
 
+export type PremoveNoticeKind = 'illegal' | 'check-blocked' | 'check-discarded' | 'executed' | 'cancelled';
+
 export interface PlayModeState {
   active: boolean;
   userColor: 'w' | 'b';
@@ -45,7 +47,7 @@ export interface PlayModeState {
   gameResult: string | null;
   // Premove state (Phase 9)
   premove: { from: string; to: string; promotion?: 'q' | 'r' | 'b' | 'n' } | null;
-  premoveNotice: 'executed' | 'cancelled' | 'illegal' | 'check-discarded' | 'check-blocked' | null;
+  premoveNotice: PremoveNoticeKind | null;
 }
 
 export interface DrillState {
@@ -254,7 +256,7 @@ export interface ChessState {
   // Premove Actions (Phase 9)
   setPremove: (premove: { from: string; to: string; promotion?: 'q' | 'r' | 'b' | 'n' }) => void;
   clearPremove: () => void;
-  setPremoveNotice: (notice: 'executed' | 'cancelled' | 'illegal' | 'check-discarded' | 'check-blocked' | null) => void;
+  setPremoveNotice: (notice: PremoveNoticeKind | null) => void;
 
   // Drill Actions (Wave 4)
   enterDrill: (params: { fenBefore: string; bestMoveUci: string; classification: MoveClassification }) => void;
@@ -346,6 +348,12 @@ let activeWasmJob: Promise<unknown> | null = null;
 let activeEventSource: EventSource | null = null;
 let liveWasmRunId = 0;
 let liveRestartTimer: ReturnType<typeof setTimeout> | null = null;
+
+// playRunId for stale response guard in requestEnginePlayMove (Phase 9, Pitfall P5)
+let playRunId = 0;
+const bumpPlayRunId = () => { playRunId += 1; };
+
+export type { PremoveNoticeKind };
 
 export const useChessStore = create<ChessState>((set, get) => ({
   tree: defaultTree,
@@ -689,6 +697,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
   loadPgn: (pgn: string) => {
     try {
+      get().clearPremove();
+      bumpPlayRunId();
       // Clear any pending share-hash navigation (WR-02)
       const timeout = get().loadFromShareHashTimeout;
       if (timeout !== null) {
@@ -779,6 +789,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
       ChessPosition.fromFen(fen); // validate
       const pgn = `[SetUp "1"]\n[FEN "${fen}"]\n*`;
       const trees = parsePgn(pgn);
+      get().clearPremove();
+      bumpPlayRunId();
       set({
         trees,
         tree: trees[0],
@@ -1288,6 +1300,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
   },
 
   resign: () => {
+    bumpPlayRunId();
+    get().clearPremove();
     const state = get();
     const node = getNodeAtPath(state.tree, state.currentPath);
     const fen = state.previewFen || node.fenAfter || node.fenBefore || START_FEN;
@@ -1297,6 +1311,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
   startPlayGame: async (options: { userColor: 'w' | 'b' | 'random'; strength: number; movetime: number }) => {
     const effectiveColor = options.userColor === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : options.userColor;
+    bumpPlayRunId();
     get().newGame();
     set({
       flipped: effectiveColor === 'b',
@@ -1320,6 +1335,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
   },
 
   stopPlayGame: () => {
+    bumpPlayRunId();
+    get().clearPremove();
     set({
       playMode: {
         active: false,
@@ -1355,7 +1372,7 @@ export const useChessStore = create<ChessState>((set, get) => ({
     }));
   },
 
-  setPremoveNotice: (notice: 'executed' | 'cancelled' | 'illegal' | 'check-discarded' | 'check-blocked' | null) => {
+  setPremoveNotice: (notice: PremoveNoticeKind | null) => {
     set(s => ({
       playMode: {
         ...s.playMode,
@@ -1365,6 +1382,8 @@ export const useChessStore = create<ChessState>((set, get) => ({
   },
 
   undoPlayMovePair: () => {
+    bumpPlayRunId();
+    get().clearPremove();
     const state = get();
     if (state.currentPath.length >= 2) {
       state.undoMove();
@@ -1408,10 +1427,11 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
     if (pos.turn() === state.playMode.userColor) return;
 
-    // Capture premove before it potentially gets cleared by makeMove
-    const queuedPremove = state.playMode.premove;
-
     set({ playMode: { ...get().playMode, isThinking: true, premoveNotice: null } });
+    // Capture the runId BEFORE fetch so the response can be discarded if a
+    // game reset (stop/undo/load/resign) happens while the request is in
+    // flight (Pitfall P5 — pre-existing stale-response latent bug).
+    const runId = playRunId;
 
     try {
       const response = await fetch(`${getApiBaseUrl()}/api/play/move`, {
@@ -1429,6 +1449,15 @@ export const useChessStore = create<ChessState>((set, get) => ({
       }
 
       const data = await response.json();
+
+      // Stale guard (first thing after the await, before any processing):
+      // a reset happened mid-flight — discard the response silently.
+      if (playRunId !== runId) {
+        set({ playMode: { ...get().playMode, isThinking: false } });
+        get().clearPremove();
+        return;
+      }
+
       if (data.move) {
         get().makeMove(data.san || data.move);
       }
@@ -1437,58 +1466,44 @@ export const useChessStore = create<ChessState>((set, get) => ({
       const nextFen = nextNode.fenAfter || nextNode.fenBefore || START_FEN;
       const nextPos = ChessPosition.fromFen(nextFen);
 
-      // Handle premove execution (D-08/D-10)
-      let gameResult = get().playMode.gameResult;
-      let premoveNotice: 'executed' | 'cancelled' | 'illegal' | 'check-discarded' | 'check-blocked' | null = null;
+      // Terminal gate (D-08 step 2, Pitfall P11): if the engine move ended the
+      // game, never execute the queued premove.
+      const nextTerm = nextPos.getTerminalState();
+      if (nextTerm.terminal !== 'none' || nextPos.isDraw()) {
+        get().clearPremove();
+        set({ playMode: { ...get().playMode, isThinking: false } });
+        return;
+      }
 
-      if (queuedPremove) {
-        // Check if engine's move puts user in check (D-09/D-10: check-discarded)
-        const userInCheckAfterEngine = nextPos.turn() === state.playMode.userColor && nextPos.isCheck();
-
-        // Verify legality of premove on the post-engine position
-        const legalTargets = nextPos.legalMovesVerbose();
-        const isLegal = legalTargets.some(m => m.from === queuedPremove.from && m.to === queuedPremove.to && (!queuedPremove.promotion || m.promotion === queuedPremove.promotion));
-
-        if (userInCheckAfterEngine) {
-          // User is in check after engine move - discard premove with check-discarded notice
-          premoveNotice = 'check-discarded';
-        } else if (isLegal) {
-          // Execute the premove
-          get().makeMove(`${queuedPremove.from}${queuedPremove.to}${queuedPremove.promotion || ''}`);
-          premoveNotice = 'executed';
+      // Premove validation/execution (D-08 step 3)
+      const pre = get().playMode.premove;
+      if (pre) {
+        const legal = nextPos.legalTargets(pre.from).some((t) => t.to === pre.to);
+        if (legal) {
+          get().clearPremove();
+          get().setPremoveNotice('executed');
+          const premoveUci = `${pre.from}${pre.to}${pre.promotion ?? ''}`;
+          get().makeMove(premoveUci);
+          // makeMove's 30ms tick chains the next engine turn automatically;
+          // isThinking must drop before that tick fires or the tick returns early.
+          set({ playMode: { ...get().playMode, isThinking: false } });
         } else {
-          // Illegal premove - discard with notice
-          premoveNotice = 'illegal';
+          const notice = nextPos.isCheck() ? 'check-discarded' : 'illegal';
+          get().clearPremove();
+          get().setPremoveNotice(notice);
+          // Illegal/discarded: user's turn is restored, no engine chain.
+          set({ playMode: { ...get().playMode, isThinking: false } });
         }
+      } else {
+        set({ playMode: { ...get().playMode, isThinking: false } });
       }
-
-      // Check for terminal state after engine move (and optional premove)
-      const finalNode = getNodeAtPath(get().tree, get().currentPath);
-      const finalFen = finalNode.fenAfter || finalNode.fenBefore || START_FEN;
-      const finalPos = ChessPosition.fromFen(finalFen);
-      const finalTerm = finalPos.getTerminalState();
-      if (data.isTerminal || finalTerm.terminal !== 'none' || finalPos.isDraw()) {
-        let res = data.result || '1/2-1/2';
-        if (finalPos.isCheckmate()) res = finalPos.turn() === 'w' ? '0-1' : '1-0';
-        gameResult = `${res}${data.reason ? ` (${data.reason})` : (finalTerm.terminal !== 'none' ? ` (${finalTerm.terminal})` : '')}`;
-      }
-
-      set({
-        playMode: {
-          ...get().playMode,
-          isThinking: false,
-          gameResult,
-          premove: null, // Clear premove after execution/discard
-          premoveNotice,
-        },
-      });
     } catch (err: unknown) {
+      bumpPlayRunId();
+      get().clearPremove();
       set({
         playMode: {
           ...get().playMode,
           isThinking: false,
-          premove: null,
-          premoveNotice: null,
         },
         error: (err as Error).message,
       });

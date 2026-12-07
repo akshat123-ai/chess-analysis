@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useChessStore } from '../store/chessStore';
+import { TriangleAlert } from 'lucide-react';
+import { useChessStore, PremoveNoticeKind } from '../store/chessStore';
 
 interface PlayPanelProps {
   onAnalyzeGame?: () => void;
@@ -13,19 +14,19 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
   const stopPlayGame = useChessStore((state) => state.stopPlayGame);
   const undoPlayMovePair = useChessStore((state) => state.undoPlayMovePair);
   const resign = useChessStore((state) => state.resign);
-  const setPremoveNotice = useChessStore((state) => state.setPremoveNotice);
 
   const [colorChoice, setColorChoice] = useState<'w' | 'b' | 'random'>('w');
 
-  // Auto-dismiss premove notice after 3 seconds (D-10)
+  // Auto-dismiss transient warning premove notices after 3 seconds (UI-SPEC: 3000ms).
+  // The persistent "queued" banner and the ARIA-only kinds (executed/cancelled) never auto-dismiss here.
   useEffect(() => {
-    if (playMode.premoveNotice) {
+    if (playMode.premoveNotice && ['illegal', 'check-blocked', 'check-discarded'].includes(playMode.premoveNotice)) {
       const timer = setTimeout(() => {
-        setPremoveNotice(null);
+        useChessStore.getState().setPremoveNotice(null);
       }, 3000);
       return () => clearTimeout(timer);
     }
-  }, [playMode.premoveNotice, setPremoveNotice]);
+  }, [playMode.premoveNotice]);
   const [strength, setStrength] = useState<number>(1500);
   const [movetime, setMovetime] = useState<number>(0.5);
 
@@ -80,21 +81,54 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
         </div>
       )}
 
-      {/* Premove Notice Banner (D-10) */}
-      {playMode.premoveNotice && (
-        <div
-          data-testid="premove-notice"
-          className="p-2.5 bg-[var(--premove-notice-bg)] border border-[var(--premove-notice-border)] rounded text-[var(--premove-notice-text)] text-center text-xs animate-fade-in"
-          role="status"
-          aria-live="polite"
-        >
-          {playMode.premoveNotice === 'executed' && '✓ Premove executed'}
-          {playMode.premoveNotice === 'illegal' && '✗ Illegal premove discarded'}
-          {playMode.premoveNotice === 'cancelled' && '○ Premove cancelled'}
-          {playMode.premoveNotice === 'check-discarded' && '⚠ Premove discarded (in check)'}
-          {playMode.premoveNotice === 'check-blocked' && '⚠ Cannot premove while in check'}
-        </div>
-      )}
+      {/* Premove Notice Banner (token-pure, UI-SPEC copy — 09-03) */}
+      {(() => {
+        const { premove, premoveNotice } = playMode;
+        if (!premove && !premoveNotice) return null;
+
+        // Persistent "queued" notice (informational — accent left border + icon)
+        if (premove && !premoveNotice) {
+          return (
+            <div
+              data-testid="play-premove-notice"
+              data-notice-kind="queued"
+              role="status"
+              aria-live="polite"
+              className="flex items-start gap-2 p-2 rounded-[var(--radius-sm)] bg-[var(--warning-subtle)] border border-[var(--surface-border)]"
+              style={{ borderLeft: '3px solid var(--accent)' }}
+            >
+              <TriangleAlert size={14} aria-hidden="true" style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} />
+              <p className="text-xs leading-[var(--lh-normal)]">
+                <span className="font-semibold text-[var(--text-primary)]">Premove queued: {premove.from}–{premove.to} — plays automatically after Stockfish&apos;s reply.</span>{' '}
+                <span className="text-[var(--text-secondary)]">Right-click or press Esc to cancel.</span>
+              </p>
+            </div>
+          );
+        }
+
+        // Transient warning notices (warning left border + icon; UI-SPEC verbatim copy;
+        // executed/cancelled are ARIA-only and never render a banner)
+        const bannerCopy: Partial<Record<PremoveNoticeKind, string>> = {
+          'illegal': "Premove not played — your queued premove was illegal after Stockfish's reply. The game continues; play your move.",
+          'check-blocked': "Premove unavailable — you're in check. Premove is disabled until the check is resolved.",
+          'check-discarded': "Premove not played — Stockfish's reply gave check; the queued premove was discarded.",
+        };
+        if (!premoveNotice || !bannerCopy[premoveNotice]) return null;
+
+        return (
+          <div
+            data-testid="play-premove-notice"
+            data-notice-kind={premoveNotice}
+            role="status"
+            aria-live="polite"
+            className="flex items-start gap-2 p-2 rounded-[var(--radius-sm)] bg-[var(--warning-subtle)] border border-[var(--surface-border)]"
+            style={{ borderLeft: '3px solid var(--warning)' }}
+          >
+            <TriangleAlert size={14} aria-hidden="true" style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 2 }} />
+            <p className="text-xs leading-[var(--lh-normal)]"><span className="font-semibold text-[var(--text-primary)]">{bannerCopy[premoveNotice]}</span></p>
+          </div>
+        );
+      })()}
 
       {/* Config Form */}
       <div className="flex flex-col gap-2.5">
