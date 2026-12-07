@@ -5,10 +5,10 @@ milestone_name: Full Release
 current_phase: 09
 current_phase_name: Play-Mode Premoves
 status: planning
-stopped_at: Phase 9 paused — violet UI-SPEC restored (d2b8a0f); 3 minor fixes + plan-phase remain
-last_updated: "2026-12-06T19:45:00.000Z"
-last_activity: 2026-12-06
-last_activity_desc: UI-SPEC overwrite incident resolved — violet restored from 44e3c0e as d2b8a0f; 3 minor consistency fixes queued for resume
+stopped_at: Phase 9 resumed — UI-SPEC fixes re-applied (3b3eb2a); ready for /gsd-plan-phase 9
+last_updated: "2026-12-07T00:00:00.000Z"
+last_activity: 2026-12-07
+last_activity_desc: Resume complete — 3 UI-SPEC consistency fixes re-applied and verified at HEAD, pause handoff consumed, session continuity updated
 state_head: 6f25e9366a47ef471dce217c8d732ab1fb4df6b5
 progress:
   total_phases: 5
@@ -70,10 +70,10 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 08 (Interactive Eval Graph + Tooltips) — **COMPLETE**
-Plan: 3 of 3 in current phase (all plans done)
-Status: Phase complete — ready for verification
-Last activity: 2026-12-06 — Phase 8 complete (all R6/R7 requirements satisfied, R12-02 token-compliant)
+Phase: 09 (Play-Mode Premoves) — **planning stage, pre-plan**
+Plan: 0 of 0 (plans not yet generated)
+Status: Context + UI-SPEC locked — ready for /gsd-plan-phase 9
+Last activity: 2026-12-07 — resumed session: re-applied 3 UI-SPEC consistency fixes (3b3eb2a), consumed pause handoff (d9e30f3)
 
 Progress: [██░░░░░░░░] 20%
 
