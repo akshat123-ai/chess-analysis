@@ -18,7 +18,7 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const originalFetch = global.fetch;
 
 function defaultPlayMode(): PlayModeState {
-  return { active: false, userColor: 'w', strength: 1500, movetime: 0.5, isThinking: false, gameResult: null };
+  return { active: false, userColor: 'w', strength: 1500, movetime: 0.5, isThinking: false, gameResult: null, premove: null, premoveNotice: null };
 }
 
 function fenAfterUci(uci: string): string {
