@@ -20,11 +20,11 @@
 
 ### Play Mode Premoves
 
-- [ ] **P13-01**: While playing Stockfish, the user can queue a single premove that executes automatically when the engine replies
-- [ ] **P13-02**: A queued premove renders a ghost piece at the destination square and highlights the origin square
-- [ ] **P13-03**: The user can cancel a queued premove via right-click or Escape without breaking existing right-click annotation gestures
-- [ ] **P13-04**: Premove input is disabled while the user is in check
-- [ ] **P13-05**: An illegal premove is discarded on engine reply with a visible notice, and the game continues from a consistent state (no stuck turn, no stale board)
+- [x] **P13-01**: While playing Stockfish, the user can queue a single premove that executes automatically when the engine replies
+- [x] **P13-02**: A queued premove renders a ghost piece at the destination square and highlights the origin square
+- [x] **P13-03**: The user can cancel a queued premove via right-click or Escape without breaking existing right-click annotation gestures
+- [x] **P13-04**: Premove input is disabled while the user is in check
+- [x] **P13-05**: An illegal premove is discarded on engine reply with a visible notice, and the game continues from a consistent state (no stuck turn, no stale board)
 
 ### Lichess Opening Explorer
 
@@ -101,11 +101,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | R7-01 | Phase 8 | Complete |
 | R7-02 | Phase 8 | Pending |
 | R7-03 | Phase 8 | Pending |
-| P13-01 | Phase 9 | Pending |
-| P13-02 | Phase 9 | Pending |
-| P13-03 | Phase 9 | Pending |
-| P13-04 | Phase 9 | Pending |
-| P13-05 | Phase 9 | Pending |
+| P13-01 | Phase 9 | Complete |
+| P13-02 | Phase 9 | Complete |
+| P13-03 | Phase 9 | Complete |
+| P13-04 | Phase 9 | Complete |
+| P13-05 | Phase 9 | Complete |
 | P14-01 | Phase 7 | Complete |
 | P14-02 | Phase 7 | Complete |
 | P14-03 | Phase 7 | Complete |
