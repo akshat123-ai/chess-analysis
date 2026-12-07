@@ -142,7 +142,11 @@
 
   /* Premove (Phase 9) */
   --premove-ghost-opacity: 0.45;
-  --premove-origin-highlight: rgba(59, 130, 246, 0.35);  /* Blue accent with transparency */
+  --premove-from: rgba(139, 92, 246, 0.45);
+  --premove-to: rgba(139, 92, 246, 0.60);
+  --premove-from-ring: rgba(167, 139, 250, 0.9);
+  --premove-to-ring: #a78bfa;
+  --premove-origin-highlight: rgba(59, 130, 246, 0.35);  /* Blue accent with transparency (legacy) */
   --premove-notice-bg: rgba(59, 130, 246, 0.15);
   --premove-notice-border: rgba(59, 130, 246, 0.4);
   --premove-notice-text: #93c5fd;
@@ -214,6 +218,12 @@
   --graph-curve-area: rgba(2, 132, 199, 0.15);
   --graph-cursor:     #ca8a04;
   --graph-marker-ring:#0f172a;
+
+  /* Premove (Phase 9) */
+  --premove-from: rgba(124, 58, 237, 0.40);
+  --premove-to: rgba(109, 40, 217, 0.50);
+  --premove-from-ring: #7c3aed;
+  --premove-to-ring: #6d28d9;
 }
 
 /* System preference if no explicit data-theme is set */
@@ -263,6 +273,12 @@
     --graph-curve-area: rgba(2, 132, 199, 0.15);
     --graph-cursor:     #ca8a04;
     --graph-marker-ring:#0f172a;
+
+    /* Premove (Phase 9) */
+    --premove-from: rgba(124, 58, 237, 0.40);
+    --premove-to: rgba(109, 40, 217, 0.50);
+    --premove-from-ring: #7c3aed;
+    --premove-to-ring: #6d28d9;
   }
 }
 

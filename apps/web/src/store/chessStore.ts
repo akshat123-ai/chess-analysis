@@ -353,8 +353,6 @@ let liveRestartTimer: ReturnType<typeof setTimeout> | null = null;
 let playRunId = 0;
 const bumpPlayRunId = () => { playRunId += 1; };
 
-export type { PremoveNoticeKind };
-
 export const useChessStore = create<ChessState>((set, get) => ({
   tree: defaultTree,
   trees: [defaultTree],

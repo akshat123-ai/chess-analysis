@@ -47,7 +47,7 @@ const createMockStore = (overrides = {}) => ({
   pgn: null,
   flipped: false,
   resigned: null,
-  playMode: { active: false, userColor: 'w', strength: 1500, movetime: 0.5, isThinking: false, gameResult: null },
+  playMode: { active: false, userColor: 'w', strength: 1500, movetime: 0.5, isThinking: false, gameResult: null, premove: null, premoveNotice: null },
   previewPath: null,
   previewFen: null,
   showBestMoveArrow: true,

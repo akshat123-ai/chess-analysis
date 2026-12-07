@@ -89,7 +89,7 @@ const createMockStore = (overrides: Partial<{
     evaluationsByPly: {},
     evaluationsByFen: {},
     classification: [],
-    playMode: { active: playModeActive },
+    playMode: { active: playModeActive, userColor: 'w', strength: 1500, movetime: 0.5, isThinking: false, gameResult: null, premove: null, premoveNotice: null },
     reviewMode: {
       active: reviewModeActive,
       currentPly: currentPathLength - 1,
