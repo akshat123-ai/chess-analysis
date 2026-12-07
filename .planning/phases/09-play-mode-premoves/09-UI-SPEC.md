@@ -134,7 +134,7 @@ Applicable state considerations resolved: 8 covered (explicit), 0 backstop, 0 un
 |----------|------------|--------|---------------------|
 | {empty} | ghost piece (E1) | ✅ covered | No premove queued renders zero ghost visuals — origin/destination highlights and ghost piece only render when `playMode.premove !== null` (D-01/D-04) |
 | {loading} | ghost piece (E1) | ✅ covered | Ghost piece renders instantly on queue via existing `.animate-fade-in` (150ms, `--duration-fast`); no async loading state exists — premove is synchronous local store state |
-| {error} | ghost piece (E1) | ✅ covered | Illegal premove on engine reply: clears premove, shows inline notice "Queued premove was illegal — it is your turn to move" + board ARIA announcement (D-08) |
+| {error} | ghost piece (E1) | ✅ covered | Illegal premove on engine reply: clears premove, shows inline notice `kind="illegal"` ("Premove not played — your queued premove was illegal after Stockfish's reply…") + board ARIA announcement (D-08) |
 | {populated} | ghost piece (E1) | ✅ covered | Ghost piece `<img>` at `opacity: 0.45` over `var(--premove-to)`-tinted destination square; origin square tinted `var(--premove-from)` with piece dimmed to 0.5 (D-04) |
 | {unclassified → reviewed} | origin highlight (E2) | ✅ covered | All states enumerated: empty (no highlight), populated (`var(--premove-from)` violet tint + 0.5 piece), error (cleared via `clearPremove` on illegal/cancel) |
 | {unclassified → reviewed} | inline notice (E3) | ✅ covered | All states enumerated: hidden (no notice), visible (auto-dismiss ~3s or next move, `role="status"` `aria-live="polite"`), copy rows defined in Copywriting Contract |
@@ -257,9 +257,9 @@ CSS classes: `chess-square-premove-from`, `chess-square-premove-to` (defined in 
 
 ## Checker Sign-Off
 
-- [x] Dimension 1 Copywriting: PASS — 9 copy rows defined (queued/cancelled/executed/illegal/in-check across ARIA + inline notice); notice auto-dismiss behavior pinned
+- [x] Dimension 1 Copywriting: PASS — 10 copy rows defined (queued/cancelled/executed/illegal/check-discarded/check-blocked/empty-state across ARIA + inline notice); notice severity precedence + 3000ms auto-dismiss pinned
 - [x] Dimension 2 Visuals: PASS — ghost piece opacity 0.45 / pointer-events none / same SVG path; z-index layering pinned; Square props + CSS classes + test IDs + animations specified
-- [x] Dimension 3 Color: PASS — 5 new tokens with exact values in all 3 theme blocks (dark / light / prefers-color-scheme); contrast rationale documented; accent reserved-for list explicit
+- [x] Dimension 3 Color: PASS — 4 new tokens (`--premove-from/to` + 2 ring tokens) with exact values in all 3 theme blocks (dark / light / prefers-color-scheme); notice banner reuses existing `--warning-subtle`/`--surface-border`/`--warning` tokens; contrast table measured with honest dark-ring exposure flag; accent reserved-for list explicit
 - [x] Dimension 4 Typography: PASS — 4 roles declared (body/label/heading/notation), pinned sizes + weights + line heights, no new sizes
 - [x] Dimension 5 Spacing: PASS — inherits existing 4px-based scale with usage column; exceptions: none
 - [x] Dimension 6 Registry Safety: PASS — no registries used in this project
