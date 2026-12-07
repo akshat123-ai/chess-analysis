@@ -178,7 +178,7 @@ const Square = memo(
           isLastMoveFrom ? 'chess-square-last-move-from' : ''
         } ${isLastMoveTo ? 'chess-square-last-move-to' : ''} ${
           isPremoveOrigin ? 'chess-square-premove-origin' : ''
-        } ${isKingInCheck ? 'chess-king-check' : ''} ${
+        } ${isPremoveTarget ? 'chess-square-premove-to' : ''} ${
           isKingInCheck ? 'chess-king-check' : ''
         } ${isHovered ? 'chess-square-hover' : ''}`}
       >
@@ -229,12 +229,12 @@ const Square = memo(
         {/* Premove ghost piece at destination (Phase 9) */}
         {isPremoveTarget && premoveGhostPiece && (
           <img
-            data-testid={`premove-ghost-${premoveGhostPiece.color}${premoveGhostPiece.type}`}
+            data-testid="premove-ghost"
             src={`/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${premoveGhostPiece.color}${premoveGhostPiece.type.toUpperCase()}.svg`}
-            alt={`premove ghost ${premoveGhostPiece.color}${premoveGhostPiece.type}`}
+            alt=""
+            aria-hidden="true"
             draggable={false}
             className="chess-piece chess-premove-ghost"
-            aria-hidden="true"
           />
         )}
 
@@ -326,6 +326,25 @@ export const ChessBoard: React.FC = () => {
   const position = useMemo(() => ChessPosition.fromFen(currentFen), [currentFen]);
   const board = useMemo(() => position.board(), [position]);
 
+  // Premove gate predicates (Phase 9, P13-02/P13-04). The premove window is when
+  // play mode is active and the engine is thinking its reply — it is therefore NOT
+  // the user's turn. D-11 disables queueing while the side to move is in check.
+  const premoveBase =
+    playMode.active &&
+    !playMode.gameResult &&
+    playMode.isThinking &&
+    position.turn() !== playMode.userColor;
+  const premoveGated = premoveBase && !position.isCheck();
+
+  const pieceNameMap: Record<string, string> = {
+    p: 'pawn',
+    n: 'knight',
+    b: 'bishop',
+    r: 'rook',
+    q: 'queen',
+    k: 'king',
+  };
+
   // `evaluationsByPly` is only valid on the mainline; branching positions
   // resolve strictly by FEN so a same-ply variation can't leak an unrelated PV.
   const currentEval = findPositionEvaluation(
@@ -376,29 +395,10 @@ export const ChessBoard: React.FC = () => {
   const promotionPendingRef = useRef(promotionPending);
   promotionPendingRef.current = promotionPending;
 
-  // Premove state (Phase 9)
-  const [premoveSelectedSquare, setPremoveSelectedSquare] = useState<string | null>(null);
-  const premoveTargetsMap = useMemo(() => {
-    const map = new Map<string, LegalTarget>();
-    if (!premoveSelectedSquare) return map;
-    if (!playMode.active || playMode.isThinking) return map;
-    // Check if user is in check - disable premove input (D-09)
-    if (position.isCheck()) return map;
-    // Only allow premove for user's color pieces
-    const piece = position.pieceAt(premoveSelectedSquare);
-    if (!piece || piece.color !== playMode.userColor) return map;
-    const targets = premoveTargets(currentFen, premoveSelectedSquare);
-    for (const t of targets) {
-      map.set(t.to, t);
-    }
-    return map;
-  }, [position, premoveSelectedSquare, playMode.active, playMode.isThinking, playMode.userColor, currentFen]);
-
   useEffect(() => {
     setSelectedSquareSync(null);
     setDragSquareSync(null);
     setPromotionPending(null);
-    setPremoveSelectedSquare(null);
   }, [currentFen]);
 
   const [dragSquare, setDragSquare] = useState<string | null>(null);
@@ -430,12 +430,30 @@ export const ChessBoard: React.FC = () => {
   const legalTargetsMap = useMemo(() => {
     const map = new Map<string, LegalTarget>();
     if (!selectedSquare) return map;
-    const targets = position.legalTargets(selectedSquare);
+    // During the premove window the side to move is the engine, so
+    // position.legalTargets(selectedSquare) (side-to-move generation) yields
+    // nothing for the user's pieces. Use the pseudo-legal premoveTargets helper
+    // instead (D-10). premoveTargets is a STATIC top-level import from
+    // '@chess/core' — never an `await import()` inside a useMemo callback.
+    let targets: LegalTarget[];
+    if (premoveGated) {
+      targets = premoveTargets(currentFen, selectedSquare);
+    } else {
+      targets = position.legalTargets(selectedSquare);
+    }
     for (const t of targets) {
       map.set(t.to, t);
     }
     return map;
-  }, [position, selectedSquare]);
+  }, [position, selectedSquare, premoveGated, currentFen]);
+
+  // Targets for a given origin square, branching to the pseudo-legal premove
+  // geometry during the premove window (D-10). Mirrors legalTargetsMap so the
+  // handlers and the rendered dots stay consistent.
+  const getTargetsFor = (fromSq: string): LegalTarget[] => {
+    if (premoveGated) return premoveTargets(currentFen, fromSq);
+    return position.legalTargets(fromSq);
+  };
 
   const executeMove = useCallback(
     (uciOrSan: string) => {
@@ -483,9 +501,58 @@ export const ChessBoard: React.FC = () => {
     return (p.color === 'w' && destRank === '8') || (p.color === 'b' && destRank === '1');
   };
 
+  // Premove queue/cancel helpers (Phase 9, P13-01/03). These mutate the store and
+  // clear local gesture state only — the "Premove queued: ..." / notice ARIA text
+  // is derived reactively by the board-live-announcer (premoveStatusAnnouncement).
+  // Pawn promotions auto-queen (D-05); no PromotionDialog is opened for premoves.
+  const queuePremove = (fromSq: string, targetSq: string) => {
+    const promo = isPawnPromotion(fromSq, targetSq) ? 'q' : undefined;
+    setPremove({ from: fromSq, to: targetSq, promotion: promo });
+    setSelectedSquareSync(null);
+    setDragSquareSync(null);
+    setDragPos(null);
+    setHoveredSquareSync(null);
+  };
+
+  const cancelPremove = () => {
+    clearPremove();
+    setSelectedSquareSync(null);
+    setDragSquareSync(null);
+    setDragPos(null);
+  };
+
   const handleSquareSelectionOrMove = (targetSq: string) => {
     const pos = positionRef.current;
     const fromSq = selectedSquareRef.current;
+
+    // Premove window (keyboard queueing path, P13-02/NFR2-02): selecting the
+    // user's own pieces uses userColor (NOT pos.turn(), the engine's color while
+    // thinking — the UI-SPEC critical trap). Enter/Space on a pseudo-legal target
+    // queues the premove; on a non-target it clears it.
+    if (premoveGated) {
+      if (!fromSq) {
+        const piece = pos.pieceAt(targetSq);
+        if (piece && piece.color === playMode.userColor) {
+          setSelectedSquareSync(targetSq);
+          setFocusedSquare(targetSq);
+        }
+        return;
+      }
+      if (fromSq === targetSq) {
+        setSelectedSquareSync(null);
+        return;
+      }
+      const premoveTargetList = getTargetsFor(fromSq);
+      if (premoveTargetList.some((t: LegalTarget) => t.to === targetSq)) {
+        queuePremove(fromSq, targetSq);
+      } else {
+        // Click an empty/opponent square while queued → clear (D-06)
+        if (playMode.premove !== null) cancelPremove();
+        setSelectedSquareSync(null);
+      }
+      return;
+    }
+
     if (!fromSq) {
       const piece = pos.pieceAt(targetSq);
       if (piece && piece.color === pos.turn()) {
@@ -522,72 +589,20 @@ export const ChessBoard: React.FC = () => {
   const handleTargetClick = (targetSq: string) => {
     const fromSq = selectedSquareRef.current;
     if (!fromSq) return;
+    // Premove window: clicking a pseudo-legal target (the rendered dot/ring)
+    // queues the premove instead of executing it (D-05).
+    if (premoveGated) {
+      const targets = getTargetsFor(fromSq);
+      if (targets.some((t: LegalTarget) => t.to === targetSq)) {
+        queuePremove(fromSq, targetSq);
+      }
+      return;
+    }
     if (isPawnPromotion(fromSq, targetSq)) {
       setPromotionPending({ from: fromSq, to: targetSq });
     } else {
       executeMove(`${fromSq}${targetSq}`);
     }
-  };
-
-  // Premove handlers (Phase 9)
-  const handlePremoveSelection = (sq: string) => {
-    const pos = positionRef.current;
-    const piece = pos.pieceAt(sq);
-    const isUserPiece = piece && piece.color === playMode.userColor;
-    const isInCheck = pos.isCheck();
-
-    // If clicking on a valid target for existing premove selection
-    if (premoveSelectedSquare && premoveTargetsMap.has(sq)) {
-      const targetInfo = premoveTargetsMap.get(sq);
-      const promotion = targetInfo?.promotion ? 'q' : undefined; // Auto-queen for promotions
-      setPremove({ from: premoveSelectedSquare, to: sq, promotion });
-      // Announce via live region
-      const fromPiece = positionRef.current.pieceAt(premoveSelectedSquare);
-      const pieceType = fromPiece?.type.toLowerCase();
-      const pieceName = pieceType ? pieceNameMap[pieceType] : 'piece';
-      setSelectionAnnouncement(`Premove queued: ${pieceName} ${premoveSelectedSquare} to ${sq}`);
-      setPremoveSelectedSquare(null);
-      return;
-    }
-
-    // If clicking on own piece while in check - show notice and don't allow premove (D-09)
-    if (isUserPiece && isInCheck) {
-      setPremoveNotice('check-blocked');
-      return;
-    }
-
-    // If clicking on own piece (and not in check), select for premove
-    if (isUserPiece && !isInCheck) {
-      setPremoveSelectedSquare(sq);
-      setFocusedSquare(sq);
-      return;
-    }
-
-    // Click elsewhere cancels premove selection
-    if (premoveSelectedSquare) {
-      setPremoveSelectedSquare(null);
-    }
-  };
-
-  const handlePremoveTargetClick = (targetSq: string) => {
-    if (!premoveSelectedSquare) return;
-    const targetInfo = premoveTargetsMap.get(targetSq);
-    if (!targetInfo) return;
-
-    const promotion = targetInfo?.promotion ? 'q' : undefined;
-    setPremove({ from: premoveSelectedSquare, to: targetSq, promotion });
-    const pos = positionRef.current;
-    const piece = pos.pieceAt(premoveSelectedSquare);
-    const pieceType = piece?.type.toLowerCase();
-    const pieceName = pieceType ? pieceNameMap[pieceType] : 'piece';
-    setSelectionAnnouncement(`Premove queued: ${pieceName} ${premoveSelectedSquare} to ${targetSq}`);
-    setPremoveSelectedSquare(null);
-  };
-
-  const cancelPremove = () => {
-    clearPremove();
-    setSelectionAnnouncement('Premove cancelled');
-    setPremoveSelectedSquare(null);
   };
 
   const getSquareFromCoords = (clientX: number, clientY: number): string | null => {
@@ -628,25 +643,55 @@ export const ChessBoard: React.FC = () => {
   const handleSquareDown = (e: React.PointerEvent, sq: string) => {
     if (promotionPendingRef.current) return;
 
-    // Right-click (button 2) - cancel premove if active, else annotations
+    // Right-click while a premove is queued → cancel it and consume the gesture
+    // so NO annotation is drawn from this pointer-down (D-06). Placed BEFORE the
+    // annotation block so annotationDragStart is never set for this gesture;
+    // annotations resume on the next right-click.
+    if (e.button === 2 && premoveBase && playMode.premove !== null) {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelPremove();
+      return;
+    }
+
+    // Right-click (button 2) for annotations (existing behavior, unchanged)
     if (e.button === 2 && e.pointerType === 'mouse') {
       e.preventDefault(); // Prevent context menu
-      
-      // Cancel premove on right-click (D-11)
-      if (playMode.active && playMode.premove) {
-        cancelPremove();
-        return;
-      }
-      
-      // Annotations
       setAnnotationDragStart({ square: sq, clientX: e.clientX, clientY: e.clientY });
       return;
     }
 
-    // Left-click (button 0) - handle premove selection in play mode
-    if (e.button === 0 && playMode.active && !playMode.isThinking && playMode.userColor === positionRef.current.turn()) {
-      // In play mode, when it's user's turn, handle premove selection
-      handlePremoveSelection(sq);
+    // Left-click during the premove window: select the user's OWN pieces to queue
+    // (D-05). For empty/opponent squares, defer to pointerUp/click to determine
+    // if it's a target (queue premove) or non-target (clear premove).
+    // The gate uses userColor (NOT pos.turn(), the engine's color while thinking).
+    if (e.button === 0 && premoveGated) {
+      const pos = positionRef.current;
+      const piece = pos.pieceAt(sq);
+      if (piece && piece.color === playMode.userColor) {
+        // Selecting a new piece clears any existing premove implicitly
+        if (playMode.premove !== null) cancelPremove();
+        setDragSquareSync(sq);
+        setDragPos({ x: e.clientX, y: e.clientY });
+        setSelectedSquareSync(sq);
+        setFocusedSquare(sq);
+        try {
+          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        } catch {
+          /* pointer capture is best-effort */
+        }
+      } else {
+        // Empty/opponent square: don't cancel here; let pointerUp/click handle it
+        // based on whether the square is a pseudo-legal target for the selected piece.
+        setDragSquareSync(null);
+      }
+      return;
+    }
+
+    // Left-click while in check → queue attempt rejected with a check-blocked
+    // notice (D-11). premoveBase && !premoveGated means the user is in check.
+    if (e.button === 0 && premoveBase && !premoveGated) {
+      setPremoveNotice('check-blocked');
       return;
     }
 
@@ -718,6 +763,30 @@ export const ChessBoard: React.FC = () => {
       }
     } catch {
       // Ignore
+    }
+
+    // Premove window (D-05/D-06): a release/click on a pseudo-legal target
+    // queues the premove; a release on a non-target clears it.
+    // But if releaseSquare === premoveFrom, that's just the click that selected
+    // the piece — don't clear selection, let it stay selected for the next click.
+    if (premoveGated) {
+      const premoveFrom = currentDrag || currentSelected;
+      if (premoveFrom) {
+        const targets = getTargetsFor(premoveFrom);
+        if (releaseSquare === premoveFrom) {
+          // Click on the piece itself — keep it selected (don't clear)
+        } else if (targets.some((t: LegalTarget) => t.to === releaseSquare)) {
+          queuePremove(premoveFrom, releaseSquare);
+        } else {
+          // Click on a non-target square while a premove is queued → clear it
+          if (playMode.premove !== null) cancelPremove();
+          setSelectedSquareSync(null);
+        }
+      }
+      setHoveredSquareSync(null);
+      setDragSquareSync(null);
+      setDragPos(null);
+      return;
     }
 
     if (!currentDrag) {
@@ -810,12 +879,13 @@ export const ChessBoard: React.FC = () => {
         return;
       case 'Escape':
         e.preventDefault();
-        // Cancel premove on Escape (D-11)
-        if (playMode.active && playMode.premove) {
+        // Escape cancels a queued premove FIRST (takes priority over clearing
+        // the selection) — the "Premove cancelled" ARIA comes from the
+        // board-live-announcer (D-06, P13-03).
+        if (playMode.premove !== null) {
           cancelPremove();
         }
         setSelectedSquareSync(null);
-        setPremoveSelectedSquare(null);
         return;
       default:
         return;
@@ -835,15 +905,6 @@ export const ChessBoard: React.FC = () => {
   const isCheck = position.isCheck();
   const claimableDraw = terminalState.claimableDraw;
 
-  const pieceNameMap: Record<string, string> = {
-    p: 'pawn',
-    n: 'knight',
-    b: 'bishop',
-    r: 'rook',
-    q: 'queen',
-    k: 'king',
-  };
-
   // Compute selection announcement from state (updated by handlers)
   const computedAnnouncement = useMemo(() => {
     if (selectedSquare) {
@@ -856,18 +917,8 @@ export const ChessBoard: React.FC = () => {
         return `${selectedSquare} ${pieceName} selected, 0 moves`;
       }
     }
-    if (premoveSelectedSquare) {
-      const p = position.pieceAt(premoveSelectedSquare);
-      const pieceName = p ? pieceNameMap[p.type.toLowerCase()] || p.type : 'piece';
-      const targets = Array.from(premoveTargetsMap.keys());
-      if (targets.length > 0) {
-        return `${premoveSelectedSquare} ${pieceName} selected for premove, ${targets.length} target${targets.length === 1 ? '' : 's'}: ${targets.join(', ')}`;
-      } else {
-        return `${premoveSelectedSquare} ${pieceName} selected for premove, 0 targets`;
-      }
-    }
     return '';
-  }, [selectedSquare, premoveSelectedSquare, position, legalTargetsMap, premoveTargetsMap, pieceNameMap]);
+  }, [selectedSquare, position, legalTargetsMap, pieceNameMap]);
 
   // Sync announcement state
   useEffect(() => {
@@ -919,6 +970,35 @@ export const ChessBoard: React.FC = () => {
   const topPieceColor = flipped ? 'b' : 'w';
   const bottomPieceColor = flipped ? 'w' : 'b';
 
+  // Captured premove (single slot) — ghost/highlights render whenever a premove
+  // is queued and clear atomically with the store.
+  const premove = playMode.premove;
+
+  // Board-live-announcer premove status (Phase 9, P13-02/03/05). Derived
+  // reactively from the store so it announces the queued premove ("Premove
+  // queued: {pieceName} {from} to {to}") and all five notice kinds with the
+  // UI-SPEC ARIA-only strings.
+  const premoveStatusAnnouncement = useMemo(() => {
+    const premoveNotice = playMode.premoveNotice;
+    if (premove && !premoveNotice) {
+      const piece = position.pieceAt(premove.from);
+      const pieceType = piece?.type.toLowerCase();
+      const pieceName = pieceType ? pieceNameMap[pieceType] : 'piece';
+      return `Premove queued: ${pieceName} ${premove.from} to ${premove.to}`;
+    }
+    if (premoveNotice) {
+      const ARIA: Record<string, string> = {
+        executed: 'Premove executed',
+        cancelled: 'Premove cancelled',
+        illegal: 'Queued premove was illegal and cancelled',
+        'check-discarded': 'Queued premove discarded — you are in check',
+        'check-blocked': 'Premove unavailable — you are in check',
+      };
+      return ARIA[premoveNotice] ?? '';
+    }
+    return '';
+  }, [premove, playMode.premoveNotice, position, pieceNameMap]);
+
   return (
     <div className="board-container-area flex flex-col items-center justify-center w-full h-full min-h-0">
       <div className="chess-board-wrapper flex flex-col items-stretch w-fit max-w-full">
@@ -929,7 +1009,7 @@ export const ChessBoard: React.FC = () => {
           className="sr-only"
           data-testid="board-live-announcer"
         >
-          {selectionAnnouncement}
+          {[premoveStatusAnnouncement, selectionAnnouncement].filter(Boolean).join(' ')}
         </div>
 
         {/* Top Player Strip (Order 1) */}
@@ -1142,11 +1222,13 @@ export const ChessBoard: React.FC = () => {
                     onPointerEnter={handleSquareEnter}
                     onKeyDown={handleSquareKeyDown}
                     onTargetClick={handleTargetClick}
-                    // Premove props (Phase 9)
-                    isPremoveOrigin={playMode.active && playMode.premove?.from === square && !playMode.isThinking}
-                    isPremoveTarget={playMode.active && playMode.premove?.to === square && !playMode.isThinking}
-                    premoveGhostPiece={playMode.active && playMode.premove?.to === square && !playMode.isThinking
-                      ? { color: playMode.userColor, type: position.pieceAt(playMode.premove.from)?.type.toLowerCase() || 'p' }
+                    // Premove props (Phase 9). Ghost + highlights render whenever
+                    // a premove is queued (premove !== null) and clear atomically
+                    // with the store — no isThinking gate.
+                    isPremoveOrigin={premove?.from === square}
+                    isPremoveTarget={premove?.to === square}
+                    premoveGhostPiece={premove?.to === square
+                      ? { color: playMode.userColor, type: position.pieceAt(premove.from)?.type.toLowerCase() || 'p' }
                       : undefined}
                   />
                 );
