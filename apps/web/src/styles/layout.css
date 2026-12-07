@@ -664,6 +664,15 @@
   background-color: var(--board-hover);
 }
 
+/* Premove Origin Highlight (Phase 9) */
+.chess-square-premove-origin {
+  background-color: var(--premove-origin-highlight);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  z-index: var(--z-highlight);
+}
+
 .chess-king-check {
   background: var(--board-check);
   box-shadow: inset 0 0 16px 4px rgba(239, 68, 68, 0.75);
@@ -712,6 +721,20 @@
   user-select: none;
   pointer-events: none;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+
+/* Premove Ghost Piece (Phase 9) */
+.chess-premove-ghost {
+  width: 92%;
+  height: 92%;
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  opacity: var(--premove-ghost-opacity);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+  transition: opacity var(--duration-fast) var(--ease-default);
 }
 
 /* CSS Piece Move Animation (Task 3 - Wave 3)

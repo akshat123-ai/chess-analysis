@@ -139,6 +139,13 @@
   --graph-curve-area:   rgba(56, 189, 248, 0.15);
   --graph-cursor:       #facc15;
   --graph-marker-ring:  #0f172a;
+
+  /* Premove (Phase 9) */
+  --premove-ghost-opacity: 0.45;
+  --premove-origin-highlight: rgba(59, 130, 246, 0.35);  /* Blue accent with transparency */
+  --premove-notice-bg: rgba(59, 130, 246, 0.15);
+  --premove-notice-border: rgba(59, 130, 246, 0.4);
+  --premove-notice-text: #93c5fd;
 }
 
 /* Light Theme */

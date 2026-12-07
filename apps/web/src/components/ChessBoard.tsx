@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, memo, useCallback, useMemo } from 'react';
 import { useChessStore } from '../store/chessStore';
 import { findPositionEvaluation, isMainlinePath, sameFen } from '../store/positionEval';
-import { getNodeAtPath, ChessPosition, CLASS_SYMBOLS, LegalTarget, PlyNode, calculateMaterial } from '@chess/core';
+import { getNodeAtPath, ChessPosition, CLASS_SYMBOLS, LegalTarget, PlyNode, calculateMaterial, premoveTargets } from '@chess/core';
 import { PromotionDialog } from './PromotionDialog';
 import { EvalBar } from './EvalBar';
 import { MoveArrowsOverlay, MoveArrowsLegend } from './MoveArrows';
@@ -44,6 +44,10 @@ interface SquareProps {
   onPointerEnter: (sq: string) => void;
   onKeyDown: (e: React.KeyboardEvent, sq: string) => void;
   onTargetClick: (sq: string) => void;
+  // Premove ghost piece (Phase 9)
+  isPremoveOrigin?: boolean;
+  isPremoveTarget?: boolean;
+  premoveGhostPiece?: { type: string; color: 'w' | 'b' } | undefined;
 }
 
 const Square = memo(
@@ -72,6 +76,9 @@ const Square = memo(
     onPointerEnter,
     onKeyDown,
     onTargetClick,
+    isPremoveOrigin,
+    isPremoveTarget,
+    premoveGhostPiece,
   }: SquareProps & { flipped?: boolean }) => {
     if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
       window.__renderedSquares = (window.__renderedSquares || 0) + 1;
@@ -170,6 +177,8 @@ const Square = memo(
         } ${isLastMove ? 'chess-square-last-move' : ''} ${
           isLastMoveFrom ? 'chess-square-last-move-from' : ''
         } ${isLastMoveTo ? 'chess-square-last-move-to' : ''} ${
+          isPremoveOrigin ? 'chess-square-premove-origin' : ''
+        } ${isKingInCheck ? 'chess-king-check' : ''} ${
           isKingInCheck ? 'chess-king-check' : ''
         } ${isHovered ? 'chess-square-hover' : ''}`}
       >
@@ -217,6 +226,18 @@ const Square = memo(
           />
         )}
 
+        {/* Premove ghost piece at destination (Phase 9) */}
+        {isPremoveTarget && premoveGhostPiece && (
+          <img
+            data-testid={`premove-ghost-${premoveGhostPiece.color}${premoveGhostPiece.type}`}
+            src={`/pieces/${pieceSet === 'cburnett' ? '' : pieceSet + '/'}${premoveGhostPiece.color}${premoveGhostPiece.type.toUpperCase()}.svg`}
+            alt={`premove ghost ${premoveGhostPiece.color}${premoveGhostPiece.type}`}
+            draggable={false}
+            className="chess-piece chess-premove-ghost"
+            aria-hidden="true"
+          />
+        )}
+
         {classBadge && (
           <div
             data-testid={`class-badge-${square}`}
@@ -261,7 +282,11 @@ const Square = memo(
       prev.piece?.color === next.piece?.color &&
       prev.classBadge?.class === next.classBadge?.class &&
       prev.classBadge?.provisional === next.classBadge?.provisional &&
-      prev.flipped === next.flipped
+      prev.flipped === next.flipped &&
+      prev.isPremoveOrigin === next.isPremoveOrigin &&
+      prev.isPremoveTarget === next.isPremoveTarget &&
+      prev.premoveGhostPiece?.type === next.premoveGhostPiece?.type &&
+      prev.premoveGhostPiece?.color === next.premoveGhostPiece?.color
     );
   }
 );
@@ -290,7 +315,10 @@ export const ChessBoard: React.FC = () => {
   const newGame = useChessStore((s) => s.newGame);
   const resign = useChessStore((s) => s.resign);
   const pieceSet = useChessStore((s) => s.pieceSet);
-  const playMode = useChessStore((s) => s.playMode);
+  const playMode = useChessStore((s) => s.playMode) ?? { active: false, userColor: 'w' as const, strength: 1500, movetime: 0.5, isThinking: false, gameResult: null, premove: null, premoveNotice: null };
+  const setPremove = useChessStore((s) => s.setPremove);
+  const clearPremove = useChessStore((s) => s.clearPremove);
+  const setPremoveNotice = useChessStore((s) => s.setPremoveNotice);
 
   const node = useMemo(() => getNodeAtPath(tree, currentPath), [tree, currentPath]);
   const currentFen =
@@ -348,10 +376,29 @@ export const ChessBoard: React.FC = () => {
   const promotionPendingRef = useRef(promotionPending);
   promotionPendingRef.current = promotionPending;
 
+  // Premove state (Phase 9)
+  const [premoveSelectedSquare, setPremoveSelectedSquare] = useState<string | null>(null);
+  const premoveTargetsMap = useMemo(() => {
+    const map = new Map<string, LegalTarget>();
+    if (!premoveSelectedSquare) return map;
+    if (!playMode.active || playMode.isThinking) return map;
+    // Check if user is in check - disable premove input (D-09)
+    if (position.isCheck()) return map;
+    // Only allow premove for user's color pieces
+    const piece = position.pieceAt(premoveSelectedSquare);
+    if (!piece || piece.color !== playMode.userColor) return map;
+    const targets = premoveTargets(currentFen, premoveSelectedSquare);
+    for (const t of targets) {
+      map.set(t.to, t);
+    }
+    return map;
+  }, [position, premoveSelectedSquare, playMode.active, playMode.isThinking, playMode.userColor, currentFen]);
+
   useEffect(() => {
     setSelectedSquareSync(null);
     setDragSquareSync(null);
     setPromotionPending(null);
+    setPremoveSelectedSquare(null);
   }, [currentFen]);
 
   const [dragSquare, setDragSquare] = useState<string | null>(null);
@@ -360,6 +407,7 @@ export const ChessBoard: React.FC = () => {
   const [hoveredSquare, setHoveredSquare] = useState<string | null>(null);
   const hoveredSquareRef = useRef<string | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const [selectionAnnouncement, setSelectionAnnouncement] = useState<string>('');
 
   const positionRef = useRef(position);
   positionRef.current = position;
@@ -481,6 +529,61 @@ export const ChessBoard: React.FC = () => {
     }
   };
 
+  // Premove handlers (Phase 9)
+  const handlePremoveSelection = (sq: string) => {
+    const pos = positionRef.current;
+    const piece = pos.pieceAt(sq);
+    const isUserPiece = piece && piece.color === playMode.userColor;
+    const isInCheck = pos.isCheck();
+
+    // If clicking on a valid target for existing premove selection
+    if (premoveSelectedSquare && premoveTargetsMap.has(sq)) {
+      const targetInfo = premoveTargetsMap.get(sq);
+      const promotion = targetInfo?.promotion ? 'q' : undefined; // Auto-queen for promotions
+      setPremove({ from: premoveSelectedSquare, to: sq, promotion });
+      // Announce via live region
+      const fromPiece = positionRef.current.pieceAt(premoveSelectedSquare);
+      const pieceType = fromPiece?.type.toLowerCase();
+      const pieceName = pieceType ? pieceNameMap[pieceType] : 'piece';
+      setSelectionAnnouncement(`Premove queued: ${pieceName} ${premoveSelectedSquare} to ${sq}`);
+      setPremoveSelectedSquare(null);
+      return;
+    }
+
+    // If clicking on own piece (and not in check), select for premove
+    if (isUserPiece && !isInCheck) {
+      setPremoveSelectedSquare(sq);
+      setFocusedSquare(sq);
+      return;
+    }
+
+    // Click elsewhere cancels premove selection
+    if (premoveSelectedSquare) {
+      setPremoveSelectedSquare(null);
+    }
+  };
+
+  const handlePremoveTargetClick = (targetSq: string) => {
+    if (!premoveSelectedSquare) return;
+    const targetInfo = premoveTargetsMap.get(targetSq);
+    if (!targetInfo) return;
+
+    const promotion = targetInfo?.promotion ? 'q' : undefined;
+    setPremove({ from: premoveSelectedSquare, to: targetSq, promotion });
+    const pos = positionRef.current;
+    const piece = pos.pieceAt(premoveSelectedSquare);
+    const pieceType = piece?.type.toLowerCase();
+    const pieceName = pieceType ? pieceNameMap[pieceType] : 'piece';
+    setSelectionAnnouncement(`Premove queued: ${pieceName} ${premoveSelectedSquare} to ${targetSq}`);
+    setPremoveSelectedSquare(null);
+  };
+
+  const cancelPremove = () => {
+    clearPremove();
+    setSelectionAnnouncement('Premove cancelled');
+    setPremoveSelectedSquare(null);
+  };
+
   const getSquareFromCoords = (clientX: number, clientY: number): string | null => {
     if (!boardRef.current) return null;
     const rect = boardRef.current.getBoundingClientRect();
@@ -519,14 +622,29 @@ export const ChessBoard: React.FC = () => {
   const handleSquareDown = (e: React.PointerEvent, sq: string) => {
     if (promotionPendingRef.current) return;
 
-    // Right-click (button 2) for annotations
+    // Right-click (button 2) - cancel premove if active, else annotations
     if (e.button === 2 && e.pointerType === 'mouse') {
       e.preventDefault(); // Prevent context menu
+      
+      // Cancel premove on right-click (D-11)
+      if (playMode.active && playMode.premove) {
+        cancelPremove();
+        return;
+      }
+      
+      // Annotations
       setAnnotationDragStart({ square: sq, clientX: e.clientX, clientY: e.clientY });
       return;
     }
 
-    // Left-click (button 0) for normal piece interaction
+    // Left-click (button 0) - handle premove selection in play mode
+    if (e.button === 0 && playMode.active && !playMode.isThinking && playMode.userColor === positionRef.current.turn()) {
+      // In play mode, when it's user's turn, handle premove selection
+      handlePremoveSelection(sq);
+      return;
+    }
+
+    // Normal piece interaction (left-click, button 0)
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
     wasSelectedBeforeDown.current = selectedSquareRef.current === sq;
@@ -686,7 +804,12 @@ export const ChessBoard: React.FC = () => {
         return;
       case 'Escape':
         e.preventDefault();
+        // Cancel premove on Escape (D-11)
+        if (playMode.active && playMode.premove) {
+          cancelPremove();
+        }
         setSelectedSquareSync(null);
+        setPremoveSelectedSquare(null);
         return;
       default:
         return;
@@ -715,17 +838,35 @@ export const ChessBoard: React.FC = () => {
     k: 'king',
   };
 
-  let selectionAnnouncement = '';
-  if (selectedSquare) {
-    const p = position.pieceAt(selectedSquare);
-    const pieceName = p ? pieceNameMap[p.type.toLowerCase()] || p.type : 'piece';
-    const targets = Array.from(legalTargetsMap.keys());
-    if (targets.length > 0) {
-      selectionAnnouncement = `${selectedSquare} ${pieceName} selected, ${targets.length} move${targets.length === 1 ? '' : 's'}: ${targets.join(', ')}`;
-    } else {
-      selectionAnnouncement = `${selectedSquare} ${pieceName} selected, 0 moves`;
+  // Compute selection announcement from state (updated by handlers)
+  const computedAnnouncement = useMemo(() => {
+    if (selectedSquare) {
+      const p = position.pieceAt(selectedSquare);
+      const pieceName = p ? pieceNameMap[p.type.toLowerCase()] || p.type : 'piece';
+      const targets = Array.from(legalTargetsMap.keys());
+      if (targets.length > 0) {
+        return `${selectedSquare} ${pieceName} selected, ${targets.length} move${targets.length === 1 ? '' : 's'}: ${targets.join(', ')}`;
+      } else {
+        return `${selectedSquare} ${pieceName} selected, 0 moves`;
+      }
     }
-  }
+    if (premoveSelectedSquare) {
+      const p = position.pieceAt(premoveSelectedSquare);
+      const pieceName = p ? pieceNameMap[p.type.toLowerCase()] || p.type : 'piece';
+      const targets = Array.from(premoveTargetsMap.keys());
+      if (targets.length > 0) {
+        return `${premoveSelectedSquare} ${pieceName} selected for premove, ${targets.length} target${targets.length === 1 ? '' : 's'}: ${targets.join(', ')}`;
+      } else {
+        return `${premoveSelectedSquare} ${pieceName} selected for premove, 0 targets`;
+      }
+    }
+    return '';
+  }, [selectedSquare, premoveSelectedSquare, position, legalTargetsMap, premoveTargetsMap, pieceNameMap]);
+
+  // Sync announcement state
+  useEffect(() => {
+    setSelectionAnnouncement(computedAnnouncement);
+  }, [computedAnnouncement]);
 
   let lastMoveFrom = '';
   let lastMoveTo = '';
@@ -995,6 +1136,12 @@ export const ChessBoard: React.FC = () => {
                     onPointerEnter={handleSquareEnter}
                     onKeyDown={handleSquareKeyDown}
                     onTargetClick={handleTargetClick}
+                    // Premove props (Phase 9)
+                    isPremoveOrigin={playMode.active && playMode.premove?.from === square && !playMode.isThinking}
+                    isPremoveTarget={playMode.active && playMode.premove?.to === square && !playMode.isThinking}
+                    premoveGhostPiece={playMode.active && playMode.premove?.to === square && !playMode.isThinking
+                      ? { color: playMode.userColor, type: position.pieceAt(playMode.premove.from)?.type.toLowerCase() || 'p' }
+                      : undefined}
                   />
                 );
               })
