@@ -4,18 +4,18 @@ milestone: v3.0
 milestone_name: Full Release
 current_phase: 09
 current_phase_name: Play-Mode Premoves
-status: planned
-stopped_at: Phase 9 planning complete — 5 plans verified, ready for /gsd-execute-phase 9
-last_updated: "2026-12-07T00:00:00.000Z"
+status: in_progress
+stopped_at: Completed Plan 09-01 (Wave 1) — premoveTargets + playMode slice + ChessBoard ghost piece + PlayPanel notice banner
+last_updated: "2026-12-07T22:00:00.000Z"
 last_activity: 2026-12-07
-last_activity_desc: Planning complete — 5 plans across 4 waves, all requirements covered, checker VERIFICATION PASSED
-state_head: a9bd56d8c7f4e3b2a1d9e8f7c6b5a4938271605f
+last_activity_desc: Plan 09-01 complete — 4 tasks, 5 commits, all 336 core + 359 web tests pass
+state_head: 480181a
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 16
-  completed_plans: 11
-  percent: 20
+  completed_plans: 12
+  percent: 25
 ---
 
 # Chess Analysis Web App Upgrade - Project State
@@ -59,6 +59,18 @@ progress:
 
 ---
 
+## Plan 09-01 Execution Summary
+
+**Completed:** 2026-12-07T22:00:00Z
+**Duration:** 45 min
+**Tasks:** 4 (premoveTargets core helper, playMode slice extension, ChessBoard ghost piece + highlights, PlayPanel notice banner)
+**Files created:** packages/core/src/premove.ts, packages/core/test/premove-targets.test.ts
+**Files modified:** apps/web/src/store/chessStore.ts, apps/web/src/components/ChessBoard.tsx, apps/web/src/components/PlayPanel.tsx, apps/web/src/styles/layout.css, apps/web/src/styles/tokens.css
+**Tests:** 19 new core tests passing, full web unit suite 359 passed / 0 failed (18 skipped Wave 0 stubs)
+**Commits:** 7881684 (premoveTargets), 8314066 (store), 3fcd373 (ChessBoard), 6d8d25c (PlayPanel), 480181a (check-discarded)
+
+---
+
 # Chess Analysis Web App Upgrade - Project State
 
 ## Project Reference
@@ -70,12 +82,12 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 09 (Play-Mode Premoves) — **planning stage, pre-plan**
-Plan: 0 of 0 (plans not yet generated)
-Status: Context + UI-SPEC locked — ready for /gsd-plan-phase 9
-Last activity: 2026-12-07 — resumed session: re-applied 3 UI-SPEC consistency fixes (3b3eb2a), consumed pause handoff (d9e30f3)
+Phase: 09 (Play-Mode Premoves) — **Wave 1 complete (Plan 09-01), Wave 2 ready**
+Plan: 1 of 5 (09-01 complete)
+Status: premoveTargets geometry, playMode slice, ChessBoard ghost piece, PlayPanel notices all wired
+Last activity: 2026-12-07 — Plan 09-01 complete (4 tasks, 5 commits, 695 tests passing)
 
-Progress: [██░░░░░░░░] 20%
+Progress: [████░░░░░░] 25%
 
 ## Performance Metrics
 
@@ -101,6 +113,7 @@ Progress: [██░░░░░░░░] 20%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 08 P04 | 1800 | 2 tasks | 3 files |
+| Phase 09 P01 | 2700 | 4 tasks | 7 files |
 
 ## Accumulated Context
 

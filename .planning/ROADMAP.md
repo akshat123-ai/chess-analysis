@@ -100,10 +100,10 @@ Plans:
 
 Plans:
 **Wave 0**
-- [ ] 09-00-PLAN.md — Wave 0 test stubs for core geometry, store flow, and board component
+- [x] 09-00-PLAN.md — Wave 0 test stubs for core geometry, store flow, and board component
 
 **Wave 1**
-- [ ] 09-01-PLAN.md — Tracer slice: premoveTargets geometry + playMode slice extension + Square ghost rendering
+- [x] 09-01-PLAN.md — Tracer slice: premoveTargets geometry + playMode slice extension + Square ghost rendering
 
 **Wave 2** *(parallel after Wave 1)*
 - [ ] 09-02-PLAN.md — ChessBoard input handlers: premoveGated branch, click/drag queue, right-click/Escape cancel, in-check gate
@@ -147,6 +147,6 @@ Plans:
 | 6. Game Review Mode + Sharing | v2.0 | 6/6 | Complete | 2026-12-04 |
 | 7. Lichess Opening Explorer | v3.0 | 6/6 | Complete | 2026-12-05 |
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 4/5 | In Progress | 2026-12-06 (Waves 0-2) |
-| 9. Play-Mode Premoves | v3.0 | 0/5 | Not started | - |
+| 9. Play-Mode Premoves | v3.0 | 1/5 | In Progress | 2026-12-07 (Wave 1) |
 | 10. Theme Parity, A11y & Performance | v3.0 | 0/TBD | Not started | - |
 | 11. Integration Testing & Docs | v3.0 | 0/TBD | Not started | - |
