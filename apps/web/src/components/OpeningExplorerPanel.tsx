@@ -196,6 +196,8 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
         {(['masters', 'lichess'] as const).map(d => (
           <button
             key={d}
+            role="radio"
+            aria-checked={db === d}
             onClick={() => setDb(d)}
             className={`px-2 py-1 text-xs rounded-md transition ${
               db === d ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
@@ -212,6 +214,7 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
           {(['bullet', 'blitz', 'rapid', 'classical'] as const).map(s => (
             <button
               key={s}
+              aria-pressed={speeds.includes(s)}
               onClick={() => setSpeeds(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s])}
               className={`px-2 py-1 text-xs rounded-md transition ${
                 speeds.includes(s) ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
