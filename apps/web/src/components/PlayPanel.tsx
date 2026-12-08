@@ -143,7 +143,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             value={colorChoice}
             disabled={playMode.active && !playMode.gameResult}
             onChange={(e) => setColorChoice(e.target.value as 'w' | 'b' | 'random')}
-            className="p-1 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+            className="p-1 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs focus:ring-2 focus:ring-[var(--accent)] outline-none"
           >
             <option value="w">White</option>
             <option value="b">Black</option>
@@ -169,7 +169,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             value={strength}
             disabled={playMode.active && !playMode.gameResult}
             onChange={(e) => setStrength(parseInt(e.target.value, 10))}
-            className="w-full accent-blue-600 cursor-pointer"
+            className="w-full accent-[var(--accent)] cursor-pointer"
           />
           <div className="flex justify-between text-[10px] text-[var(--text-muted)] font-medium">
             <span>1320 (Beginner)</span>
@@ -193,7 +193,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             value={movetime}
             disabled={playMode.active && !playMode.gameResult}
             onChange={(e) => setMovetime(parseFloat(e.target.value) || 0.5)}
-            className="p-1 w-20 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs text-right font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+            className="p-1 w-20 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs text-right font-mono focus:ring-2 focus:ring-[var(--accent)] outline-none"
           />
         </div>
       </div>
@@ -251,7 +251,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             data-testid="analyze-game-btn"
             aria-label="Analyze this game"
             onClick={onAnalyzeGame}
-            className="w-full py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded shadow transition focus:ring-2 focus:ring-indigo-500 outline-none text-xs"
+            className="btn-primary w-full py-1.5 px-3 text-xs"
           >
             Analyze this game
           </button>
