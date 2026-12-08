@@ -720,7 +720,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       aria-label="Evaluation graph"
       onKeyDown={handleKeyDown}
       aria-disabled={playModeActive ? 'true' : undefined}
-      className="eval-graph-card relative w-full h-[120px] min-h-[120px] max-h-[120px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500 shadow-sm select-none flex flex-col justify-between box-border"
+      className="eval-graph-card relative w-full h-[120px] min-h-[120px] max-h-[120px] bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg p-2 outline-none focus-visible:[box-shadow:var(--focus-ring)] shadow-sm select-none flex flex-col justify-between box-border"
     >
       <div className="eval-graph-header flex justify-between items-center gap-2 text-xs text-[var(--text-secondary)] mb-0.5 px-1 shrink-0 min-w-0">
         <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">White Win Chance</span>
@@ -897,9 +897,9 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
                     cy={cy}
                     r={10}
                     fill="none"
-                    stroke="var(--focus-ring)"
+                    stroke="var(--accent)"
                     strokeWidth={2}
-                    filter="drop-shadow(0 0 2px var(--focus-ring))"
+                    filter="drop-shadow(0 0 2px var(--accent))"
                   />
                 )}
               </g>
@@ -937,9 +937,9 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
                       cy={p.winPercent !== null && p.winPercent !== undefined ? getY(p.winPercent) : MID_Y}
                       r={10}
                       fill="none"
-                      stroke="var(--focus-ring)"
+                      stroke="var(--accent)"
                       strokeWidth={2}
-                      filter="drop-shadow(0 0 2px var(--focus-ring))"
+                      filter="drop-shadow(0 0 2px var(--accent))"
                     />
                   )}
                 </g>
