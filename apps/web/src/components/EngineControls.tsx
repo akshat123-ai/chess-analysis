@@ -163,7 +163,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
               aria-label="Start live browser analysis as fallback"
               onClick={handleStartWasm}
               disabled={isLiveWasmRunning}
-              className="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1 rounded transition text-xs disabled:opacity-50"
+              className="bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-bold px-3 py-1 rounded transition text-xs disabled:opacity-50 focus:ring-[var(--accent)] outline-none"
             >
               Start Browser WASM Analysis
             </button>

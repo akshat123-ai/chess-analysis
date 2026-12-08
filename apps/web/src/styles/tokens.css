@@ -146,10 +146,6 @@
   --premove-to: rgba(139, 92, 246, 0.60);
   --premove-from-ring: rgba(167, 139, 250, 0.9);
   --premove-to-ring: #a78bfa;
-  --premove-origin-highlight: rgba(59, 130, 246, 0.35);  /* Blue accent with transparency (legacy) */
-  --premove-notice-bg: rgba(59, 130, 246, 0.15);
-  --premove-notice-border: rgba(59, 130, 246, 0.4);
-  --premove-notice-text: #93c5fd;
 }
 
 /* Light Theme */
@@ -201,13 +197,13 @@
   --board-ring: rgba(15, 23, 42, 0.78);
 
   /* Classification colors (Phase 8) — shared by graph markers and tooltip badge */
-  --class-brilliant:  #059669;
-  --class-great:      #059669;
-  --class-best:       #0284c7;
+  --class-brilliant:  #047857;
+  --class-great:      #047857;
+  --class-best:       #0e7490;
   --class-excellent:  #2563eb;
   --class-good:       #7c3aed;
-  --class-inaccuracy: #d97706;
-  --class-mistake:    #ea580c;
+  --class-inaccuracy: #b45309;
+  --class-mistake:    #c2410c;
   --class-blunder:    #dc2626;
   --class-missed-win: #be123c;
   --class-forced:     #9333ea;
@@ -256,13 +252,13 @@
     --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px var(--accent);
 
     /* Classification colors (Phase 8) — shared by graph markers and tooltip badge */
-    --class-brilliant:  #059669;
-    --class-great:      #059669;
-    --class-best:       #0284c7;
+    --class-brilliant:  #047857;
+    --class-great:      #047857;
+    --class-best:       #0e7490;
     --class-excellent:  #2563eb;
     --class-good:       #7c3aed;
-    --class-inaccuracy: #d97706;
-    --class-mistake:    #ea580c;
+    --class-inaccuracy: #b45309;
+    --class-mistake:    #c2410c;
     --class-blunder:    #dc2626;
     --class-missed-win: #be123c;
     --class-forced:     #9333ea;

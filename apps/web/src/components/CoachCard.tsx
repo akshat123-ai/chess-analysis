@@ -17,21 +17,21 @@ const getClassColor = (classification: MoveClassification): string => {
   switch (classification.class) {
     case 'Brilliant':
     case 'Great':
-      return 'text-emerald-600 dark:text-emerald-400';
+      return 'text-[var(--class-brilliant)]';
     case 'Best':
-      return 'text-sky-600 dark:text-sky-400';
+      return 'text-[var(--class-best)]';
     case 'Excellent':
-      return 'text-blue-600 dark:text-blue-400';
+      return 'text-[var(--class-excellent)]';
     case 'Good':
-      return 'text-violet-600 dark:text-violet-400';
+      return 'text-[var(--class-good)]';
     case 'Inaccuracy':
-      return 'text-amber-600 dark:text-amber-400';
+      return 'text-[var(--class-inaccuracy)]';
     case 'Mistake':
-      return 'text-orange-600 dark:text-orange-400';
+      return 'text-[var(--class-mistake)]';
     case 'Blunder':
-      return 'text-red-600 dark:text-red-400';
+      return 'text-[var(--class-blunder)]';
     case 'Missed Win':
-      return 'text-rose-600 dark:text-rose-500';
+      return 'text-[var(--class-missed-win)]';
     default:
       return 'text-[var(--text-secondary)]';
   }
