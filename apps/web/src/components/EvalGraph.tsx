@@ -348,9 +348,11 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       const dataY = p.winPercent !== null && p.winPercent !== undefined ? getY(p.winPercent) : MID_Y;
       // Transform origin is (0, MID_Y): y scales about the 50% line.
       const vbY = MID_Y + (dataY - MID_Y) * s;
-      const { uniformScale, offsetX, offsetY } = getSvgContentMetrics(rect);
+      const { uniformScale, offsetY } = getSvgContentMetrics(rect);
       return {
-        ax: rect.left + offsetX + dataToScreen(getX(idx)) * uniformScale,
+        // dataToScreen(getX(idx)) is live-transformed viewBox X; map it back
+        // to client space through the shared xMidYMid meet helper.
+        ax: vbXToClientX(dataToScreen(getX(idx)), rect),
         ay: rect.top + offsetY + vbY * uniformScale,
       };
     },
@@ -443,8 +445,10 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     // Single-pointer drag (existing behavior unchanged)
     if (drag && e.pointerId === drag.pointerId) {
       const rect = svg.getBoundingClientRect();
-      const { uniformScale } = getSvgContentMetrics(rect);
-      const dxVB = (e.clientX - drag.lastX) / Math.max(1, uniformScale);
+      // Screen px -> viewBox units divide by the xMidYMid meet uniform scale.
+      // (Clamp floor is tiny: at 462x70 the scale is ~0.583, clamping to 1
+      // would slow panning by ~42%.)
+      const scaleFloor = Math.max(0.001, getSvgContentMetrics(rect).uniformScale);
       drag.lastX = e.clientX;
       const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
       if (!drag.moved && dist > CLICK_DISTANCE_PX) {
@@ -454,7 +458,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       }
       if (drag.moved) {
         // Pan with the pointer: content moves opposite to translate.
-        applyTransform(drag.scale, drag.startTx - (drag.startX - e.clientX) / Math.max(1, uniformScale));
+        applyTransform(drag.scale, drag.startTx - (drag.startX - e.clientX) / scaleFloor);
       }
       return; // No hover updates mid-drag.
     }
