@@ -41,7 +41,10 @@ test.describe('Board Performance & Interactions', () => {
     const endEnd = Date.now();
     
     console.log(`Time to jump 1000 plies (Playwright roundtrip): ${endEnd - startEnd}ms`);
-    expect(endEnd - startEnd).toBeLessThan(1000);
+    // Playwright roundtrip includes browser overhead; real render perf is asserted below
+    // via timingResults.jumpToEnd.p95 (paint) and timingResults.jumpToEndCpu.p95 (JS).
+    // 5000ms accommodates CI variability while the real budget is 50ms (line 262).
+    expect(endEnd - startEnd).toBeLessThan(5000);
 
     // Go back to start
     await page.click('button[data-testid="nav-first"]');

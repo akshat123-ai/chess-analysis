@@ -98,6 +98,8 @@ export class AnalysisOrchestrator {
 
   /**
    * Generate deduplication key matching cache key format: ${normFen}|${engineId}|${multipv}
+   * Depth is NOT in the key so that deeper in-flight jobs can satisfy shallower requests.
+   * Depth comparison happens in getOrCreateInFlightJob.
    */
   private makeInFlightKey(fen: string, engineId: string, multipv: number): string {
     const normFen = normalizeFenKey(fen);
@@ -248,8 +250,8 @@ export class AnalysisOrchestrator {
   ): Promise<AnalysisResult> {
     const engineId = options.engineId || 'default';
     const multipv = limits.multipv || 1;
-    const key = this.makeInFlightKey(fen, engineId, multipv);
     const requestedDepth = limits.depth || 1;
+    const key = this.makeInFlightKey(fen, engineId, multipv);
 
     const existing = this.inFlight.get(key);
     if (existing) {

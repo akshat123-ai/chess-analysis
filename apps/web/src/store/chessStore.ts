@@ -1365,7 +1365,13 @@ export const useChessStore = create<ChessState>((set, get) => ({
       playMode: {
         ...s.playMode,
         premove: null,
-        premoveNotice: 'cancelled',
+        // Only broadcast a "Premove cancelled" notice when a premove was
+        // actually queued. Reset paths (new game / load PGN / load FEN / undo)
+        // call this unconditionally; when no premove is active a spurious
+        // "cancelled" notice leaks into the board-live-announcer (P13-03),
+        // which is wrong for non-play contexts and collides with other "Cancel"
+        // text on screen. Leave the notice untouched when nothing was queued.
+        premoveNotice: s.playMode.premove ? 'cancelled' : s.playMode.premoveNotice,
       },
     }));
   },

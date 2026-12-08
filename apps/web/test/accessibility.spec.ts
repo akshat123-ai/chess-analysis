@@ -392,20 +392,36 @@ for (const vp of VIEWPORTS) {
         expect(await getActiveTestId()).toBe('eval-graph');
         await assertFocusIndicator(page, 'eval-graph');
 
-        // 7. Tab reaches the tab bar
+        // 7. Tab through the EvalGraph zoom cluster (Phase 8), then the tab bar.
+        //    At home scale the Reset button is disabled, so only zoom-out and
+        //    zoom-in are focusable tab stops inside the region; focus then exits
+        //    to the tab bar.
+        await page.keyboard.press('Tab');
+        expect(await getActiveTestId()).toBe('graph-zoom-out');
+        await assertFocusIndicator(page, 'graph-zoom-out');
+
+        await page.keyboard.press('Tab');
+        expect(await getActiveTestId()).toBe('graph-zoom-in');
+        await assertFocusIndicator(page, 'graph-zoom-in');
+
+        // graph-zoom-reset is disabled at home scale, so Tab skips it
         await page.keyboard.press('Tab');
         expect(await getActiveTestId()).toBe('tab-summary');
         await assertFocusIndicator(page, 'tab-summary');
 
-        // 8. Shift+Tab returns to the previous element
+        // 8. Shift+Tab returns through the zoom cluster to the Eval Graph
         await page.keyboard.down('Shift');
-        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab'); // graph-zoom-in
+        await page.keyboard.press('Tab'); // graph-zoom-out
+        await page.keyboard.press('Tab'); // eval-graph
         await page.keyboard.up('Shift');
         expect(await getActiveTestId()).toBe('eval-graph');
         await assertFocusIndicator(page, 'eval-graph returned via Shift+Tab');
 
-        // Return to tab bar
-        await page.keyboard.press('Tab');
+        // Return to tab bar (forward through the two enabled zoom stops)
+        await page.keyboard.press('Tab'); // graph-zoom-out
+        await page.keyboard.press('Tab'); // graph-zoom-in
+        await page.keyboard.press('Tab'); // tab-summary
         expect(await getActiveTestId()).toBe('tab-summary');
         await assertFocusIndicator(page, 'tab-summary');
 
@@ -518,6 +534,11 @@ for (const vp of VIEWPORTS) {
         await page.keyboard.press('Tab'); // fen-display
         await page.keyboard.press('Tab'); // toggle-panel-collapse
         await page.keyboard.press('Tab'); // tab-inputs
+        // Phase 8 zoom cluster: going backward, graph-zoom-in and graph-zoom-out
+        // sit between the tab bar and the eval-graph region (reset is disabled at
+        // home scale, so only two extra stops)
+        await page.keyboard.press('Tab'); // graph-zoom-in
+        await page.keyboard.press('Tab'); // graph-zoom-out
         await page.keyboard.press('Tab'); // eval-graph
         await page.keyboard.press('Tab'); // square-e4 (previous roving square)
         await page.keyboard.up('Shift');
