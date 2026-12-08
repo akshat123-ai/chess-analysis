@@ -36,7 +36,7 @@
     {
       "number": "9",
       "name": "Play-Mode Premoves",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "10",
@@ -50,9 +50,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-resume-work",
-    "label": "Resume work",
-    "reason": "Work is paused — pick up where you left off"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (plan phase 10)",
+    "reason": "Phase 4 of 5 — needs a plan"
   },
-  "updated_at": "2026-12-06T12:41:06.369Z"
+  "updated_at": "2026-12-08T07:50:40.367Z"
 }
