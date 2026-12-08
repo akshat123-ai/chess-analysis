@@ -5,15 +5,15 @@ milestone_name: Full Release
 current_phase: 10
 current_phase_name: Theme Parity, Accessibility & Performance
 status: planning
-stopped_at: Phase 10 context gathered
-last_updated: "2026-12-08T06:36:06.159Z"
+stopped_at: Phase 10 UI-SPEC approved — research decision pending
+last_updated: "2026-12-08T07:50:40.297Z"
 last_activity: 2026-12-08
-last_activity_desc: Phase 9 execution complete — 5 plans across 4 waves, all requirements delivered, full test suite green
-state_head: 3aa51b3264cb4566c7bfadb96f0d2286260feee9
+last_activity_desc: Phase 10 UI design contract approved (10-UI-SPEC.md committed 6071b15); research decision pending before planner
+state_head: f5e6f599e015654426219403f8eb910800336f80
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 16
+  total_plans: 22
   completed_plans: 16
   percent: 40
 ---
@@ -82,7 +82,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 09 (Play-Mode Premoves) — **Wave 1 complete (Plan 09-01), Wave 2 ready**
+Phase: 10 (Theme Parity, Accessibility & Performance) — READY TO EXECUTE
 Plan: 1 of 5 (09-01 complete)
 Status: premoveTargets geometry, playMode slice, ChessBoard ghost piece, PlayPanel notices all wired
 Last activity: 2026-12-07 — Plan 09-01 complete (4 tasks, 5 commits, 695 tests passing)

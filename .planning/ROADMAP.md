@@ -122,8 +122,21 @@ Plans:
   3. Dynamic content (engine move in play mode, premove accepted/cancelled, game result, graph navigation) is announced via ARIA live regions
   4. Ply-step interaction (arrow-key stepping) stays < 17 ms with graph+tooltip mounted at 1280×720, 1366×768, 1440×900, and 360×640
   5. First-load JS stays < 610,092 bytes with v3.0 features added; panning/zooming a 100+ ply game is CSS-transform driven with no per-pointer-move React re-render storm
-**Plans**: TBD
+**Plans**: 6 plans
 **UI hint**: yes
+
+Plans:
+**Wave 1**
+- [ ] 10-01-PLAN.md — Token parity: CoachCard badges, EngineControls button, tokens.css class values
+- [ ] 10-02-PLAN.md — Token parity: EvalGraph focus, PlayPanel palette, OpeningExplorerPanel radiogroup
+
+**Wave 2** *(parallel after Wave 1)*
+- [ ] 10-03-PLAN.md — Axe matrix contrast parsing no-hex gate
+- [ ] 10-04-PLAN.md — Central polite announcer assertive game-result queue
+
+**Wave 3** *(after Waves 1-2 complete)*
+- [ ] 10-05-PLAN.md — Performance proof ply-step bundle graph transform
+- [ ] 10-06-PLAN.md — Layout invariants E2E regression full suite
 
 ### Phase 11: Integration Testing, Docs & Release
 **Goal**: Full integration suite green, E2E coverage for all v3.0 features, docs updated, and release gate passed
