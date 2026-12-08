@@ -338,4 +338,92 @@ describe('EvalGraph click navigation', () => {
 
     expect(mockStore.goToPath).toHaveBeenCalled();
   });
+
+  it('click navigation works with non-5:1 aspect ratio (xMidYMid meet letterboxing)', () => {
+    // Regression test for: clicking near right edge on wide desktop (e.g., 1920x1080)
+    // where SVG rect is ~462x70 (not 5:1) should navigate to the correct ply,
+    // not drift toward center due to uncorrected letterboxing.
+    //
+    // The SVG has viewBox="0 0 600 120" (5:1). At 1920x1080, the rendered
+    // SVG is ~462x70. The browser applies uniform scaling (70/120 = 0.5833)
+    // and centers horizontally, creating ~56px letterbox on each side.
+    //
+    // Without the fix, clicking at rect.left + 0.9 * rect.width (near right edge)
+    // would compute vbX = 0.9 * 600 = 540, which maps to ply index ~4 (of 4 = last).
+    // BUT the actual click target is shifted by the letterbox offset.
+    //
+    // With the fix, clientToVbX accounts for offsetX = (462 - 600*0.5833)/2 ≈ 56,
+    // so clicking at the same relative position correctly maps to the last ply.
+
+    const manyPoints = Array.from({ length: 10 }, (_, i) => ({
+      ply: i,
+      moveNumber: Math.floor(i / 2) + 1,
+      color: i % 2 === 0 ? 'w' as const : 'b' as const,
+      san: `move${i}`,
+      fen: `fen${i}`,
+      evalWhite: { kind: 'cp' as const, value: 20 + i * 5 },
+      winPercent: 50 + i * 2,
+      classification: null,
+    }));
+
+    mockStore = createMockStore({ playModeActive: false, reviewModeActive: false, currentPathLength: 1 });
+    (useChessStore as any).mockImplementation((selector: any) => selector(mockStore.store));
+
+    const { container } = render(<EvalGraph dataPoints={manyPoints} />);
+
+    const svg = container.querySelector('[data-testid="graph-plot"]') as SVGSVGElement;
+
+    // Mock a 462x70 rect (typical at 1920x1080 with the card's layout)
+    // viewBox is 600x120 (5:1), so uniformScale = 70/120 = 0.5833...
+    // offsetX = (462 - 600 * 0.5833...) / 2 ≈ 56px letterbox on each side
+    const rect = {
+      left: 100,
+      top: 100,
+      width: 462,
+      height: 70,
+      right: 562,
+      bottom: 170,
+      x: 100,
+      y: 100,
+      toJSON: () => {},
+    };
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(rect as DOMRect);
+
+    // Click near the right edge of the visible plot area (at ~90% of rect width)
+    // This should map to the last ply (index 9, ply 9)
+    const clickX = rect.left + rect.width * 0.9;
+    const clickY = rect.top + rect.height * 0.5;
+
+    act(() => {
+      fireEvent.pointerDown(svg, {
+        clientX: clickX,
+        clientY: clickY,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        currentTarget: svg,
+        bubbles: true,
+        cancelable: true,
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      });
+      fireEvent.pointerUp(svg, {
+        clientX: clickX,
+        clientY: clickY,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        currentTarget: svg,
+        bubbles: true,
+        cancelable: true,
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      });
+    });
+
+    // goToPath should have been called with path for the last ply (index 9 -> [0,0,0,0,0,0,0,0,0])
+    expect(mockStore.goToPath).toHaveBeenCalled();
+    const callArg = mockStore.goToPath.mock.calls[0][0];
+    expect(callArg).toEqual(Array(9).fill(0)); // path for ply 9
+  });
 });

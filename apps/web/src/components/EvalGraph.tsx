@@ -98,11 +98,50 @@ export function pinchTranslateX(midVbX: number, anchorDataX: number, targetScale
 }
 
 /**
- * Convert client X to viewBox X, mirroring the inline conversion used by
- * hover and wheel handlers so pinch reuses one conversion.
+ * Compute the uniform scale and horizontal offset for an SVG with
+ * preserveAspectRatio="xMidYMid meet" (the default).
+ *
+ * When the SVG element's actual dimensions don't match the viewBox aspect
+ * ratio (5:1 = 600:120), the browser applies uniform scaling and centers
+ * the content, creating letterboxing on the left/right or top/bottom.
+ *
+ * @param rect — SVG element's DOMRect from getBoundingClientRect()
+ * @returns { uniformScale, offsetX, offsetY } where:
+ *   uniformScale = Math.min(rect.width / VIEW_WIDTH, rect.height / VIEW_HEIGHT)
+ *   offsetX = (rect.width - VIEW_WIDTH * uniformScale) / 2   (horizontal letterbox)
+ *   offsetY = (rect.height - VIEW_HEIGHT * uniformScale) / 2 (vertical letterbox)
+ *
+ * In JSDOM / test environments where rect.height may be 0, we fall back to
+ * uniformScale=1, offsetX=0, offsetY=0 so the math still works (tests mock
+ * 600x120 rects which naturally give scale=1, offset=0).
+ */
+function getSvgContentMetrics(rect: DOMRect): { uniformScale: number; offsetX: number; offsetY: number } {
+  if (rect.width <= 0 || rect.height <= 0) {
+    return { uniformScale: 1, offsetX: 0, offsetY: 0 };
+  }
+  const uniformScale = Math.min(rect.width / VIEW_WIDTH, rect.height / VIEW_HEIGHT);
+  const offsetX = (rect.width - VIEW_WIDTH * uniformScale) / 2;
+  const offsetY = (rect.height - VIEW_HEIGHT * uniformScale) / 2;
+  return { uniformScale, offsetX, offsetY };
+}
+
+/**
+ * Convert client X coordinate to viewBox X coordinate, accounting for
+ * xMidYMid meet letterboxing.
  */
 function clientToVbX(clientX: number, rect: DOMRect): number {
-  return ((clientX - rect.left) / Math.max(1, rect.width)) * VIEW_WIDTH;
+  const { uniformScale, offsetX } = getSvgContentMetrics(rect);
+  if (uniformScale <= 0) return 0;
+  return (clientX - rect.left - offsetX) / uniformScale;
+}
+
+/**
+ * Convert viewBox X coordinate to client X coordinate, accounting for
+ * xMidYMid meet letterboxing.
+ */
+function vbXToClientX(vbX: number, rect: DOMRect): number {
+  const { uniformScale, offsetX } = getSvgContentMetrics(rect);
+  return rect.left + offsetX + vbX * uniformScale;
 }
 
 /** Shared class string for the zoom-cluster buttons (UI-SPEC §8.2). */
@@ -309,9 +348,10 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       const dataY = p.winPercent !== null && p.winPercent !== undefined ? getY(p.winPercent) : MID_Y;
       // Transform origin is (0, MID_Y): y scales about the 50% line.
       const vbY = MID_Y + (dataY - MID_Y) * s;
+      const { uniformScale, offsetX, offsetY } = getSvgContentMetrics(rect);
       return {
-        ax: rect.left + (dataToScreen(getX(idx)) / VIEW_WIDTH) * rect.width,
-        ay: rect.top + (vbY / VIEW_HEIGHT) * rect.height,
+        ax: rect.left + offsetX + dataToScreen(getX(idx)) * uniformScale,
+        ay: rect.top + offsetY + vbY * uniformScale,
       };
     },
     [points, getScale, dataToScreen, getY, getX]
@@ -403,7 +443,8 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     // Single-pointer drag (existing behavior unchanged)
     if (drag && e.pointerId === drag.pointerId) {
       const rect = svg.getBoundingClientRect();
-      const dxVB = ((e.clientX - drag.lastX) / Math.max(1, rect.width)) * VIEW_WIDTH;
+      const { uniformScale } = getSvgContentMetrics(rect);
+      const dxVB = (e.clientX - drag.lastX) / Math.max(1, uniformScale);
       drag.lastX = e.clientX;
       const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
       if (!drag.moved && dist > CLICK_DISTANCE_PX) {
@@ -413,7 +454,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
       }
       if (drag.moved) {
         // Pan with the pointer: content moves opposite to translate.
-        applyTransform(drag.scale, drag.startTx - ((drag.startX - e.clientX) / Math.max(1, rect.width)) * VIEW_WIDTH);
+        applyTransform(drag.scale, drag.startTx - (drag.startX - e.clientX) / Math.max(1, uniformScale));
       }
       return; // No hover updates mid-drag.
     }
@@ -423,7 +464,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     // Hover works even in play mode (D-08 disables navigation only).
     if (points.length === 0) return;
     const rect = svg.getBoundingClientRect();
-    const vbX = ((e.clientX - rect.left) / rect.width) * VIEW_WIDTH;
+    const vbX = clientToVbX(e.clientX, rect);
     const idx = idxFromDataX(screenToData(vbX));
     if (hoveredRef.current !== idx) {
       const anchor = pointScreenAnchor(idx);
@@ -474,7 +515,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     const svg = svgRef.current;
     if (!svg) return;
     const rect = svg.getBoundingClientRect();
-    const vbX = ((e.clientX - rect.left) / rect.width) * VIEW_WIDTH;
+    const vbX = clientToVbX(e.clientX, rect);
     const idx = idxFromDataX(screenToData(vbX));
     if (idx < points.length) {
       setFocusedIndex(idx);
@@ -496,7 +537,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const rect = svg.getBoundingClientRect();
-      const vbX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * VIEW_WIDTH;
+      const vbX = clientToVbX(e.clientX, rect);
       const factor = Math.pow(1.25, -e.deltaY / 100);
       const nextScale = getScale() * factor;
       // Keep the data point under the cursor stationary (RESEARCH Pitfall 4).
