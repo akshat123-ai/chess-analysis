@@ -641,47 +641,33 @@ describe('Announcer queue - coalescing + assertive preemption', () => {
 | A9 | Existing `board-live-announcer` premove message wording is frozen verbatim | ARIA Live-Region / D-12, D-14 | If changed, breaks Phase 9 contract; announcer routing test fails |
 | A10 | NFR1-03 proof (D-11) using 1000-ply fixture + 60-step gesture is sufficient | Performance / D-11 | If insufficient, transform-driven claim unproven; perf gate weak |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **OQ-1: Approve the 4 darkened light-theme `--class-*` values?**
-   - What we know: Current values fail 4.5:1 as 12–14px badge text on white; proposed values sit in same hue families; two are byte-identical to existing `--success-hover`/`--warning-hover`
-   - What's unclear: User confirmation of exact hex values
-   - Recommendation: Adopt as specified — minimal hue shift, passes gate, consistent with existing token families
+All 8 open questions resolved by user approval in /gsd-plan-phase 10 session (2026-12-08):
 
-2. **OQ-2: Gate-blocker R-C6 restyle approach for `fallback-live-analysis-btn`?**
-   - What we know: Current `bg-amber-600 text-white` = 3.18:1 serious axe violation; two options: accent `.btn-primary` idiom (5.12:1) or amber bg + dark text
-   - What's unclear: User preference for visual consistency vs token purity
-   - Recommendation: Accent `.btn-primary` idiom — token-pure, AA both themes, consistent with primary CTA
+1. **OQ-1: Approve the 4 darkened light-theme `--class-*` values? — RESOLVED: Adopted as specified (#047857, #0e7490, #b45309, #c2410c)**
+   - User approved recommended values — minimal hue shift, passes 4.5:1 gate, consistent with existing `--success-hover`/`--warning-hover` token families
 
-3. **OQ-3: Delete unused `--premove-notice-bg/border/text` + `--premove-origin-highlight`?**
-   - What we know: Zero references app-wide; dark-only orphaned trio is latent light-theme breakage
-   - What's unclear: Whether any dynamic CSS-in-JS references exist (grep says no)
-   - Recommendation: Delete — removes parity trap; banner uses `--warning-subtle`/`--accent`/`--warning` directly
+2. **OQ-2: Gate-blocker R-C6 restyle approach for `fallback-live-analysis-btn`? — RESOLVED: Accent `.btn-primary` idiom**
+   - User approved token-pure accent idiom — 5.12:1 AA both themes, consistent with primary CTA
 
-4. **OQ-4: Confirm proposed assertive game-result copy beyond locked examples?**
-   - What we know: D-14 locks "Checkmate, white/black wins" and "Draw by stalemate"; D-14 says "etc."
-   - What's unclear: Exact wording for insufficient material / 50-move / fivefold / resignation
-   - Recommendation: Adopt §ARIA table verbatim — reuses existing terminal-kind vocabulary
+3. **OQ-3: Delete unused `--premove-notice-bg/border/text` + `--premove-origin-highlight`? — RESOLVED: Delete approved**
+   - User approved removal — eliminates latent parity trap; banner uses `--warning-subtle`/`--accent`/`--warning` directly
 
-5. **OQ-5: SVG focus ring — `var(--accent)` directly vs new `--focus-ring-color` token?**
-   - What we know: `--accent` is focus-ring core in both themes; 3:1 vs surfaces passes; zero new tokens
-   - What's unclear: Whether semantic separation (focus vs accent) is desired
-   - Recommendation: `var(--accent)` directly — pragmatic, no token bloat
+4. **OQ-4: Confirm proposed assertive game-result copy beyond locked examples? — RESOLVED: Adopt §ARIA table verbatim**
+   - User approved proposed wording for insufficient material / 50-move / fivefold / resignation
 
-6. **OQ-6: Debt table location for moderate/minor findings?**
-   - What we know: CONTEXT discretion; STATE.md already carries v2.0-debt pattern
-   - What's unclear: Whether 10-SUMMARY.md should be the primary or just a recap
-   - Recommendation: STATE.md deferred-items (primary) + 10-SUMMARY.md recap
+5. **OQ-5: SVG focus ring — `var(--accent)` directly vs new `--focus-ring-color` token? — RESOLVED: `var(--accent)` directly**
+   - User approved — pragmatic, zero new tokens, `--accent` already focus-ring core in both themes
 
-7. **OQ-7: Accept dark-board premove-ring shortfall (≈1.3:1 on green) as documented non-gated?**
-   - What we know: D-07 removes board-square contrast math from gate; highlight is redundant signaling (ghost + 2px ring + banner + ARIA); light board themes all pass ≥4.2:1
-   - What's unclear: Whether any stakeholder considers this a regression
-   - Recommendation: Accepted per D-07 + 09-UI-SPEC hand-off — closes Phase 9 open flag with written disposition
+6. **OQ-6: Debt table location for moderate/minor findings? — RESOLVED: STATE.md deferred-items + 10-SUMMARY.md recap**
+   - User approved — STATE.md primary, 10-SUMMARY.md recap as CONTEXT discretion
 
-8. **OQ-8: Announcer testids `central-live-announcer` / `game-result-announcer`?**
-   - What we know: Keeps `data-testid` convention; D-15 tests target these
-   - What's unclear: Whether different naming convention preferred
-   - Recommendation: Adopt — consistent with existing testids (`theme-toggle-btn`, `graph-zoom-in`, etc.)
+7. **OQ-7: Accept dark-board premove-ring shortfall (≈1.3:1 on green) as documented non-gated? — RESOLVED: Accepted per D-07 + 09-UI-SPEC hand-off**
+   - User approved — closes Phase 9 open flag with written disposition; redundant signaling covers it
+
+8. **OQ-8: Announcer testids `central-live-announcer` / `game-result-announcer`? — RESOLVED: Adopted**
+   - User approved — consistent with existing `data-testid` convention (`theme-toggle-btn`, `graph-zoom-in`, etc.)
 
 ## Environment Availability
 
