@@ -26,7 +26,7 @@
 - [x] **Phase 7: Lichess Opening Explorer** — Server proxy + panel with masters/online DB stats, offline fallback
 - [ ] **Phase 8: Interactive Eval Graph + Tooltips** — Pan/zoom/click SVG graph, rich hover tooltips
 - [ ] **Phase 9: Play-Mode Premoves** — Single premove with ghost piece, cancel, engine-reply execution
-- [ ] **Phase 10: Theme Parity, Accessibility & Performance** — Cross-cutting token/a11y/perf audit of all v3.0 components
+- [x] **Phase 10: Theme Parity, Accessibility & Performance** — Cross-cutting token/a11y/perf audit of all v3.0 components
 - [ ] **Phase 11: Integration Testing, Docs & Release** — Full E2E coverage, docs update, release gate
 
 ## Phase Details
@@ -113,6 +113,7 @@ Plans:
 - [x] 09-04-PLAN.md — CSS tokens + layout classes + test fixture updates + test-baseline.json bump + full suite green
 
 ### Phase 10: Theme Parity, Accessibility & Performance
+**Status**: ✓ **COMPLETE** (2026-12-10)
 **Goal**: All v3.0 components render correctly in both themes, pass WCAG 2.1 AA, and meet performance budgets (17 ms ply-step, 610,092 B first-load bundle)
 **Depends on**: Phase 7, Phase 8, Phase 9 (audits all new v3.0 surfaces)
 **Requirements**: R12-01, R12-02, NFR1-01, NFR1-02, NFR1-03, NFR2-01, NFR2-02, NFR2-03
@@ -122,13 +123,13 @@ Plans:
   3. Dynamic content (engine move in play mode, premove accepted/cancelled, game result, graph navigation) is announced via ARIA live regions
   4. Ply-step interaction (arrow-key stepping) stays < 17 ms with graph+tooltip mounted at 1280×720, 1366×768, 1440×900, and 360×640
   5. First-load JS stays < 610,092 bytes with v3.0 features added; panning/zooming a 100+ ply game is CSS-transform driven with no per-pointer-move React re-render storm
-**Plans**: 5/6 plans executed
+**Plans**: 6/6 plans executed
 **UI hint**: yes
 
 Plans:
 **Wave 1**
 - [x] 10-01-PLAN.md — Token parity: CoachCard badges, EngineControls button, tokens.css class values
-- [ ] 10-02-PLAN.md — Token parity: EvalGraph focus, PlayPanel palette, OpeningExplorerPanel radiogroup
+- [x] 10-02-PLAN.md — Token parity: EvalGraph focus, PlayPanel palette, OpeningExplorerPanel radiogroup
 
 **Wave 2** *(parallel after Wave 1)*
 - [x] 10-03-PLAN.md — Axe matrix contrast parsing no-hex gate
@@ -161,5 +162,5 @@ Plans:
 | 7. Lichess Opening Explorer | v3.0 | 6/6 | Complete | 2026-12-05 |
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 4/5 | In Progress | 2026-12-06 (Waves 0-2) |
 | 9. Play-Mode Premoves | v3.0 | 5/5 | Complete | 2026-12-08 |
-| 10. Theme Parity, A11y & Performance | v3.0 | 5/6 | In Progress | - |
+| 10. Theme Parity, A11y & Performance | v3.0 | 6/6 | Complete | 2026-12-10 |
 | 11. Integration Testing & Docs | v3.0 | 0/TBD | Not started | - |
