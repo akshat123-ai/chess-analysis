@@ -122,7 +122,7 @@ Plans:
   3. Dynamic content (engine move in play mode, premove accepted/cancelled, game result, graph navigation) is announced via ARIA live regions
   4. Ply-step interaction (arrow-key stepping) stays < 17 ms with graph+tooltip mounted at 1280×720, 1366×768, 1440×900, and 360×640
   5. First-load JS stays < 610,092 bytes with v3.0 features added; panning/zooming a 100+ ply game is CSS-transform driven with no per-pointer-move React re-render storm
-**Plans**: 3/6 plans executed
+**Plans**: 5/6 plans executed
 **UI hint**: yes
 
 Plans:
@@ -135,8 +135,8 @@ Plans:
 - [x] 10-04-PLAN.md — Central polite announcer assertive game-result queue
 
 **Wave 3** *(after Waves 1-2 complete)*
-- [ ] 10-05-PLAN.md — Performance proof ply-step bundle graph transform
-- [ ] 10-06-PLAN.md — Layout invariants E2E regression full suite
+- [x] 10-05-PLAN.md — Performance proof ply-step bundle graph transform
+- [x] 10-06-PLAN.md — Layout invariants E2E regression full suite
 
 ### Phase 11: Integration Testing, Docs & Release
 **Goal**: Full integration suite green, E2E coverage for all v3.0 features, docs updated, and release gate passed
@@ -161,5 +161,5 @@ Plans:
 | 7. Lichess Opening Explorer | v3.0 | 6/6 | Complete | 2026-12-05 |
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 4/5 | In Progress | 2026-12-06 (Waves 0-2) |
 | 9. Play-Mode Premoves | v3.0 | 5/5 | Complete | 2026-12-08 |
-| 10. Theme Parity, A11y & Performance | v3.0 | 3/6 | In Progress | - |
+| 10. Theme Parity, A11y & Performance | v3.0 | 5/6 | In Progress | - |
 | 11. Integration Testing & Docs | v3.0 | 0/TBD | Not started | - |

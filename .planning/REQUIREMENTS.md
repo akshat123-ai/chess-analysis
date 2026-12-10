@@ -46,9 +46,9 @@
 
 ### Performance Budgets
 
-- [ ] **NFR1-01**: Ply-step interaction (arrow-key stepping) stays < 17 ms with the interactive eval graph and tooltip mounted, verified at 1280×720, 1366×768, 1440×900, and 360×640
+- [x] **NFR1-01**: Ply-step interaction (arrow-key stepping) stays < 17 ms with the interactive eval graph and tooltip mounted, verified at 1280×720, 1366×768, 1440×900, and 360×640
 - [ ] **NFR1-02**: First-load JS stays < 610,092 bytes with v3.0 features added (new runtime deps lazy-loadable or within headroom; axe-core in devDependencies only)
-- [ ] **NFR1-03**: Panning/zooming a 100+ ply game stays smooth (CSS-transform driven, no per-pointer-move React re-render storm)
+- [x] **NFR1-03**: Panning/zooming a 100+ ply game stays smooth (CSS-transform driven, no per-pointer-move React re-render storm)
 
 ### Integration Testing, Docs & Release
 
@@ -115,9 +115,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | P14-07 | Phase 7 | Complete |
 | R12-01 | Phase 10 | Complete |
 | R12-02 | Phase 10 | Complete |
-| NFR1-01 | Phase 10 | Pending |
+| NFR1-01 | Phase 10 | Complete |
 | NFR1-02 | Phase 10 | Pending |
-| NFR1-03 | Phase 10 | Pending |
+| NFR1-03 | Phase 10 | Complete |
 | NFR2-01 | Phase 10 | Complete |
 | NFR2-02 | Phase 10 | Pending |
 | NFR2-03 | Phase 10 | Pending |

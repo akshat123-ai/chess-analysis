@@ -5,16 +5,16 @@ milestone_name: Full Release
 current_phase: 10
 current_phase_name: Theme Parity, Accessibility & Performance
 status: ready
-stopped_at: Completed 10-03-PLAN.md
-last_updated: "2026-12-10T12:01:44.703Z"
+stopped_at: Completed 10-06-PLAN.md
+last_updated: "2026-12-10T14:36:15.235Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 10 planning complete (10-01 through 10-06 PLAN.md committed); all plans verified (0 blockers, 0 warnings); ready for /gsd-execute-phase 10
-state_head: cc165937fed2fbec366b9cee6eb55e7f55553b2f
+state_head: ac6aa595ce28c5126f5cd0be6548814d8b86e747
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 22
-  completed_plans: 18
+  completed_plans: 20
   percent: 40
 ---
 
@@ -83,7 +83,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 10 (Theme Parity, Accessibility & Performance) — READY TO EXECUTE
-Plan: 2 of 5 (09-01 complete)
+Plan: 3 of 5 (09-01 complete)
 Status: premoveTargets geometry, playMode slice, ChessBoard ghost piece, PlayPanel notices all wired
 Last activity: 2026-12-07 — Plan 09-01 complete (4 tasks, 5 commits, 695 tests passing)
 
@@ -115,6 +115,7 @@ Progress: [████░░░░░░] 40%
 | Phase 08 P04 | 1800 | 2 tasks | 3 files |
 | Phase 09 P01 | 2700 | 4 tasks | 7 files |
 | Phase 10-theme-parity-accessibility-performance P03 | 45 | 2 tasks | 5 files |
+| Phase 10-theme-parity-accessibility-performance P06 | 780 | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -170,6 +171,8 @@ Recent decisions affecting current work:
 - [Phase 10-theme-parity-accessibility-performance]: Added --text-danger token for dark/light themes to fix Resign button contrast
 - [Phase 10-theme-parity-accessibility-performance]: Excluded test files from tsconfig.json to allow production build
 - [Phase 10-theme-parity-accessibility-performance]: Simplified D-06 premove test to board square Escape key test
+- [Phase 10-theme-parity-accessibility-performance]: Extended accessibility.spec.ts with D-03 layout invariant tests (16 tests: 4 viewports x 2 themes) and D-15 announcer E2E tests (4 tests) using API mocking
+- [Phase 10-theme-parity-accessibility-performance]: Used existing setupV30State and setTheme helpers; graph-point-{ply} testids; PlayPanel uses start-play-btn; game end uses resign for assertive announcement
 
 ### Pending Todos
 
@@ -195,6 +198,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-10T12:01:43.975Z
-Stopped at: Completed 10-03-PLAN.md
+Last session: 2026-12-10T14:36:14.580Z
+Stopped at: Completed 10-06-PLAN.md
 Resume file: None
