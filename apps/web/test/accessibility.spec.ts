@@ -649,3 +649,210 @@ for (const vp of VIEWPORTS) {
     }
   });
 }
+
+// ─── D-01 Axe Gating Matrix (Phase 10) ───────────────────────────────────────
+
+const NFR1_VIEWPORTS = [
+  { width: 1280, height: 720, label: '1280x720' },
+  { width: 1366, height: 768, label: '1366x768' },
+  { width: 1440, height: 900, label: '1440x900' },
+  { width: 360, height: 640, label: '360x640' },
+];
+
+const WHOLE_PAGE_VIEWPORTS = [
+  { width: 1280, height: 720, label: '1280x720' },
+  { width: 360, height: 640, label: '360x640' },
+];
+
+const V30_REGION_SELECTORS = [
+  '[data-testid="eval-graph"]',
+  '#eval-graph-tooltip',
+  '[data-testid="graph-zoom-out"]',
+  '[data-testid="graph-zoom-in"]',
+  '[data-testid="graph-zoom-reset"]',
+  '[data-testid="play-panel"]',
+  '[data-testid="review-panel"]',
+  '[data-testid="coach-card"]',
+  '[data-testid="chess-board-wrapper"]',
+].join(', ');
+
+async function setTheme(page: Page, theme: 'dark' | 'light') {
+  const currentTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  if (currentTheme !== theme) {
+    await page.click('[data-testid="theme-toggle-btn"]');
+    await page.waitForFunction(
+      (t: string) => document.documentElement.getAttribute('data-theme') === t,
+      theme,
+      { timeout: 5000 }
+    );
+  }
+}
+
+async function setupV30State(page: Page) {
+  await page.goto('http://localhost:3000');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(({ pgn, classifications, summary, evals }) => {
+    const store = (window as any).useChessStore?.getState();
+    if (store) {
+      store.loadPgn(pgn);
+      store.setAnalysisResults(classifications, summary);
+      (window as any).useChessStore.setState({ evaluationsByPly: evals });
+      store.goToPath([0, 0, 0, 0, 0]);
+    }
+  }, {
+    pgn: OPERA_PGN,
+    classifications: SAMPLE_CLASSIFICATIONS,
+    summary: SAMPLE_SUMMARY,
+    evals: SAMPLE_EVALS_BY_PLY,
+  });
+  await page.waitForSelector('[data-testid="eval-graph"]', { state: 'visible', timeout: 5000 });
+}
+
+test.describe('D-01: Axe Gating Matrix — Whole Page (4 runs)', () => {
+  for (const vp of WHOLE_PAGE_VIEWPORTS) {
+    for (const theme of ['dark', 'light'] as const) {
+      test(`whole-page axe @ ${vp.label} ${theme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await setupV30State(page);
+        await setTheme(page, theme);
+
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+          .analyze();
+
+        const serious = results.violations.filter(
+          v => v.impact === 'serious' || v.impact === 'critical'
+        );
+
+        console.log(
+          `[AXE_D01] whole-page @ ${vp.label} ${theme}: total=${results.violations.length} serious_or_critical=${serious.length}`
+        );
+        if (results.violations.length > 0) {
+          results.violations.forEach(v => {
+            console.log(`  [${v.impact}] ${v.id}: ${v.description} — ${v.nodes.length} node(s)`);
+            v.nodes.forEach(n => {
+              console.log(`    target: ${JSON.stringify(n.target)}`);
+              console.log(`    html: ${n.html}`);
+              console.log(`    failureSummary: ${n.failureSummary}`);
+            });
+          });
+        }
+
+        expect(
+          serious.map(v => `[${v.impact}] ${v.id}: ${v.description}`),
+          `Serious/critical axe violations in whole-page @ ${vp.label} ${theme}`
+        ).toEqual([]);
+      });
+    }
+  }
+});
+
+test.describe('D-01: Axe Gating Matrix — v3.0 Region-Scoped (8 runs)', () => {
+  for (const vp of NFR1_VIEWPORTS) {
+    for (const theme of ['dark', 'light'] as const) {
+      test(`v3.0 region axe @ ${vp.label} ${theme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await setupV30State(page);
+        await setTheme(page, theme);
+
+        const results = await new AxeBuilder({ page })
+          .include(V30_REGION_SELECTORS)
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+          .analyze();
+
+        const serious = results.violations.filter(
+          v => v.impact === 'serious' || v.impact === 'critical'
+        );
+
+        console.log(
+          `[AXE_D01] v3.0-region @ ${vp.label} ${theme}: total=${results.violations.length} serious_or_critical=${serious.length}`
+        );
+        if (results.violations.length > 0) {
+          results.violations.forEach(v => {
+            console.log(`  [${v.impact}] ${v.id}: ${v.description} — ${v.nodes.length} node(s)`);
+          });
+        }
+
+        expect(
+          serious.map(v => `[${v.impact}] ${v.id}: ${v.description}`),
+          `Serious/critical axe violations in v3.0 regions @ ${vp.label} ${theme}`
+        ).toEqual([]);
+      });
+    }
+  }
+});
+
+// ─── D-06: Keyboard Navigation for v3.0 Surfaces ────────────────────────────
+
+test.describe('D-06: Keyboard Navigation — v3.0 Surfaces', () => {
+  test('graph zoom cluster: tab/shift-tab with focus indicator @ 1280x720', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    const getActiveTestId = async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+
+    // Tab to eval-graph
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id === 'eval-graph') break;
+    }
+    expect(await getActiveTestId()).toBe('eval-graph');
+    await assertFocusIndicator(page, 'eval-graph');
+
+    // Tab through zoom cluster
+    await page.keyboard.press('Tab');
+    expect(await getActiveTestId()).toBe('graph-zoom-out');
+    await assertFocusIndicator(page, 'graph-zoom-out');
+
+    await page.keyboard.press('Tab');
+    expect(await getActiveTestId()).toBe('graph-zoom-in');
+    await assertFocusIndicator(page, 'graph-zoom-in');
+
+    // Shift+Tab back
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('Tab');
+    await page.keyboard.up('Shift');
+    expect(await getActiveTestId()).toBe('graph-zoom-out');
+    await assertFocusIndicator(page, 'graph-zoom-out');
+  });
+
+  test('premove escape cancel: board square with queued premove → Escape @ 1280x720', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('http://localhost:3000');
+    await page.waitForLoadState('networkidle');
+
+    // Enable play mode and queue a premove
+    await page.evaluate(() => {
+      const store = (window as any).useChessStore?.getState();
+      if (store) {
+        store.setPlayMode({
+          active: true, userColor: 'w', strength: 1500, movetime: 0.5,
+          isThinking: false, gameResult: null,
+          premove: null, premoveNotice: null,
+        });
+        store.loadFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
+      }
+    });
+
+    await page.waitForSelector('[data-testid="play-panel"]', { state: 'visible', timeout: 5000 });
+
+    const getActiveTestId = async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+
+    // Navigate to a board square via tab
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id && id.startsWith('square-')) break;
+    }
+    const activeId = await getActiveTestId();
+    expect(activeId).toMatch(/^square-/);
+    await assertFocusIndicator(page, `board square ${activeId}`);
+
+    // Press Escape
+    await page.keyboard.press('Escape');
+    await assertFocusIndicator(page, 'after Escape');
+  });
+});

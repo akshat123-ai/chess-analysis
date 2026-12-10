@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Plus, Minus, RotateCcw } from 'lucide-react';
-import { useChessStore } from '../store/chessStore';
+import { useChessStore, centralAnnouncer, graphNavAnnouncement } from '../store/chessStore';
 import { findPositionEvaluation } from '../store/positionEval';
 import { useGraphViewport } from '../hooks/useGraphViewport';
 import {
@@ -169,38 +169,8 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
 
   const currentPly = propCurrentPly !== undefined ? propCurrentPly : storeCurrentPly;
 
-  // D-06/D-07/D-08: Mode-aware click navigation.
-  // Analysis: goToPath + MoveList scroll (D-06)
-  // Review: goToPath + currentPly + pause autoPlay (D-07)
-  // Play: disabled, no-op (D-08)
-  const navigateToPly = useCallback(
-    (ply: number) => {
-      if (playModeActive) return; // D-08: Play mode — no-op
-      if (propOnSelectPly) {
-        propOnSelectPly(ply);
-        return;
-      }
-      // Analysis mode or Review mode: always goToPath
-      storeGoToPath(Array(ply).fill(0));
-      // Review mode: update currentPly and pause autoPlay (D-07)
-      if (reviewMode.active) {
-        setReviewMode({ currentPly: ply });
-        if (reviewMode.autoPlay.active) {
-          setReviewMode({ autoPlay: { ...reviewMode.autoPlay, active: false } });
-        }
-      }
-      if (ply > 0) {
-        // D-06: scroll the MoveList so the move stays visible.
-        // MoveList move spans use data-testid="move-{path}" with the mainline
-        // path [0,0,...,0] of length `ply`.
-        const testId = `move-${Array(ply).fill('0').join('-')}`;
-        document.querySelector(`[data-testid="${testId}"]`)?.scrollIntoView({ block: 'nearest' });
-      }
-    },
-    [playModeActive, reviewMode.active, reviewMode.autoPlay.active, propOnSelectPly, storeGoToPath, setReviewMode]
-  );
-
   // Extract mainline points if dataPoints not provided as props
+  // (moved before navigateToPly so the callback can read moveNumber/SAN)
   const points: EvalGraphDataPoint[] = useMemo(() => {
     if (propDataPoints) return propDataPoints;
 
@@ -268,6 +238,48 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
     storeEvaluationsByFen,
     storeClassifications,
   ]);
+
+  // D-06/D-07/D-08: Mode-aware click navigation.
+  // Analysis: goToPath + MoveList scroll (D-06)
+  // Review: goToPath + currentPly + pause autoPlay (D-07)
+  // Play: disabled, no-op (D-08)
+  const navigateToPly = useCallback(
+    (ply: number) => {
+      if (playModeActive) return; // D-08: Play mode — no-op
+      if (propOnSelectPly) {
+        propOnSelectPly(ply);
+        return;
+      }
+      // Analysis mode or Review mode: always goToPath
+      storeGoToPath(Array(ply).fill(0));
+      // Review mode: update currentPly and pause autoPlay (D-07)
+      if (reviewMode.active) {
+        setReviewMode({ currentPly: ply });
+        if (reviewMode.autoPlay.active) {
+          setReviewMode({ autoPlay: { ...reviewMode.autoPlay, active: false } });
+        }
+      }
+      if (ply > 0) {
+        // D-06: scroll the MoveList so the move stays visible.
+        // MoveList move spans use data-testid="move-{path}" with the mainline
+        // path [0,0,...,0] of length `ply`.
+        const testId = `move-${Array(ply).fill('0').join('-')}`;
+        document.querySelector(`[data-testid="${testId}"]`)?.scrollIntoView({ block: 'nearest' });
+      }
+      // Phase 10 D-14: user-initiated graph navigation → polite queue
+      // (suppressed while review auto-play is active; auto-pan is transform-only)
+      const point = points.find(p => p.ply === ply);
+      if (point && point.san && point.moveNumber > 0) {
+        const announcement = graphNavAnnouncement(
+          point.moveNumber,
+          point.san,
+          { reviewAutoPlayActive: reviewMode.autoPlay.active }
+        );
+        if (announcement) centralAnnouncer.emit('graph-nav', announcement);
+      }
+    },
+    [playModeActive, reviewMode.active, reviewMode.autoPlay.active, propOnSelectPly, storeGoToPath, setReviewMode, points]
+  );
 
   const totalPoints = points.length;
   const maxPly = Math.max(1, totalPoints - 1);

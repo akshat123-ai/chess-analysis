@@ -15,7 +15,7 @@ import dynamic from 'next/dynamic';
 import { MultiGamePicker } from '../components/MultiGamePicker';
 import { AudioToggle } from '../features/audio/AudioToggle';
 import { DrillMode } from '../features/drill/DrillMode';
-import { useChessStore } from '../store/chessStore';
+import { useChessStore, centralAnnouncer } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
 import { PlyNode, MoveClassification, CLASS_SYMBOLS, getCoachAdvice, CoachOutput, AnalysisVariation, ChessPosition, GameTree, promoteToMainline, promoteUp, deleteVariation, truncateFromNode, exportPgnWithAnnotations, normalizeFenKey } from '@chess/core';
 import {
@@ -167,6 +167,18 @@ export default function Page() {
     };
   }, []);
 
+  // Central announcer regions (Phase 10, D-12/D-13, NFR2-03): the two
+  // sr-only live regions rendered below are wired to the store's
+  // coalescing queue. The polite region receives the rAF-batched queue
+  // (engine moves, graph navigation); the assertive region is reserved
+  // for game results and preempts the polite tail immediately.
+  const announcerPoliteRef = React.useRef<HTMLDivElement>(null);
+  const announcerAssertiveRef = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    centralAnnouncer.mount(announcerPoliteRef.current, announcerAssertiveRef.current);
+    return () => centralAnnouncer.mount(null, null);
+  }, []);
+
   // TOO_LONG fallback: download the annotated PGN (same filename rule as
   // SummaryPanel's triggerDownloadPgnFallback).
   const triggerDownloadPgnFallback = () => {
@@ -282,6 +294,27 @@ export default function Page() {
 
   return (
     <div className="app-container h-[100dvh] max-h-[100dvh] overflow-hidden bg-[var(--surface-0)] text-[var(--text-primary)]">
+      {/* Central ARIA announcer regions (Phase 10, D-12/D-13/D-15, NFR2-03).
+          sr-only: visually hidden with zero layout/paint cost (protects the
+          D-03 layout invariants). Polite region: coalescing queue for engine
+          moves and user-initiated graph navigation. Assertive region: game
+          results only — preempts the polite tail immediately. */}
+      <div
+        ref={announcerPoliteRef}
+        data-testid="central-live-announcer"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      />
+      <div
+        ref={announcerAssertiveRef}
+        data-testid="game-result-announcer"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        className="sr-only"
+      />
+
       {/* Slim Top App Bar */}
       <header className="app-header h-12 min-h-12 max-h-12 px-2 sm:px-4 bg-[var(--surface-1)] border-b border-[var(--surface-border)] shadow-sm flex items-center justify-between shrink-0 z-30">
         {/* Left: Original Wordmark & Icon */}

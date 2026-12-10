@@ -30,6 +30,7 @@ import {
   calculatePhaseAccuracy,
   calculatePerformanceElo,
 } from '@chess/core';
+import type { TerminalState, ClaimableDraw } from '@chess/core';
 import type { WasmStockfishEngine } from '@chess/engine/wasm';
 import { getApiBaseUrl } from '../utils/apiUrl';
 import { findEvaluationByFen, sameFen } from './positionEval';
@@ -37,6 +38,153 @@ import { judgeDrillMove, DrillResult, CoachOutput } from '@chess/core';
 import { audioEngine } from '../features/audio/AudioEngine';
 
 export type PremoveNoticeKind = 'illegal' | 'check-blocked' | 'check-discarded' | 'executed' | 'cancelled';
+
+// ---------------------------------------------------------------------------
+// Central ARIA announcer queue (Phase 10 — D-12/D-13/D-14/D-15, NFR2-03)
+//
+// One coalescing polite queue plus a dedicated assertive channel for game
+// results. Polite messages coalesce (latest message per event class wins)
+// and are batch-committed once per animation frame — no per-event DOM
+// writes. An assertive game-result emission preempts the pending polite
+// tail immediately. Premove messages stay on the Phase 9
+// board-live-announcer (D-12 frozen) and never route through this queue.
+// ---------------------------------------------------------------------------
+
+export type AnnouncePriority = 'polite' | 'assertive';
+
+export interface AnnouncerOptions {
+  /**
+   * Batch-commit scheduler for the polite queue. Defaults to
+   * requestAnimationFrame (falling back to setTimeout(0) where rAF is
+   * unavailable, e.g. some test runtimes). Injectable so unit tests can
+   * drive flushes deterministically.
+   */
+  schedule?: (fn: () => void) => number;
+  /** Cancels a pending batch scheduled via `schedule`. */
+  cancel?: (id: number) => void;
+}
+
+export interface Announcer {
+  /** Attach (or detach, with null) the live regions this queue writes to. */
+  mount(polite: HTMLElement | null, assertive: HTMLElement | null): void;
+  /** Queue a polite `eventClass` message, or write an assertive one now. */
+  emit(eventClass: string, message: string, priority?: AnnouncePriority): void;
+}
+
+export function createAnnouncer(options: AnnouncerOptions = {}): Announcer {
+  let politeRegion: HTMLElement | null = null;
+  let assertiveRegion: HTMLElement | null = null;
+
+  const defaultSchedule: NonNullable<AnnouncerOptions['schedule']> = (fn) =>
+    typeof requestAnimationFrame === 'function'
+      ? requestAnimationFrame(() => fn())
+      : (setTimeout(fn, 0) as unknown as number);
+  const schedule = options.schedule ?? defaultSchedule;
+  const cancel = options.cancel ?? ((id: number) => {
+    try {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id);
+    } catch {
+      /* id belongs to the setTimeout fallback — cleared below */
+    }
+    try {
+      clearTimeout(id);
+    } catch {
+      /* id belongs to the rAF scheduler — nothing to clear */
+    }
+  });
+
+  // Coalescing tail: eventClass -> latest message (class insertion order kept).
+  const pending = new Map<string, string>();
+  let scheduled: number | null = null;
+
+  const flush = () => {
+    scheduled = null;
+    if (pending.size === 0) return;
+    const text = [...pending.values()].join(' ');
+    pending.clear();
+    if (politeRegion) politeRegion.textContent = text;
+  };
+
+  return {
+    mount(polite, assertive) {
+      politeRegion = polite;
+      assertiveRegion = assertive;
+    },
+    emit(eventClass, message, priority = 'polite') {
+      if (priority === 'assertive') {
+        // Preempt: drop the pending polite tail and clear the region now,
+        // so a mate is the last thing the screen reader reads.
+        pending.clear();
+        if (scheduled !== null) {
+          cancel(scheduled);
+          scheduled = null;
+        }
+        if (politeRegion) politeRegion.textContent = '';
+        if (assertiveRegion && assertiveRegion.textContent !== message) {
+          assertiveRegion.textContent = message;
+        }
+        return;
+      }
+      pending.set(eventClass, message);
+      if (scheduled === null) scheduled = schedule(flush);
+    },
+  };
+}
+
+/** App-level announcer wired to the regions mounted in `app/page.tsx`. */
+export const centralAnnouncer = createAnnouncer();
+
+/**
+ * Locked game-result copy (D-14 + OQ-4; UI-SPEC §ARIA Live-Region table).
+ * Returns null when no locked copy applies (e.g. a claimable threefold that
+ * is not yet terminal, or a checkmate without a resolvable winner).
+ */
+export function gameResultAnnouncement(input: {
+  terminal: TerminalState;
+  claimableDraw?: ClaimableDraw | null;
+  /** Side to move at the terminal position — resolves the checkmate winner. */
+  sideToMove?: 'w' | 'b' | null;
+  /** Side that resigned. */
+  resignedBy?: 'w' | 'b' | null;
+}): string | null {
+  if (input.resignedBy) {
+    return input.resignedBy === 'w' ? 'White resigns, black wins' : 'Black resigns, white wins';
+  }
+  switch (input.terminal) {
+    case 'checkmate':
+      if (input.sideToMove === 'w') return 'Checkmate, black wins';
+      if (input.sideToMove === 'b') return 'Checkmate, white wins';
+      return null;
+    case 'stalemate':
+      return 'Draw by stalemate';
+    case 'insufficient':
+      return 'Draw by insufficient material';
+    case 'fivefold-repetition':
+      return 'Draw by fivefold repetition';
+    case 'seventy-five-move':
+      // Automatic 75-move draw — the same rule family as the 50-move claim.
+      return 'Draw by fifty-move rule';
+    default:
+      break;
+  }
+  if (input.claimableDraw === 'fifty-move') return 'Draw by fifty-move rule';
+  return null;
+}
+
+/**
+ * Locked graph-navigation copy (D-14): user-initiated graph navigation
+ * only ("Jumped to move N, SAN"). Suppressed while review auto-play is
+ * active — auto-play steps and auto-pan (transform-only, never navigates)
+ * must not queue announcements nobody asked for.
+ */
+export function graphNavAnnouncement(
+  moveNumber: number,
+  san: string,
+  ctx?: { reviewAutoPlayActive?: boolean },
+): string | null {
+  if (ctx?.reviewAutoPlayActive) return null;
+  return `Jumped to move ${moveNumber}, ${san}`;
+}
 
 export interface PlayModeState {
   active: boolean;
@@ -902,6 +1050,14 @@ export const useChessStore = create<ChessState>((set, get) => ({
               premoveNotice: null,
             },
           });
+          // D-13: game result routes to the assertive region and preempts the
+          // pending polite queue tail immediately (locked copy per D-14/OQ-4).
+          const sr = gameResultAnnouncement({
+            terminal: term.terminal,
+            claimableDraw: term.claimableDraw,
+            sideToMove: nextPos.turn(),
+          });
+          if (sr) centralAnnouncer.emit('game-result', sr, 'assertive');
         } else if (nextPos.turn() !== get().playMode.userColor) {
           setTimeout(() => {
             get().requestEnginePlayMove();
@@ -1305,6 +1461,9 @@ export const useChessStore = create<ChessState>((set, get) => ({
     const fen = state.previewFen || node.fenAfter || node.fenBefore || START_FEN;
     const pos = ChessPosition.fromFen(fen);
     set({ resigned: pos.turn() });
+    // D-13: resignation is an assertive game result (OQ-4 locked copy).
+    const sr = gameResultAnnouncement({ terminal: 'none', resignedBy: pos.turn() });
+    if (sr) centralAnnouncer.emit('game-result', sr, 'assertive');
   },
 
   startPlayGame: async (options: { userColor: 'w' | 'b' | 'random'; strength: number; movetime: number }) => {
@@ -1426,6 +1585,14 @@ export const useChessStore = create<ChessState>((set, get) => ({
           premoveNotice: null,
         },
       });
+      // D-13: assertive game result (deduped by the announcer when the same
+      // result already announced via makeMove's terminal path).
+      const sr = gameResultAnnouncement({
+        terminal: term.terminal,
+        claimableDraw: term.claimableDraw,
+        sideToMove: pos.turn(),
+      });
+      if (sr) centralAnnouncer.emit('game-result', sr, 'assertive');
       return;
     }
 
@@ -1464,6 +1631,12 @@ export const useChessStore = create<ChessState>((set, get) => ({
 
       if (data.move) {
         get().makeMove(data.san || data.move);
+        // D-14: announce the engine move politely — unless that move just
+        // ended the game: the assertive game-result emission above already
+        // preempted the polite tail, and it must be the last word.
+        if (!get().playMode.gameResult) {
+          centralAnnouncer.emit('engine-move', `Stockfish: ${data.san ?? data.move}`);
+        }
       }
 
       const nextNode = getNodeAtPath(get().tree, get().currentPath);

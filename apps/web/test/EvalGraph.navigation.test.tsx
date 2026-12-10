@@ -7,6 +7,8 @@ import { useChessStore } from '../src/store/chessStore';
 // Mock the chess store
 vi.mock('../src/store/chessStore', () => ({
   useChessStore: vi.fn(),
+  centralAnnouncer: { emit: vi.fn(), mount: vi.fn() },
+  graphNavAnnouncement: vi.fn((moveNumber, san) => `Jumped to move ${moveNumber}, ${san}`),
 }));
 
 const mockPoints = [
