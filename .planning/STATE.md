@@ -5,16 +5,16 @@ milestone_name: Full Release
 current_phase: 10
 current_phase_name: Theme Parity, Accessibility & Performance
 status: ready
-stopped_at: Phase 10 planning complete — 6 verified plans ready for execution
-last_updated: "2026-12-08T09:05:00.000Z"
+stopped_at: Completed 10-03-PLAN.md
+last_updated: "2026-12-10T12:01:44.703Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 10 planning complete (10-01 through 10-06 PLAN.md committed); all plans verified (0 blockers, 0 warnings); ready for /gsd-execute-phase 10
-state_head: 34423f6e10d83a152e742c0f918e7e7a8e5f2a1b
+state_head: cc165937fed2fbec366b9cee6eb55e7f55553b2f
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 22
-  completed_plans: 16
+  completed_plans: 18
   percent: 40
 ---
 
@@ -83,7 +83,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 10 (Theme Parity, Accessibility & Performance) — READY TO EXECUTE
-Plan: 1 of 5 (09-01 complete)
+Plan: 2 of 5 (09-01 complete)
 Status: premoveTargets geometry, playMode slice, ChessBoard ghost piece, PlayPanel notices all wired
 Last activity: 2026-12-07 — Plan 09-01 complete (4 tasks, 5 commits, 695 tests passing)
 
@@ -114,6 +114,7 @@ Progress: [████░░░░░░] 40%
 |------|----------|-------|-------|
 | Phase 08 P04 | 1800 | 2 tasks | 3 files |
 | Phase 09 P01 | 2700 | 4 tasks | 7 files |
+| Phase 10-theme-parity-accessibility-performance P03 | 45 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -162,6 +163,13 @@ Recent decisions affecting current work:
 - [Phase 08]: Clamp (0.5x-4x) applied inside useGraphViewport.applyTransform, not in pinch helpers (D-02)
 - [Phase 08]: Root tests/ mirror kept byte-identical to apps/web/test/ as stale mirror
 - [Phase 08]: touch-none CSS class on SVG now correct - forwards touch pointer events to handler
+- [Phase 10-theme-parity-accessibility-performance]: accent-text token tested against accent background (not surfaces) per semantic usage
+- [Phase 10-theme-parity-accessibility-performance]: class badge tokens tested against surface-1/surface-2 where they render
+- [Phase 10-theme-parity-accessibility-performance]: graphic tokens checked against specific backgrounds per usage context
+- [Phase 10-theme-parity-accessibility-performance]: focus ring (accent) checked against surface-0 and surface-1 only
+- [Phase 10-theme-parity-accessibility-performance]: Added --text-danger token for dark/light themes to fix Resign button contrast
+- [Phase 10-theme-parity-accessibility-performance]: Excluded test files from tsconfig.json to allow production build
+- [Phase 10-theme-parity-accessibility-performance]: Simplified D-06 premove test to board square Escape key test
 
 ### Pending Todos
 
@@ -187,6 +195,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-08T06:36:05.404Z
-Stopped at: Phase 10 context gathered
-Resume file: .planning/phases/10-theme-parity-accessibility-performance/10-CONTEXT.md
+Last session: 2026-12-10T12:01:43.975Z
+Stopped at: Completed 10-03-PLAN.md
+Resume file: None

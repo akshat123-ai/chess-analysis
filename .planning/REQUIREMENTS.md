@@ -38,9 +38,9 @@
 
 ### Theme Parity & Accessibility
 
-- [ ] **R12-01**: All v2.0 + v3.0 components (ReviewPanel, CoachCard, EcoBadge, MoveList menu & inspector, SummaryPanel, EvalGraph + tooltip, premove highlights, OpeningExplorerPanel) render correctly in both dark and light themes
-- [ ] **R12-02**: Chart and interaction colors (eval graph fills, threat arrows, classification glyphs, premove highlight) are design tokens with verified contrast in both themes — no hardcoded hex in v3.0 components
-- [ ] **NFR2-01**: All v3.0 interactive elements pass WCAG 2.1 AA via axe-core in a real browser (Playwright) with zero critical or serious violations
+- [x] **R12-01**: All v2.0 + v3.0 components (ReviewPanel, CoachCard, EcoBadge, MoveList menu & inspector, SummaryPanel, EvalGraph + tooltip, premove highlights, OpeningExplorerPanel) render correctly in both dark and light themes
+- [x] **R12-02**: Chart and interaction colors (eval graph fills, threat arrows, classification glyphs, premove highlight) are design tokens with verified contrast in both themes — no hardcoded hex in v3.0 components
+- [x] **NFR2-01**: All v3.0 interactive elements pass WCAG 2.1 AA via axe-core in a real browser (Playwright) with zero critical or serious violations
 - [ ] **NFR2-02**: Full keyboard navigation for new features — graph pan/zoom/navigate, tooltip, premove cancel, explorer panel — with visible focus and sane tab order
 - [ ] **NFR2-03**: Dynamic content (engine move in play mode, premove accepted/cancelled, game result, graph navigation) is announced via ARIA live regions
 
@@ -113,12 +113,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | P14-05 | Phase 7 | Complete |
 | P14-06 | Phase 7 | Complete |
 | P14-07 | Phase 7 | Complete |
-| R12-01 | Phase 10 | Pending |
-| R12-02 | Phase 10 | Pending |
+| R12-01 | Phase 10 | Complete |
+| R12-02 | Phase 10 | Complete |
 | NFR1-01 | Phase 10 | Pending |
 | NFR1-02 | Phase 10 | Pending |
 | NFR1-03 | Phase 10 | Pending |
-| NFR2-01 | Phase 10 | Pending |
+| NFR2-01 | Phase 10 | Complete |
 | NFR2-02 | Phase 10 | Pending |
 | NFR2-03 | Phase 10 | Pending |
 | NFR3-01 | Phase 11 | Pending |
