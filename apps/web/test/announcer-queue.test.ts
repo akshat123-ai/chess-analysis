@@ -184,9 +184,9 @@ test('graphNavAnnouncement: suppressed when reviewAutoPlayActive is true', () =>
 // -----------------------------------------------------------------------------
 // 6. Test-id presence: static source check that page.tsx has both testids + aria
 // -----------------------------------------------------------------------------
-test('page.tsx contains both announcer testids with correct aria attributes', () => {
-  const fs = require('fs');
-  const path = require('path');
+test('page.tsx contains both announcer testids with correct aria attributes', async () => {
+  const fs = await import('fs');
+  const path = await import('path');
   const pagePath = path.resolve(
     __dirname,
     '../src/app/page.tsx'
