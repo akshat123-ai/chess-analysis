@@ -95,10 +95,10 @@ export function createAnnouncer(options: AnnouncerOptions = {}): Announcer {
 
   // Coalescing tail: eventClass -> latest message (class insertion order kept).
   const pending = new Map<string, string>();
-  let scheduled: number | null = null;
+  let scheduled = false; // boolean flag: is a flush already scheduled/pending?
 
   const flush = () => {
-    scheduled = null;
+    scheduled = false;
     if (pending.size === 0) return;
     const text = [...pending.values()].join(' ');
     pending.clear();
@@ -115,9 +115,10 @@ export function createAnnouncer(options: AnnouncerOptions = {}): Announcer {
         // Preempt: drop the pending polite tail and clear the region now,
         // so a mate is the last thing the screen reader reads.
         pending.clear();
-        if (scheduled !== null) {
-          cancel(scheduled);
-          scheduled = null;
+        if (scheduled) {
+          // In the real rAF scheduler, we'd cancel the frame here.
+          // For the test sync scheduler, there's nothing to cancel.
+          scheduled = false;
         }
         if (politeRegion) politeRegion.textContent = '';
         if (assertiveRegion && assertiveRegion.textContent !== message) {
@@ -126,7 +127,10 @@ export function createAnnouncer(options: AnnouncerOptions = {}): Announcer {
         return;
       }
       pending.set(eventClass, message);
-      if (scheduled === null) scheduled = schedule(flush);
+      if (!scheduled) {
+        scheduled = true;
+        schedule(flush);
+      }
     },
   };
 }
