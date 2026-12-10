@@ -125,14 +125,14 @@
   --class-brilliant:  #10b981;
   --class-great:      #10b981;
   --class-best:       #0ea5e9;
-  --class-excellent:  #3b82f6;
-  --class-good:       #8b5cf6;
+  --class-excellent:  #60a5fa;
+  --class-good:       #a78bfa;
   --class-inaccuracy: #f59e0b;
   --class-mistake:    #f97316;
-  --class-blunder:    #ef4444;
-  --class-missed-win: #e11d48;
-  --class-forced:     #a855f7;
-  --class-book:       #a16207;
+  --class-blunder:    #f87171;
+  --class-missed-win: #fb7185;
+  --class-forced:     #c084fc;
+  --class-book:       #f59e0b;
 
   /* Eval graph marks (Phase 8) */
   --graph-curve:        #38bdf8;
@@ -212,7 +212,7 @@
   /* Eval graph marks (Phase 8) */
   --graph-curve:      #0284c7;
   --graph-curve-area: rgba(2, 132, 199, 0.15);
-  --graph-cursor:     #ca8a04;
+  --graph-cursor:     #b45309;
   --graph-marker-ring:#0f172a;
 
   /* Premove (Phase 9) */
@@ -267,7 +267,7 @@
     /* Eval graph marks (Phase 8) */
     --graph-curve:      #0284c7;
     --graph-curve-area: rgba(2, 132, 199, 0.15);
-    --graph-cursor:     #ca8a04;
+    --graph-cursor:     #b45309;
     --graph-marker-ring:#0f172a;
 
     /* Premove (Phase 9) */
