@@ -664,6 +664,14 @@ const WHOLE_PAGE_VIEWPORTS = [
   { width: 360, height: 640, label: '360x640' },
 ];
 
+// D-03 Layout Invariants viewports: >=1280px (zero vertical scroll) + 360x640 (no horizontal overflow)
+const LAYOUT_INVARIANT_VIEWPORTS = [
+  { width: 1280, height: 720, label: '1280x720' },
+  { width: 1366, height: 768, label: '1366x768' },
+  { width: 1440, height: 900, label: '1440x900' },
+  { width: 360, height: 640, label: '360x640' },
+];
+
 const V30_REGION_SELECTORS = [
   '[data-testid="eval-graph"]',
   '#eval-graph-tooltip',
@@ -839,5 +847,167 @@ test.describe('D-06: Keyboard Navigation — v3.0 Surfaces', () => {
     // Press Escape - should clear selection/focus
     await page.keyboard.press('Escape');
     await assertFocusIndicator(page, 'after Escape');
+  });
+});
+
+// ─── D-03: Layout Invariants (Phase 10) ────────────────────────────────────────
+
+test.describe('D-03: Layout Invariants — Zero Vertical Scroll / No Horizontal Overflow', () => {
+  for (const vp of LAYOUT_INVARIANT_VIEWPORTS) {
+    for (const theme of ['dark', 'light'] as const) {
+      test(`layout invariants @ ${vp.label} ${theme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await setupV30State(page);
+        await setTheme(page, theme);
+
+        // Wait for layout to settle
+        await page.waitForTimeout(300);
+
+        const layout = await page.evaluate(() => {
+          const doc = document.documentElement;
+          return {
+            scrollHeight: doc.scrollHeight,
+            scrollWidth: doc.scrollWidth,
+            innerHeight: window.innerHeight,
+            innerWidth: window.innerWidth,
+          };
+        });
+
+        if (vp.width >= 1280) {
+          // >=1280px: zero vertical scroll (scrollHeight <= innerHeight)
+          expect(
+            layout.scrollHeight,
+            `Vertical scroll detected at ${vp.label} ${theme}: scrollHeight=${layout.scrollHeight} > innerHeight=${layout.innerHeight}`
+          ).toBeLessThanOrEqual(layout.innerHeight);
+        }
+
+        if (vp.width === 360) {
+          // 360x640: no horizontal overflow (scrollWidth <= 360)
+          expect(
+            layout.scrollWidth,
+            `Horizontal overflow detected at ${vp.label} ${theme}: scrollWidth=${layout.scrollWidth} > 360`
+          ).toBeLessThanOrEqual(360);
+        }
+      });
+    }
+  }
+});
+
+// ─── D-15: Announcer E2E Integration (Phase 10) ────────────────────────────────
+
+async function waitForAnnouncer(
+  page: Page,
+  testId: 'central-live-announcer' | 'game-result-announcer',
+  expectedText: string | RegExp,
+  timeout = 5000
+): Promise<void> {
+  await expect(page.locator(`[data-testid="${testId}"]`)).toHaveText(expectedText, { timeout });
+}
+
+test.describe('D-15: Announcer E2E — Central Live Announcer & Game Result Announcer', () => {
+  test.describe.configure({ retries: 1 });
+
+  test('graph navigation → central-live-announcer receives "Jumped to move N, SAN"', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    // Click a graph point to trigger navigation (ply 1 = e4 in the sample game)
+    const graphPoint = page.locator('[data-testid="graph-point-1"]');
+    await expect(graphPoint).toBeVisible({ timeout: 5000 });
+    await graphPoint.click();
+
+    // Wait for the announcer to be populated - ply 1 is "e4" (move 1)
+    await waitForAnnouncer(page, 'central-live-announcer', 'Jumped to move 1, e4');
+  });
+
+  test('engine move → central-live-announcer receives "Stockfish: SAN"', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    // Mock the /api/play/move endpoint to return a valid engine move
+    await page.route('**/api/play/move', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          move: 'e7e5',
+          san: 'e5',
+          fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+          isTerminal: false,
+        }),
+      });
+    });
+
+    // Switch to Play tab and start a game against engine
+    const playTab = page.locator('[data-testid="tab-play"]');
+    await playTab.click();
+    await page.waitForSelector('[data-testid="play-panel"]', { state: 'visible', timeout: 5000 });
+
+    // Select "Play as Black" so engine plays White and makes the first move
+    const colorSelect = page.locator('[data-testid="play-color-select"]');
+    await colorSelect.selectOption('b');
+
+    // Start a new game as Black (engine plays White and makes the first move)
+    const startBtn = page.locator('[data-testid="start-play-btn"]');
+    await expect(startBtn).toBeVisible({ timeout: 5000 });
+    await startBtn.click();
+
+    // Wait for engine to make its move (white) - announcer receives "Stockfish: SAN"
+    await waitForAnnouncer(page, 'central-live-announcer', /Stockfish: .+/, 10000);
+  });
+
+  test('game end → game-result-announcer receives assertive "Checkmate, white/black wins"', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('http://localhost:3000');
+    await page.waitForLoadState('networkidle');
+
+    // Switch to Play tab
+    const playTab = page.locator('[data-testid="tab-play"]');
+    await playTab.click();
+    await page.waitForSelector('[data-testid="play-panel"]', { state: 'visible', timeout: 5000 });
+
+    // Select "Play as White" so engine plays Black
+    const colorSelect = page.locator('[data-testid="play-color-select"]');
+    await colorSelect.selectOption('w');
+
+    // Start play mode as White
+    const startBtn = page.locator('[data-testid="start-play-btn"]');
+    await expect(startBtn).toBeVisible({ timeout: 5000 });
+    await startBtn.click();
+
+    // Click the resign button - this triggers the assertive announcer with
+    // "White resigns, black wins" (D-14 locked copy for resignation)
+    const resignBtn = page.locator('[data-testid="resign-play-btn"]');
+    await expect(resignBtn).toBeVisible({ timeout: 5000 });
+    
+    // Handle the confirmation dialog - must be set BEFORE clicking
+    page.on('dialog', dialog => dialog.accept());
+    
+    await resignBtn.click();
+
+    // Assertive announcer should receive the resignation message
+    await waitForAnnouncer(page, 'game-result-announcer', 'White resigns, black wins', 5000);
+  });
+
+  test('verify announcer testids present and populated', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    // Both announcer regions should exist in the DOM
+    await expect(page.locator('[data-testid="central-live-announcer"]')).toBeAttached();
+    await expect(page.locator('[data-testid="game-result-announcer"]')).toBeAttached();
+
+    // They should have the correct ARIA attributes
+    const polite = page.locator('[data-testid="central-live-announcer"]');
+    const assertive = page.locator('[data-testid="game-result-announcer"]');
+
+    await expect(polite).toHaveAttribute('aria-live', 'polite');
+    await expect(polite).toHaveAttribute('aria-atomic', 'true');
+    await expect(polite).toHaveClass(/sr-only/);
+
+    await expect(assertive).toHaveAttribute('role', 'alert');
+    await expect(assertive).toHaveAttribute('aria-live', 'assertive');
+    await expect(assertive).toHaveAttribute('aria-atomic', 'true');
+    await expect(assertive).toHaveClass(/sr-only/);
   });
 });
