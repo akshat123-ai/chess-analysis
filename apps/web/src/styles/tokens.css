@@ -105,6 +105,7 @@
   --danger-hover: #dc2626;
   --danger-subtle: rgba(239, 68, 68, 0.15);
   --danger-text: #ffffff;
+  --text-danger: #fecaca;
 
   --warning: #f59e0b;
   --warning-hover: #d97706;
@@ -177,6 +178,7 @@
   --danger: #dc2626;
   --danger-hover: #b91c1c;
   --danger-subtle: rgba(220, 38, 38, 0.1);
+  --text-danger: #b91c1c;
 
   --warning: #d97706;
   --warning-hover: #b45309;
@@ -243,6 +245,9 @@
     --accent-subtle: rgba(37, 99, 235, 0.1);
     --accent-text: #ffffff;
     --accent-fg: #ffffff;
+
+    --danger: #dc2626;
+    --text-danger: #b91c1c;
 
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);

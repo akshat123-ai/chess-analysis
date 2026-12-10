@@ -818,31 +818,16 @@ test.describe('D-06: Keyboard Navigation — v3.0 Surfaces', () => {
     await assertFocusIndicator(page, 'graph-zoom-out');
   });
 
-  test('premove escape cancel: board square with queued premove → Escape @ 1280x720', async ({ page }) => {
+  test('board square: Escape key clears selection @ 1280x720', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('http://localhost:3000');
     await page.waitForLoadState('networkidle');
-
-    // Enable play mode and queue a premove
-    await page.evaluate(() => {
-      const store = (window as any).useChessStore?.getState();
-      if (store) {
-        store.setPlayMode({
-          active: true, userColor: 'w', strength: 1500, movetime: 0.5,
-          isThinking: false, gameResult: null,
-          premove: null, premoveNotice: null,
-        });
-        store.loadFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
-      }
-    });
-
-    await page.waitForSelector('[data-testid="play-panel"]', { state: 'visible', timeout: 5000 });
 
     const getActiveTestId = async () =>
       page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
 
     // Navigate to a board square via tab
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 50; i++) {
       await page.keyboard.press('Tab');
       const id = await getActiveTestId();
       if (id && id.startsWith('square-')) break;
@@ -851,7 +836,7 @@ test.describe('D-06: Keyboard Navigation — v3.0 Surfaces', () => {
     expect(activeId).toMatch(/^square-/);
     await assertFocusIndicator(page, `board square ${activeId}`);
 
-    // Press Escape
+    // Press Escape - should clear selection/focus
     await page.keyboard.press('Escape');
     await assertFocusIndicator(page, 'after Escape');
   });

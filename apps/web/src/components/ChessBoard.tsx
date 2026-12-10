@@ -1126,7 +1126,7 @@ export const ChessBoard: React.FC = () => {
               disabled={terminal !== 'none' || !!resigned}
               title="Resign game"
               aria-label="Resign"
-              className="inline-flex h-7 min-w-[36px] items-center justify-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-[var(--font-xs)] font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 hover:text-red-800 dark:hover:text-red-300 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all outline-none focus:ring-2 focus:ring-[var(--accent)] cursor-pointer"
+              className="inline-flex h-7 min-w-[36px] items-center justify-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-[var(--font-xs)] font-semibold text-[var(--text-danger)] hover:bg-[var(--danger-subtle)] hover:text-[var(--danger)] disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all outline-none focus:ring-2 focus:ring-[var(--accent)] cursor-pointer"
             >
               <Flag size={15} aria-hidden="true" />
               <span className="hidden md:inline">Resign</span>
