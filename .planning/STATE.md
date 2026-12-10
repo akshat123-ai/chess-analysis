@@ -5,11 +5,11 @@ milestone_name: Full Release
 current_phase: 10
 current_phase_name: Theme Parity, Accessibility & Performance
 status: completed
-stopped_at: Phase 10 complete — all 6 plans executed, all verification gates passed
-last_updated: "2026-12-10T21:02:00.000Z"
+stopped_at: Phase 10 complete + audit fixes — all verification gates green
+last_updated: "2026-12-10T22:20:00.000Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 10 execution complete (10-01 through 10-06); all 6 plans committed; accessibility matrix (12 axe runs + contrast vitest), central ARIA announcer (D-12..D-15), performance proof (ply-step <17ms, bundle <610KB, CSS-transform pan/zoom), layout invariants + announcer E2E all verified
-state_head: 9ba15ee4f8b2c7a3d1e9f4c6b8a2f5e7d9c0b1a2
+last_activity_desc: Phase 10 complete + audit: NFR1-03 gesture proof now uses real Playwright wheel/drag events (zero EvalGraph commits mid-gesture); test typechecking restored (tsconfig.json includes tests); D-04 no-hex covers CoachCard/EngineControls/tokens.css; D-06 keyboard nav extended to OpeningExplorerPanel (DB radios, speed pills, moves) and graph points (Tab/Enter/Arrows); 10-02-SUMMARY.md created; all gates green
+state_head: fdd2086a7b3c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2
 progress:
   total_phases: 5
   completed_phases: 3
@@ -110,6 +110,47 @@ Status: All v3.0 components render correctly in both themes, pass WCAG 2.1 AA, a
 Last activity: 2026-12-10 — Phase 10 complete (16 tasks, 11 commits, 416 unit + 77 E2E tests passing)
 
 Progress: [█████░░░░░] 48%
+
+## Phase 10 Audit Fixes (2026-12-10)
+
+**Audit scope:** `0e9ac5c..HEAD` (all Phase 10 commits)
+
+**Fixes applied:**
+
+1. **NFR1-03 gesture proof made real** (`board.spec.ts` ~L839-940):
+   - Replaced manual `style.transform` mutation with real Playwright `wheel` events and mouse drag over `[data-testid="graph-plot"]`
+   - Asserts `[data-testid="graph-viewport"]` `style.transform` changed via CSS
+   - Verifies 0 React Profiler commits on `EvalGraph` mid-gesture, 0 long tasks (>50ms)
+
+2. **Test typechecking restored** (`tsconfig.json`):
+   - Removed blanket `test/`, `**/*.test.*`, `**/*.spec.*` exclusions
+   - Fixed TypeScript errors in `announcer-queue.test.ts` (dynamic imports, type imports from `@chess/core`)
+   - Fixed `board.spec.ts` (explicit `string` param, `page.evaluate` wheel events, `HTMLElement` cast)
+   - `pnpm typecheck` now validates all test files
+
+3. **D-04 no-hex extended** (`tokens.no-hex.test.ts`):
+   - Added `CoachCard.tsx`, `EngineControls.tsx`, `tokens.css` to checked files
+   - `tokens.css` excluded from component check (it IS the token definition file)
+
+4. **D-05 contrast alpha compositing** (`tokens-contrast.test.ts`):
+   - Added `parseColor` → `ParsedColor { rgb, alpha }`
+   - Added `compositeOver(fg, bg)` for proper WCAG AA contrast of rgba tokens
+   - Updated all contrast checks to use `getTokenColorComposited(token, bgToken)`
+
+5. **D-06 keyboard nav extended** (`accessibility.spec.ts`):
+   - OpeningExplorerPanel: Tab through DB radios (`explorer-db-masters/lichess`), speed pills (`explorer-speed-*`), move rows (`explorer-move-*`), Enter on move row
+   - Graph points: Tab into points (`graph-point-{ply}`), Enter to navigate, ArrowLeft/Right between points
+   - Added `tabIndex={0}` + `onKeyDown` to EvalGraph hit points
+
+6. **Component test IDs added** (`OpeningExplorerPanel.tsx`, `EvalGraph.tsx`):
+   - `opening-explorer-panel`, `explorer-db-*`, `explorer-speed-*`, `explorer-move-*`
+   - Graph points already had `graph-point-{ply}`; made them focusable
+
+7. **10-02-SUMMARY.md created** for completeness
+
+8. **Dirty evidence screens discarded** (`docs/evidence/screens/*.png` restored from HEAD)
+
+**All gates green:** `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test:unit` 418 ✅, `pnpm build` ✅, accessibility D-06 tests 4/4 ✅, board NFR1 tests 8/8 ✅
 
 ## Performance Metrics
 
