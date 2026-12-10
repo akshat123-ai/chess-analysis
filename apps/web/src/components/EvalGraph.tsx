@@ -923,16 +923,33 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
             points.map((p, idx) => {
               const isFocused = focusedIndex === idx;
               const anchor = pointScreenAnchor(idx);
+              const handleKeyDown = (e: React.KeyboardEvent) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setFocusedIndex(idx);
+                  navigateToPly(p.ply);
+                }
+                if (e.key === 'ArrowRight' && idx < points.length - 1) {
+                  e.preventDefault();
+                  setFocusedIndex(idx + 1);
+                }
+                if (e.key === 'ArrowLeft' && idx > 0) {
+                  e.preventDefault();
+                  setFocusedIndex(idx - 1);
+                }
+              };
               return (
                 <g
                   key={`hit-${idx}`}
                   data-testid={`graph-point-${p.ply}`}
                   className="cursor-pointer"
+                  tabIndex={0}
                   onClick={e => {
                     e.stopPropagation();
                     setFocusedIndex(idx);
                     navigateToPly(p.ply);
                   }}
+                  onKeyDown={handleKeyDown}
                   onMouseEnter={() => setHoveredFromIndex(idx, anchor.ax, anchor.ay)}
                   onMouseLeave={() => setHoveredFromIndex(null)}
                 >

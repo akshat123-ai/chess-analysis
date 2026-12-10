@@ -684,7 +684,7 @@ test.describe('Board Performance & Interactions', () => {
     await page.goto('http://localhost:3000');
 
     // Load game directly via store - use the same method as the UI
-    await page.evaluate((pgnString) => {
+    await page.evaluate((pgnString: string) => {
       const store = (window as any).useChessStore.getState();
       store.loadPgn(pgnString);
     }, pgn);
@@ -858,58 +858,83 @@ test.describe('Board Performance & Interactions', () => {
 
         await page.waitForTimeout(500);
 
-        const graphResults = await page.evaluate(async () => {
-          const evalGraph = document.querySelector('[data-testid="eval-graph"]') as HTMLElement;
-          if (!evalGraph) throw new Error('EvalGraph not found');
+        // Ensure graph-plot is visible and get its bounding box for event targeting
+        const graphPlot = page.locator('[data-testid="graph-plot"]');
+        await expect(graphPlot).toBeVisible();
 
-          const plotWrapper = evalGraph.querySelector('[data-testid="graph-plot"]') as HTMLElement;
-          if (!plotWrapper) throw new Error('Plot wrapper not found');
+        // Get initial transform of graph-viewport (should be identity)
+        const initialTransform = await page.locator('[data-testid="graph-viewport"]').evaluate(el => el.style.transform);
 
-          let longTaskCount = 0;
-          let observer: any = null;
+        // Start React Profiler commit tracking + long task observer
+        await page.evaluate(() => {
+          (window as any).__reactProfilerCommits = [];
+          (window as any).__originalConsoleLog = console.log;
+          (window as any).__longTaskCount = 0;
           try {
-            observer = new PerformanceObserver((list) => {
+            const observer = new PerformanceObserver((list) => {
               for (const entry of list.getEntries()) {
-                if (entry.duration > 50) longTaskCount++;
+                if (entry.duration > 50) (window as any).__longTaskCount++;
               }
             });
             observer.observe({ entryTypes: ['longtask'] });
+            (window as any).__longTaskObserver = observer;
           } catch (e) {
             // ignore
           }
+        });
 
-          const commitStartIdx = ((window as any).__reactProfilerCommits || []).length;
+        // --- REAL wheel zoom gesture (30 steps, scale 1 -> 4) ---
+        const plotBox = await graphPlot.boundingBox();
+        if (!plotBox) throw new Error('graph-plot bounding box not found');
 
-          // Simulate 60-step wheel zoom + drag pan gesture
-          // Zoom in from scale 1 to 4 over 30 steps
-          for (let i = 0; i < 30; i++) {
-            const scale = 1 + (i / 30) * 3;
-            plotWrapper.style.transform = `scale(${scale}) translateX(0px) translateY(0px)`;
-            await new Promise(r => requestAnimationFrame(r));
-          }
+        const centerX = plotBox.x + plotBox.width / 2;
+        const centerY = plotBox.y + plotBox.height / 2;
 
-          // Pan horizontally over 30 steps
-          for (let i = 0; i < 30; i++) {
-            const translateX = -i * 20;
-            const scale = 4;
-            plotWrapper.style.transform = `scale(${scale}) translateX(${translateX}px) translateY(0px)`;
-            await new Promise(r => requestAnimationFrame(r));
-          }
+        // Dispatch 30 wheel events to zoom in from 1x to ~4x
+        for (let i = 0; i < 30; i++) {
+          await page.evaluate(({ cx, cy }) => {
+            const el = document.querySelector('[data-testid="graph-plot"]');
+            if (el) {
+              el.dispatchEvent(new WheelEvent('wheel', {
+                deltaX: 0,
+                deltaY: -120,
+                clientX: cx,
+                clientY: cy,
+                bubbles: true,
+                cancelable: true,
+              }));
+            }
+          }, { cx: centerX, cy: centerY });
+          await page.waitForTimeout(16); // ~60fps
+        }
 
-          // Commit transform on gesture end
-          plotWrapper.style.transform = `scale(4) translateX(-600px) translateY(0px)`;
+        // --- REAL drag pan gesture (30 steps, pan left) ---
+        await page.mouse.move(centerX, centerY);
+        await page.mouse.down();
 
-          const commits = ((window as any).__reactProfilerCommits || []).slice(commitStartIdx);
+        for (let i = 0; i < 30; i++) {
+          await page.mouse.move(centerX - i * 20, centerY, { steps: 1 });
+          await page.waitForTimeout(16);
+        }
+
+        await page.mouse.up();
+
+        // Wait for wheel commit timer (150ms) to fire
+        await page.waitForTimeout(200);
+
+        // Collect results
+        const graphResults = await page.evaluate(() => {
+          const commits = ((window as any).__reactProfilerCommits || []);
           const evalGraphCommits = commits.filter((c: any) => c.id === 'EvalGraph');
-
-          if (observer) observer.disconnect();
-
+          const longTaskCount = (window as any).__longTaskCount || 0;
+          const viewportEl = document.querySelector('[data-testid="graph-viewport"]') as HTMLElement | null;
+          const finalTransform = viewportEl?.style.transform || '';
           return {
             longTaskCount,
             totalCommits: commits.length,
             evalGraphCommits: evalGraphCommits.length,
             evalGraphCommitDetails: evalGraphCommits.map((c: any) => ({ phase: c.phase, actualDuration: c.actualDuration })),
-            finalTransform: plotWrapper.style.transform,
+            finalTransform,
           };
         });
 

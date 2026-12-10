@@ -848,6 +848,125 @@ test.describe('D-06: Keyboard Navigation — v3.0 Surfaces', () => {
     await page.keyboard.press('Escape');
     await assertFocusIndicator(page, 'after Escape');
   });
+
+  test('OpeningExplorerPanel: DB radio group, speed pills, move rows keyboard nav @ 1280x720', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    const getActiveTestId = async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+
+    // Open More menu and click Explorer tab
+    await page.click('[data-testid="tab-more-btn"]');
+    await page.click('[data-testid="tab-explorer"]');
+    await page.waitForSelector('[data-testid="opening-explorer-panel"]', { state: 'visible', timeout: 5000 });
+
+    // Tab into the explorer panel - first focusable should be a DB radio
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id === 'explorer-db-masters' || id === 'explorer-db-lichess') break;
+    }
+    const firstFocus = await getActiveTestId();
+    expect(firstFocus).toMatch(/^explorer-db-(masters|lichess)$/);
+    await assertFocusIndicator(page, `explorer DB radio: ${firstFocus}`);
+
+    // Tab to second DB radio (Tab navigates between buttons)
+    await page.keyboard.press('Tab');
+    const secondFocus = await getActiveTestId();
+    expect(secondFocus).toMatch(/^explorer-db-(masters|lichess)$/);
+    expect(secondFocus).not.toBe(firstFocus);
+    await assertFocusIndicator(page, `explorer DB radio: ${secondFocus}`);
+
+    // If Lichess DB is now selected, tab to speed pills (may pass through other elements)
+    if (secondFocus === 'explorer-db-lichess') {
+      let speedFocus: string | null = null;
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press('Tab');
+        const id = await getActiveTestId();
+        if (id && id.startsWith('explorer-speed-')) {
+          speedFocus = id;
+          break;
+        }
+      }
+      if (speedFocus) {
+        expect(speedFocus).toMatch(/^explorer-speed-/);
+        await assertFocusIndicator(page, `explorer speed pill: ${speedFocus}`);
+
+        // Tab between speed pills
+        await page.keyboard.press('Tab');
+        const nextSpeed = await getActiveTestId();
+        if (nextSpeed && nextSpeed.startsWith('explorer-speed-')) {
+          expect(nextSpeed).not.toBe(speedFocus);
+          await assertFocusIndicator(page, `explorer speed pill: ${nextSpeed}`);
+        }
+      }
+    }
+
+    // Tab to move list rows
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id && id.startsWith('explorer-move-')) break;
+    }
+    const moveFocus = await getActiveTestId();
+    if (moveFocus && moveFocus.startsWith('explorer-move-')) {
+      expect(moveFocus).toMatch(/^explorer-move-/);
+      await assertFocusIndicator(page, `explorer move row: ${moveFocus}`);
+
+      // Enter should navigate to that move
+      await page.keyboard.press('Enter');
+      // Navigation happens - focus may shift to board or stay
+      await assertFocusIndicator(page, 'after Enter on move row');
+    }
+  });
+
+  test('graph point focus + Enter navigation @ 1280x720', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    const getActiveTestId = async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+
+    // Tab to eval-graph
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id === 'eval-graph') break;
+    }
+    expect(await getActiveTestId()).toBe('eval-graph');
+
+    // Tab into the SVG to reach graph points
+    // First tab goes to zoom-out, second to zoom-in, third to graph points
+    await page.keyboard.press('Tab'); // zoom-out
+    await page.keyboard.press('Tab'); // zoom-in
+    await page.keyboard.press('Tab'); // first graph-point (ply 1 = 'e4')
+
+    let activeId = await getActiveTestId();
+    if (activeId && activeId.startsWith('graph-point-')) {
+      expect(activeId).toMatch(/^graph-point-\d+$/);
+      await assertFocusIndicator(page, `graph point: ${activeId}`);
+
+      // Enter should navigate to that ply
+      await page.keyboard.press('Enter');
+      await assertFocusIndicator(page, 'after Enter on graph point');
+    }
+
+    // Arrow keys between graph points
+    await page.keyboard.press('ArrowRight');
+    activeId = await getActiveTestId();
+    if (activeId && activeId.startsWith('graph-point-')) {
+      expect(activeId).toMatch(/^graph-point-\d+$/);
+      await assertFocusIndicator(page, `graph point: ${activeId}`);
+
+      await page.keyboard.press('ArrowLeft');
+      activeId = await getActiveTestId();
+      if (activeId && activeId.startsWith('graph-point-')) {
+        expect(activeId).toMatch(/^graph-point-\d+$/);
+        await assertFocusIndicator(page, `graph point: ${activeId}`);
+      }
+    }
+  });
 });
 
 // ─── D-03: Layout Invariants (Phase 10) ────────────────────────────────────────

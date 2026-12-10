@@ -5,9 +5,8 @@ import {
   type AnnouncerOptions,
   gameResultAnnouncement,
   graphNavAnnouncement,
-  TerminalState,
-  ClaimableDraw,
 } from '../src/store/chessStore';
+import type { TerminalState, ClaimableDraw } from '@chess/core';
 
 // -----------------------------------------------------------------------------
 // Helpers
@@ -28,7 +27,7 @@ function createAssertiveRegion(): HTMLDivElement {
   return el;
 }
 
-function makeTestOptions(): AnnouncerOptions {
+function makeTestOptions(): AnnouncerOptions & { _flushAll: () => void } {
   // Batched test scheduler: collects flush callbacks and runs them all at once
   // when flushAll() is called. This mimics rAF batching multiple emits per frame.
   const pendingFlushes: (() => void)[] = [];
@@ -46,7 +45,7 @@ function makeTestOptions(): AnnouncerOptions {
         fns.forEach((f) => f());
       }
     },
-  } as AnnouncerOptions & { _flushAll: () => void };
+  };
 }
 
 // -----------------------------------------------------------------------------

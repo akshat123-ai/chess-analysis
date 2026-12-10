@@ -41,7 +41,7 @@
     {
       "number": "10",
       "name": "Theme Parity, A11y & Performance",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "11",
@@ -50,9 +50,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 10)",
-    "reason": "Phase 4 of 5 — needs a plan"
+    "command": "/gsd-progress",
+    "label": "Show progress",
+    "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-12-08T07:50:40.367Z"
+  "updated_at": "2026-12-10T14:35:26.819Z"
 }

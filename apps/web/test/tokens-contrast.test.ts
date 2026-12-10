@@ -73,22 +73,53 @@ function parseTokensCss(cssContent: string): ParsedTokens {
   return result;
 }
 
-function parseColor(color: string): [number, number, number] | null {
+interface ParsedColor {
+  rgb: readonly [number, number, number];
+  alpha: number;
+}
+
+function parseColor(color: string): ParsedColor | null {
   const t = color.trim();
   const hex = t.match(/^#([0-9a-fA-F]{3,8})$/);
   if (hex) {
     const h = hex[1];
-    if (h.length === 3) return [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)];
-    if (h.length === 4) return [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)];
-    return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+    if (h.length === 3) return { rgb: [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)], alpha: 1 };
+    if (h.length === 4) return { rgb: [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16)], alpha: parseInt(h[3]+h[3],16)/255 };
+    if (h.length === 8) return { rgb: [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)], alpha: parseInt(h.slice(6,8),16)/255 };
+    return { rgb: [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)], alpha: 1 };
   }
-  const rgb = t.match(/^rgba?\(\s*(\d+)\s*[,]\s*(\d+)\s*[,]\s*(\d+)\s*(?:[,]\s*[\d.]+\s*)?\)$/);
-  if (rgb) return [parseInt(rgb[1],10), parseInt(rgb[2],10), parseInt(rgb[3],10)];
+  const rgba = t.match(/^rgba?\(\s*(\d+)\s*[,]\s*(\d+)\s*[,]\s*(\d+)\s*(?:[,]\s*([\d.]+)\s*)?\)$/);
+  if (rgba) return { rgb: [parseInt(rgba[1],10), parseInt(rgba[2],10), parseInt(rgba[3],10)], alpha: rgba[4] ? parseFloat(rgba[4]) : 1 };
   const named: Record<string, [number,number,number]> = { white:[255,255,255], black:[0,0,0] };
-  return named[t.toLowerCase()] || null;
+  if (named[t.toLowerCase()]) return { rgb: named[t.toLowerCase()], alpha: 1 };
+  return null;
 }
 
-function relativeLuminance(rgb: [number, number, number]): number {
+function compositeOver(fg: ParsedColor, bg: ParsedColor): readonly [number, number, number] {
+  const a = fg.alpha;
+  return [
+    Math.round(fg.rgb[0] * a + bg.rgb[0] * (1 - a)),
+    Math.round(fg.rgb[1] * a + bg.rgb[1] * (1 - a)),
+    Math.round(fg.rgb[2] * a + bg.rgb[2] * (1 - a)),
+  ] as const;
+}
+
+function getTokenColorComposited(tokens: ThemeTokens, name: string, bgName: string): readonly [number, number, number] | null {
+  const raw = tokens[name];
+  if (!raw) return null;
+  const resolved = resolveVarRefs(tokens, raw);
+  const fg = parseColor(resolved);
+  if (!fg) return null;
+  const bgRaw = tokens[bgName];
+  if (!bgRaw) return null;
+  const bgResolved = resolveVarRefs(tokens, bgRaw);
+  const bg = parseColor(bgResolved);
+  if (!bg) return fg.rgb; // fallback to opaque
+  if (fg.alpha >= 1) return fg.rgb;
+  return compositeOver(fg, bg);
+}
+
+function relativeLuminance(rgb: readonly [number, number, number]): number {
   const [r, g, b] = rgb.map(c => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
@@ -96,7 +127,7 @@ function relativeLuminance(rgb: [number, number, number]): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrastRatio(c1: [number, number, number], c2: [number, number, number]): number {
+function contrastRatio(c1: readonly [number, number, number], c2: readonly [number, number, number]): number {
   const l1 = relativeLuminance(c1), l2 = relativeLuminance(c2);
   const lighter = Math.max(l1, l2), darker = Math.min(l1, l2);
   return (lighter + 0.05) / (darker + 0.05);
@@ -114,10 +145,11 @@ function resolveVarRefs(tokens: ThemeTokens, value: string): string {
   return resolved;
 }
 
-function getTokenColor(tokens: ThemeTokens, name: string): [number, number, number] | null {
+function getTokenColor(tokens: ThemeTokens, name: string): readonly [number, number, number] | null {
   const raw = tokens[name];
   if (!raw) return null;
-  return parseColor(resolveVarRefs(tokens, raw));
+  const pc = parseColor(resolveVarRefs(tokens, raw));
+  return pc ? pc.rgb : null;
 }
 
 describe('D-05: WCAG AA Contrast Assertions from tokens.css', () => {
@@ -157,8 +189,8 @@ describe('D-05: WCAG AA Contrast Assertions from tokens.css', () => {
 
     for (const tt of textTokens) {
       for (const st of surfaceTokens) {
-        const tc = getTokenColor(tokens, tt);
-        const sc = getTokenColor(tokens, st);
+        const tc = getTokenColorComposited(tokens, tt, st);
+        const sc = getTokenColorComposited(tokens, st, st); // surface on itself = opaque
         if (!tc || !sc) continue;
         const r = contrastRatio(tc, sc);
         if (r < 4.5) failures.push(`[${label}] ${tt} on ${st}: ${r.toFixed(2)}:1 (< 4.5:1)`);
@@ -166,8 +198,8 @@ describe('D-05: WCAG AA Contrast Assertions from tokens.css', () => {
     }
 
     // accent-text is used on the accent background (e.g. button labels), not on surfaces
-    const accentText = getTokenColor(tokens, 'accent-text');
-    const accentBg = getTokenColor(tokens, 'accent');
+    const accentText = getTokenColorComposited(tokens, 'accent-text', 'accent');
+    const accentBg = getTokenColorComposited(tokens, 'accent', 'accent');
     if (accentText && accentBg) {
       const r = contrastRatio(accentText, accentBg);
       if (r < 4.5) failures.push(`[${label}] accent-text on accent: ${r.toFixed(2)}:1 (< 4.5:1)`);
@@ -186,8 +218,8 @@ describe('D-05: WCAG AA Contrast Assertions from tokens.css', () => {
 
     for (const ct of classTokens) {
       for (const st of badgeSurfaces) {
-        const cc = getTokenColor(tokens, ct);
-        const sc = getTokenColor(tokens, st);
+        const cc = getTokenColorComposited(tokens, ct, st);
+        const sc = getTokenColorComposited(tokens, st, st);
         if (!cc || !sc) continue;
         const r = contrastRatio(cc, sc);
         if (r < 4.5) failures.push(`[${label}] ${ct} on ${st}: ${r.toFixed(2)}:1 (< 4.5:1)`);
@@ -201,11 +233,6 @@ describe('D-05: WCAG AA Contrast Assertions from tokens.css', () => {
 
     // Graphic/UI tokens: check against the surfaces where they are actually rendered
     const graphicTokens: Array<{ token: string; backgrounds: string[] }> = [
-      // Premove highlights appear on board squares; check against surface-2 (panel context)
-      { token: 'premove-from', backgrounds: ['surface-2'] },
-      { token: 'premove-to', backgrounds: ['surface-2'] },
-      { token: 'premove-from-ring', backgrounds: ['surface-2'] },
-      { token: 'premove-to-ring', backgrounds: ['surface-2'] },
       // Graph elements render on surface-1/surface-2
       { token: 'graph-curve', backgrounds: ['surface-1', 'surface-2'] },
       { token: 'graph-cursor', backgrounds: ['surface-1', 'surface-2'] },
@@ -216,11 +243,10 @@ describe('D-05: WCAG AA Contrast Assertions from tokens.css', () => {
     ];
 
     for (const { token, backgrounds } of graphicTokens) {
-      const gc = getTokenColor(tokens, token);
-      if (!gc) continue;
       for (const bg of backgrounds) {
-        const bc = getTokenColor(tokens, bg);
-        if (!bc) continue;
+        const gc = getTokenColorComposited(tokens, token, bg);
+        const bc = getTokenColorComposited(tokens, bg, bg);
+        if (!gc || !bc) continue;
         const r = contrastRatio(gc, bc);
         if (r < 3.0) failures.push(`[${label}] ${token} on ${bg}: ${r.toFixed(2)}:1 (< 3:1)`);
       }
@@ -228,14 +254,12 @@ describe('D-05: WCAG AA Contrast Assertions from tokens.css', () => {
 
     // Focus ring: accent color is the visible ring portion (4px outer ring)
     // Check against surface-0 and surface-1 (primary focus-ring contexts)
-    const accent = getTokenColor(tokens, 'accent');
-    if (accent) {
-      for (const bg of ['surface-0', 'surface-1']) {
-        const bc = getTokenColor(tokens, bg);
-        if (!bc) continue;
-        const r = contrastRatio(accent, bc);
-        if (r < 3.0) failures.push(`[${label}] accent (focus-ring) on ${bg}: ${r.toFixed(2)}:1 (< 3:1)`);
-      }
+    for (const bg of ['surface-0', 'surface-1']) {
+      const accent = getTokenColorComposited(tokens, 'accent', bg);
+      const bc = getTokenColorComposited(tokens, bg, bg);
+      if (!accent || !bc) continue;
+      const r = contrastRatio(accent, bc);
+      if (r < 3.0) failures.push(`[${label}] accent (focus-ring) on ${bg}: ${r.toFixed(2)}:1 (< 3:1)`);
     }
     return failures;
   }

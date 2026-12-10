@@ -190,15 +190,16 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
   const totalGames = (data?.white || 0) + (data?.draws || 0) + (data?.black || 0);
 
   return (
-    <div className="flex flex-col h-full p-4 bg-[var(--surface-1)] text-[var(--text-primary)]">
+    <div data-testid="opening-explorer-panel" className="flex flex-col h-full p-4 bg-[var(--surface-1)] text-[var(--text-primary)]">
       {/* Database selector pills */}
-      <div className="flex gap-1 mb-3" role="radiogroup" aria-label="Database">
+      <div className="flex gap-1 mb-3" role="radiogroup" aria-label="Database" data-testid="explorer-db-group">
         {(['masters', 'lichess'] as const).map(d => (
           <button
             key={d}
             role="radio"
             aria-checked={db === d}
             onClick={() => setDb(d)}
+            data-testid={`explorer-db-${d}`}
             className={`px-2 py-1 text-xs rounded-md transition ${
               db === d ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
             }`}
@@ -210,12 +211,13 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
 
       {/* Speed filter pills (only for Lichess Online) */}
       {db === 'lichess' && (
-        <div className="flex flex-wrap gap-1 mb-3" role="group" aria-label="Speed filter">
+        <div className="flex flex-wrap gap-1 mb-3" role="group" aria-label="Speed filter" data-testid="explorer-speed-group">
           {(['bullet', 'blitz', 'rapid', 'classical'] as const).map(s => (
             <button
               key={s}
               aria-pressed={speeds.includes(s)}
               onClick={() => setSpeeds(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s])}
+              data-testid={`explorer-speed-${s}`}
               className={`px-2 py-1 text-xs rounded-md transition ${
                 speeds.includes(s) ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
               }`}
@@ -248,6 +250,7 @@ export const OpeningExplorerPanel: React.FC<OpeningExplorerPanelProps> = React.m
               <button
                 key={`${m.uci}-${i}`}
                 onClick={() => handleMoveClick(m.uci)}
+                data-testid={`explorer-move-${i}`}
                 className="w-full text-left p-2 rounded hover:bg-[var(--surface-hover)] transition flex items-center gap-2"
                 role="listitem"
                 aria-label={`${m.san}, White ${m.white}, Draw ${m.draws}, Black ${m.black}, Average rating ${m.averageRating}`}
