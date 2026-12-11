@@ -30,7 +30,7 @@ Requirements covered: NFR3-01, NFR3-02, DOC-01, DOC-02, DOC-03.
 ### Documentation Strategy
 - **D-05:** README.md — add v3.0 Release Highlights section at top; integrate premoves into Play Mode section, add Opening Explorer feature section, add EvalGraph pan/zoom/click + tooltips to Analysis UI, add Theme/A11y compliance to accessibility notes — **Reversibility:** reversible — content additions only
 - **D-06:** ARCHITECTURE.md — new dedicated sections per v3.0 feature (Explorer Proxy Route, Premove State Flow, Graph Interaction Layer, A11y/Theme Test Infrastructure) with explicit cross-references to existing patterns (SafeFetcher, JobStore, EnginePool, Importer Architecture, Play Mode Architecture) — **Reversibility:** reversible — documentation only
-- **D-07:** PROGRESS.md — append v3.0 phase summaries (Phases 7-10) matching REQUIREMENTS.md traceability table format; include test counts (418 unit + 77 E2E), bundle size (542.75 KB), performance metrics (ply-step p50 < 17ms at 4 viewports) — **Reversibility:** reversible — documentation only
+- **D-07:** PROGRESS.md — append v3.0 phase summaries (Phases 7-10) matching REQUIREMENTS.md traceability table format; include package- and suite-scoped test counts verified against final Phase 11 runs (not a single aggregate), bundle size (542.75 KB), performance metrics (ply-step p50 < 17ms at 4 viewports) — **Reversibility:** reversible — documentation only
 
 ### Test Baseline & CI
 - **D-08:** Update `test-baseline.json` in-phase as the final step so CI passes with new test counts immediately — **Reversibility:** reversible — baseline is regenerated from actual test run
@@ -38,6 +38,16 @@ Requirements covered: NFR3-01, NFR3-02, DOC-01, DOC-02, DOC-03.
 
 ### Release Gate
 - **D-10:** Release ready = CI green (`pnpm typecheck && pnpm lint && pnpm test` including `check-test-counts.mjs`) + docs updated (README, ARCHITECTURE, PROGRESS) + manual smoke of 3 key flows (Analysis→Review, Play Mode with premove, Import) → tag `v3.0.0` — **Reversibility:** one-way — tag is immutable; smoke is a manual gate
+
+### Stale Status Reconciliation (Phase 11 Plan Requirement)
+- **D-11:** Phase 11 plan MUST include reconciling stale completion statuses in ROADMAP.md and REQUIREMENTS.md with evidence before changing any status. Specifically:
+  - Phase 8: ROADMAP.md shows "4/5 plans executed" — verify actual status vs remaining GAP plan
+  - Phase 9: ROADMAP.md shows "5/5 plans" complete — verify against REQUIREMENTS.md P13-01..P13-05
+  - R7-02 (tooltip classification/coach rows), R7-03 (tooltip <100ms + collision-aware): REQUIREMENTS.md shows Pending — confirm actual implementation state
+  - NFR1-02 (first-load JS < 610,092 B): REQUIREMENTS.md shows Pending — confirm bundle budget passes (542.75 KB)
+  - NFR2-02 (full keyboard nav), NFR2-03 (ARIA live announcements): REQUIREMENTS.md shows Pending — confirm D-06/D-12..D-15 coverage
+  - **Evidence required:** Each status change must reference passing tests, commits, or measurable proof — no status changes on assumption
+  - **Reversibility:** reversible — documentation correction only
 
 ### the agent's Discretion
 - Exact test scenario details within each dedicated spec (e.g., which specific graph interactions to test in `eval-graph.spec.ts`)
@@ -83,7 +93,7 @@ Requirements covered: NFR3-01, NFR3-02, DOC-01, DOC-02, DOC-03.
 - `apps/web/src/styles/tokens.css` — design tokens for all themes (dark/light/board themes)
 - `apps/web/src/app/page.tsx` — central announcer mount, theme toggle, Profiler wrappers
 - `apps/server/src/routes/play.ts` — POST /api/play/move endpoint
-- `apps/server/src/routes/import.ts` — explorer proxy route pattern
+- `apps/server/src/routes/explorer.ts` — explorer proxy route (GET /api/explorer with SafeFetcher, SQLite cache, 7-day TTL)
 
 </canonical_refs>
 
