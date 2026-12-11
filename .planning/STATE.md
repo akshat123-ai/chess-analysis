@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v3.0
 milestone_name: Full Release
-current_phase: 10
-current_phase_name: Theme Parity, Accessibility & Performance
-status: completed
-stopped_at: Phase 10 complete + audit fixes — all verification gates green
-last_updated: "2026-12-10T22:20:00.000Z"
-last_activity: 2026-12-10
-last_activity_desc: Phase 10 complete + audit: NFR1-03 gesture proof now uses real Playwright wheel/drag events (zero EvalGraph commits mid-gesture); test typechecking restored (tsconfig.json includes tests); D-04 no-hex covers CoachCard/EngineControls/tokens.css; D-06 keyboard nav extended to OpeningExplorerPanel (DB radios, speed pills, moves) and graph points (Tab/Enter/Arrows); 10-02-SUMMARY.md created; all gates green
-state_head: fdd2086a7b3c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2
+current_phase: 11
+current_phase_name: Integration Testing, Docs & Release
+status: context gathered
+stopped_at: Phase 11 context captured — ready for planning
+last_updated: "2026-12-11T23:50:00.000Z"
+last_activity: 2026-12-11
+last_activity_desc: Phase 11 context gathered — 4 gray areas discussed: E2E Happy-Path Scope (dedicated specs, mocked API + 1 smoke, DOM+State+ARIA assertions, stabilize all legacy), Documentation Strategy (structured per-file with highlights, cross-referenced ARCHITECTURE, metrics in PROGRESS), Test Baseline & CI (update baseline in-phase, 2-viewport matrix), Release Gate (CI + docs + manual smoke 3 flows → tag v3.0.0)
+state_head: 33129fcb7a8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3
 progress:
   total_phases: 5
   completed_phases: 3
@@ -104,10 +104,10 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: 10 (Theme Parity, Accessibility & Performance) — COMPLETED
-Plan: 4 of 5 (10-01 through 10-06 complete)
-Status: All v3.0 components render correctly in both themes, pass WCAG 2.1 AA, and meet performance budgets (ply-step p50 < 17ms, bundle < 610,092 B). 15 locked decisions (D-01..D-15) implemented exactly.
-Last activity: 2026-12-10 — Phase 10 complete (16 tasks, 11 commits, 416 unit + 77 E2E tests passing)
+Phase: 11 (Integration Testing, Docs & Release) — CONTEXT GATHERED
+Plan: 0 of TBD
+Status: Phase 10 complete (all verification gates green). Phase 11 context captured with 4 implementation decisions: E2E Happy-Path Scope, Documentation Strategy, Test Baseline & CI, Release Gate.
+Last activity: 2026-12-11 — Phase 11 context gathered (4 gray areas discussed, CONTEXT.md + DISCUSSION-LOG.md committed)
 
 Progress: [█████░░░░░] 48%
 
