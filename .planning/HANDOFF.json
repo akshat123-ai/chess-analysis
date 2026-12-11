@@ -1,0 +1,74 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-11T19:21:41.739Z",
+  "phase": "11",
+  "phase_name": "integration-testing-docs-release",
+  "phase_dir": ".planning/phases/11-integration-testing-docs-release",
+  "plan": { "current_plan": 4, "plans_total": 4, "plan_status": "revised_needing_3rd_pass_fixes" },
+  "task": { "current_task": 0, "tasks_total": 11, "note": "No tasks executed yet — still in plan-phase" },
+  "status": "paused",
+  "workflow": "gsd-plan-phase",
+  "workflow_step": "revision_pass_3_incomplete",
+  "completed_tasks": [],
+  "remaining_tasks": [],
+  "plan_files": [
+    { "id": "11-01", "wave": 1, "tasks": 3, "files_modified": 4, "structure": "valid" },
+    { "id": "11-02", "wave": 2, "tasks": 3, "files_modified": 6, "structure": "valid" },
+    { "id": "11-03", "wave": 3, "tasks": 3, "files_modified": 5, "structure": "valid" },
+    { "id": "11-04", "wave": 4, "tasks": 2, "files_modified": 2, "structure": "INVALID — Task 2 missing checkpoint schema" }
+  ],
+  "checker_history": [
+    { "round": 1, "blockers": 5, "warnings": 1, "info": 2 },
+    { "round": 2, "blockers": 1, "warnings": 3, "info": 3, "planner_revision": 2 }
+  ],
+  "outstanding_checker_findings": [
+    {
+      "severity": "blocker",
+      "plan": "11-04",
+      "task": 2,
+      "issue": "checkpoint:human-verify task missing <resume-signal>, <what-built>, <how-to-verify> elements",
+      "fix_hint": "Add the three checkpoint-schema elements to 11-04 Task 2"
+    },
+    {
+      "severity": "warning",
+      "plan": "all",
+      "issue": "[VALIDATED:...] records use target-command form but targets don't exist at plan time (11-01/11-02 create spec files); re-record as validate-only form or [UNVALIDATABLE: reason]",
+      "fix_hint": "See planner-verify-command-validation.md notation contract"
+    },
+    {
+      "severity": "warning",
+      "plan": "11-VALIDATION.md",
+      "issue": "Per-task verification map lists 11-01-01..08 spanning waves 1-4 inside plan 01; revised plans are 3/3/3/2 across plans 01-04",
+      "fix_hint": "Regenerate map to match revised plans"
+    }
+  ],
+  "blockers": [
+    {
+      "description": "3rd planner revision (ses_d9976f72bffeIIBmm2RLYzxJez) dispatched but result unknown — conversation ended before it completed",
+      "type": "external",
+      "workaround": "Re-dispatch a narrow planner revision with the 3 outstanding fixes, or apply fixes manually"
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    { "action": "None — all fixes are mechanical (add 3 XML elements, reword VALIDATED records, regenerate map)", "context": "No human decision needed", "blocking": false }
+  ],
+  "decisions": [
+    { "decision": "D-01 through D-11 locked from discuss-phase", "rationale": "User decisions in 11-CONTEXT.md", "phase": "11" },
+    { "decision": "4-plan wave structure (11-01 tracer → 11-02 execute → 11-03 docs → 11-04 release gate)", "rationale": "Tracer-first decomposition with serial wave chain", "phase": "11" }
+  ],
+  "uncommitted_files": [
+    "M .planning/ROADMAP.md",
+    "M .planning/phases/11-integration-testing-docs-release/11-RESEARCH.md",
+    "?? .planning/agent-history.json",
+    "?? .planning/current-agent-id.txt",
+    "?? .planning/phases/11-integration-testing-docs-release/11-01-PLAN.md",
+    "?? .planning/phases/11-integration-testing-docs-release/11-02-PLAN.md",
+    "?? .planning/phases/11-integration-testing-docs-release/11-03-PLAN.md",
+    "?? .planning/phases/11-integration-testing-docs-release/11-04-PLAN.md",
+    "?? .planning/phases/11-integration-testing-docs-release/11-PATTERNS.md",
+    "?? .planning/phases/11-integration-testing-docs-release/11-VALIDATION.md"
+  ],
+  "next_action": "Apply the 3 remaining fixes (11-04 checkpoint schema, VALIDATED records, VALIDATION.md map), commit all plan files, then run final plan-checker pass. If clean, proceed to /gsd-execute-phase 11.",
+  "context_notes": "Phase 11 is a test/documentation/release-gate phase with no new user-facing features. All 11 user decisions are locked. The 4 plans cover: (1) tracer E2E specs + stub deletion, (2) full spec expansion + legacy stabilization, (3) docs updates + status reconciliation, (4) baseline update + release gate. The only remaining blocker is 11-04 Task 2's checkpoint schema (3 missing XML elements). The 2nd checker pass found 1 blocker + 3 warnings; the 3rd revision was dispatched but its result is unknown."
+}
