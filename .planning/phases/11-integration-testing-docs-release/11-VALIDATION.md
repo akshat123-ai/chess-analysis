@@ -43,14 +43,14 @@ created: "2026-12-11"
 | 11-01-01 | 01 | 1 | NFR3-02a | — | N/A | E2E | `npx playwright test apps/web/test/eval-graph.spec.ts` | ❌ W0 | ⬜ pending |
 | 11-01-02 | 01 | 1 | NFR3-02b | — | N/A | E2E | `npx playwright test apps/web/test/premoves.spec.ts --project=chromium` | ❌ W0 | ⬜ pending |
 | 11-01-03 | 01 | 1 | NFR3-02c | — | N/A | E2E | `npx playwright test apps/web/test/opening-explorer.spec.ts --project=chromium` | ❌ W0 | ⬜ pending |
-| 11-02-01 | 02 | 2 | NFR3-02d | — | N/A | E2E | `npx playwright test apps/web/test/eval-graph.spec.ts` | ✅ | ⬜ pending |
-| 11-02-02 | 02 | 2 | NFR3-02d | — | N/A | E2E | `npx playwright test apps/web/test/premoves.spec.ts --project=chromium` | ✅ | ⬜ pending |
-| 11-02-03 | 02 | 2 | NFR3-02d | — | N/A | E2E | `npx playwright test apps/web/test/opening-explorer.spec.ts apps/web/test/analysis.spec.ts apps/web/test/import.spec.ts apps/web/test/ux-play.spec.ts --project=chromium` | ✅ | ⬜ pending |
-| 11-03-01 | 03 | 3 | DOC-01 | — | N/A | Docs | `test -f README.md && grep -q "v3.0 Release Highlights" README.md && grep -q "Premoves" README.md && grep -q "Opening Explorer" README.md && grep -q "Interactive Eval Graph" README.md && grep -q "WCAG 2.1 AA" README.md` | ❌ | ⬜ pending |
-| 11-03-02 | 03 | 3 | DOC-02 | — | N/A | Docs | `test -f docs/ARCHITECTURE.md && grep -q "Explorer Proxy Route" docs/ARCHITECTURE.md && grep -q "Premove State Flow" docs/ARCHITECTURE.md && grep -q "Graph Interaction Layer" docs/ARCHITECTURE.md && grep -q "A11y/Theme Test Infrastructure" docs/ARCHITECTURE.md && grep -q "SafeFetcher" docs/ARCHITECTURE.md && grep -q "EnginePool" docs/ARCHITECTURE.md && grep -q "JobStore" docs/ARCHITECTURE.md` | ❌ | ⬜ pending |
-| 11-03-03 | 03 | 3 | DOC-03, D-11 | — | N/A | Docs | `test -f docs/PROGRESS.md && test -f .planning/ROADMAP.md && test -f .planning/REQUIREMENTS.md && grep -q "R7-02.*Complete" .planning/REQUIREMENTS.md && grep -q "R7-03.*Complete" .planning/REQUIREMENTS.md && grep -q "NFR1-02.*Complete" .planning/REQUIREMENTS.md && grep -q "NFR2-02.*Complete" .planning/REQUIREMENTS.md && grep -q "NFR2-03.*Complete" .planning/REQUIREMENTS.md` | ❌ | ⬜ pending |
-| 11-04-01 | 04 | 4 | NFR3-01 | T-11-02 | Baseline integrity | CI | `pnpm typecheck && pnpm lint && pnpm test` | ✅ | ⬜ pending |
-| 11-04-02 | 04 | 4 | NFR3-01 | — | N/A | Manual | Human smoke checklist (Analysis→Review, Play Mode w/ premove, Import) | ❌ | ⬜ pending |
+| 11-02-01 | 02 | 2 | NFR3-02a | — | N/A | E2E | `npx playwright test apps/web/test/eval-graph.spec.ts` | ❌ W0 | ⬜ pending |
+| 11-02-02 | 02 | 2 | NFR3-02b | — | N/A | E2E | `npx playwright test apps/web/test/premoves.spec.ts --project=chromium` | ❌ W0 | ⬜ pending |
+| 11-02-03 | 02 | 2 | NFR3-02c, NFR3-02d | T-11-04, T-11-05 | N/A | E2E | `npx playwright test apps/web/test/opening-explorer.spec.ts apps/web/test/analysis.spec.ts apps/web/test/import.spec.ts apps/web/test/ux-play.spec.ts --project=chromium` | mixed (1 ❌ W0, 3 ✅) | ⬜ pending |
+| 11-03-01 | 03 | 3 | DOC-01 | — | N/A | content check | `test -f README.md && grep -q "v3.0 Release Highlights" README.md && grep -q "Premoves" README.md && grep -q "Opening Explorer" README.md && grep -q "Interactive Eval Graph" README.md && grep -q "WCAG 2.1 AA" README.md` | ✅ | ⬜ pending |
+| 11-03-02 | 03 | 3 | DOC-02 | — | N/A | content check | `test -f docs/ARCHITECTURE.md && grep -q "Explorer Proxy Route" docs/ARCHITECTURE.md && grep -q "Premove State Flow" docs/ARCHITECTURE.md && grep -q "Graph Interaction Layer" docs/ARCHITECTURE.md && grep -q "A11y/Theme Test Infrastructure" docs/ARCHITECTURE.md && grep -q "SafeFetcher" docs/ARCHITECTURE.md && grep -q "EnginePool" docs/ARCHITECTURE.md && grep -q "JobStore" docs/ARCHITECTURE.md` | ✅ | ⬜ pending |
+| 11-03-03 | 03 | 3 | DOC-03 | — | N/A | content check | `test -f docs/PROGRESS.md && test -f .planning/ROADMAP.md && test -f .planning/REQUIREMENTS.md && grep -q "R7-02.*Complete" .planning/REQUIREMENTS.md && grep -q "R7-03.*Complete" .planning/REQUIREMENTS.md && grep -q "NFR1-02.*Complete" .planning/REQUIREMENTS.md && grep -q "NFR2-02.*Complete" .planning/REQUIREMENTS.md && grep -q "NFR2-03.*Complete" .planning/REQUIREMENTS.md` | ✅ | ⬜ pending |
+| 11-04-01 | 04 | 4 | NFR3-01, NFR3-02 | T-11-02 | Baseline integrity | CI | `pnpm typecheck && pnpm lint && pnpm test` | ✅ | ⬜ pending |
+| 11-04-02 | 04 | 4 | D-10 | — | N/A | manual smoke | — (human-check: 3-flow manual smoke) | — | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
