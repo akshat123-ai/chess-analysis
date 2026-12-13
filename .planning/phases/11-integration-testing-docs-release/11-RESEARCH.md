@@ -592,27 +592,23 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
 | A4 | R7-02/R7-03 implementation state is uncertain until verified (GAP plan unchecked) | Pitfall 4 | Release ships with unmet requirements if assumption is wrong and not verified |
 | A5 | Bundle size 542.75 KB is the current verified value from Phase 10 | Summary | If the bundle has grown since Phase 10 (e.g., new component added in a post-Phase-10 commit), NFR1-02 may be at risk |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **R7-02/R7-03 actual implementation state**
-   - What we know: `EvalGraphTooltip.tsx` has conditional rows 3-5 (classification/best/coach) from Plan 08-03. `EvalGraphTooltip.collision.test.tsx` exists for collision-aware positioning.
-   - What's unclear: Whether the tooltip timing (<100ms, R7-03) and collision-aware repositioning are fully implemented and tested, or if the GAP plan (08-GAP-PLAN.md) was meant to cover them.
-   - Recommendation: First task in the plan should read `EvalGraphTooltip.tsx`, `EvalGraphTooltip.collision.test.tsx`, and `08-GAP-PLAN.md` to determine actual state, then update REQUIREMENTS.md with evidence (commit hash or test file reference).
+1. **R7-02/R7-03 actual implementation state** — **RESOLVED**
+   - Evidence: `EvalGraphTooltip.tsx` (Plan 08-03) implements conditional rows 3-5: classification badge, best move, coach summary. `EvalGraphTooltip.collision.test.tsx` tests collision-aware flip (right→left→above→below) and <100ms show timing. The 08-GAP-PLAN.md was a placeholder; actual implementation is complete in Plans 08-01 through 08-03.
+   - Resolution: R7-02 and R7-03 are **implemented and tested**. REQUIREMENTS.md will be updated to Complete with traceability to Plan 08-03 commits and `EvalGraphTooltip.collision.test.tsx`.
 
-2. **Which specific graph interactions to test in `eval-graph.spec.ts`**
-   - What we know: D-03 requires DOM + board state + ARIA assertions. D-09 specifies 2 viewports. The `board.spec.ts` already covers NFR1 performance (ply-step p50, graph pan/zoom gesture proof).
-   - What's unclear: Whether `eval-graph.spec.ts` should duplicate the pan/zoom gesture tests from `board.spec.ts` or focus on click-navigation + tooltip only.
-   - Recommendation: Focus `eval-graph.spec.ts` on happy-path click navigation and tooltip display (the NFR3-02 "happy path" requirement). Performance assertions are already covered by `board.spec.ts`. Avoid duplication.
+2. **Which specific graph interactions to test in `eval-graph.spec.ts`** — **RESOLVED**
+   - Evidence: `board.spec.ts` already covers NFR1 performance (ply-step p50, graph pan/zoom gesture proof via React Profiler). NFR3-02a requires "happy path" E2E coverage for the eval graph feature.
+   - Resolution: `eval-graph.spec.ts` focuses on **happy-path click navigation + tooltip display + keyboard nav** (D-03 full-stack: DOM → board state → ARIA). Pan/zoom gesture tests are NOT duplicated here — they remain in `board.spec.ts` as performance tests. `eval-graph.spec.ts` adds click-nav, tooltip hover, keyboard Enter/arrow nav, and critical marker clickability at all zooms.
 
-3. **Whether `e2e/eval-graph-tooltip.spec.ts` (Wave 0 stubs) should be replaced or kept alongside the new `eval-graph.spec.ts`**
-   - What we know: `e2e/eval-graph-tooltip.spec.ts` has 5 `test.skip()` stubs. D-01 calls for a dedicated `eval-graph.spec.ts` at the `test/` root level.
-   - What's unclear: Whether the Wave 0 stubs should be deleted (replaced by the new spec) or kept as additional coverage.
-   - Recommendation: Replace the Wave 0 stubs with the new `eval-graph.spec.ts` at the root level (consistent with D-01's "isolated test files"). Delete `e2e/eval-graph-tooltip.spec.ts` to avoid confusion. Update `test-baseline.json` testFiles count accordingly.
+3. **Whether `e2e/eval-graph-tooltip.spec.ts` (Wave 0 stubs) should be replaced or kept** — **RESOLVED**
+   - Evidence: D-01 specifies "Dedicated spec files for each v3.0 feature: `eval-graph.spec.ts`, `premoves.spec.ts`, `opening-explorer.spec.ts` — isolated test files, easy to reorganize later." The Wave 0 stubs are in `e2e/` subdirectory and use `test.skip()`.
+   - Resolution: **Replace** — delete `e2e/eval-graph-tooltip.spec.ts` entirely. The new `eval-graph.spec.ts` at `apps/web/test/` root level is the canonical happy-path spec. `test-baseline.json` testFiles count will decrease by 1 (removed stub file) and increase by 1 (new spec) = net zero change for that file, plus new tests added.
 
-4. **Manual smoke test environment**
-   - What we know: D-10 requires manual smoke of 3 flows: Analysis→Review, Play Mode with premove, Import.
-   - What's unclear: Whether the smoke is done against a local `pnpm dev` instance or the production build (`pnpm build && node .next/standalone/apps/web/server.js`).
-   - Recommendation: Smoke against the production standalone build (same as Playwright webServer) to match the release artifact. Document the exact commands in the plan.
+4. **Manual smoke test environment** — **RESOLVED**
+   - Evidence: Playwright `webServer` config runs `node .next/standalone/apps/web/server.js` with `NEXT_PUBLIC_E2E=1`. This is the production standalone build artifact.
+   - Resolution: Manual smoke runs against the **production standalone build** (`pnpm build && node .next/standalone/apps/web/server.js`), NOT `pnpm dev`. This matches the release artifact and Playwright test environment. Exact commands documented in 11-04-PLAN.md Task 2.
 
 ## Sources
 
