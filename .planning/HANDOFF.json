@@ -1,74 +1,49 @@
 {
   "version": "1.0",
-  "timestamp": "2026-12-11T19:21:41.739Z",
+  "timestamp": "2026-12-14T00:00:00.000Z",
   "phase": "11",
   "phase_name": "integration-testing-docs-release",
   "phase_dir": ".planning/phases/11-integration-testing-docs-release",
-  "plan": { "current_plan": 4, "plans_total": 4, "plan_status": "revised_needing_3rd_pass_fixes" },
-  "task": { "current_task": 0, "tasks_total": 11, "note": "No tasks executed yet — still in plan-phase" },
+  "workflow": "user-directed plan fixes (hold before /gsd-execute-phase 11)",
+  "workflow_step": "fix_parts_2_to_4_pending",
   "status": "paused",
-  "workflow": "gsd-plan-phase",
-  "workflow_step": "revision_pass_3_incomplete",
-  "completed_tasks": [],
-  "remaining_tasks": [],
   "plan_files": [
-    { "id": "11-01", "wave": 1, "tasks": 3, "files_modified": 4, "structure": "valid" },
-    { "id": "11-02", "wave": 2, "tasks": 3, "files_modified": 6, "structure": "valid" },
-    { "id": "11-03", "wave": 3, "tasks": 3, "files_modified": 5, "structure": "valid" },
-    { "id": "11-04", "wave": 4, "tasks": 2, "files_modified": 2, "structure": "INVALID — Task 2 missing checkpoint schema" }
+    { "id": "11-01", "wave": 1, "tasks": 3, "structure": "valid (checker-passed 2026-12-13)" },
+    { "id": "11-02", "wave": 2, "tasks": 3, "structure": "valid (checker-passed 2026-12-13)" },
+    { "id": "11-03", "wave": 3, "tasks": 3, "structure": "valid (checker-passed 2026-12-13)" },
+    { "id": "11-04", "wave": 4, "tasks": 2, "structure": "valid (checker-passed 2026-12-13)" }
   ],
-  "checker_history": [
-    { "round": 1, "blockers": 5, "warnings": 1, "info": 2 },
-    { "round": 2, "blockers": 1, "warnings": 3, "info": 3, "planner_revision": 2 }
+  "user_fix_list_status": [
+    { "part": 1, "title": "Clean workspace & commit pending metadata", "status": "DONE (ROADMAP 0/4 committed 27b7757; .continue-here.md deletion deferred to pre-execution)" },
+    { "part": 2, "title": "Fix Playwright invocation & E2E scope (11-01/11-02/11-04)", "status": "NOT STARTED" },
+    { "part": 3, "title": "Fix wrong data-testids (11-02)", "status": "NOT STARTED" },
+    { "part": 4, "title": "Fix baseline extraction & Windows verify commands (11-04/11-03)", "status": "NOT STARTED" }
   ],
-  "outstanding_checker_findings": [
-    {
-      "severity": "blocker",
-      "plan": "11-04",
-      "task": 2,
-      "issue": "checkpoint:human-verify task missing <resume-signal>, <what-built>, <how-to-verify> elements",
-      "fix_hint": "Add the three checkpoint-schema elements to 11-04 Task 2"
-    },
-    {
-      "severity": "warning",
-      "plan": "all",
-      "issue": "[VALIDATED:...] records use target-command form but targets don't exist at plan time (11-01/11-02 create spec files); re-record as validate-only form or [UNVALIDATABLE: reason]",
-      "fix_hint": "See planner-verify-command-validation.md notation contract"
-    },
-    {
-      "severity": "warning",
-      "plan": "11-VALIDATION.md",
-      "issue": "Per-task verification map lists 11-01-01..08 spanning waves 1-4 inside plan 01; revised plans are 3/3/3/2 across plans 01-04",
-      "fix_hint": "Regenerate map to match revised plans"
-    }
-  ],
+  "verified_facts": "All facts (commands, config, data-testids with line refs, baseline numbers, test file inventory) are recorded in .continue-here.md — do not re-research",
   "blockers": [
     {
-      "description": "3rd planner revision (ses_d9976f72bffeIIBmm2RLYzxJez) dispatched but result unknown — conversation ended before it completed",
-      "type": "external",
-      "workaround": "Re-dispatch a narrow planner revision with the 3 outstanding fixes, or apply fixes manually"
+      "description": "a5-layout-and-visual.spec.ts handling unresolved: no testIgnore in playwright.config.ts; Phase 10 artifacts contradict (10-06-SUMMARY says 17 tests pass, 10-06-PLAN says suite green without it; 10-RESEARCH L621: D-03 decision = human-review screenshots only, no gate, Windows flake)",
+      "type": "technical",
+      "workaround": "Run a5 locally once tomorrow (background) or check __screenshots__ baselines exist; then encode exclusion-or-keep in plans so pnpm test runs green in 11-04"
+    },
+    {
+      "description": "explorer.spec.ts vs planned opening-explorer.spec.ts overlap unresolved",
+      "type": "technical",
+      "workaround": "Read e2e/explorer.spec.ts tomorrow; scope new spec to uncovered paths or trim analog"
     }
   ],
   "async_jobs": [],
-  "human_actions_pending": [
-    { "action": "None — all fixes are mechanical (add 3 XML elements, reword VALIDATED records, regenerate map)", "context": "No human decision needed", "blocking": false }
-  ],
+  "human_actions_pending": [],
   "decisions": [
-    { "decision": "D-01 through D-11 locked from discuss-phase", "rationale": "User decisions in 11-CONTEXT.md", "phase": "11" },
-    { "decision": "4-plan wave structure (11-01 tracer → 11-02 execute → 11-03 docs → 11-04 release gate)", "rationale": "Tracer-first decomposition with serial wave chain", "phase": "11" }
+    { "decision": "D-01..D-11 locked from 11-CONTEXT.md", "rationale": "User decisions, non-negotiable", "phase": "11" },
+    { "decision": "Plans passed plan-checker 2026-12-13 with 0 issues", "rationale": "Static verification complete; user's integration-level findings supersede and must be applied before execution", "phase": "11" }
   ],
   "uncommitted_files": [
-    "M .planning/ROADMAP.md",
-    "M .planning/phases/11-integration-testing-docs-release/11-RESEARCH.md",
-    "?? .planning/agent-history.json",
-    "?? .planning/current-agent-id.txt",
-    "?? .planning/phases/11-integration-testing-docs-release/11-01-PLAN.md",
-    "?? .planning/phases/11-integration-testing-docs-release/11-02-PLAN.md",
-    "?? .planning/phases/11-integration-testing-docs-release/11-03-PLAN.md",
-    "?? .planning/phases/11-integration-testing-docs-release/11-04-PLAN.md",
-    "?? .planning/phases/11-integration-testing-docs-release/11-PATTERNS.md",
-    "?? .planning/phases/11-integration-testing-docs-release/11-VALIDATION.md"
+    "M .planning/phases/11-integration-testing-docs-release/.continue-here.md",
+    "?? .planning/HANDOFF.json",
+    "?? .planning/agent-history.json (leave uncommitted)",
+    "?? .planning/current-agent-id.txt (leave uncommitted)"
   ],
-  "next_action": "Apply the 3 remaining fixes (11-04 checkpoint schema, VALIDATED records, VALIDATION.md map), commit all plan files, then run final plan-checker pass. If clean, proceed to /gsd-execute-phase 11.",
-  "context_notes": "Phase 11 is a test/documentation/release-gate phase with no new user-facing features. All 11 user decisions are locked. The 4 plans cover: (1) tracer E2E specs + stub deletion, (2) full spec expansion + legacy stabilization, (3) docs updates + status reconciliation, (4) baseline update + release gate. The only remaining blocker is 11-04 Task 2's checkpoint schema (3 missing XML elements). The 2nd checker pass found 1 blocker + 3 warnings; the 3rd revision was dispatched but its result is unknown."
+  "next_action": "Read .continue-here.md USER'S FIX LIST + VERIFIED FACTS sections; execute parts 2-4 (Playwright command rewrite, data-testid fixes, baseline/node-e/Windows fixes); investigate a5 + explorer.spec.ts; commit; delete .continue-here.md; report ready for /gsd-execute-phase 11",
+  "context_notes": "User found real integration defects the static checker missed: npx playwright at repo root resolves wrong cwd/config (must use pnpm --filter @chess/web exec playwright test with test/-relative paths); plan testids don't match components (graph-zoom-in/out/reset, graph-marker-ply-{ply}, play-premove-notice; no explorer-attribution testid); plan's jq reads .data.suites but JSON is top-level suites/stats; 11-03 verify commands are bash-only on a Windows PowerShell machine; vitest baselines also stale (all 5 packages must update in 11-04). Every fact verified by grep/read today and recorded with line refs."
 }
