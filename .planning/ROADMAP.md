@@ -149,7 +149,13 @@ Plans:
   3. README.md reflects v3.0 features (interactive eval graph, premoves, opening explorer, theme parity/accessibility)
   4. ARCHITECTURE.md documents the explorer proxy route, premove state flow, graph interaction layer, and a11y/theme test infrastructure
   5. PROGRESS.md reflects v2.0 + v3.0 completion status
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 11-01-PLAN.md — Tracer: eval-graph.spec.ts happy path + scaffold premoves/opening-explorer specs + delete Wave 0 stub
+- [ ] 11-02-PLAN.md — Expand: full happy-path coverage for all 3 new v3.0 specs + stabilize 3 legacy E2E specs
+- [ ] 11-03-PLAN.md — Docs: README/ARCHITECTURE/PROGRESS updates + ROADMAP/REQUIREMENTS status reconciliation
+- [ ] 11-04-PLAN.md — Gate: test-baseline.json update + full CI green + manual smoke → release ready
 
 ## Progress
 
@@ -163,4 +169,4 @@ Plans:
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 4/5 | In Progress | 2026-12-06 (Waves 0-2) |
 | 9. Play-Mode Premoves | v3.0 | 5/5 | Complete | 2026-12-08 |
 | 10. Theme Parity, A11y & Performance | v3.0 | 6/6 | Complete | 2026-12-10 |
-| 11. Integration Testing & Docs | v3.0 | 0/TBD | Not started | - |
+| 11. Integration Testing & Docs | v3.0 | 0/4 | Not started | - |
