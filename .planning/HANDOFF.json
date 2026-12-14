@@ -1,49 +1,35 @@
 {
   "version": "1.0",
-  "timestamp": "2026-12-14T00:00:00.000Z",
+  "timestamp": "2026-12-14T08:00:00.000Z",
   "phase": "11",
   "phase_name": "integration-testing-docs-release",
   "phase_dir": ".planning/phases/11-integration-testing-docs-release",
-  "workflow": "user-directed plan fixes (hold before /gsd-execute-phase 11)",
-  "workflow_step": "fix_parts_2_to_4_pending",
-  "status": "paused",
+  "workflow": "fix-list-applied — ready for /gsd-execute-phase 11",
+  "workflow_step": "all_fixes_applied",
+  "status": "ready",
   "plan_files": [
-    { "id": "11-01", "wave": 1, "tasks": 3, "structure": "valid (checker-passed 2026-12-13)" },
-    { "id": "11-02", "wave": 2, "tasks": 3, "structure": "valid (checker-passed 2026-12-13)" },
-    { "id": "11-03", "wave": 3, "tasks": 3, "structure": "valid (checker-passed 2026-12-13)" },
-    { "id": "11-04", "wave": 4, "tasks": 2, "structure": "valid (checker-passed 2026-12-13)" }
+    { "id": "11-01", "wave": 1, "tasks": 3, "structure": "valid (checker-passed 2026-12-13; fix-list applied 2c34cbb)" },
+    { "id": "11-02", "wave": 2, "tasks": 3, "structure": "valid (checker-passed 2026-12-13; fix-list applied 2c34cbb)" },
+    { "id": "11-03", "wave": 3, "tasks": 3, "structure": "valid (checker-passed 2026-12-13; fix-list applied 2c34cbb)" },
+    { "id": "11-04", "wave": 4, "tasks": 2, "structure": "valid (checker-passed 2026-12-13; fix-list applied 2c34cbb)" }
   ],
   "user_fix_list_status": [
-    { "part": 1, "title": "Clean workspace & commit pending metadata", "status": "DONE (ROADMAP 0/4 committed 27b7757; .continue-here.md deletion deferred to pre-execution)" },
-    { "part": 2, "title": "Fix Playwright invocation & E2E scope (11-01/11-02/11-04)", "status": "NOT STARTED" },
-    { "part": 3, "title": "Fix wrong data-testids (11-02)", "status": "NOT STARTED" },
-    { "part": 4, "title": "Fix baseline extraction & Windows verify commands (11-04/11-03)", "status": "NOT STARTED" }
+    { "part": 1, "title": "Clean workspace & commit pending metadata", "status": "DONE — ROADMAP 0/4 committed 27b7757, .continue-here.md deleted" },
+    { "part": 2, "title": "Fix Playwright invocation & E2E scope (11-01/11-02/11-04)", "status": "DONE — all npx playwright test apps/web/test/... replaced with pnpm --filter @chess/web exec playwright test test/...; build guard added; a5 + explorer.spec.ts reconciliation encoded in Task 3" },
+    { "part": 3, "title": "Fix wrong data-testids (11-02)", "status": "DONE — graph-zoom-in/out/reset/level, graph-marker-ply-{ply}, play-premove-notice fixed; explorer-attribution mapped to href selector; verify-before-writing instruction added" },
+    { "part": 4, "title": "Fix baseline extraction & Windows verify commands (11-04/11-03)", "status": "DONE — jq .data.suites replaced with node top-level suites.length/stats.expected; all 5 packages baseline logic updated; bash test -f && grep -q replaced with node -e; PowerShell env setup documented" }
   ],
-  "verified_facts": "All facts (commands, config, data-testids with line refs, baseline numbers, test file inventory) are recorded in .continue-here.md — do not re-research",
-  "blockers": [
-    {
-      "description": "a5-layout-and-visual.spec.ts handling unresolved: no testIgnore in playwright.config.ts; Phase 10 artifacts contradict (10-06-SUMMARY says 17 tests pass, 10-06-PLAN says suite green without it; 10-RESEARCH L621: D-03 decision = human-review screenshots only, no gate, Windows flake)",
-      "type": "technical",
-      "workaround": "Run a5 locally once tomorrow (background) or check __screenshots__ baselines exist; then encode exclusion-or-keep in plans so pnpm test runs green in 11-04"
-    },
-    {
-      "description": "explorer.spec.ts vs planned opening-explorer.spec.ts overlap unresolved",
-      "type": "technical",
-      "workaround": "Read e2e/explorer.spec.ts tomorrow; scope new spec to uncovered paths or trim analog"
-    }
+  "resolved_blockers": [
+    { "description": "a5-layout-and-visual.spec.ts handling", "resolution": "Kept IN pnpm test gate; plans encode --update-snapshots + human-review path (Phase 10 D-03 precedent); no testIgnore needed" },
+    { "description": "explorer.spec.ts vs opening-explorer.spec.ts overlap", "resolution": "Task 3 Part B encodes reconciliation: identify unique coverage, fix selectors if kept or delete if fully duplicated" },
+    { "description": "e2e/ flow specs (phase2/5/6) failing with Connection refused", "resolution": "Task 3 Part F encodes backend lifecycle via server-helper; delete or fix approach per evidence" }
   ],
+  "blockers": [],
   "async_jobs": [],
   "human_actions_pending": [],
   "decisions": [
     { "decision": "D-01..D-11 locked from 11-CONTEXT.md", "rationale": "User decisions, non-negotiable", "phase": "11" },
-    { "decision": "Plans passed plan-checker 2026-12-13 with 0 issues", "rationale": "Static verification complete; user's integration-level findings supersede and must be applied before execution", "phase": "11" }
+    { "decision": "Plans passed plan-checker 2026-12-13 with 0 issues; user integration findings applied and committed 2c34cbb", "rationale": "Static verification + dynamic fact-reconciliation both satisfied", "phase": "11" }
   ],
-  "uncommitted_files": [
-    "M .planning/phases/11-integration-testing-docs-release/.continue-here.md",
-    "?? .planning/HANDOFF.json",
-    "?? .planning/agent-history.json (leave uncommitted)",
-    "?? .planning/current-agent-id.txt (leave uncommitted)"
-  ],
-  "next_action": "Read .continue-here.md USER'S FIX LIST + VERIFIED FACTS sections; execute parts 2-4 (Playwright command rewrite, data-testid fixes, baseline/node-e/Windows fixes); investigate a5 + explorer.spec.ts; commit; delete .continue-here.md; report ready for /gsd-execute-phase 11",
-  "context_notes": "User found real integration defects the static checker missed: npx playwright at repo root resolves wrong cwd/config (must use pnpm --filter @chess/web exec playwright test with test/-relative paths); plan testids don't match components (graph-zoom-in/out/reset, graph-marker-ply-{ply}, play-premove-notice; no explorer-attribution testid); plan's jq reads .data.suites but JSON is top-level suites/stats; 11-03 verify commands are bash-only on a Windows PowerShell machine; vitest baselines also stale (all 5 packages must update in 11-04). Every fact verified by grep/read today and recorded with line refs."
+  "next_action": "Run /gsd-execute-phase 11 — all 4 PLAN.md files are ready for execution"
 }
