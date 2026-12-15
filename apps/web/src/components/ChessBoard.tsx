@@ -48,6 +48,11 @@ interface SquareProps {
   isPremoveOrigin?: boolean;
   isPremoveTarget?: boolean;
   premoveGhostPiece?: { type: string; color: 'w' | 'b' } | undefined;
+  // Premove interaction gate — must be in the memo comparator so the Square
+  // re-renders (and picks up the fresh handler closures) when the engine
+  // starts/stops thinking or the position enters check.
+  premoveGated: boolean;
+  premoveBase: boolean;
 }
 
 const Square = memo(
@@ -79,6 +84,8 @@ const Square = memo(
     isPremoveOrigin,
     isPremoveTarget,
     premoveGhostPiece,
+    premoveGated,
+    premoveBase,
   }: SquareProps & { flipped?: boolean }) => {
     if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_E2E === '1') {
       window.__renderedSquares = (window.__renderedSquares || 0) + 1;
@@ -286,7 +293,9 @@ const Square = memo(
       prev.isPremoveOrigin === next.isPremoveOrigin &&
       prev.isPremoveTarget === next.isPremoveTarget &&
       prev.premoveGhostPiece?.type === next.premoveGhostPiece?.type &&
-      prev.premoveGhostPiece?.color === next.premoveGhostPiece?.color
+      prev.premoveGhostPiece?.color === next.premoveGhostPiece?.color &&
+      prev.premoveGated === next.premoveGated &&
+      prev.premoveBase === next.premoveBase
     );
   }
 );
@@ -749,6 +758,8 @@ export const ChessBoard: React.FC = () => {
         }
       }
       setAnnotationDragStart(null);
+      // D-06: right-click on a plain square cancels a queued premove
+      if (useChessStore.getState().playMode.premove !== null) cancelPremove();
       return;
     }
 
@@ -1230,6 +1241,8 @@ export const ChessBoard: React.FC = () => {
                     premoveGhostPiece={premove?.to === square
                       ? { color: playMode.userColor, type: position.pieceAt(premove.from)?.type.toLowerCase() || 'p' }
                       : undefined}
+                    premoveGated={premoveGated}
+                    premoveBase={premoveBase}
                   />
                 );
               })
