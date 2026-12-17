@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-17
 **Environment:** Production standalone build (`apps/web/.next/standalone`, `NEXT_PUBLIC_E2E=1`), in-process Fastify test server on `3001` (same topology Playwright's webServer uses). Native Stockfish engine pool.
-**Status:** ⏳ PENDING human sign-off — this checklist is BLOCKING before the v3.0.0 tag.
+**Status:** ✅ **RELEASE READY** — human sign-off confirmed 2026-12-17 (19 PASS / 1 SKIP non-blocking).
 
 ## How to run
 
@@ -59,7 +59,7 @@ Record PASS/FAIL for each flow below. A flow is **PASS** only if every sub-step 
 
 - **Blockers found:** none recorded
 - **Non-blocker issues:** Flow 2 2.8: SKIP — covered by mocked D-11 test in premoves.spec.ts (real check via Qh5+); real-engine smoke does not force a check in time bounds
-- **Final verdict:** ⚠️ **CONDITIONAL PASS — 19 PASS / 1 SKIP (non-blocking); human to confirm "Release Ready"**
+- **Final verdict:** ✅ **Release Ready — 19 PASS / 1 SKIP (non-blocking); human confirmed "Release Ready" on 2026-12-17**
 
 > To close the release gate: confirm every ☐ above is checked PASS, then mark the verdict
 > **"Release Ready"** and tag `v3.0.0`. Any FAIL is a blocker and must be triaged first.

@@ -27,7 +27,7 @@
 - [x] **Phase 8: Interactive Eval Graph + Tooltips** — Pan/zoom/click SVG graph, rich hover tooltips (GAP plan complete 2026-12-06, `8295a37`)
 - [x] **Phase 9: Play-Mode Premoves** — Single premove with ghost piece, cancel, engine-reply execution (complete 2026-12-08, `73b2b5b`)
 - [x] **Phase 10: Theme Parity, Accessibility & Performance** — Cross-cutting token/a11y/perf audit of all v3.0 components
-- [ ] **Phase 11: Integration Testing, Docs & Release** — Full E2E coverage, docs update, release gate
+- [x] **Phase 11: Integration Testing, Docs & Release** — Full E2E coverage, docs update, release gate (complete 2026-12-17, D-10 smoke 19 PASS / 1 SKIP, v3.0.0 tagged)
 
 ## Phase Details
 
@@ -142,7 +142,7 @@ Plans:
 - [x] 10-06-PLAN.md — Layout invariants E2E regression full suite
 
 ### Phase 11: Integration Testing, Docs & Release
-**Status**: 🚧 **IN PROGRESS** (2026-12-17) — 11-01 (`432a2e7`) + 11-02 (full suite green, `11-02-SUMMARY.md`) + 11-03 (docs `6453803`) complete; 11-04 Task 1 (test-baseline `ad01122`) complete; release smoke gate (D-10) pending human sign-off
+**Status**: ✓ **COMPLETE** (2026-12-17) — 11-01 (`432a2e7`) + 11-02 (full suite green, `11-02-SUMMARY.md`) + 11-03 (docs `6453803`) + 11-04 (test-baseline `ad01122`) complete; D-10 release smoke **19 PASS / 1 SKIP** (2.8 in-check gate cross-referenced to mocked D-11 in premoves.spec.ts), human "Release Ready" confirmed, `v3.0.0` tagged
 **Goal**: Full integration suite green, E2E coverage for all v3.0 features, docs updated, and release gate passed
 **Depends on**: Phase 10 (all features and quality gates must be in place before integration verification)
 **Requirements**: NFR3-01, NFR3-02, DOC-01, DOC-02, DOC-03
@@ -172,4 +172,4 @@ Plans:
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 5/5 | Complete | 2026-12-06 (incl. GAP `8295a37`) |
 | 9. Play-Mode Premoves | v3.0 | 5/5 | Complete | 2026-12-08 |
 | 10. Theme Parity, A11y & Performance | v3.0 | 6/6 | Complete | 2026-12-10 |
-| 11. Integration Testing & Docs | v3.0 | 4/4 | In Progress (smoke gate) | 2026-12-17 (all plans executed; D-10 manual smoke pending) |
+| 11. Integration Testing & Docs | v3.0 | 4/4 | Complete | 2026-12-17 (D-10 smoke 19 PASS / 1 SKIP, `v3.0.0` tagged) |
