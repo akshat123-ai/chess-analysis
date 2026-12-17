@@ -36,6 +36,9 @@ key_files:
     - "apps/web/test/premoves.spec.ts"
     - "apps/web/test/ux-play.spec.ts"
     - "apps/web/src/components/EvalGraph.tsx"
+    - "apps/web/src/components/ChessBoard.tsx"
+    - "apps/web/next.config.ts"
+    - "apps/web/playwright.config.ts"
 requirements:
   - "NFR3-02a"
   - "NFR3-02b"
@@ -134,8 +137,13 @@ actuals:
 - `apps/web/test/e2e/explorer.spec.ts` — reconciled DB/speed selectors (Part B)
 - `apps/web/test/ux-play.spec.ts` — robust move-commit + increased timeouts (Part E)
 - `apps/web/test/premoves.spec.ts` — premove-window polling + real-engine stabilization (Part E)
-- `apps/web/src/components/EvalGraph.tsx` — point `tabIndex` `0` → `-1` (root-cause keyboard fix)
+- `apps/web/src/components/EvalGraph.tsx` — point `tabIndex` `0` → `-1` (root-cause keyboard fix, `811fd90`)
+- `apps/web/src/components/ChessBoard.tsx` — D-06 premove-cancel + right-click release branch (Task 2, `3d0c32b`); post-task unit-test fix making the `useChessStore.getState()` call mock-safe (`useChessStore.getState?.()?.playMode?.premove ?? playMode.premove`) so `annotations.test.tsx` (which mocks `useChessStore` as `vi.fn()` without `.getState`) no longer throws
+- `apps/web/next.config.ts` — standalone build config touched in Task 2 (`3d0c32b`); standalone rebuilt after the Dec 15 build to pick up source changes
+- `apps/web/playwright.config.ts` — webServer/env config touched in Task 2 (`3d0c32b`); standalone rebuilt after the Dec 15 build to pick up source changes
 - `docs/evidence/screens/*.png` — 28 regenerated a5 visual baselines (`726df65`)
+
+**Standalone rebuild:** `.next/standalone` was rebuilt (with `NEXT_PUBLIC_E2E=1` / `NEXT_PUBLIC_API_URL=http://localhost:3001`) after `EvalGraph.tsx`, `ChessBoard.tsx`, `next.config.ts`, and `playwright.config.ts` all changed post-Dec-15, so the Playwright webServer runs current source. Verified `test:unit` exit 0 (418 tests) + `accessibility.spec.ts` + `eval-graph.spec.ts` (68 E2E tests) green on the rebuilt build.
 
 ## Decisions Made
 - **EvalGraph focus model:** Container owns keyboard nav (WAI-ARIA roving tabindex), points `tabIndex=-1`. This is the accessibility-correct model and the only one that satisfies both `accessibility.spec.ts` (Tab order) and `eval-graph.spec.ts` (keyboard nav) simultaneously.

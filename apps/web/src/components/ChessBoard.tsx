@@ -758,8 +758,11 @@ export const ChessBoard: React.FC = () => {
         }
       }
       setAnnotationDragStart(null);
-      // D-06: right-click on a plain square cancels a queued premove
-      if (useChessStore.getState().playMode.premove !== null) cancelPremove();
+      // D-06: right-click on a plain square cancels a queued premove.
+      // Prefer the live store state; fall back to the in-scope playMode prop when
+      // useChessStore is mocked without .getState (e.g. annotations.test.tsx).
+      const queuedPremove = useChessStore.getState?.()?.playMode?.premove ?? playMode.premove;
+      if (queuedPremove !== null) cancelPremove();
       return;
     }
 
