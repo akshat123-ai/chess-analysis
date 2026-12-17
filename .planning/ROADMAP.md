@@ -24,8 +24,8 @@
 **Milestone Goal:** Complete the interactive experience — explorable eval graph, play-mode premoves, Lichess opening explorer — and bring the whole app to full release polish: theme parity, WCAG 2.1 AA accessibility, performance budgets, full E2E coverage, and updated docs.
 
 - [x] **Phase 7: Lichess Opening Explorer** — Server proxy + panel with masters/online DB stats, offline fallback
-- [ ] **Phase 8: Interactive Eval Graph + Tooltips** — Pan/zoom/click SVG graph, rich hover tooltips
-- [ ] **Phase 9: Play-Mode Premoves** — Single premove with ghost piece, cancel, engine-reply execution
+- [x] **Phase 8: Interactive Eval Graph + Tooltips** — Pan/zoom/click SVG graph, rich hover tooltips (GAP plan complete 2026-12-06, `8295a37`)
+- [x] **Phase 9: Play-Mode Premoves** — Single premove with ghost piece, cancel, engine-reply execution (complete 2026-12-08, `73b2b5b`)
 - [x] **Phase 10: Theme Parity, Accessibility & Performance** — Cross-cutting token/a11y/perf audit of all v3.0 components
 - [ ] **Phase 11: Integration Testing, Docs & Release** — Full E2E coverage, docs update, release gate
 
@@ -59,6 +59,7 @@ Plans:
 - [x] 07-05-PLAN.md — Client component and E2E tests for OpeningExplorerPanel
 
 ### Phase 8: Interactive Eval Graph + Tooltips
+**Status**: ✓ **COMPLETE** (2026-12-06) — all 5 plans executed, including the 08-GAP pinch-zoom blocker (`08-GAP-SUMMARY.md` `status: complete`, `8295a37`)
 **Goal**: Users can pan, zoom, and click the SVG eval graph; hovering shows rich move tooltips with classification data
 **Depends on**: Nothing (independent of premoves; isolated to EvalGraph.tsx + tooltip portal)
 **Requirements**: R6-01, R6-02, R6-03, R6-04, R7-01, R7-02, R7-03
@@ -68,11 +69,11 @@ Plans:
   3. Clicking a point on the eval graph jumps the board and panels to that ply (works in analysis and review modes)
   4. Hovering an eval-graph point shows a tooltip within 100 ms with move SAN, White-perspective eval (cp/mate), win%, classification badge, and coach summary; tooltip repositions collision-aware near viewport edges
   5. Critical-moment markers from v2.0 review data remain visible and clickable while panning/zooming
-**Plans**: 4/5 plans executed
+**Plans**: 5/5 plans executed
 **UI hint**: yes
 
 Plans:
-- [ ] 08-GAP-PLAN.md
+- [x] 08-GAP-PLAN.md — Touch pinch zoom (R6-02) closing the last Phase 8 BLOCKER; `08-GAP-SUMMARY.md` `status: complete` (`8295a37`)
 
 **Wave 0**
 - [x] 08-00-PLAN.md — Wave 0 test stubs for all Phase 8 components (useGraphViewport, EvalGraph zoom/navigation/markers, EvalGraphTooltip, E2E, tokens)
@@ -87,6 +88,7 @@ Plans:
 - [x] 08-03-PLAN.md — Complete EvalGraphTooltip (classification, best move, coach rows), tokens.css classification+graph tokens, page.tsx EcoBadge maxWidth fix
 
 ### Phase 9: Play-Mode Premoves
+**Status**: ✓ **COMPLETE** (2026-12-08) — P13-01..P13-05 all implemented (`3fcd373` ghost+notice, `11b88d1` engine-reply validation/execution, `73b2b5b` tokens + baseline)
 **Goal**: Users can queue a single premove while playing Stockfish; it executes automatically on engine reply with ghost-piece visuals and safe cancellation
 **Depends on**: Phase 8 (store/board patterns stabilized; graph interaction layer in place)
 **Requirements**: P13-01, P13-02, P13-03, P13-04, P13-05
@@ -95,7 +97,7 @@ Plans:
   2. User can cancel a queued premove via right-click or Escape without breaking existing right-click annotation gestures
   3. Premove input is disabled (no ghost piece, no queue accepted) while the user is in check
   4. An illegal premove is discarded on engine reply with a visible notice; the game continues from a consistent state (no stuck turn, no stale board)
-**Plans**: 5 plans
+**Plans**: 5/5 plans executed
 **UI hint**: yes
 
 Plans:
@@ -140,6 +142,7 @@ Plans:
 - [x] 10-06-PLAN.md — Layout invariants E2E regression full suite
 
 ### Phase 11: Integration Testing, Docs & Release
+**Status**: 🚧 **IN PROGRESS** (2026-12-17) — 11-01 (`432a2e7`) + 11-02 (full suite green, `11-02-SUMMARY.md`) complete; 11-03 (docs) in progress; 11-04 (gate) pending
 **Goal**: Full integration suite green, E2E coverage for all v3.0 features, docs updated, and release gate passed
 **Depends on**: Phase 10 (all features and quality gates must be in place before integration verification)
 **Requirements**: NFR3-01, NFR3-02, DOC-01, DOC-02, DOC-03
@@ -152,8 +155,8 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 11-01-PLAN.md — Tracer: eval-graph.spec.ts happy path + scaffold premoves/opening-explorer specs + delete Wave 0 stub
-- [ ] 11-02-PLAN.md — Expand: full happy-path coverage for all 3 new v3.0 specs + stabilize 3 legacy E2E specs
+- [x] 11-01-PLAN.md — Tracer: eval-graph.spec.ts happy path + scaffold premoves/opening-explorer specs + delete Wave 0 stub (`432a2e7`)
+- [x] 11-02-PLAN.md — Expand: full happy-path coverage for all 3 new v3.0 specs + stabilize 3 legacy E2E specs (`3847e21`, full suite green, see `11-02-SUMMARY.md`)
 - [ ] 11-03-PLAN.md — Docs: README/ARCHITECTURE/PROGRESS updates + ROADMAP/REQUIREMENTS status reconciliation
 - [ ] 11-04-PLAN.md — Gate: test-baseline.json update + full CI green + manual smoke → release ready
 
@@ -166,7 +169,7 @@ Plans:
 | 5. Annotation Layer + Layout | v2.0 | 3/3 | Complete | 2026-12-04 |
 | 6. Game Review Mode + Sharing | v2.0 | 6/6 | Complete | 2026-12-04 |
 | 7. Lichess Opening Explorer | v3.0 | 6/6 | Complete | 2026-12-05 |
-| 8. Interactive Eval Graph + Tooltips | v3.0 | 4/5 | In Progress | 2026-12-06 (Waves 0-2) |
+| 8. Interactive Eval Graph + Tooltips | v3.0 | 5/5 | Complete | 2026-12-06 (incl. GAP `8295a37`) |
 | 9. Play-Mode Premoves | v3.0 | 5/5 | Complete | 2026-12-08 |
 | 10. Theme Parity, A11y & Performance | v3.0 | 6/6 | Complete | 2026-12-10 |
-| 11. Integration Testing & Docs | v3.0 | 0/4 | Not started | - |
+| 11. Integration Testing & Docs | v3.0 | 2/4 | In Progress | 2026-12-17 (11-01/11-02 done) |

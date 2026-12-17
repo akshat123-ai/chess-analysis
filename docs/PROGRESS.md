@@ -335,6 +335,73 @@
     - `pnpm lint` and `pnpm typecheck`: 0 errors.
     - Confirmed 0 background Node or Stockfish processes.
 
+## v3.0 Milestone — Phases 7-10 (and the Phase 11 integration run)
+
+v3.0 layered four pillars on top of the v2.0 interactive review experience: the **Lichess Opening Explorer** (Phase 7), the **Interactive Eval Graph + Tooltips** (Phase 8), **Play-Mode Premoves** (Phase 9), and cross-cutting **Theme Parity / Accessibility / Performance** (Phase 10). Phase 11 (Integration Testing, Docs & Release) is the final wave.
+
+### Test counts — final Phase 11 run (2026-12-17)
+Package- and suite-scoped counts from the full green `pnpm test` run (all 5 packages + the `check-test-counts.mjs` floor guard PASS). These are per-suite counts, not a single aggregate:
+
+| Package | Test files | Passing tests |
+|---|---|---|
+| `@chess/core` | 31 | 336 |
+| `@chess/engine` | 7 | 64 |
+| `@chess/server` | 20 | 198 |
+| `@chess/web-unit` (Vitest) | 44 | 418 |
+| `@chess/web-e2e` (Playwright, Chromium) | 26 | 290 |
+| **Total** | **128** | **1306** |
+
+### Performance & quality metrics (v3.0)
+- **First-load JS**: 542.75 KB — under the 610,092-byte / 595.79 KB budget (`apps/web/test/bundle-budget.test.ts`).
+- **Ply-step (arrow-key) p50 < 17 ms** with the interactive eval graph + tooltip mounted, verified at 1280×720, 1366×768, 1440×900, and 360×640 (Phase 10-05 performance proof).
+- **Graph pan/zoom is CSS-transform driven** — no per-pointer-move React re-render storm (NFR1-03).
+- **WCAG 2.1 AA**: axe-core matrix of 12 runs (2 viewports × 2 themes × 3 v3.0 states) with zero critical/serious violations; full keyboard navigation; ARIA live announcements; design-token-only colors (no hardcoded hex in v3.0 components).
+
+### Phase 7: Lichess Opening Explorer — Complete (2026-12-05)
+| Req | Status | Evidence |
+|---|---|---|
+| P14-01 | Complete | `GET /api/explorer` proxy + `OpeningExplorerPanel`; `apps/web/test/opening-explorer.spec.ts` (14 tests × 2 viewports) |
+| P14-02 | Complete | Masters/Online DB switch + speed filter; `apps/web/test/e2e/explorer.spec.ts` |
+| P14-03 | Complete | move-click navigation (Analysis routes, Play plays); `opening-explorer.spec.ts` |
+| P14-04 | Complete | `SafeFetcher` proxy, `LICHESS_TOKEN` server-only (never exposed to client); `apps/server/test/explorer.test.ts` (22 tests) |
+| P14-05 | Complete | SQLite persistent cache (7-day TTL) + offline/graceful fallback; `apps/server/test/explorer.test.ts` |
+| P14-06 | Complete | ~350 ms debounce + AbortController (no request storm); `apps/server/test/explorer.test.ts` |
+| P14-07 | Complete | Lichess attribution link (ToS); `opening-explorer.spec.ts` |
+
+### Phase 8: Interactive Eval Graph + Tooltips — Complete (2026-12-06)
+| Req | Status | Evidence |
+|---|---|---|
+| R6-01 | Complete | horizontal drag pan; `apps/web/test/EvalGraph.zoom.test.tsx` + `apps/web/test/eval-graph.spec.ts` |
+| R6-02 | Complete | wheel + touch pinch zoom (0.5x–4x clamped); `08-GAP-SUMMARY.md` `status: complete` (`8295a37`) |
+| R6-03 | Complete | click-to-jump ply (Analysis/Review; disabled in Play); `eval-graph.spec.ts` |
+| R6-04 | Complete | critical markers visible + clickable at all zooms; `eval-graph.spec.ts` |
+| R7-01 | Complete | tooltip SAN/eval/win%; `apps/web/test/EvalGraphTooltip.test.tsx` |
+| R7-02 | Complete | classification badge + coach summary rows; `EvalGraphTooltip.tsx` (`c6bb9fc`), `EvalGraphTooltip.test.tsx` |
+| R7-03 | Complete | <100 ms show + collision-aware flip; `apps/web/test/EvalGraphTooltip.collision.test.tsx` (`af15798`) |
+
+### Phase 9: Play-Mode Premoves — Complete (2026-12-08)
+| Req | Status | Evidence |
+|---|---|---|
+| P13-01 | Complete | ghost + auto-execution on engine reply; `3fcd373`; `apps/web/test/premoves.spec.ts` (11 tests) |
+| P13-02 | Complete | ghost piece + origin highlight (`premove-ghost`); `premoves.spec.ts` |
+| P13-03 | Complete | right-click / Escape cancel (preserves annotation gestures); `premoves.spec.ts` |
+| P13-04 | Complete | in-check gate (no ghost, no queue while in check); `premoves.spec.ts` |
+| P13-05 | Complete | illegal premove discarded with `premove-notice` banner; `premoves.spec.ts` + `PlayPanel.tsx` |
+
+### Phase 10: Theme Parity, Accessibility & Performance — Complete (2026-12-10)
+| Req | Status | Evidence |
+|---|---|---|
+| R12-01 | Complete | dark/light token parity for all v3.0 surfaces; Phase 10-01/10-02 token migration |
+| R12-02 | Complete | design-token-only colors, no hardcoded hex; `apps/web/test/tokens.no-hex.test.ts` |
+| NFR1-01 | Complete | ply-step < 17 ms at 4 viewports; Phase 10-05 performance proof |
+| NFR1-02 | Complete | first-load JS 542.75 KB < 610,092 B; `apps/web/test/bundle-budget.test.ts` |
+| NFR1-03 | Complete | CSS-transform-driven pan/zoom (no re-render storm); `EvalGraph.zoom.test.tsx` |
+| NFR2-01 | Complete | axe-core matrix, zero critical/serious; `apps/web/test/accessibility.spec.ts` |
+| NFR2-02 | Complete | keyboard nav for v3.0 surfaces (roving tabindex on graph); `accessibility.spec.ts` D-06 (`dc82415`), `EvalGraph.tsx` tabindex fix (`811fd90`) |
+| NFR2-03 | Complete | ARIA live announcers (`central-live-announcer`, `game-result-announcer`); `accessibility.spec.ts` D-15 (`ac6aa59`), `apps/web/test/announcer-queue.test.ts` |
+
+> **Phase 11** (this wave): NFR3-01 / NFR3-02 / DOC-01 / DOC-02 / DOC-03 — full integration suite green, docs updated, and the release gate. See `11-02-SUMMARY.md`, `11-03-SUMMARY.md`, and `11-04-SUMMARY.md`.
+
 
 
 

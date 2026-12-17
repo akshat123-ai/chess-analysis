@@ -151,6 +151,43 @@ The "Play vs Stockfish" capability is powered by a dedicated Fastify route serve
 - **Documented Error Codes**: Invalid input returns `INVALID_REQUEST` or `INVALID_FEN`; capacity overloads return `SERVER_BUSY`; crashes or unavailable pool return `ENGINE_UNAVAILABLE`.
 - **Zero Chess Rules in Frontend**: The returned move is applied by the web app through `@chess/core` `makeMove`, preserving the unidirectional data flow.
 
+## v3.0 Feature Architecture
+
+The v3.0 milestone layered four feature areas on top of the v2.0 review experience. Each section below cross-references an established pattern so a reader can trace the new code to its precedent.
+
+### Explorer Proxy Route
+The **Lichess Opening Explorer** panel is backed by a dedicated server route `GET /api/explorer` (`apps/server/src/routes/explorer.ts`):
+- **Zod-validated query**: `fen`, `db` (`masters` | `lichess`), optional `speeds` (Online only), `play`, `moves` (1–50), and `topGames` (0–15). A strict schema; any unknown key is a 400 `INVALID_REQUEST`.
+- **SafeFetcher integration (SSRF guard, byte cap, 429 handling)**: the upstream request is sent through the shared `SafeFetcher` (`apps/server/src/importers/fetcher.ts`) — the same SSRF-immune, streaming-byte-capped, 429-`Retry-After`-backoff fetcher used by the game importers — so the frontend never supplies a URL for the server to fetch. **See also:** the "Importer Architecture & Flow" section's `Fetcher` and "Strict SSRF Immunity".
+- **SQLite persistent cache (7-day TTL)**: responses are cached in a `SqlitePersistentCache` (`apps/server/src/cache-backend.ts`) with a dedicated `explorer` cache type and a 7-day TTL, keyed by `SqlitePersistentCache.buildExplorerCacheKey(db, fen, speeds)`. Cache hits short-circuit the upstream call. **See also:** the `JobStore` pattern in the "UI Data Flow and State Architecture" section for the durability-vs-in-memory trade-off; unlike the in-memory analysis job LRU, the explorer cache survives process restarts.
+- **Server-only credentials**: the upstream base URL comes from the `EXPLORER_BASE_URL` env and the Lichess token from `LICHESS_TOKEN` (both via `getImporterConfig()`). The Bearer token is attached only in the server-side request headers and is never exposed to the client. *(v3.0 note: the explorer reuses the importer's `LICHESS_TOKEN` rather than a dedicated `EXPLORER_TOKEN`.)*
+- **Attribution**: the panel displays Lichess attribution per Lichess ToS. **See also:** P14-04 / P14-07 in `.planning/REQUIREMENTS.md`.
+
+### Premove State Flow
+**Play-Mode Premoves** are a `playMode` slice extension in `apps/web/src/store/chessStore.ts` (Phase 9):
+- **State**: a single queued premove `premove: { from, to, promotion? } | null` (intentionally depth-1, not a queue), a `premoveNotice: 'illegal' | 'check-blocked' | 'check-discarded' | 'executed' | 'cancelled' | null`, the `isThinking` gate, and a `runId` token that guards against stale engine replies.
+- **Engine-reply flow**: `requestEnginePlayMove()` → validate the reply against the current `runId` → run premove validation (legal? in-check? terminal?) → execute it on the engine's reply or discard it. A queued premove is gated off (no ghost, no queue) while the user is in check.
+- **Ghost-piece rendering**: `ChessBoard.tsx` has a `premoveGated` branch that renders a `premove-ghost` at the destination square and highlights the origin via the `Square` component. **See also:** the "Play Mode Architecture" section (`POST /api/play/move`, `EnginePool`) for the engine lifecycle this flow sits on top of.
+- **Cancellation**: right-click and Escape handlers in `ChessBoard` cancel the queued premove without disturbing the right-click annotation gestures (right-click on a plain square cancels a premove; a right-click drag still draws an arrow).
+- **Notice banner**: `PlayPanel.tsx` surfaces `premove-notice` for illegal discard / check-blocked / executed / cancelled, so the game always continues from a consistent state (no stuck turn, no stale board). **See also:** `EnginePool` and its pool-warmup note in Phase 11 (`ENGINE_POOL_SIZE`).
+
+### Graph Interaction Layer
+The **interactive eval graph** is a client-side layer over the `EvalGraph` SVG:
+- **`useGraphViewport` hook** (`apps/web/src/hooks/useGraphViewport.ts`): ref-driven CSS transform — pan/zoom state is kept in refs and applied via `applyTransform`/`commitTransform`, so there is no React re-render per pointer move — plus clamp logic (0.5x–4x) and pure exported geometry helpers (`pinchScaleFactor`, `pinchTargetScale`, `pinchTranslateX`) for deterministic unit tests.
+- **`EvalGraph.tsx`**: SVG rendering, the `navigateToPly` point-click handler (Analysis/Review modes; disabled in Play), critical-marker decluttering (`declutterMarkers`), and auto-pan on ply step.
+- **`EvalGraphTooltip.tsx`**: portal-rendered tooltip with collision-aware flip (right → left → above → below), shown in < 100 ms, with classification and coach-summary rows.
+- **Critical markers**: rendered in data coordinates (r=8) so they stay visible and clickable at every zoom level; sourced from v2.0 review data.
+- **See also:** the render-budget / performance-proof pattern in `apps/web/test/board.spec.ts` (per-ply React commit-count assertions and `chessboard-render` performance marks) and `apps/web/test/EvalGraph.zoom.test.tsx` (pinch-zoom geometry).
+
+### A11y/Theme Test Infrastructure
+The **WCAG 2.1 AA + theme-parity + performance** gates are enforced by a Playwright/Vitest test infrastructure:
+- **Console-guard fixture** (`apps/web/test/fixtures.ts`): captures browser `console.error` and `pageerror` into an array and asserts it is empty in `afterEach`, failing any test that throws into the console.
+- **Axe matrix**: 12 runs (2 viewports × 2 themes × 3 v3.0 states) via `@axe-core/playwright`'s `AxeBuilder`, gating on zero critical/serious violations.
+- **Keyboard-nav test patterns**: `page.keyboard.press()` sequences that exercise graph pan/zoom/navigate, tooltip, premove cancel, and the explorer panel, with visible-focus assertions.
+- **Central ARIA announcer**: a polite `central-live-announcer` queue (engine moves, premove accepted/cancelled, graph "Jumped to move N") plus an assertive `game-result-announcer` for terminal states.
+- **Helpers**: `waitForAnnouncer`, `setupV30State` store injection, and per-test `page.setViewportSize()`.
+- **Test-count enforcement**: `test-baseline.json` floor check via `scripts/check-test-counts.mjs`. **See also:** `apps/web/test/bundle-budget.test.ts` (first-load JS budget) and `apps/web/test/tokens.no-hex.test.ts` (no hardcoded hex in v3.0 components).
+
 ---
 
 ## Production Readiness & Observability Architecture

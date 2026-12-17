@@ -15,8 +15,8 @@
 - [x] **R6-03**: User can click a point on the eval graph to jump the board and panels to that ply (works in analysis and review modes)
 - [x] **R6-04**: Critical-moment markers (from v2.0 review data) stay visible and clickable while panning/zooming
 - [x] **R7-01**: Hovering an eval-graph point shows a tooltip with move SAN, White-perspective eval (cp/mate), and win%
-- [ ] **R7-02**: The tooltip includes the move classification badge and coach summary (e.g., "Inaccuracy: best was Nf3") when classification data exists for that ply
-- [ ] **R7-03**: The tooltip appears < 100 ms and repositions collision-aware near viewport edges (flip/shift, never clipped)
+- [x] **R7-02**: The tooltip includes the move classification badge and coach summary (e.g., "Inaccuracy: best was Nf3") when classification data exists for that ply — **Complete (08-03)**: classification + coach rows implemented in `apps/web/src/components/EvalGraphTooltip.tsx` (`c6bb9fc`); covered by `apps/web/test/EvalGraphTooltip.test.tsx` and `EvalGraphTooltip.collision.test.tsx`.
+- [x] **R7-03**: The tooltip appears < 100 ms and repositions collision-aware near viewport edges (flip/shift, never clipped) — **Complete (08-GAP/08-03)**: <100 ms show + right→left→above→below flip verified in `apps/web/test/EvalGraphTooltip.collision.test.tsx` (`af15798`).
 
 ### Play Mode Premoves
 
@@ -41,13 +41,13 @@
 - [x] **R12-01**: All v2.0 + v3.0 components (ReviewPanel, CoachCard, EcoBadge, MoveList menu & inspector, SummaryPanel, EvalGraph + tooltip, premove highlights, OpeningExplorerPanel) render correctly in both dark and light themes
 - [x] **R12-02**: Chart and interaction colors (eval graph fills, threat arrows, classification glyphs, premove highlight) are design tokens with verified contrast in both themes — no hardcoded hex in v3.0 components
 - [x] **NFR2-01**: All v3.0 interactive elements pass WCAG 2.1 AA via axe-core in a real browser (Playwright) with zero critical or serious violations
-- [ ] **NFR2-02**: Full keyboard navigation for new features — graph pan/zoom/navigate, tooltip, premove cancel, explorer panel — with visible focus and sane tab order
-- [ ] **NFR2-03**: Dynamic content (engine move in play mode, premove accepted/cancelled, game result, graph navigation) is announced via ARIA live regions
+- [x] **NFR2-02**: Full keyboard navigation for new features — graph pan/zoom/navigate, tooltip, premove cancel, explorer panel — with visible focus and sane tab order — **Complete (10-03)**: keyboard-only nav sequences + visible-focus assertions in `apps/web/test/accessibility.spec.ts` D-06 (`dc82415`); eval graph roving-tabindex container fix in `EvalGraph.tsx` (`811fd90`).
+- [x] **NFR2-03**: Dynamic content (engine move in play mode, premove accepted/cancelled, game result, graph navigation) is announced via ARIA live regions — **Complete (10-06)**: `central-live-announcer` (polite) + `game-result-announcer` (assertive) E2E integration in `apps/web/test/accessibility.spec.ts` D-15 (`ac6aa59`); the `centralAnnouncer` queue lives in `apps/web/src/store/chessStore.ts` (rendered in `apps/web/src/app/page.tsx`), unit-tested by `apps/web/test/announcer-queue.test.ts` (10-04, `cc16593`).
 
 ### Performance Budgets
 
 - [x] **NFR1-01**: Ply-step interaction (arrow-key stepping) stays < 17 ms with the interactive eval graph and tooltip mounted, verified at 1280×720, 1366×768, 1440×900, and 360×640
-- [ ] **NFR1-02**: First-load JS stays < 610,092 bytes with v3.0 features added (new runtime deps lazy-loadable or within headroom; axe-core in devDependencies only)
+- [x] **NFR1-02**: First-load JS stays < 610,092 bytes with v3.0 features added (new runtime deps lazy-loadable or within headroom; axe-core in devDependencies only) — **Complete (10-05)**: first-load JS measured **542.75 KB** (< 610,092 B budget, 595.79 KB), enforced by `apps/web/test/bundle-budget.test.ts`.
 - [x] **NFR1-03**: Panning/zooming a 100+ ply game stays smooth (CSS-transform driven, no per-pointer-move React re-render storm)
 
 ### Integration Testing, Docs & Release
@@ -99,8 +99,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | R6-03 | Phase 8 | Complete |
 | R6-04 | Phase 8 | Complete |
 | R7-01 | Phase 8 | Complete |
-| R7-02 | Phase 8 | Pending |
-| R7-03 | Phase 8 | Pending |
+| R7-02 | Phase 8 | Complete |
+| R7-03 | Phase 8 | Complete |
 | P13-01 | Phase 9 | Complete |
 | P13-02 | Phase 9 | Complete |
 | P13-03 | Phase 9 | Complete |
@@ -116,11 +116,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | R12-01 | Phase 10 | Complete |
 | R12-02 | Phase 10 | Complete |
 | NFR1-01 | Phase 10 | Complete |
-| NFR1-02 | Phase 10 | Pending |
+| NFR1-02 | Phase 10 | Complete |
 | NFR1-03 | Phase 10 | Complete |
 | NFR2-01 | Phase 10 | Complete |
-| NFR2-02 | Phase 10 | Pending |
-| NFR2-03 | Phase 10 | Pending |
+| NFR2-02 | Phase 10 | Complete |
+| NFR2-03 | Phase 10 | Complete |
 | NFR3-01 | Phase 11 | Pending |
 | NFR3-02 | Phase 11 | Pending |
 | DOC-01 | Phase 11 | Pending |
@@ -134,4 +134,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-12-04*
-*Last updated: 2026-12-04 after initial definition*
+*Last updated: 2026-12-17 — v3.0 status reconciliation (D-11): R7-02, R7-03, NFR1-02, NFR2-02, NFR2-03 marked Complete with commit/test evidence; NFR3-01/NFR3-02/DOC-01/DOC-02/DOC-03 remain Pending (Phase 11 in progress).*
