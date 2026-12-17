@@ -139,8 +139,8 @@ test.describe('Phase 7 Opening Explorer: E2E happy path', () => {
     // Default is Masters (localStorage cleared)
     await expect(page.locator('[role="radiogroup"][aria-label="Database"]')).toContainText('Masters');
 
-    // Switch to Lichess Online
-    await page.getByRole('button', { name: 'Lichess Online' }).click();
+    // Switch to Lichess Online (DB buttons use role="radio", select by testid)
+    await page.locator('[data-testid="explorer-db-lichess"]').click();
 
     // Update route mock for Lichess response
     await routeExplorer(page, EXPLORER_RESPONSE_LICHESS);
@@ -162,21 +162,21 @@ test.describe('Phase 7 Opening Explorer: E2E happy path', () => {
     await openExplorerPanel(page);
 
     // Panel shows Lichess Online selected (active button has bg-[var(--accent)])
-    await expect(page.getByRole('button', { name: 'Lichess Online' })).toHaveClass(/bg-\[var\(--accent\)\]/);
+    await expect(page.locator('[data-testid="explorer-db-lichess"]')).toHaveClass(/bg-\[var\(--accent\)\]/);
 
     // All four speed pills visible inside the explorer's speed filter group
     // (scoped — the Play panel has same-labelled speed pills elsewhere on the page).
-    const speedGroup = page.getByRole('group', { name: 'Speed filter' });
-    await expect(speedGroup.getByText('Bullet')).toBeVisible();
-    await expect(speedGroup.getByText('Blitz')).toBeVisible();
-    await expect(speedGroup.getByText('Rapid')).toBeVisible();
-    await expect(speedGroup.getByText('Classical')).toBeVisible();
+    await expect(page.locator('[data-testid="explorer-speed-group"]')).toBeVisible();
+    await expect(page.locator('[data-testid="explorer-speed-bullet"]')).toBeVisible();
+    await expect(page.locator('[data-testid="explorer-speed-blitz"]')).toBeVisible();
+    await expect(page.locator('[data-testid="explorer-speed-rapid"]')).toBeVisible();
+    await expect(page.locator('[data-testid="explorer-speed-classical"]')).toBeVisible();
 
     // Wait for initial fetch
     await page.waitForTimeout(500);
 
     // Toggle Bullet off
-    await speedGroup.getByRole('button', { name: 'Bullet' }).click();
+    await page.locator('[data-testid="explorer-speed-bullet"]').click();
     await page.waitForTimeout(500);
 
     // Verify localStorage updated
@@ -189,11 +189,11 @@ test.describe('Phase 7 Opening Explorer: E2E happy path', () => {
     await openExplorerPanel(page);
 
     // Default Masters selected (active button has bg-[var(--accent)])
-    await expect(page.getByRole('button', { name: 'Masters' })).toHaveClass(/bg-\[var\(--accent\)\]/);
+    await expect(page.locator('[data-testid="explorer-db-masters"]')).toHaveClass(/bg-\[var\(--accent\)\]/);
 
     // Speed filter group not rendered for masters (scoped — the Play panel has
     // same-labelled speed pills elsewhere on the page)
-    await expect(page.getByRole('group', { name: 'Speed filter' })).toHaveCount(0);
+    await expect(page.locator('[data-testid="explorer-speed-group"]')).toHaveCount(0);
   });
 
   test('navigates to matching tree child by UCI when move clicked in analysis mode', async ({ page }) => {

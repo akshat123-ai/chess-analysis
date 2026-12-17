@@ -188,5 +188,101 @@ for (const vp of VIEWPORTS) {
       );
       expect(path).toEqual([1]);
     });
+
+    test('click explorer move plays move in play mode', async ({ page }) => {
+      // Play mode active, userColor 'b' so after 1.e4 it's still user's turn (no engine reply)
+      await gotoApp(page);
+      await setStoreState(page, {
+        tree: {
+          headers: {},
+          root: {
+            san: '', uci: '', fenBefore: START_FEN, fenAfter: START_FEN,
+            moveNumber: 1, color: 'w', isTerminal: false, terminalState: 'none', claimableDraw: null,
+            children: [
+              { san: 'e4', uci: 'e2e4', fenBefore: START_FEN, fenAfter: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', moveNumber: 1, color: 'w', isTerminal: false, terminalState: 'none', claimableDraw: null, children: [] },
+            ],
+          },
+        },
+        currentPath: [],
+        previewFen: null,
+        previewPath: null,
+        playMode: { active: true, userColor: 'b', strength: 1500, movetime: 0.5, isThinking: false, gameResult: null },
+      });
+
+      await openExplorerPanel(page);
+      await page.waitForTimeout(500);
+
+      // Click e4 — handleMoveClick routes to makeMove('e2e4') in play mode
+      // Scope to explorer's moves list to avoid strict-mode collision with the MoveList panel
+      await page.getByRole('list', { name: 'Opening moves' }).getByRole('listitem', { name: /^e4,/ }).click();
+
+      // Board advanced to the played move (makeMove path)
+      const state = await page.evaluate(() => {
+        const s = (window as unknown as { useChessStore: StoreLike }).useChessStore.getState();
+        return { currentPath: s.currentPath, tree: { root: { children: s.tree.root.children } } };
+      }) as { currentPath: number[]; tree: { root: { children: Array<{ uci: string }> } } };
+      expect(state.currentPath).toEqual([0]);
+      expect(state.tree.root.children[0].uci).toBe('e2e4');
+
+      // Board FEN shows the e4 position (played move applied)
+      await expect(page.locator('input[data-testid="fen-display"]')).toHaveValue(/4P3/);
+    });
+
+    test('speed filter updates explorer move rows', async ({ page }) => {
+      // Capture the speeds query param sent on each explorer fetch (in-test route
+      // wins over the beforeEach default because it is registered last)
+      let lastSpeeds: string | null = null;
+      await page.route('**/api/explorer**', async (route) => {
+        lastSpeeds = new URL(route.request().url()).searchParams.get('speeds');
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EXPLORER_RESPONSE_LICHESS) });
+      });
+
+      await gotoApp(page);
+      await openExplorerPanel(page);
+
+      // Switch to Lichess — default speeds are blitz, rapid, classical
+      await page.locator('[data-testid="explorer-db-lichess"]').click();
+      await page.waitForTimeout(500);
+      expect(lastSpeeds).toContain('blitz');
+
+      // All speed pills visible for Lichess; blitz starts pressed
+      await expect(page.locator('[data-testid="explorer-speed-blitz"]')).toBeVisible();
+      await expect(page.locator('[data-testid="explorer-speed-blitz"]')).toHaveAttribute('aria-pressed', 'true');
+
+      // Remove blitz → speeds=[rapid, classical] → refetch with updated param
+      await page.locator('[data-testid="explorer-speed-blitz"]').click();
+      await page.waitForTimeout(500);
+
+      expect(lastSpeeds).toBe('rapid,classical');
+      await expect(page.locator('[data-testid="explorer-speed-blitz"]')).toHaveAttribute('aria-pressed', 'false');
+
+      // Rows re-render from the (mock) response
+      await expect(page.getByText('e4')).toBeVisible();
+      await expect(page.getByText('Nf3')).toBeVisible();
+    });
+
+    test('explorer shows graceful empty state when no moves returned', async ({ page }) => {
+      // In-test route wins over beforeEach default (registered last)
+      await routeExplorer(page, EXPLORER_EMPTY);
+      await gotoApp(page);
+      await openExplorerPanel(page);
+      await page.waitForTimeout(500);
+
+      await expect(page.getByText('No opening data available')).toBeVisible();
+      await expect(page.getByText('Try a different position or database')).toBeVisible();
+      // Moves list NOT rendered when moves array is empty (component guard)
+      await expect(page.getByRole('list', { name: 'Opening moves' })).toHaveCount(0);
+    });
+
+    test('lichess attribution link displayed', async ({ page }) => {
+      await gotoApp(page);
+      await openExplorerPanel(page);
+
+      const link = page.locator('a[href="https://lichess.org/opening"]');
+      await expect(link).toBeVisible();
+      await expect(link).toHaveText('Opening stats via Lichess Explorer');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    });
   });
 }
