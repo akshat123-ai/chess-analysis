@@ -52,11 +52,11 @@
 
 ### Integration Testing, Docs & Release
 
-- [ ] **NFR3-01**: Root `pnpm typecheck && pnpm lint && pnpm test` (including `check-test-counts.mjs`) green across all 4 packages
-- [ ] **NFR3-02**: Playwright E2E covers each new feature's happy path (graph interactions, premove cycle, explorer panel, theme/a11y checks) and the v2.0 regression suite stays green
-- [ ] **DOC-01**: `README.md` updated to reflect v3.0 features (interactive eval graph, premoves, opening explorer, theme parity/accessibility)
-- [ ] **DOC-02**: `ARCHITECTURE.md` updated (explorer proxy route, premove state flow, graph interaction layer, a11y/theme test infrastructure)
-- [ ] **DOC-03**: `PROGRESS.md` updated reflecting v2.0 + v3.0 completion status
+- [x] **NFR3-01**: Root `pnpm typecheck && pnpm lint && pnpm test` (including `check-test-counts.mjs`) green across all 4 packages — **Complete (11-04)**: `pnpm typecheck` + `pnpm lint` (0) + `pnpm test` green (all 5 packages, 1306 tests, web-e2e 290) + `check-test-counts.mjs` PASS; `test-baseline.json` raised to actual counts (`ad01122`).
+- [x] **NFR3-02**: Playwright E2E covers each new feature's happy path (graph interactions, premove cycle, explorer panel, theme/a11y checks) and the v2.0 regression suite stays green — **Complete (11-02)**: 26 E2E spec files / 290 tests green covering `eval-graph`, `premoves`, `opening-explorer`, and theme/a11y happy paths; v2.0 regression suite stays green.
+- [x] **DOC-01**: `README.md` updated to reflect v3.0 features (interactive eval graph, premoves, opening explorer, theme parity/accessibility) — **Complete (11-03)**: `6453803` (v3.0 Release Highlights + 4 integrated sections).
+- [x] **DOC-02**: `ARCHITECTURE.md` updated (explorer proxy route, premove state flow, graph interaction layer, a11y/theme test infrastructure) — **Complete (11-03)**: `6453803` (4 new "v3.0 Feature Architecture" sections).
+- [x] **DOC-03**: `PROGRESS.md` updated reflecting v2.0 + v3.0 completion status — **Complete (11-03)**: `6453803` (v3.0 Milestone section, Phases 7-10 summaries).
 
 ## Future Requirements
 
@@ -121,17 +121,18 @@ Which phases cover which requirements. Updated during roadmap creation.
 | NFR2-01 | Phase 10 | Complete |
 | NFR2-02 | Phase 10 | Complete |
 | NFR2-03 | Phase 10 | Complete |
-| NFR3-01 | Phase 11 | Pending |
-| NFR3-02 | Phase 11 | Pending |
-| DOC-01 | Phase 11 | Pending |
-| DOC-02 | Phase 11 | Pending |
-| DOC-03 | Phase 11 | Pending |
+| NFR3-01 | Phase 11 | Complete |
+| NFR3-02 | Phase 11 | Complete |
+| DOC-01 | Phase 11 | Complete |
+| DOC-02 | Phase 11 | Complete |
+| DOC-03 | Phase 11 | Complete |
 
 **Coverage:**
 - v3.0 requirements: 32 total
 - Mapped to phases: 32 ✓
 - Unmapped: 0
+- Complete: 32 / 32 (release gate D-10 manual smoke still pending human sign-off)
 
 ---
 *Requirements defined: 2026-12-04*
-*Last updated: 2026-12-17 — v3.0 status reconciliation (D-11): R7-02, R7-03, NFR1-02, NFR2-02, NFR2-03 marked Complete with commit/test evidence; NFR3-01/NFR3-02/DOC-01/DOC-02/DOC-03 remain Pending (Phase 11 in progress).*
+*Last updated: 2026-12-17 — v3.0 status reconciliation (D-11): R7-02, R7-03, NFR1-02, NFR2-02, NFR2-03, NFR3-01, NFR3-02, DOC-01, DOC-02, DOC-03 all Complete with commit/test evidence. All 32 v3.0 requirements are now Complete; the only remaining release step is the D-10 manual smoke sign-off (SMOKE-CHECKLIST.md) before the v3.0.0 tag.*

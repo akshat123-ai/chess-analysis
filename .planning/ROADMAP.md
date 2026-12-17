@@ -142,7 +142,7 @@ Plans:
 - [x] 10-06-PLAN.md — Layout invariants E2E regression full suite
 
 ### Phase 11: Integration Testing, Docs & Release
-**Status**: 🚧 **IN PROGRESS** (2026-12-17) — 11-01 (`432a2e7`) + 11-02 (full suite green, `11-02-SUMMARY.md`) complete; 11-03 (docs) in progress; 11-04 (gate) pending
+**Status**: 🚧 **IN PROGRESS** (2026-12-17) — 11-01 (`432a2e7`) + 11-02 (full suite green, `11-02-SUMMARY.md`) + 11-03 (docs `6453803`) complete; 11-04 Task 1 (test-baseline `ad01122`) complete; release smoke gate (D-10) pending human sign-off
 **Goal**: Full integration suite green, E2E coverage for all v3.0 features, docs updated, and release gate passed
 **Depends on**: Phase 10 (all features and quality gates must be in place before integration verification)
 **Requirements**: NFR3-01, NFR3-02, DOC-01, DOC-02, DOC-03
@@ -157,8 +157,8 @@ Plans:
 Plans:
 - [x] 11-01-PLAN.md — Tracer: eval-graph.spec.ts happy path + scaffold premoves/opening-explorer specs + delete Wave 0 stub (`432a2e7`)
 - [x] 11-02-PLAN.md — Expand: full happy-path coverage for all 3 new v3.0 specs + stabilize 3 legacy E2E specs (`3847e21`, full suite green, see `11-02-SUMMARY.md`)
-- [ ] 11-03-PLAN.md — Docs: README/ARCHITECTURE/PROGRESS updates + ROADMAP/REQUIREMENTS status reconciliation
-- [ ] 11-04-PLAN.md — Gate: test-baseline.json update + full CI green + manual smoke → release ready
+- [x] 11-03-PLAN.md — Docs: README/ARCHITECTURE/PROGRESS updates + ROADMAP/REQUIREMENTS status reconciliation (`6453803`)
+- [x] 11-04-PLAN.md — Gate: test-baseline.json update (`ad01122`) + full CI green; D-10 manual smoke pending human sign-off
 
 ## Progress
 
@@ -172,4 +172,4 @@ Plans:
 | 8. Interactive Eval Graph + Tooltips | v3.0 | 5/5 | Complete | 2026-12-06 (incl. GAP `8295a37`) |
 | 9. Play-Mode Premoves | v3.0 | 5/5 | Complete | 2026-12-08 |
 | 10. Theme Parity, A11y & Performance | v3.0 | 6/6 | Complete | 2026-12-10 |
-| 11. Integration Testing & Docs | v3.0 | 2/4 | In Progress | 2026-12-17 (11-01/11-02 done) |
+| 11. Integration Testing & Docs | v3.0 | 4/4 | In Progress (smoke gate) | 2026-12-17 (all plans executed; D-10 manual smoke pending) |
