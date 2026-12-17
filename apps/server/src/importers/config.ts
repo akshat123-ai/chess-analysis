@@ -3,6 +3,7 @@ import { getServerConfig } from '../config';
 export interface ImporterConfig {
   lichessBaseUrl: string;
   chesscomBaseUrl: string;
+  explorerBaseUrl: string;
   lichessToken?: string;
   userAgent: string;
   maxGames: number;
@@ -16,6 +17,7 @@ export function getImporterConfig(): ImporterConfig {
   return {
     lichessBaseUrl: cfg.LICHESS_BASE_URL,
     chesscomBaseUrl: cfg.CHESSCOM_BASE_URL,
+    explorerBaseUrl: cfg.EXPLORER_BASE_URL,
     lichessToken: cfg.LICHESS_TOKEN,
     userAgent: cfg.IMPORT_USER_AGENT,
     maxGames: cfg.IMPORT_MAX_GAMES,

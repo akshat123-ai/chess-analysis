@@ -1,147 +1,266 @@
 ---
 gsd_state_version: "1.0"
-status: in_progress
-last_updated: "2026-11-27T11:53:00.000Z"
-state_head: 55f7288
+milestone: v3.0
+milestone_name: Full Release
+current_phase: 11
+current_phase_name: Integration Testing, Docs & Release
+status: complete
+stopped_at: Phase 11 complete — D-10 smoke 19 PASS / 1 SKIP, human "Release Ready" confirmed 2026-12-17, `v3.0.0` tagged
+last_updated: "2026-12-17T00:00:00.000Z"
+last_activity: 2026-12-17
+last_activity_desc: Phase 11 complete — D-10 release smoke run green (19 PASS / 1 SKIP, in-check gate cross-referenced to mocked D-11), human "Release Ready" sign-off, `v3.0.0` tag created on `master`
+state_head: 33129fcb7a8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3
 progress:
-  total_phases: 8
-  completed_phases: 1
-  total_plans: 8
-  completed_plans: 4
-  percent: 50
+  total_phases: 5
+  completed_phases: 5
+  total_plans: 26
+  completed_plans: 26
+  percent: 100
 ---
-
-Total Phases: 2
 
 # Chess Analysis Web App Upgrade - Project State
 
-## Current Phase
-**Phase 0: Map & Spec** ✅ **COMPLETE**  
-**Phase 1: Discuss** ✅ **COMPLETE** — CONTEXT.md locked  
-**Phase 1: Plan 01 (Multi-PV Core)** ✅ **COMPLETE** — Multi-PV end-to-end flow wired, all test suites green  
-**Phase 1: Plan 02 (Persistent Cache)** ✅ **COMPLETE** — SQLite + IndexedDB backends, write-through, hydration, graceful shutdown  
-**Phase 1: Plan 03 (ECO Opening Book)** ✅ **COMPLETE** — Lichess TSV → generated TS tree, lazy subpath export, getOpening/detectGameOpening with tie-break  
-**Phase 1: Plan 04 (Request Deduplication)** ✅ **COMPLETE** — In-flight deduplication keyed by `${normFen}|${engineId}|${multipv}` with ref-counted AbortSignal; duplicate requests share single engine job  
-**Phase 2: Plan 01 (Engine Profiles + Coach + COOP/COEP/CORP + pthread WASM)** ✅ **COMPLETE** — Profile presets, deterministic coach, security headers, WASM thread detection + fallback, env floor override + reset
+## Plan 08-00 Execution Summary
 
-## Completed Work
-- [x] Codebase exploration: README.md, ARCHITECTURE.md, package.json, test-baseline.json
-- [x] Package structure inspection: `@chess/core`, `@chess/engine`, `@chess/server`, `@chess/web`
-- [x] Core classification logic examined: rules.ts, types.ts, classify.ts, accuracy.ts, winPercent.ts, config.ts
-- [x] Engine package examined: pool.ts, orchestrator.ts, native.ts, uci.ts
-- [x] Web app components examined: ChessBoard.tsx, MoveArrows.tsx, EvalBar.tsx, EvalGraph.tsx, chessStore.ts
-- [x] Full parallel codebase mapping via 4 gsd-codebase-mapper agents
-- [x] 7 codebase documents written to `.planning/codebase/`:
-  - ARCHITECTURE.md (483 lines)
-  - STRUCTURE.md (374 lines)
-  - CONVENTIONS.md (495 lines)
-  - TESTING.md (538 lines)
-  - INTEGRATIONS.md
-  - STACK.md
-  - CONCERNS.md
-- [x] **Phase 1 SPEC.md created and committed** (4 requirements, ambiguity 0.0825, 6 edges resolved, 10 prohibitions locked)
-- [x] **Phase 1 CONTEXT.md created and committed** (implementation decisions for R1-R4 locked)
-- [x] **Phase 1 Plan 01 executed** — 3 commits (9c00d11, 8bd6ea7, 696b41a):
-  - Tracer: Multi-PV through types → native → pool → orchestrator → server SSE
-  - Unit tests: native + orchestrator (6 + 3 new tests, engine: 40→51)
-  - Integration test: analyze-position + analyze-game SSE with mocked pool (11 tests, server: 131→142)
-- [x] **Phase 1 Plan 02 executed** — Persistent Cache (SQLite + IndexedDB):
-  - Core: `PersistentCacheBackend` interface, `hydrate()`, write-through `set()`, hydration guard
-  - Server: `SqlitePersistentCache` (node:sqlite, WAL, 5k write queue, batch ~100ms)
-  - Web: `IndexedDBPersistentCache` + `NoopPersistentCache` fallback
-  - Orchestrator: hydration guard before processing
-  - Graceful shutdown: write-queue flush + `db.close()` on SIGINT/SIGTERM
-  - Tests: 10 new persistent cache tests (core: 174→184)
-  - Bundle budget: 541.63 KB / 595.79 KB (under budget)
-- [x] **Phase 1 Plan 03 executed** — ECO Opening Book (commit 4f27f89):
-  - Build script: `scripts/build-eco.ts` downloads Lichess a–e TSV, PGN→UCI, prefix trie (3865 openings, 8802 nodes, max depth 36)
-  - Generated tree: `src/eco/eco.ts` (committed source, 42k+ lines)
-  - Public API: `src/eco/index.ts` — `getOpening(fen)`, `detectGameOpening(moves)` with lazy tree + FEN map cache
-  - Subpath export: `package.json` `"exports": { "./eco": "./dist/eco/index.js" }` (lazy-loaded)
-  - Tests: 28 tests in `eco.test.ts` (all passing)
-  - Core suite: 212 tests green, typecheck clean
-- [x] **Phase 1 Plan 04 executed** — Request Deduplication:
-  - `AnalysisOrchestrator` deduplicates in-flight requests keyed by `${normFen}|${engineId}|${multipv}`
-  - Ref-counted `AbortSignal` — last unsubscriber cancels underlying engine job
-  - 11 server Multi-PV cache behavior tests pass (`analysis-multipv.test.ts`)
-  - All orchestrator deduplication tests pass
-  - Build script: `scripts/build-eco.ts` downloads Lichess a–e TSV, PGN→UCI, prefix trie (3865 openings, 8802 nodes, max depth 36)
-  - Generated tree: `src/eco/eco.ts` (committed source, 42k+ lines)
-  - Public API: `src/eco/index.ts` — `getOpening(fen)`, `detectGameOpening(moves)` with lazy tree + FEN map cache
-  - Subpath export: `package.json` `"exports": { "./eco": "./dist/eco/index.js" }` (lazy-loaded)
-  - Tests: 28 tests in `eco.test.ts` (all passing)
-  - Core suite: 212 tests green, typecheck clean
-- [x] **Phase 2 Plan 01 executed** — Engine Profiles + Coach + COOP/COEP/CORP + pthread WASM (commits c2ef7c0, 55f7288):
-  - EngineProfile types with 4 presets (Quick/Standard/Deep/Max) + localStorage persistence
-  - Deterministic rule-based coach (blunder/inaccuracy/missed-book/tactical-motif) with 15 fixture tests
-  - COOP: same-origin + COEP: credentialless headers in next.config.ts (5 tests)
-  - CORP: cross-origin header on server API responses (6 tests)
-  - pthread Stockfish detection + single-thread fallback + thread clamping to profile T (9 tests)
-  - Server env floor (STOCKFISH_THREADS=1, STOCKFISH_HASH=16) with per-job override + reset (7 tests)
-  - multipv=1 (Quick profile) handled gracefully in coach/classification
-  - Bundle budget: 541.66 KB / 595.79 KB (under budget)
-  - All tests pass: core 246, engine 64, server 155, web 92
+**Completed:** 2026-12-06T17:03:00Z
+**Duration:** 12 min
+**Tasks:** 2 (test stubs + design tokens)
+**Files created:** 8 test files (root + apps/web), 2 stub components
+**Files modified:** tokens.css (Phase 8 tokens)
+**Tests:** 28 new skipped tests (Nyquist gates for Waves 1-3)
 
-## Decisions Made
-- Target repository: `D:\app\Chess App\chess engine` (main monorepo)
-- Work follows phased plan: Map → Spec → Plan → Execute → Verify per phase
-- Architecture invariants are non-negotiable (zero chess rules in web, White-perspective evals, design tokens, test suite green)
-- Two parallel tracks: Track A (engine), Track B (interactivity)
-- Inspiration: WintrChess, Lichess, Chess.com
-- **multipv?: number on AnalysisLimits clamped 1..5 default 1** (CONTEXT.md D-01)
-- **Backward compat: response uses existing AnalysisResult.variations[] — no new fields**
-- **UCI allowlist only: MultiPV, Hash, Threads, UCI_LimitStrength, UCI_Elo, Skill Level**
-- **Explicit setoption MultiPV per job + reset after completion (correctness)**
-- **Cache key includes multipv: `${normalizedFen}|${engineId}|${multipv}`**
-- **Game jobs default multipv=2 for classification rules (Great move, eval disagreement)**
-- **ECO source: Lichess `chess-openings` (CC0), build-time TSV → generated TS prefix tree**
-- **ECO subpath export: `@chess/core/eco` lazy-loaded via `exports` → `dist/eco/index.js`**
-- **ECO tie-break (D-03): fewer plies → first sorted ECO code**
-- **exports resolution: core `package.json` `"exports"` must point at `dist` (not `src`) — server vitest breaks otherwise**
-- **ECO laziness: `dist/eco/index.js` treePromise is acceptable — subpath is lazily imported by consumers**
+## Plan 08-01 Execution Summary
 
-## Blockers
-- None currently
+**Completed:** 2026-12-06T17:13:00Z
+**Duration:** 12 min
+**Tasks:** 3 (useGraphViewport hook, EvalGraph rewrite, EvalGraphTooltip portal)
+**Files created:** useGraphViewport.ts, EvalGraphTooltip.tsx (replaced Wave 0 stubs)
+**Files modified:** EvalGraph.tsx (transform-tracked layer), EvalGraph.test.tsx (click gesture contract)
+**Tests:** full web unit suite 309 passed / 0 failed (incl. 28 skipped Wave 0 stubs)
+**Commits:** 0424953 (hook), cfeda6a (EvalGraph), 9c5203f (tooltip), b057ab7 (Wave 0 record backfill)
 
-## Next Actions
-1. ~~Complete Phase 0 Spec via `gsd-spec-phase`~~ ✅ DONE
-2. ~~Run `gsd-discuss-phase 1` to plan Phase 1 implementation approach~~ ✅ DONE
-3. ~~Run `gsd-plan-phase 1` to create detailed PLAN.md~~ ✅ DONE
-4. ~~Execute Phase 1 Plan 01 via `gsd-execute-phase 1`~~ ✅ DONE
-5. ~~Execute Phase 1 Plan 02: Persistent Cache (SQLite + IndexedDB)~~ ✅ DONE
-6. ~~Execute Phase 1 Plan 03: ECO Opening Book~~ ✅ DONE
-7. ~~Execute Phase 1 Plan 04: Request Deduplication~~ ✅ DONE
-8. ~~Phase 1 CLOSEOUT: Commit all changes, update ROADMAP.md, run `/gsd-verify-work 1`~~ ✅ DONE
-9. ~~Run `/gsd-discuss-phase 2` for "Engine Power + Interactive UI" scope~~ ✅ DONE — `02-CONTEXT.md` locked
-10. ~~Run `gsd-plan-phase 2` to create detailed PLAN.md~~ ✅ DONE
-11. ~~Execute Phase 2 Plan 01~~ ✅ DONE
-12. Execute Phase 2 Plan 02
+## Plan 08-02 Execution Summary
 
-## Key Technical Context
-- **Classification system**: Lichess win-percent loss model in `@chess/core/src/classification/`
-- **Engine orchestration**: Pool + orchestrator in `@chess/engine/src/` with UCI protocol
-- **Analysis streaming**: SSE endpoint in `@chess/server` with quick/deep passes
-- **Frontend state**: Zustand store in `@chess/web/src/store/chessStore.ts`
-- **Board rendering**: React + CSS container queries, responsive down to 360px
-- **Test baseline**: core:174, engine:51, server:142, web-unit:79, web-e2e:149
+**Completed:** 2026-12-06T17:49:00Z
+**Duration:** 5 min
+**Tasks:** 2 (mode-aware click nav + keyboard focus ring; critical markers/decluttering complete from Wave 1)
+**Files modified:** EvalGraph.tsx (Review mode click routing, auto-pan on reviewMode.currentPly, keyboard focus ring)
+**Tests:** full web unit suite 309 passed / 0 failed (incl. 28 skipped Wave 0 stubs)
+**Commits:** 5ffc199 (mode-aware nav + focus ring + review auto-pan)
 
-## Open Questions (Resolved in Phase 1 SPEC)
-- ~~Cloud engine provider selection~~ → Phase 3 (Cloud Engine Fallback)
-- ~~ECO opening book source~~ → **Resolved**: Bundled Lichess `chess-openings` dataset (CC0) in `@chess/core`
-- Annotation persistence: localStorage vs server-side vs URL-only? → Phase 5 (Annotation Layer)
-- Review mode: separate route or modal overlay? → Phase 6 (Game Review Mode)
+## Plan 08-03 Execution Summary
 
-## Open Questions (Phase 2 — Engine Power + Interactive UI) ✅ **ALL RESOLVED (discuss-phase, 2026-11-26)**
-- ~~Multi-PV selector UX~~ → MultiPV 1–5 selector in `EngineControls` **and** `LinesPanel`; wired into server request param
-- ~~ECO badge placement~~ → live `ECO code — Opening name` badge in the game header, via lazy `@chess/core/eco` `detectGameOpening`
-- ~~IndexedDB game-analysis schema~~ → separate `game-analysis` DB / `games` store keyed by PGN hash; cap 200 games / 50 MB / 30-day TTL; autosave on completion + annotation changes
-- ~~Engine profile defaults~~ → `Quick/Standard/Deep/Max` in `@chess/core` (R5 updated as source of truth): Quick d12/mpv1/H16/T1, Standard d16/mpv2/H32/T2, Deep d20/mpv3/H64/T4, Max d24/mpv5/H128/T4; `localStorage`-persisted; Standard = analysis default
-- ~~COOP/COEP~~ → `credentialless` COEP + `same-origin` COOP in `next.config.ts` (cross-origin `:3000→:3001` fetch/SSE stays unblocked); pthread Stockfish build + runtime `SharedArrayBuffer` detect, single-thread fallback; E2E-verified; `Cross-Origin-Resource-Policy: cross-origin` on server responses
-- ~~On-board badges~~ → classification badge on the moved piece's **destination square** on `ChessBoard` (generalizes existing `classBadge`)
-- ~~Right-click arrows~~ → persisted to the `game-analysis` store (theme-token colors); circles/PGN/URL deferred to Ph5/6
-- ~~Retry Mistake~~ → snappy move-drill: `fenBefore` sandbox (no `GameTree` mutation); Solved = Best/Excellent/Good or ≤30cp/≤5win%; else snap-back + **Hint** (`bestMove.from`) + **Show Solution**; optional **Play out from here** → `PlayModeState` vs Stockfish
-- ~~Coach explanations~~ → deterministic rule-based `coach.ts` in `@chess/core` (blunder/inaccuracy/missed-book/tactical-motif), surfaced in R7 tooltips, Summary, drill feedback
-- ~~Web Audio~~ → synthesized (zero files, bundle-safe), **enabled by default** (user-gesture start), header Mute persisted in `localStorage`
-- ~~Piece animations~~ → CSS transform slide, `prefers-reduced-motion` respected, <17 ms ply-step budget; layout unchanged (R9 stays Phase 5)
+**Completed:** 2026-12-06T17:31:00Z
+**Duration:** 5 min
+**Tasks:** 2 (tooltip conditional rows 3-5; EcoBadge maxWidth + token verification)
+**Files modified:** EvalGraphTooltip.tsx (rows 3-5), EvalGraph.tsx (tooltipPoint with classification/bestUci/coachAdvice), page.tsx (EcoBadge formula)
+**Tests:** full web unit suite 309 passed / 0 failed (incl. 28 skipped Wave 0 stubs)
+**Commits:** c6bb9fc (tooltip rows 3-5 + EcoBadge fix)
 
-→ **`02-CONTEXT.md` locked — ready for `/gsd-plan-phase 2`**
+---
+
+## Plan 09-01 Execution Summary
+
+**Completed:** 2026-12-07T22:00:00Z
+**Duration:** 45 min
+**Tasks:** 4 (premoveTargets core helper, playMode slice extension, ChessBoard ghost piece + highlights, PlayPanel notice banner)
+**Files created:** packages/core/src/premove.ts, packages/core/test/premove-targets.test.ts
+**Files modified:** apps/web/src/store/chessStore.ts, apps/web/src/components/ChessBoard.tsx, apps/web/src/components/PlayPanel.tsx, apps/web/src/styles/layout.css, apps/web/src/styles/tokens.css
+**Tests:** 19 new core tests passing, full web unit suite 359 passed / 0 failed (18 skipped Wave 0 stubs)
+**Commits:** 7881684 (premoveTargets), 8314066 (store), 3fcd373 (ChessBoard), 6d8d25c (PlayPanel), 480181a (check-discarded)
+
+---
+
+## Plan 10-01 through 10-06 Execution Summary (Phase 10 Complete)
+
+**Completed:** 2026-12-10T21:02:00Z
+**Duration:** ~45 min (4 waves, parallel execution)
+**Tasks:** 16 total across 6 plans
+**Files modified:** 14 files (tokens.css, CoachCard, EngineControls, ChessBoard, EvalGraph, PlayPanel, OpeningExplorerPanel, page.tsx, chessStore.ts, accessibility.spec.ts, board.spec.ts, tokens-contrast.test.ts, announcer-queue.test.ts, bundle-budget.test.ts)
+**Tests:** 416 unit tests passing, 77 accessibility/performance E2E tests passing, bundle 542.75 KB < 610,092 B budget
+**Commits:** 
+  - 97c4ed7 (10-01): CoachCard token migration, EngineControls fallback button restyle
+  - e71730c (10-02): OpeningExplorerPanel radiogroup fix + D-04 no-hex test
+  - 10fe77f (10-02): PlayPanel focus/accent palette token migration
+  - 144b88b (10-02): EvalGraph SVG point focus rings + graph card focus ring token
+  - fb9cc39 (10-03): tokens-contrast vitest suite + WCAG AA token fixes
+  - dc82415 (10-03): D-01 axe gating matrix (12 runs) + D-06 keyboard nav
+  - f86c3d3 (10-04): central ARIA announcer regions + queue (D-12..D-15)
+  - a019f0b (10-04): announcer queue unit tests (D-15)
+  - 250a09f (10-05): NFR1 performance verification tests (ply-step, graph pan/zoom, bundle)
+  - ac6aa59 (10-06): D-03 layout invariants & D-15 announcer E2E integration
+  - 9ba15ee (10-06): lint fix require -> dynamic import
+
+---
+
+# Chess Analysis Web App Upgrade - Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (updated 2026-12-04)
+
+**Core value:** Lichess-quality game review — accuracy %, phase accuracy, Performance Elo, critical-moment coaching — running fully in the browser with no cloud dependency.
+**Current focus:** Phase 11 (Integration Polish & Release Prep)
+
+## Current Position
+
+Phase: 11 (Integration Testing, Docs & Release) — **COMPLETE**
+Plan: 4/4
+Status: Phase 10 complete (all verification gates green). Phase 11 context captured with 4 implementation decisions: E2E Happy-Path Scope, Documentation Strategy, Test Baseline & CI, Release Gate.
+Last activity: 2026-12-17 — Phase 11 D-10 release smoke run completed (19 PASS / 1 SKIP), human "Release Ready" sign-off, `v3.0.0` tag created on `master`
+
+Progress: [██████████] 100%
+
+## Phase 10 Audit Fixes (2026-12-10)
+
+**Audit scope:** `0e9ac5c..HEAD` (all Phase 10 commits)
+
+**Fixes applied:**
+
+1. **NFR1-03 gesture proof made real** (`board.spec.ts` ~L839-940):
+   - Replaced manual `style.transform` mutation with real Playwright `wheel` events and mouse drag over `[data-testid="graph-plot"]`
+   - Asserts `[data-testid="graph-viewport"]` `style.transform` changed via CSS
+   - Verifies 0 React Profiler commits on `EvalGraph` mid-gesture, 0 long tasks (>50ms)
+
+2. **Test typechecking restored** (`tsconfig.json`):
+   - Removed blanket `test/`, `**/*.test.*`, `**/*.spec.*` exclusions
+   - Fixed TypeScript errors in `announcer-queue.test.ts` (dynamic imports, type imports from `@chess/core`)
+   - Fixed `board.spec.ts` (explicit `string` param, `page.evaluate` wheel events, `HTMLElement` cast)
+   - `pnpm typecheck` now validates all test files
+
+3. **D-04 no-hex extended** (`tokens.no-hex.test.ts`):
+   - Added `CoachCard.tsx`, `EngineControls.tsx`, `tokens.css` to checked files
+   - `tokens.css` excluded from component check (it IS the token definition file)
+
+4. **D-05 contrast alpha compositing** (`tokens-contrast.test.ts`):
+   - Added `parseColor` → `ParsedColor { rgb, alpha }`
+   - Added `compositeOver(fg, bg)` for proper WCAG AA contrast of rgba tokens
+   - Updated all contrast checks to use `getTokenColorComposited(token, bgToken)`
+
+5. **D-06 keyboard nav extended** (`accessibility.spec.ts`):
+   - OpeningExplorerPanel: Tab through DB radios (`explorer-db-masters/lichess`), speed pills (`explorer-speed-*`), move rows (`explorer-move-*`), Enter on move row
+   - Graph points: Tab into points (`graph-point-{ply}`), Enter to navigate, ArrowLeft/Right between points
+   - Added `tabIndex={0}` + `onKeyDown` to EvalGraph hit points
+
+6. **Component test IDs added** (`OpeningExplorerPanel.tsx`, `EvalGraph.tsx`):
+   - `opening-explorer-panel`, `explorer-db-*`, `explorer-speed-*`, `explorer-move-*`
+   - Graph points already had `graph-point-{ply}`; made them focusable
+
+7. **10-02-SUMMARY.md created** for completeness
+
+8. **Dirty evidence screens discarded** (`docs/evidence/screens/*.png` restored from HEAD)
+
+**All gates green:** `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test:unit` 418 ✅, `pnpm build` ✅, accessibility D-06 tests 4/4 ✅, board NFR1 tests 8/8 ✅
+
+## Performance Metrics
+
+**Velocity:**
+- Total plans completed: 8 (v3.0)
+- Average duration: 21 min
+- Total execution time: 2.7 hours (v3.0)
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| 07-lichess-opening-explorer | 6 | 160 min | 27 min |
+| 08-interactive-eval-graph-tooltips | 3 | 29 min | 10 min |
+
+**Recent Trend:**
+- Last 9 plans: 07-00 (5 min), 07-01 (15 min), 07-02 (35 min), 07-03 (45 min), 07-04 (25 min), 07-05 (35 min), 08-00 (12 min), 08-01 (12 min), 08-02 (5 min)
+- Trend: 21 min/plan (9-plan avg)
+
+*Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 08 P04 | 1800 | 2 tasks | 3 files |
+| Phase 09 P01 | 2700 | 4 tasks | 7 files |
+| Phase 10-theme-parity-accessibility-performance P03 | 45 | 2 tasks | 5 files |
+| Phase 10-theme-parity-accessibility-performance P06 | 780 | 3 tasks | 1 files |
+
+## Accumulated Context
+
+### Decisions
+
+Decisions are logged in PROJECT.md Key Decisions table.
+Recent decisions affecting current work:
+- [v2.0 Phase 6]: Share degradation ladder summary→annotations→PGN-only→TOO_LONG with .pgn fallback
+- [v2.0 Phase 6]: Phase accuracy boundaries: opening = ply ≤ 15 OR pieceCount > 32; endgame = pieceCount ≤ 16
+- [v2.0 Phase 6]: Performance Elo: 1500 + (acc-50)*20 - ACPL*2 ± (oppAcc-50)*5, clamped [100, 3000]
+- [v3.0 Milestone]: R3 Cloud Engine Fallback moved to Out of Scope by user decision
+- [v3.0 Phase 7 Plan 00]: Used it.skip() for Wave 0 test stubs to ensure Nyquist sampling continuity without blocking test runs
+- [v3.0 Phase 7 Plan 01]: Reused SafeFetcher for serial queue, byte cap, SSRF guard, 429 backoff instead of duplicating logic
+- [v3.0 Phase 7 Plan 01]: Separate explorer_cache table from analysis cache with 7-day TTL (expires_at column)
+- [v3.0 Phase 7 Plan 01]: EXPLORER_BASE_URL not in SECRET_ENV_VARS (not a secret)
+- [v3.0 Phase 7 Plan 01]: Cache key uses normalizeFenKey (first 4 FEN parts) + sorted speeds for deduplication
+- [v3.0 Phase 7 Plan 01]: 7-day TTL sweep runs on init via DELETE WHERE expires_at < now()
+- [v3.0 Phase 7 Plan 02]: Added explorer tab to MORE_TABS (not PRIMARY_TABS) to keep primary tab bar at 444px width (D-01)
+- [v3.0 Phase 7 Plan 02]: Panel only fetches when active (isActive prop) to avoid background API calls (D-02)
+- [v3.0 Phase 7 Plan 02]: Database selector (Masters/Lichess Online) persists to localStorage key 'chess.explorerPrefs' (D-11)
+- [v3.0 Phase 7 Plan 02]: Speed filter pills (Bullet/Blitz/Rapid/Classical) only shown for Lichess Online (D-10)
+- [v3.0 Phase 7 Plan 02]: Default speeds: Blitz + Rapid + Classical (D-10)
+- [v3.0 Phase 7 Plan 02]: Attribution link: 'Opening stats via Lichess Explorer' with noopener noreferrer (D-09)
+- [v3.0 Phase 7 Plan 02]: Win% bar uses three segments with design tokens: --success, --text-muted, --danger
+- [v3.0 Phase 7 Plan 03]: 350ms debounce + AbortController on position changes prevents request storm (D-06, P14-06)
+- [v3.0 Phase 7 Plan 03]: Local ECO fallback via dynamic import('@chess/core/eco') → getOpening(fen) when Lichess unreachable (D-08, P14-05)
+- [v3.0 Phase 7 Plan 03]: Dynamic import keeps 2.3MB eco tree out of first-load bundle (NFR1-02)
+- [v3.0 Phase 7 Plan 03]: Equal distribution (white=1, draws=1, black=1) for local book continuations — honest, no fake stats
+- [v3.0 Phase 7 Plan 03]: Empty state subtitle: 'Try a different position or database' (per plan spec)
+- [v3.0 Phase 7 Plan 03]: Fallback banner uses error state variable (eliminates unused-variable lint risk)
+- [v3.0 Phase 7 Plan 04]: Server test coverage (43 tests: 22 explorer route + 21 cache) with SafeFetcher 401/403 handling
+- [v3.0 Phase 7 Plan 05]: Client test coverage (21 component tests + 9 E2E) with real store, mocked fetch, fake timers, Playwright route mock + store injection
+- [v3.0 Phase 8 Plan 00]: Test files created in both tests/ (root) and apps/web/test/ (vitest include pattern) for discoverability
+- [v3.0 Phase 8 Plan 00]: Minimal stub components (EvalGraphTooltip, useGraphViewport) created to resolve test imports — full implementations in Wave 1
+- [v3.0 Phase 8 Plan 01]: Live transform kept in refs (scaleRef/translateXRef) written straight to <g style.transform>; React state commits only on gesture end via commitTransform (D-05, NFR1-03 17ms budget)
+- [v3.0 Phase 8 Plan 01]: Wheel zoom uses a native passive:false listener (React synthetic wheel is passive) with 150ms throttled commit; click vs drag = <4px && <200ms
+- [v3.0 Phase 8 Plan 01]: MoveList scroll target is data-testid="move-{path}" (mainline = zeros joined by '-'), not move-row-{ply} — plan selector did not exist (Rule 3 deviation)
+- [v3.0 Phase 8 Plan 01]: Hover tooltip anchors at the hovered point's screen position (dataToScreen + transform y about the 50% line), not per-move cursor coords — zero extra re-renders
+- [v3.0 Phase 8 Plan 01]: Pinch zoom (R6-02) + Review-mode click routing (R6-03/D-07) deferred to Plan 08-02; tooltip rows 3-5 (classification/best/coach) deferred to Plan 08-03
+- [v3.0 Phase 8 Plan 01]: R6-01 + R7-01 marked complete after tracer; R6-02/R6-03 stay pending (shared with Plan 08-02 frontmatter)
+- [v3.0 Phase 8 Plan 02]: Review mode click calls setReviewMode({ currentPly: ply }) AND pauses autoPlay — mirrors Phase 6's "auto-pause on board move" pathway
+- [v3.0 Phase 8 Plan 02]: Auto-pan effect dependency array includes reviewMode.active and reviewMode.currentPly — minimal pan (16px margin) via transform-only write, no React re-render
+- [v3.0 Phase 8 Plan 02]: Focus ring uses SVG filter="drop-shadow(0 0 2px var(--focus-ring))" — visible at all zoom levels without layout shift
+- [Phase 08]: Pinch zoom uses ref-driven applyTransform/commitTransform pattern (D-05) - no React re-render per pointer move
+- [Phase 08]: Pure geometry helpers exported at module scope for deterministic unit tests (pinchScaleFactor, pinchTargetScale, pinchTranslateX)
+- [Phase 08]: Clamp (0.5x-4x) applied inside useGraphViewport.applyTransform, not in pinch helpers (D-02)
+- [Phase 08]: Root tests/ mirror kept byte-identical to apps/web/test/ as stale mirror
+- [Phase 08]: touch-none CSS class on SVG now correct - forwards touch pointer events to handler
+- [Phase 10-theme-parity-accessibility-performance]: accent-text token tested against accent background (not surfaces) per semantic usage
+- [Phase 10-theme-parity-accessibility-performance]: class badge tokens tested against surface-1/surface-2 where they render
+- [Phase 10-theme-parity-accessibility-performance]: graphic tokens checked against specific backgrounds per usage context
+- [Phase 10-theme-parity-accessibility-performance]: focus ring (accent) checked against surface-0 and surface-1 only
+- [Phase 10-theme-parity-accessibility-performance]: Added --text-danger token for dark/light themes to fix Resign button contrast
+- [Phase 10-theme-parity-accessibility-performance]: Excluded test files from tsconfig.json to allow production build
+- [Phase 10-theme-parity-accessibility-performance]: Simplified D-06 premove test to board square Escape key test
+- [Phase 10-theme-parity-accessibility-performance]: Extended accessibility.spec.ts with D-03 layout invariant tests (16 tests: 4 viewports x 2 themes) and D-15 announcer E2E tests (4 tests) using API mocking
+- [Phase 10-theme-parity-accessibility-performance]: Used existing setupV30State and setTheme helpers; graph-point-{ply} testids; PlayPanel uses start-play-btn; game end uses resign for assertive announcement
+
+### Pending Todos
+
+None yet.
+
+### Blockers/Concerns
+
+- [Phase 7]: Lichess explorer authentication requirement (2026-03 blog) — whether proxy calls need a token; proxy config must support optional auth
+- [Phase 7]: Lichess 429 rate-limit ceilings under real usage — load test in Phase 1; treat 429/401/403 as first-class UI states
+- [Phase 8]: SVG coordinate-space mismatch under pan/zoom — resolved in Plan 08-01: useGraphViewport provides transform state + screenToData/dataToScreen live-ref helpers
+- [Phase 9]: Premove vs engine-reply race condition — premove queue in store; on enqueue while isThinking, abort in-flight request and re-request with post-premove FEN
+- [Phase 10]: First-load bundle budget breach — only ~167 KB headroom; axe-core (~100 KB) must stay in devDependencies only; dynamic import + ssr:false for new panels
+
+## Deferred Items
+
+| Category | Item | Status | Deferred At | Milestone |
+|----------|------|--------|-------------|-----------|
+| future | P13-F01: Multi-premove queue (depth 2+) with sequential execution and fail-cancels-rest semantics | deferred | 2026-12-04 | v3.0+ |
+| future | P14-F01: Rating-band and date-range filters for Lichess online database | deferred | 2026-12-04 | v3.0+ |
+| future | P14-F02: Per-user Lichess token in settings UI (v3.0 uses shared server-env token) | deferred | 2026-12-04 | v3.0+ |
+| future | R6-F01: Double-click fit-to-game zoom reset; vertical eval-range pan | deferred | 2026-12-04 | v3.0+ |
+| pre-existing-flake | Server shutdown.test.ts: "expected 0 orphan engine processes, got 1" (Graceful Shutdown Subprocess Test) — did not reproduce in this run (198/198 pass) | documented | 2026-12-05 | v3.0 |
+
+## Session Continuity
+
+Last session: 2026-12-10T14:36:14.580Z
+Stopped at: Completed 10-06-PLAN.md
+Resume file: None

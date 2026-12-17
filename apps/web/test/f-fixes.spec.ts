@@ -163,7 +163,7 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
   test('F3: Move list layout (min-height 240px at >=700px), collapsible legend, table rendering (>=8 visible rows at 1912x877 with 40-ply game, board jumping on click, arrow keys)', async ({ page }) => {
     await page.setViewportSize({ width: 1912, height: 877 });
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // 1. Move list card min-height >= 240px at height >= 700px
     const moveListCard = page.locator('.side-panel-movelist');
@@ -201,16 +201,16 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
     // 4. Verify table structure: move table exists, headers: #, White, Black
     const moveTable = page.locator('[data-testid="move-table"]');
     await expect(moveTable).toBeVisible();
-    await expect(moveTable.locator('th').nth(0)).toHaveText('#');
-    await expect(moveTable.locator('th').nth(1)).toHaveText('White');
-    await expect(moveTable.locator('th').nth(2)).toHaveText('Black');
+    await expect(moveTable.locator('[role="columnheader"]').nth(0)).toHaveText('#');
+    await expect(moveTable.locator('[role="columnheader"]').nth(1)).toHaveText('White');
+    await expect(moveTable.locator('[role="columnheader"]').nth(2)).toHaveText('Black');
 
     // 5. At least 8 move rows visible without scrolling in the move-list viewport
     const visibleRowCount = await page.evaluate(() => {
       const container = document.querySelector('[data-testid="move-list"]');
       if (!container) return 0;
       const cRect = container.getBoundingClientRect();
-      const rows = Array.from(document.querySelectorAll('[data-testid="move-table"] tbody tr'));
+      const rows = Array.from(document.querySelectorAll('[data-testid="move-table"] [role="rowgroup"] .move-row'));
       return rows.filter((r) => {
         const rRect = r.getBoundingClientRect();
         return rRect.top >= cRect.top - 2 && rRect.bottom <= cRect.bottom + 2;
@@ -220,7 +220,7 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
     expect(visibleRowCount).toBeGreaterThanOrEqual(8);
 
     // 6. Clicking a move jumps the board
-    const moveRow10 = page.locator('[data-testid="move-table"] tbody tr').nth(9);
+    const moveRow10 = page.locator('[data-testid="move-table"] [role="rowgroup"] .move-row').nth(9);
     const move10 = moveRow10.locator('.move-span').first();
     await move10.click();
     await expect(page.locator('[data-testid="current-ply"]')).toHaveText('19');
@@ -237,7 +237,7 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
   test('F4: Visual hierarchy - header height <= 56px, Open Board Editor is secondary with icon, exactly 1 primary button per view', async ({ page }) => {
     await page.setViewportSize({ width: 1912, height: 877 });
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // 1. Header height at most 56px
     const header = page.locator('.app-header');
@@ -308,7 +308,7 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
   test('F5: Player strips - 32px height, captured pieces & material diff from @chess/core, PGN names, accessible turn indicator, rating hidden in analysis', async ({ page }) => {
     await page.setViewportSize({ width: 1912, height: 877 });
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // 1. Strips height: 32px
     const topStrip = page.locator('[data-testid="player-strip-top"]');
@@ -372,7 +372,7 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
   test('F6: Eval graph card - constant 120px height in empty and analysed states, CLS < 0.02, tabs card does not move vertically', async ({ page }) => {
     await page.setViewportSize({ width: 1912, height: 877 });
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     const evalGraph = page.locator('[data-testid="eval-graph"]');
     const tabsCard = page.locator('.side-panel-tabs');
@@ -445,7 +445,7 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
   test('F7: Piece sets - at least 2 added permissive sets (Spatial, Chessnut), selector updates board pieces, About dialog records licensing', async ({ page }) => {
     await page.setViewportSize({ width: 1912, height: 877 });
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     const pieceSelector = page.locator('[data-testid="piece-set-select"]');
     await expect(pieceSelector).toBeVisible();
@@ -496,7 +496,7 @@ test.describe('Prompt E Defect Fixes Suite (F1 - F10)', () => {
   test('F8: Footer - attribution reads "Pieces: Cburnett (CC BY-SA 3.0) · About & Licenses" without stray spaces in parentheses, height <= 28px', async ({ page }) => {
     await page.setViewportSize({ width: 1912, height: 877 });
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     const footer = page.locator('[data-testid="attribution-footer"]');
     await expect(footer).toBeVisible();

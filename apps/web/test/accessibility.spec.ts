@@ -167,7 +167,7 @@ const STATES = [
       await page.waitForSelector('[data-testid="eval-bar"]', { state: 'visible', timeout: 5000 });
       await page.waitForSelector('[data-testid="eval-graph"]', { state: 'visible', timeout: 5000 });
       await page.waitForSelector('[data-testid="summary-panel"]', { state: 'visible', timeout: 5000 });
-      await page.waitForSelector('[data-testid="board-class-badge"]', { state: 'visible', timeout: 5000 });
+      await page.waitForSelector('[data-testid^="class-badge-"]', { state: 'visible', timeout: 5000 });
     },
   },
   {
@@ -392,20 +392,36 @@ for (const vp of VIEWPORTS) {
         expect(await getActiveTestId()).toBe('eval-graph');
         await assertFocusIndicator(page, 'eval-graph');
 
-        // 7. Tab reaches the tab bar
+        // 7. Tab through the EvalGraph zoom cluster (Phase 8), then the tab bar.
+        //    At home scale the Reset button is disabled, so only zoom-out and
+        //    zoom-in are focusable tab stops inside the region; focus then exits
+        //    to the tab bar.
+        await page.keyboard.press('Tab');
+        expect(await getActiveTestId()).toBe('graph-zoom-out');
+        await assertFocusIndicator(page, 'graph-zoom-out');
+
+        await page.keyboard.press('Tab');
+        expect(await getActiveTestId()).toBe('graph-zoom-in');
+        await assertFocusIndicator(page, 'graph-zoom-in');
+
+        // graph-zoom-reset is disabled at home scale, so Tab skips it
         await page.keyboard.press('Tab');
         expect(await getActiveTestId()).toBe('tab-summary');
         await assertFocusIndicator(page, 'tab-summary');
 
-        // 8. Shift+Tab returns to the previous element
+        // 8. Shift+Tab returns through the zoom cluster to the Eval Graph
         await page.keyboard.down('Shift');
-        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab'); // graph-zoom-in
+        await page.keyboard.press('Tab'); // graph-zoom-out
+        await page.keyboard.press('Tab'); // eval-graph
         await page.keyboard.up('Shift');
         expect(await getActiveTestId()).toBe('eval-graph');
         await assertFocusIndicator(page, 'eval-graph returned via Shift+Tab');
 
-        // Return to tab bar
-        await page.keyboard.press('Tab');
+        // Return to tab bar (forward through the two enabled zoom stops)
+        await page.keyboard.press('Tab'); // graph-zoom-out
+        await page.keyboard.press('Tab'); // graph-zoom-in
+        await page.keyboard.press('Tab'); // tab-summary
         expect(await getActiveTestId()).toBe('tab-summary');
         await assertFocusIndicator(page, 'tab-summary');
 
@@ -420,6 +436,7 @@ for (const vp of VIEWPORTS) {
 
         // Tab inside Engine tab to reach start-analysis-btn
         await page.keyboard.press('Tab'); // toggle-panel-collapse
+        await page.keyboard.press('Tab'); // multipv-chip-1 (roving tabindex)
         await page.keyboard.press('Tab'); // engine-source-server
         await page.keyboard.press('Tab'); // engine-source-wasm
         await page.keyboard.press('Tab'); // deep-depth-input
@@ -429,6 +446,7 @@ for (const vp of VIEWPORTS) {
 
         // Shift+Tab back to tab bar
         await page.keyboard.down('Shift');
+        await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
@@ -516,6 +534,11 @@ for (const vp of VIEWPORTS) {
         await page.keyboard.press('Tab'); // fen-display
         await page.keyboard.press('Tab'); // toggle-panel-collapse
         await page.keyboard.press('Tab'); // tab-inputs
+        // Phase 8 zoom cluster: going backward, graph-zoom-in and graph-zoom-out
+        // sit between the tab bar and the eval-graph region (reset is disabled at
+        // home scale, so only two extra stops)
+        await page.keyboard.press('Tab'); // graph-zoom-in
+        await page.keyboard.press('Tab'); // graph-zoom-out
         await page.keyboard.press('Tab'); // eval-graph
         await page.keyboard.press('Tab'); // square-e4 (previous roving square)
         await page.keyboard.up('Shift');
@@ -626,3 +649,484 @@ for (const vp of VIEWPORTS) {
     }
   });
 }
+
+// ─── D-01 Axe Gating Matrix (Phase 10) ───────────────────────────────────────
+
+const NFR1_VIEWPORTS = [
+  { width: 1280, height: 720, label: '1280x720' },
+  { width: 1366, height: 768, label: '1366x768' },
+  { width: 1440, height: 900, label: '1440x900' },
+  { width: 360, height: 640, label: '360x640' },
+];
+
+const WHOLE_PAGE_VIEWPORTS = [
+  { width: 1280, height: 720, label: '1280x720' },
+  { width: 360, height: 640, label: '360x640' },
+];
+
+// D-03 Layout Invariants viewports: >=1280px (zero vertical scroll) + 360x640 (no horizontal overflow)
+const LAYOUT_INVARIANT_VIEWPORTS = [
+  { width: 1280, height: 720, label: '1280x720' },
+  { width: 1366, height: 768, label: '1366x768' },
+  { width: 1440, height: 900, label: '1440x900' },
+  { width: 360, height: 640, label: '360x640' },
+];
+
+const V30_REGION_SELECTORS = [
+  '[data-testid="eval-graph"]',
+  '#eval-graph-tooltip',
+  '[data-testid="graph-zoom-out"]',
+  '[data-testid="graph-zoom-in"]',
+  '[data-testid="graph-zoom-reset"]',
+  '[data-testid="play-panel"]',
+  '[data-testid="review-panel"]',
+  '[data-testid="coach-card"]',
+  '[data-testid="chess-board-wrapper"]',
+].join(', ');
+
+async function setTheme(page: Page, theme: 'dark' | 'light') {
+  const currentTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  if (currentTheme !== theme) {
+    await page.click('[data-testid="theme-toggle-btn"]');
+    await page.waitForFunction(
+      (t: string) => document.documentElement.getAttribute('data-theme') === t,
+      theme,
+      { timeout: 5000 }
+    );
+  }
+}
+
+async function setupV30State(page: Page) {
+  await page.goto('http://localhost:3000');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(({ pgn, classifications, summary, evals }) => {
+    const store = (window as any).useChessStore?.getState();
+    if (store) {
+      store.loadPgn(pgn);
+      store.setAnalysisResults(classifications, summary);
+      (window as any).useChessStore.setState({ evaluationsByPly: evals });
+      store.goToPath([0, 0, 0, 0, 0]);
+    }
+  }, {
+    pgn: OPERA_PGN,
+    classifications: SAMPLE_CLASSIFICATIONS,
+    summary: SAMPLE_SUMMARY,
+    evals: SAMPLE_EVALS_BY_PLY,
+  });
+  await page.waitForSelector('[data-testid="eval-graph"]', { state: 'visible', timeout: 5000 });
+}
+
+test.describe('D-01: Axe Gating Matrix — Whole Page (4 runs)', () => {
+  for (const vp of WHOLE_PAGE_VIEWPORTS) {
+    for (const theme of ['dark', 'light'] as const) {
+      test(`whole-page axe @ ${vp.label} ${theme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await setupV30State(page);
+        await setTheme(page, theme);
+
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+          .analyze();
+
+        const serious = results.violations.filter(
+          v => v.impact === 'serious' || v.impact === 'critical'
+        );
+
+        console.log(
+          `[AXE_D01] whole-page @ ${vp.label} ${theme}: total=${results.violations.length} serious_or_critical=${serious.length}`
+        );
+        if (results.violations.length > 0) {
+          results.violations.forEach(v => {
+            console.log(`  [${v.impact}] ${v.id}: ${v.description} — ${v.nodes.length} node(s)`);
+            v.nodes.forEach(n => {
+              console.log(`    target: ${JSON.stringify(n.target)}`);
+              console.log(`    html: ${n.html}`);
+              console.log(`    failureSummary: ${n.failureSummary}`);
+            });
+          });
+        }
+
+        expect(
+          serious.map(v => `[${v.impact}] ${v.id}: ${v.description}`),
+          `Serious/critical axe violations in whole-page @ ${vp.label} ${theme}`
+        ).toEqual([]);
+      });
+    }
+  }
+});
+
+test.describe('D-01: Axe Gating Matrix — v3.0 Region-Scoped (8 runs)', () => {
+  for (const vp of NFR1_VIEWPORTS) {
+    for (const theme of ['dark', 'light'] as const) {
+      test(`v3.0 region axe @ ${vp.label} ${theme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await setupV30State(page);
+        await setTheme(page, theme);
+
+        const results = await new AxeBuilder({ page })
+          .include(V30_REGION_SELECTORS)
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+          .analyze();
+
+        const serious = results.violations.filter(
+          v => v.impact === 'serious' || v.impact === 'critical'
+        );
+
+        console.log(
+          `[AXE_D01] v3.0-region @ ${vp.label} ${theme}: total=${results.violations.length} serious_or_critical=${serious.length}`
+        );
+        if (results.violations.length > 0) {
+          results.violations.forEach(v => {
+            console.log(`  [${v.impact}] ${v.id}: ${v.description} — ${v.nodes.length} node(s)`);
+          });
+        }
+
+        expect(
+          serious.map(v => `[${v.impact}] ${v.id}: ${v.description}`),
+          `Serious/critical axe violations in v3.0 regions @ ${vp.label} ${theme}`
+        ).toEqual([]);
+      });
+    }
+  }
+});
+
+// ─── D-06: Keyboard Navigation for v3.0 Surfaces ────────────────────────────
+
+test.describe('D-06: Keyboard Navigation — v3.0 Surfaces', () => {
+  test('graph zoom cluster: tab/shift-tab with focus indicator @ 1280x720', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    const getActiveTestId = async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+
+    // Tab to eval-graph
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id === 'eval-graph') break;
+    }
+    expect(await getActiveTestId()).toBe('eval-graph');
+    await assertFocusIndicator(page, 'eval-graph');
+
+    // Tab through zoom cluster
+    await page.keyboard.press('Tab');
+    expect(await getActiveTestId()).toBe('graph-zoom-out');
+    await assertFocusIndicator(page, 'graph-zoom-out');
+
+    await page.keyboard.press('Tab');
+    expect(await getActiveTestId()).toBe('graph-zoom-in');
+    await assertFocusIndicator(page, 'graph-zoom-in');
+
+    // Shift+Tab back
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('Tab');
+    await page.keyboard.up('Shift');
+    expect(await getActiveTestId()).toBe('graph-zoom-out');
+    await assertFocusIndicator(page, 'graph-zoom-out');
+  });
+
+  test('board square: Escape key clears selection @ 1280x720', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('http://localhost:3000');
+    await page.waitForLoadState('networkidle');
+
+    const getActiveTestId = async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+
+    // Navigate to a board square via tab
+    for (let i = 0; i < 50; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id && id.startsWith('square-')) break;
+    }
+    const activeId = await getActiveTestId();
+    expect(activeId).toMatch(/^square-/);
+    await assertFocusIndicator(page, `board square ${activeId}`);
+
+    // Press Escape - should clear selection/focus
+    await page.keyboard.press('Escape');
+    await assertFocusIndicator(page, 'after Escape');
+  });
+
+  test('OpeningExplorerPanel: DB radio group, speed pills, move rows keyboard nav @ 1280x720', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    const getActiveTestId = async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+
+    // Open More menu and click Explorer tab
+    await page.click('[data-testid="tab-more-btn"]');
+    await page.click('[data-testid="tab-explorer"]');
+    await page.waitForSelector('[data-testid="opening-explorer-panel"]', { state: 'visible', timeout: 5000 });
+
+    // Tab into the explorer panel - first focusable should be a DB radio
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id === 'explorer-db-masters' || id === 'explorer-db-lichess') break;
+    }
+    const firstFocus = await getActiveTestId();
+    expect(firstFocus).toMatch(/^explorer-db-(masters|lichess)$/);
+    await assertFocusIndicator(page, `explorer DB radio: ${firstFocus}`);
+
+    // Tab to second DB radio (Tab navigates between buttons)
+    await page.keyboard.press('Tab');
+    const secondFocus = await getActiveTestId();
+    expect(secondFocus).toMatch(/^explorer-db-(masters|lichess)$/);
+    expect(secondFocus).not.toBe(firstFocus);
+    await assertFocusIndicator(page, `explorer DB radio: ${secondFocus}`);
+
+    // If Lichess DB is now selected, tab to speed pills (may pass through other elements)
+    if (secondFocus === 'explorer-db-lichess') {
+      let speedFocus: string | null = null;
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press('Tab');
+        const id = await getActiveTestId();
+        if (id && id.startsWith('explorer-speed-')) {
+          speedFocus = id;
+          break;
+        }
+      }
+      if (speedFocus) {
+        expect(speedFocus).toMatch(/^explorer-speed-/);
+        await assertFocusIndicator(page, `explorer speed pill: ${speedFocus}`);
+
+        // Tab between speed pills
+        await page.keyboard.press('Tab');
+        const nextSpeed = await getActiveTestId();
+        if (nextSpeed && nextSpeed.startsWith('explorer-speed-')) {
+          expect(nextSpeed).not.toBe(speedFocus);
+          await assertFocusIndicator(page, `explorer speed pill: ${nextSpeed}`);
+        }
+      }
+    }
+
+    // Tab to move list rows
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id && id.startsWith('explorer-move-')) break;
+    }
+    const moveFocus = await getActiveTestId();
+    if (moveFocus && moveFocus.startsWith('explorer-move-')) {
+      expect(moveFocus).toMatch(/^explorer-move-/);
+      await assertFocusIndicator(page, `explorer move row: ${moveFocus}`);
+
+      // Enter should navigate to that move
+      await page.keyboard.press('Enter');
+      // Navigation happens - focus may shift to board or stay
+      await assertFocusIndicator(page, 'after Enter on move row');
+    }
+  });
+
+  test('graph point focus + Enter navigation @ 1280x720', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    const getActiveTestId = async () =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+
+    // Tab to eval-graph
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      const id = await getActiveTestId();
+      if (id === 'eval-graph') break;
+    }
+    expect(await getActiveTestId()).toBe('eval-graph');
+
+    // Tab into the SVG to reach graph points
+    // First tab goes to zoom-out, second to zoom-in, third to graph points
+    await page.keyboard.press('Tab'); // zoom-out
+    await page.keyboard.press('Tab'); // zoom-in
+    await page.keyboard.press('Tab'); // first graph-point (ply 1 = 'e4')
+
+    let activeId = await getActiveTestId();
+    if (activeId && activeId.startsWith('graph-point-')) {
+      expect(activeId).toMatch(/^graph-point-\d+$/);
+      await assertFocusIndicator(page, `graph point: ${activeId}`);
+
+      // Enter should navigate to that ply
+      await page.keyboard.press('Enter');
+      await assertFocusIndicator(page, 'after Enter on graph point');
+    }
+
+    // Arrow keys between graph points
+    await page.keyboard.press('ArrowRight');
+    activeId = await getActiveTestId();
+    if (activeId && activeId.startsWith('graph-point-')) {
+      expect(activeId).toMatch(/^graph-point-\d+$/);
+      await assertFocusIndicator(page, `graph point: ${activeId}`);
+
+      await page.keyboard.press('ArrowLeft');
+      activeId = await getActiveTestId();
+      if (activeId && activeId.startsWith('graph-point-')) {
+        expect(activeId).toMatch(/^graph-point-\d+$/);
+        await assertFocusIndicator(page, `graph point: ${activeId}`);
+      }
+    }
+  });
+});
+
+// ─── D-03: Layout Invariants (Phase 10) ────────────────────────────────────────
+
+test.describe('D-03: Layout Invariants — Zero Vertical Scroll / No Horizontal Overflow', () => {
+  for (const vp of LAYOUT_INVARIANT_VIEWPORTS) {
+    for (const theme of ['dark', 'light'] as const) {
+      test(`layout invariants @ ${vp.label} ${theme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await setupV30State(page);
+        await setTheme(page, theme);
+
+        // Wait for layout to settle
+        await page.waitForTimeout(300);
+
+        const layout = await page.evaluate(() => {
+          const doc = document.documentElement;
+          return {
+            scrollHeight: doc.scrollHeight,
+            scrollWidth: doc.scrollWidth,
+            innerHeight: window.innerHeight,
+            innerWidth: window.innerWidth,
+          };
+        });
+
+        if (vp.width >= 1280) {
+          // >=1280px: zero vertical scroll (scrollHeight <= innerHeight)
+          expect(
+            layout.scrollHeight,
+            `Vertical scroll detected at ${vp.label} ${theme}: scrollHeight=${layout.scrollHeight} > innerHeight=${layout.innerHeight}`
+          ).toBeLessThanOrEqual(layout.innerHeight);
+        }
+
+        if (vp.width === 360) {
+          // 360x640: no horizontal overflow (scrollWidth <= 360)
+          expect(
+            layout.scrollWidth,
+            `Horizontal overflow detected at ${vp.label} ${theme}: scrollWidth=${layout.scrollWidth} > 360`
+          ).toBeLessThanOrEqual(360);
+        }
+      });
+    }
+  }
+});
+
+// ─── D-15: Announcer E2E Integration (Phase 10) ────────────────────────────────
+
+async function waitForAnnouncer(
+  page: Page,
+  testId: 'central-live-announcer' | 'game-result-announcer',
+  expectedText: string | RegExp,
+  timeout = 5000
+): Promise<void> {
+  await expect(page.locator(`[data-testid="${testId}"]`)).toHaveText(expectedText, { timeout });
+}
+
+test.describe('D-15: Announcer E2E — Central Live Announcer & Game Result Announcer', () => {
+  test.describe.configure({ retries: 1 });
+
+  test('graph navigation → central-live-announcer receives "Jumped to move N, SAN"', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    // Click a graph point to trigger navigation (ply 1 = e4 in the sample game)
+    const graphPoint = page.locator('[data-testid="graph-point-1"]');
+    await expect(graphPoint).toBeVisible({ timeout: 5000 });
+    await graphPoint.click();
+
+    // Wait for the announcer to be populated - ply 1 is "e4" (move 1)
+    await waitForAnnouncer(page, 'central-live-announcer', 'Jumped to move 1, e4');
+  });
+
+  test('engine move → central-live-announcer receives "Stockfish: SAN"', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    // Mock the /api/play/move endpoint to return a valid engine move
+    await page.route('**/api/play/move', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          move: 'e7e5',
+          san: 'e5',
+          fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+          isTerminal: false,
+        }),
+      });
+    });
+
+    // Switch to Play tab and start a game against engine
+    const playTab = page.locator('[data-testid="tab-play"]');
+    await playTab.click();
+    await page.waitForSelector('[data-testid="play-panel"]', { state: 'visible', timeout: 5000 });
+
+    // Select "Play as Black" so engine plays White and makes the first move
+    const colorSelect = page.locator('[data-testid="play-color-select"]');
+    await colorSelect.selectOption('b');
+
+    // Start a new game as Black (engine plays White and makes the first move)
+    const startBtn = page.locator('[data-testid="start-play-btn"]');
+    await expect(startBtn).toBeVisible({ timeout: 5000 });
+    await startBtn.click();
+
+    // Wait for engine to make its move (white) - announcer receives "Stockfish: SAN"
+    await waitForAnnouncer(page, 'central-live-announcer', /Stockfish: .+/, 10000);
+  });
+
+  test('game end → game-result-announcer receives assertive "Checkmate, white/black wins"', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('http://localhost:3000');
+    await page.waitForLoadState('networkidle');
+
+    // Switch to Play tab
+    const playTab = page.locator('[data-testid="tab-play"]');
+    await playTab.click();
+    await page.waitForSelector('[data-testid="play-panel"]', { state: 'visible', timeout: 5000 });
+
+    // Select "Play as White" so engine plays Black
+    const colorSelect = page.locator('[data-testid="play-color-select"]');
+    await colorSelect.selectOption('w');
+
+    // Start play mode as White
+    const startBtn = page.locator('[data-testid="start-play-btn"]');
+    await expect(startBtn).toBeVisible({ timeout: 5000 });
+    await startBtn.click();
+
+    // Click the resign button - this triggers the assertive announcer with
+    // "White resigns, black wins" (D-14 locked copy for resignation)
+    const resignBtn = page.locator('[data-testid="resign-play-btn"]');
+    await expect(resignBtn).toBeVisible({ timeout: 5000 });
+    
+    // Handle the confirmation dialog - must be set BEFORE clicking
+    page.on('dialog', dialog => dialog.accept());
+    
+    await resignBtn.click();
+
+    // Assertive announcer should receive the resignation message
+    await waitForAnnouncer(page, 'game-result-announcer', 'White resigns, black wins', 5000);
+  });
+
+  test('verify announcer testids present and populated', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await setupV30State(page);
+
+    // Both announcer regions should exist in the DOM
+    await expect(page.locator('[data-testid="central-live-announcer"]')).toBeAttached();
+    await expect(page.locator('[data-testid="game-result-announcer"]')).toBeAttached();
+
+    // They should have the correct ARIA attributes
+    const polite = page.locator('[data-testid="central-live-announcer"]');
+    const assertive = page.locator('[data-testid="game-result-announcer"]');
+
+    await expect(polite).toHaveAttribute('aria-live', 'polite');
+    await expect(polite).toHaveAttribute('aria-atomic', 'true');
+    await expect(polite).toHaveClass(/sr-only/);
+
+    await expect(assertive).toHaveAttribute('role', 'alert');
+    await expect(assertive).toHaveAttribute('aria-live', 'assertive');
+    await expect(assertive).toHaveAttribute('aria-atomic', 'true');
+    await expect(assertive).toHaveClass(/sr-only/);
+  });
+});

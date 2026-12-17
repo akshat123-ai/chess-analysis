@@ -28,6 +28,8 @@ export const EngineControls = React.memo<EngineControlsProps>(({
   const storeProgress = useChessStore(s => s.analysisProgress);
   const storeFailedCount = useChessStore(s => s.failedPositionsCount);
   const storeError = useChessStore(s => s.error);
+  const storeMultipv = useChessStore(s => s.multipv);
+  const storeSetMultiPV = useChessStore(s => s.setMultiPV);
   const storeEngineSource = useChessStore(s => s.engineSource);
   const storeSetEngineSource = useChessStore(s => s.setEngineSource);
   const storeDeepPassDepth = useChessStore(s => s.deepPassDepth);
@@ -37,6 +39,8 @@ export const EngineControls = React.memo<EngineControlsProps>(({
   const storeLiveWasm = useChessStore(s => s.liveWasm);
   const storeStartLiveWasm = useChessStore(s => s.startLiveWasm);
   const storeStopLiveWasm = useChessStore(s => s.stopLiveWasm);
+  const storeAutoLiveEval = useChessStore(s => s.autoLiveEval);
+  const storeSetAutoLiveEval = useChessStore(s => s.setAutoLiveEval);
 
   const status = statusOverride !== undefined ? statusOverride : storeAnalysisStatus;
   const progress = progressOverride !== undefined ? progressOverride : storeProgress;
@@ -159,7 +163,7 @@ export const EngineControls = React.memo<EngineControlsProps>(({
               aria-label="Start live browser analysis as fallback"
               onClick={handleStartWasm}
               disabled={isLiveWasmRunning}
-              className="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1 rounded transition text-xs disabled:opacity-50"
+              className="bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-bold px-3 py-1 rounded transition text-xs disabled:opacity-50 focus:ring-[var(--accent)] outline-none"
             >
               Start Browser WASM Analysis
             </button>
@@ -186,6 +190,47 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             className="w-16 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded px-2 py-1 text-xs text-[var(--text-primary)] font-mono outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
           />
           <span className="text-xs text-[var(--text-secondary)] font-mono">(allowed: 10 - 30)</span>
+        </div>
+
+        {/* MultiPV Selector (Task 1) */}
+        <div className="flex items-center gap-2" role="group" aria-label="MultiPV selector">
+          <label className="text-xs text-[var(--text-secondary)] font-medium">MultiPV:</label>
+          <div className="flex gap-1" data-testid="multipv-selector" role="radiogroup" aria-label="Number of principal variations">
+            {[1, 2, 3, 4, 5].map(n => (
+              <button
+                key={n}
+                data-testid={`multipv-chip-${n}`}
+                role="radio"
+                aria-checked={storeMultipv === n}
+                aria-label={`MultiPV ${n}`}
+                onClick={() => storeSetMultiPV(n as 1 | 2 | 3 | 4 | 5)}
+                onKeyDown={e => {
+                  const currentMultipv = useChessStore.getState().multipv;
+                  if (e.key === 'ArrowRight' && currentMultipv < 5) {
+                    e.preventDefault();
+                    storeSetMultiPV((currentMultipv + 1) as 1 | 2 | 3 | 4 | 5);
+                  } else if (e.key === 'ArrowLeft' && currentMultipv > 1) {
+                    e.preventDefault();
+                    storeSetMultiPV((currentMultipv - 1) as 1 | 2 | 3 | 4 | 5);
+                  } else if ((e.key === '+' || e.key === '=') && currentMultipv < 5) {
+                    e.preventDefault();
+                    storeSetMultiPV((currentMultipv + 1) as 1 | 2 | 3 | 4 | 5);
+                  } else if (e.key === '-' && currentMultipv > 1) {
+                    e.preventDefault();
+                    storeSetMultiPV((currentMultipv - 1) as 1 | 2 | 3 | 4 | 5);
+                  }
+                }}
+                tabIndex={storeMultipv === n ? 0 : -1}
+                className={`w-8 h-8 text-xs font-bold rounded transition-all duration-150 flex items-center justify-center ${
+                  storeMultipv === n
+                    ? 'bg-[var(--accent)] text-white shadow-xs ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface-1)]'
+                    : 'bg-[var(--surface-1)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -250,6 +295,16 @@ export const EngineControls = React.memo<EngineControlsProps>(({
             </button>
           )}
         </div>
+
+        <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={storeAutoLiveEval}
+            onChange={e => storeSetAutoLiveEval(e.target.checked)}
+            className="accent-indigo-600"
+          />
+          Auto Live Eval — re-analyze after every move
+        </label>
 
         {storeLiveWasm && (
           <div

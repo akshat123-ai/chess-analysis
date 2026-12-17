@@ -11,7 +11,7 @@ export interface CoachOutput {
   motif?: string;
 }
 
-interface CoachParams {
+export interface CoachParams {
   move: string;                    // UCI of played move
   classification: MoveClassification;
   position: ChessPosition;

@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
   },
   env: {
     NEXT_PUBLIC_E2E: process.env.NEXT_PUBLIC_E2E || '',
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || '',
   },
   devIndicators: false,
   async headers() {

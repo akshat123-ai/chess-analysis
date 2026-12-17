@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 import http from 'http';
-import { buildApp, disposePool } from '../../server/src/app';
 import { resetDefaultRegistry } from '../../server/src/importers';
+import { startTestServer, stopTestServer, startFakeUpstreamServer, stopFakeUpstreamServer } from './server-helper';
 import fixtures from '../../../tests/reference/fixtures.json';
 
 const FAKE_UPSTREAM_PORT = 3099;
@@ -14,7 +14,7 @@ interface UpstreamRequest {
 }
 
 let fakeUpstreamServer: http.Server | null = null;
-let backendServer: any = null;
+let backendServer: Awaited<ReturnType<typeof startTestServer>> | null = null;
 const upstreamRequests: UpstreamRequest[] = [];
 
 test.describe('Import Tab & Platform Ingestion E2E', () => {
@@ -72,10 +72,7 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
       res.end('Not found');
     });
 
-    await new Promise<void>((resolve, reject) => {
-      fakeUpstreamServer?.listen(FAKE_UPSTREAM_PORT, '127.0.0.1', () => resolve());
-      fakeUpstreamServer?.on('error', reject);
-    });
+    await startFakeUpstreamServer(fakeUpstreamServer, FAKE_UPSTREAM_PORT, '127.0.0.1');
 
     // 2. Point server importer config to fake upstream
     process.env.LICHESS_BASE_URL = `http://127.0.0.1:${FAKE_UPSTREAM_PORT}`;
@@ -83,26 +80,22 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
     process.env.IMPORT_TIMEOUT_MS = '5000';
     resetDefaultRegistry();
 
-    // 3. Start backend Fastify app (fail clearly on EADDRINUSE, do not swallow)
-    backendServer = await buildApp();
-    try {
-      await backendServer.listen({ port: SERVER_PORT, host: '0.0.0.0' });
-    } catch (e: any) {
-      if (e.code === 'EADDRINUSE') {
-        throw new Error(`Port ${SERVER_PORT} is already in use (EADDRINUSE). Ensure no existing server instance is running before launching E2E tests.`, { cause: e });
-      }
-      throw e;
-    }
+    // 3. Start backend Fastify app with EADDRINUSE retry
+    backendServer = await startTestServer({
+      port: SERVER_PORT,
+      env: {
+        LICHESS_BASE_URL: `http://127.0.0.1:${FAKE_UPSTREAM_PORT}`,
+        CHESSCOM_BASE_URL: `http://127.0.0.1:${FAKE_UPSTREAM_PORT}`,
+        IMPORT_TIMEOUT_MS: '5000',
+      },
+    });
   });
 
   test.afterAll(async () => {
-    if (backendServer) {
-      await backendServer.close();
-      await disposePool();
-    }
-    if (fakeUpstreamServer) {
-      await new Promise<void>(resolve => fakeUpstreamServer?.close(() => resolve()));
-    }
+    await stopTestServer(backendServer);
+    backendServer = null;
+    await stopFakeUpstreamServer(fakeUpstreamServer);
+    fakeUpstreamServer = null;
   });
 
   test('imports games, verifies FEN on normal game, checks variant badge, triggers rate-limit, and uses fallback upload', async ({ page }) => {
@@ -155,7 +148,7 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
     if (await engineTabBtn.isVisible()) {
       await engineTabBtn.click();
     } else {
-      await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
+      await page.locator('[role="tab"][aria-haspopup="menu"]').click();
       await page.click('[data-testid="tab-engine"]');
     }
 
@@ -174,7 +167,7 @@ test.describe('Import Tab & Platform Ingestion E2E', () => {
     if (await analysisTabBtn.isVisible()) {
       await analysisTabBtn.click();
     } else {
-      await page.locator('[data-testid="tab-more-btn"], [aria-haspopup="menu"]').click();
+      await page.locator('[role="tab"][aria-haspopup="menu"]').click();
       await page.click('[data-testid="tab-analysis"]');
     }
     await expect(page.locator('[data-testid="analysis-row-1"]')).toBeVisible({ timeout: 15000 });

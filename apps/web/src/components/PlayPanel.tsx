@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useChessStore } from '../store/chessStore';
+import React, { useState, useEffect } from 'react';
+import { TriangleAlert } from 'lucide-react';
+import { useChessStore, PremoveNoticeKind } from '../store/chessStore';
 
 interface PlayPanelProps {
   onAnalyzeGame?: () => void;
@@ -15,6 +16,17 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
   const resign = useChessStore((state) => state.resign);
 
   const [colorChoice, setColorChoice] = useState<'w' | 'b' | 'random'>('w');
+
+  // Auto-dismiss transient warning premove notices after 3 seconds (UI-SPEC: 3000ms).
+  // The persistent "queued" banner and the ARIA-only kinds (executed/cancelled) never auto-dismiss here.
+  useEffect(() => {
+    if (playMode.premoveNotice && ['illegal', 'check-blocked', 'check-discarded'].includes(playMode.premoveNotice)) {
+      const timer = setTimeout(() => {
+        useChessStore.getState().setPremoveNotice(null);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [playMode.premoveNotice]);
   const [strength, setStrength] = useState<number>(1500);
   const [movetime, setMovetime] = useState<number>(0.5);
 
@@ -69,6 +81,55 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
         </div>
       )}
 
+      {/* Premove Notice Banner (token-pure, UI-SPEC copy — 09-03) */}
+      {(() => {
+        const { premove, premoveNotice } = playMode;
+        if (!premove && !premoveNotice) return null;
+
+        // Persistent "queued" notice (informational — accent left border + icon)
+        if (premove && !premoveNotice) {
+          return (
+            <div
+              data-testid="play-premove-notice"
+              data-notice-kind="queued"
+              role="status"
+              aria-live="polite"
+              className="flex items-start gap-2 p-2 rounded-[var(--radius-sm)] bg-[var(--warning-subtle)] border border-[var(--surface-border)]"
+              style={{ borderLeft: '3px solid var(--accent)' }}
+            >
+              <TriangleAlert size={14} aria-hidden="true" style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} />
+              <p className="text-xs leading-[var(--lh-normal)]">
+                <span className="font-semibold text-[var(--text-primary)]">Premove queued: {premove.from}–{premove.to} — plays automatically after Stockfish&apos;s reply.</span>{' '}
+                <span className="text-[var(--text-secondary)]">Right-click or press Esc to cancel.</span>
+              </p>
+            </div>
+          );
+        }
+
+        // Transient warning notices (warning left border + icon; UI-SPEC verbatim copy;
+        // executed/cancelled are ARIA-only and never render a banner)
+        const bannerCopy: Partial<Record<PremoveNoticeKind, string>> = {
+          'illegal': "Premove not played — your queued premove was illegal after Stockfish's reply. The game continues; play your move.",
+          'check-blocked': "Premove unavailable — you're in check. Premove is disabled until the check is resolved.",
+          'check-discarded': "Premove not played — Stockfish's reply gave check; the queued premove was discarded.",
+        };
+        if (!premoveNotice || !bannerCopy[premoveNotice]) return null;
+
+        return (
+          <div
+            data-testid="play-premove-notice"
+            data-notice-kind={premoveNotice}
+            role="status"
+            aria-live="polite"
+            className="flex items-start gap-2 p-2 rounded-[var(--radius-sm)] bg-[var(--warning-subtle)] border border-[var(--surface-border)]"
+            style={{ borderLeft: '3px solid var(--warning)' }}
+          >
+            <TriangleAlert size={14} aria-hidden="true" style={{ color: 'var(--warning)', flexShrink: 0, marginTop: 2 }} />
+            <p className="text-xs leading-[var(--lh-normal)]"><span className="font-semibold text-[var(--text-primary)]">{bannerCopy[premoveNotice]}</span></p>
+          </div>
+        );
+      })()}
+
       {/* Config Form */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
@@ -82,7 +143,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             value={colorChoice}
             disabled={playMode.active && !playMode.gameResult}
             onChange={(e) => setColorChoice(e.target.value as 'w' | 'b' | 'random')}
-            className="p-1 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+            className="p-1 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs focus:ring-2 focus:ring-[var(--accent)] outline-none"
           >
             <option value="w">White</option>
             <option value="b">Black</option>
@@ -108,7 +169,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             value={strength}
             disabled={playMode.active && !playMode.gameResult}
             onChange={(e) => setStrength(parseInt(e.target.value, 10))}
-            className="w-full accent-blue-600 cursor-pointer"
+            className="w-full accent-[var(--accent)] cursor-pointer"
           />
           <div className="flex justify-between text-[10px] text-[var(--text-muted)] font-medium">
             <span>1320 (Beginner)</span>
@@ -132,7 +193,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             value={movetime}
             disabled={playMode.active && !playMode.gameResult}
             onChange={(e) => setMovetime(parseFloat(e.target.value) || 0.5)}
-            className="p-1 w-20 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs text-right font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+            className="p-1 w-20 bg-[var(--surface-2)] text-[var(--text-primary)] border border-[var(--surface-border)] rounded text-xs text-right font-mono focus:ring-2 focus:ring-[var(--accent)] outline-none"
           />
         </div>
       </div>
@@ -190,7 +251,7 @@ export const PlayPanel: React.FC<PlayPanelProps> = ({ onAnalyzeGame }) => {
             data-testid="analyze-game-btn"
             aria-label="Analyze this game"
             onClick={onAnalyzeGame}
-            className="w-full py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded shadow transition focus:ring-2 focus:ring-indigo-500 outline-none text-xs"
+            className="btn-primary w-full py-1.5 px-3 text-xs"
           >
             Analyze this game
           </button>

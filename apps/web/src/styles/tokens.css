@@ -105,6 +105,7 @@
   --danger-hover: #dc2626;
   --danger-subtle: rgba(239, 68, 68, 0.15);
   --danger-text: #ffffff;
+  --text-danger: #fecaca;
 
   --warning: #f59e0b;
   --warning-hover: #d97706;
@@ -120,6 +121,32 @@
   --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.55), 0 8px 10px -6px rgba(0, 0, 0, 0.55);
 
   --focus-ring: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--accent);
+
+  /* Classification colors (Phase 8) — shared by graph markers and tooltip badge */
+  --class-brilliant:  #10b981;
+  --class-great:      #10b981;
+  --class-best:       #0ea5e9;
+  --class-excellent:  #60a5fa;
+  --class-good:       #a78bfa;
+  --class-inaccuracy: #f59e0b;
+  --class-mistake:    #f97316;
+  --class-blunder:    #f87171;
+  --class-missed-win: #fb7185;
+  --class-forced:     #c084fc;
+  --class-book:       #f59e0b;
+
+  /* Eval graph marks (Phase 8) */
+  --graph-curve:        #38bdf8;
+  --graph-curve-area:   rgba(56, 189, 248, 0.15);
+  --graph-cursor:       #facc15;
+  --graph-marker-ring:  #0f172a;
+
+  /* Premove (Phase 9) */
+  --premove-ghost-opacity: 0.45;
+  --premove-from: rgba(139, 92, 246, 0.45);
+  --premove-to: rgba(139, 92, 246, 0.60);
+  --premove-from-ring: rgba(167, 139, 250, 0.9);
+  --premove-to-ring: #a78bfa;
 }
 
 /* Light Theme */
@@ -151,6 +178,7 @@
   --danger: #dc2626;
   --danger-hover: #b91c1c;
   --danger-subtle: rgba(220, 38, 38, 0.1);
+  --text-danger: #b91c1c;
 
   --warning: #d97706;
   --warning-hover: #b45309;
@@ -169,6 +197,31 @@
 
   --board-dot: rgba(15, 23, 42, 0.76);
   --board-ring: rgba(15, 23, 42, 0.78);
+
+  /* Classification colors (Phase 8) — shared by graph markers and tooltip badge */
+  --class-brilliant:  #047857;
+  --class-great:      #047857;
+  --class-best:       #0e7490;
+  --class-excellent:  #2563eb;
+  --class-good:       #7c3aed;
+  --class-inaccuracy: #b45309;
+  --class-mistake:    #c2410c;
+  --class-blunder:    #dc2626;
+  --class-missed-win: #be123c;
+  --class-forced:     #9333ea;
+  --class-book:       #854d0e;
+
+  /* Eval graph marks (Phase 8) */
+  --graph-curve:      #0284c7;
+  --graph-curve-area: rgba(2, 132, 199, 0.15);
+  --graph-cursor:     #b45309;
+  --graph-marker-ring:#0f172a;
+
+  /* Premove (Phase 9) */
+  --premove-from: rgba(124, 58, 237, 0.40);
+  --premove-to: rgba(109, 40, 217, 0.50);
+  --premove-from-ring: #7c3aed;
+  --premove-to-ring: #6d28d9;
 }
 
 /* System preference if no explicit data-theme is set */
@@ -193,12 +246,40 @@
     --accent-text: #ffffff;
     --accent-fg: #ffffff;
 
+    --danger: #dc2626;
+    --text-danger: #b91c1c;
+
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.15), 0 4px 6px -4px rgba(0, 0, 0, 0.15);
     --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
 
     --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px var(--accent);
+
+    /* Classification colors (Phase 8) — shared by graph markers and tooltip badge */
+    --class-brilliant:  #047857;
+    --class-great:      #047857;
+    --class-best:       #0e7490;
+    --class-excellent:  #2563eb;
+    --class-good:       #7c3aed;
+    --class-inaccuracy: #b45309;
+    --class-mistake:    #c2410c;
+    --class-blunder:    #dc2626;
+    --class-missed-win: #be123c;
+    --class-forced:     #9333ea;
+    --class-book:       #854d0e;
+
+    /* Eval graph marks (Phase 8) */
+    --graph-curve:      #0284c7;
+    --graph-curve-area: rgba(2, 132, 199, 0.15);
+    --graph-cursor:     #b45309;
+    --graph-marker-ring:#0f172a;
+
+    /* Premove (Phase 9) */
+    --premove-from: rgba(124, 58, 237, 0.40);
+    --premove-to: rgba(109, 40, 217, 0.50);
+    --premove-from-ring: #7c3aed;
+    --premove-to-ring: #6d28d9;
   }
 }
 

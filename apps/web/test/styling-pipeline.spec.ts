@@ -14,7 +14,7 @@ test.describe('A0.4 Styling Pipeline Guard', () => {
     });
 
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // 1. Ensure at least one CSS file was requested and all CSS files returned 200
     expect(cssResponses.length).toBeGreaterThan(0);

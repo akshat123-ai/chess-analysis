@@ -190,6 +190,16 @@ export class SafeFetcher {
       throw new ImportError(errCode, `${options.isGameLookup ? 'Game' : 'User'} not found on ${options.upstreamName}`, 404);
     }
 
+    // Handle 401 / 403 — upstream rejected our credentials
+    if (response.status === 401 || response.status === 403) {
+      clearTimeout(timer);
+      throw new ImportError(
+        'UPSTREAM_AUTH_FAILED',
+        `Upstream ${options.upstreamName} rejected credentials (HTTP ${response.status})`,
+        502
+      );
+    }
+
     // Handle 5xx
     if (response.status >= 500) {
       clearTimeout(timer);

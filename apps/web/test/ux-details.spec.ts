@@ -12,7 +12,7 @@ test.describe('Part 5: Visual Details Audit (B5)', () => {
   // (a) Last-move highlight on both squares
   test('B5.a: Last-move highlight is displayed on both from and to squares', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Make move 1.e4
     await page.click('[data-testid="square-e2"]');
@@ -37,7 +37,7 @@ test.describe('Part 5: Visual Details Audit (B5)', () => {
   // (b) Check glow on king square
   test('B5.b: Red check glow on king in check', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Fool's mate check position
     await loadFenViaUI(page, 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3');
@@ -62,7 +62,7 @@ test.describe('Part 5: Visual Details Audit (B5)', () => {
   // (c) Coordinates inside the board and adapting to flip
   test('B5.c: Board coordinates rendered inside squares and adapt to flip', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Default white perspective
     // Top-left square is a8; should display rank "8"
@@ -97,7 +97,7 @@ test.describe('Part 5: Visual Details Audit (B5)', () => {
     const pageNormal = await contextNormal.newPage();
     await pageNormal.emulateMedia({ reducedMotion: 'no-preference' });
     await pageNormal.goto('/', { waitUntil: 'domcontentloaded' });
-    await pageNormal.waitForSelector('[data-testid="chess-board"]');
+    await pageNormal.waitForSelector('[data-testid="chessboard"]');
 
     const durationNormal = await pageNormal.evaluate(() => {
       const dummy = document.createElement('div');
@@ -116,7 +116,7 @@ test.describe('Part 5: Visual Details Audit (B5)', () => {
     const pageReduce = await contextReduce.newPage();
     await pageReduce.emulateMedia({ reducedMotion: 'reduce' });
     await pageReduce.goto('/', { waitUntil: 'domcontentloaded' });
-    await pageReduce.waitForSelector('[data-testid="chess-board"]');
+    await pageReduce.waitForSelector('[data-testid="chessboard"]');
 
     const durationReduce = await pageReduce.evaluate(() => {
       const dummy = document.createElement('div');
@@ -134,7 +134,7 @@ test.describe('Part 5: Visual Details Audit (B5)', () => {
   // (e) Dragged piece follows the pointer (check transform during mouse.move)
   test('B5.e: Dragged piece follows the pointer with centering transform during pointer moves', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     const e2 = page.locator('[data-testid="square-e2"]');
     const box = await e2.boundingBox();
@@ -175,7 +175,7 @@ test.describe('Part 5: Visual Details Audit (B5)', () => {
   // (f) aria-live announcement text for selection
   test('B5.f: aria-live announcer announces selected piece and legal targets', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     const announcer = page.locator('[data-testid="board-live-announcer"]');
     await expect(announcer).toHaveAttribute('aria-live', 'polite');
@@ -192,7 +192,7 @@ test.describe('Part 5: Visual Details Audit (B5)', () => {
   // (g) Contrast ratio of dots and rings against both square colours >= 3:1
   test('B5.g: Contrast ratio of dots and rings against both square colors is at least 3:1', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Click e2 to display dots
     await page.click('[data-testid="square-e2"]');

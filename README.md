@@ -2,6 +2,15 @@
 
 A web-based chess analysis product.
 
+## v3.0 Release Highlights
+
+The v3.0 milestone layers four pillars on top of the v2.0 interactive review experience:
+
+- **Interactive Eval Graph** — pan the graph by dragging, zoom with the mouse wheel or a touch pinch (0.5x–4x, clamped), and click any point to jump the board and panels to that ply. Critical-moment markers stay visible and clickable at every zoom. Hovering a point shows a rich, collision-aware tooltip (move SAN, White-perspective eval, win%, classification badge, coach summary) within 100 ms. Documented in **Features → Full Game Analysis UI** and **Keyboard Shortcuts**.
+- **Play-Mode Premoves** — queue a single premove during the engine's turn; it executes automatically when the engine replies, with a ghost-piece visual and origin highlight. Cancel via right-click or Escape; input is gated while in check and illegal premoves are discarded with a visible notice. Documented in **Play Against Stockfish Engine → Premoves**.
+- **Opening Explorer** — a panel (More menu → Explorer) backed by the Lichess Masters and Online databases with a speed filter, ECO/opening names, move-click navigation, ~350 ms request debounce, SQLite-cached responses, an offline/graceful fallback, and Lichess attribution per ToS. Documented in **Opening Explorer (Lichess)**.
+- **Theme Parity & Accessibility** — every v3.0 surface renders in both dark and light themes via design tokens (no hardcoded hex), passes WCAG 2.1 AA via axe-core with zero critical/serious violations, supports full keyboard navigation with visible focus, and announces dynamic content through ARIA live regions. Documented in **Accessibility & Theme Parity (WCAG 2.1 AA)**.
+
 ## Prerequisites
 - Node.js >= 20
 - pnpm
@@ -84,7 +93,7 @@ Defined in [`apps/web/src/styles/breakpoints.css`](file:///d:/app/chess%20engine
 - **Game Notation Move List**: Purely memoized (not virtualized) move list rendering with custom prop equality; only the 2 affected move spans re-render on navigation, preserving full DOM stability and native scrolling.
 - **Full Game Analysis UI**:
   - **Evaluation Bar**: Real-time White-perspective eval bar with winning percentage height fill, numeric display (`+1.4`, `-0.8`), and checkmate formatting (`M1`, `M2`, `1-0`, `0-1`).
-  - **Interactive Evaluation Graph**: SVG eval chart with hover tooltips, turn-based white/black filled segments, clickable ply markers, mistake/blunder highlight dots, and full keyboard seeking support.
+  - **Interactive Evaluation Graph**: SVG eval chart with turn-based white/black filled segments, clickable ply markers, mistake/blunder highlight dots, and full keyboard seeking support. In v3.0 the graph is fully interactive: pan horizontally by dragging when the game is longer than the viewport, zoom with the mouse wheel or a touch pinch (0.5x–4x, clamped), and click any point to jump the board and panels to that ply (enabled in Analysis and Review modes, disabled in Play mode). Hovering a point shows a portal-rendered, collision-aware tooltip (move SAN, White-perspective eval cp/mate, win%, classification badge, and coach summary) within 100 ms. Critical-moment markers stay visible and clickable at every zoom level.
   - **Dynamic Best-Move Arrows**: Board overlay showing engine-recommended best moves with curved arrowhead rendering and classification color coding.
   - **Engine Lines Panel (Multi-PV)**: Displays top engine variations with depth, score, and clickable PV moves that provide ephemeral board previews with a "Back to Game" restore action.
   - **Move Classification & Marks**: Accessible badges showing classification symbols and text (Brilliant `!!`, Great `!`, Best `★`, Excellent `✓`, Good `+`, Inaccuracy `⁈`, Mistake `?`, Missed Win `✕`, Blunder `⁇`, Forced `□`, Book `📖`).
@@ -98,7 +107,19 @@ Defined in [`apps/web/src/styles/breakpoints.css`](file:///d:/app/chess%20engine
   - **Game Controls**: "Undo Move Pair" (`data-testid="undo-pair-btn"`) reverting both user move and engine response, Resign, and automatic game over banners for checkmate, stalemate, and draw conditions.
   - **Seamless Analysis Handoff**: "Analyze this game" (`data-testid="analyze-game-btn"`) immediately hands off the played game notation to the full multi-pass analysis pipeline.
   - **Server Endpoint (`POST /api/play/move`)**: Dedicated Fastify route with Zod schema validation, queue cap, rate limit, instant non-engine terminal resolution, and client abort cancellation.
+  - **Premoves**: While the engine is "thinking" you can queue a single premove by selecting a legal move for the side to move. A ghost piece (`data-testid="premove-ghost"`) previews the destination square and the origin is highlighted. The queued premove executes automatically the instant the engine replies. Cancel it by right-clicking or pressing `Escape`; it is gated off (no ghost, no queue) while you are in check, and an illegal premove is discarded on the engine's reply. The `premove-notice` banner in the Play panel surfaces the outcome (executed / cancelled / illegal / check-blocked / check-discarded), and a central ARIA live region announces it. The game always continues from a consistent state.
 - **Zero Chess Logic in Web**: All move legality, SAN formatting, FEN serialization, material counting, and arrow coordinates originate purely from `@chess/core`.
+
+## Opening Explorer (Lichess)
+- **Panel Access**: Open via the **More** menu → **Explorer**. The panel is lazily loaded and registered in the web tab system.
+- **Dual Databases**: Switch between the **Lichess Masters** database and the **Lichess Online** database. Each shows the next-move win/draw/loss distribution for the current position.
+- **Speed Filter**: For the Online database, filter by speed (Bullet / Blitz / Rapid / Classical).
+- **ECO & Opening Names**: ECO codes and opening names are shown when Lichess returns them for the position.
+- **Move-Click Navigation**: Clicking a move in the explorer navigates the board to that move in Analysis mode, or plays it in Play mode.
+- **Debounced Requests**: Rapid position changes (arrow-key stepping) debounce explorer requests (~350 ms) so no request storm occurs. Requests are proxied through `@chess/server` (`GET /api/explorer`), which reuses the importer's SSRF-safe fetcher.
+- **Offline / Graceful Fallback**: Responses are cached in SQLite (7-day TTL). When Lichess is unreachable (offline, 429, auth failure), the panel shows cached results or a graceful empty state and never breaks the page.
+- **Lichess Attribution**: Per Lichess Terms of Service, the panel displays Lichess attribution with a link for all database data.
+- **Zero Chess Logic in Web**: Explorer move legality still derives purely from `@chess/core`; the panel only displays Lichess statistics.
 
 ## Keyboard Shortcuts
 | Key / Shortcut | Action |
@@ -135,6 +156,13 @@ Any edits in `packages/core/src` trigger immediate recompilation and Fast Refres
   - In-flight deduplication and short-TTL in-memory caching.
   - Always-visible manual PGN fallback with platform export guides and file upload.
 
+## Accessibility & Theme Parity (WCAG 2.1 AA)
+- **WCAG 2.1 AA via axe-core**: All v3.0 interactive surfaces (EvalGraph + tooltip, premove highlights, Opening Explorer, CoachCard, ReviewPanel) run through a 12-run axe-core matrix in Playwright (2 viewports × 2 themes × 3 v3.0 states) with **zero critical or serious violations**.
+- **Full Keyboard Navigation**: Graph pan/zoom/navigate, tooltip, premove cancel, and the explorer panel are all operable by keyboard with visible focus and a sane tab order (the eval graph uses a WAI-ARIA roving tabindex — the `role="region"` container owns arrow-key navigation).
+- **ARIA Live Announcements**: Dynamic content is announced via two live regions — a polite central announcer (`central-live-announcer`) for engine moves in Play mode, premove accepted/cancelled, and graph navigation ("Jumped to move N"), and an assertive game-result announcer (`game-result-announcer`) for checkmate/draw/terminal states.
+- **Design-Token-Only Colors**: All v3.0 component colors are CSS design tokens (no hardcoded hex), with verified contrast in both dark and light themes. Enforced by `apps/web/test/tokens.no-hex.test.ts` and the axe matrix contrast gate.
+- **Performance Budgets**: Ply-step (arrow-key) interaction stays < 17 ms with the graph and tooltip mounted at 1280×720, 1366×768, 1440×900, and 360×640; first-load JS stays under the 610,092-byte budget; graph pan/zoom is CSS-transform driven with no per-pointer-move React re-render.
+
 ## Environment Variables
 Configured in `.env` (refer to `.env.example`):
 - `PORT`: Server port (default `3001`).
@@ -163,7 +191,7 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) for full threat modeling and mitigati
 
 ## Known Limitations
 - **No Chess960 or other variants**: Only standard chess (classical FEN/PGN) is supported. Non-standard variants (Chess960, Crazyhouse, Antichess, etc.) are detected and rejected.
-- **No opening-book labels**: Moves in opening theory are evaluated by engine search heuristics without named opening-book ECO labels.
+- **Opening names come from the Lichess Explorer, not the engine**: Engine move classification still uses Lichess-style heuristics; named opening/ECO labels are supplied by the Lichess Opening Explorer databases (Masters/Online) when available, not by a built-in opening book.
 - **Brilliant is a heuristic**: Brilliant move classification is an algorithmic heuristic combining material sacrifice checks, minimal win-rate loss, and high winning prospects.
 - **Classification follows Lichess (not Chess.com)**: Move quality classification methodology is derived from Lichess's open win-percent loss model rather than proprietary Chess.com algorithms.
 - **Jobs and cache are in memory and lost on restart**: Analysis job queue and LRU position cache are resident in process memory; restarts clear active jobs and cache entries.

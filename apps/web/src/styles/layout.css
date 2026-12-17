@@ -170,6 +170,7 @@
   }
 
   .side-panel-tab-body {
+    position: relative; /* Phase 06: anchor panel-scoped share toasts (absolute top-2 right-2) */
     flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
@@ -186,6 +187,8 @@
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-md);
+    container-type: inline-size;
+    container-name: movelist;
   }
 }
 
@@ -245,6 +248,7 @@
   }
 
   .side-panel-tab-body {
+    position: relative; /* Phase 06: anchor panel-scoped share toasts (absolute top-2 right-2) */
     flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
@@ -310,6 +314,7 @@
   }
 
   .side-panel-tab-body {
+    position: relative; /* Phase 06: anchor panel-scoped share toasts (absolute top-2 right-2) */
     flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
@@ -575,8 +580,8 @@
   }
 
   .side-panel-movelist {
-    flex: 0 0 clamp(60px, 9vh, 85px);
-    height: clamp(60px, 9vh, 85px);
+    flex: 0 0 clamp(92px, 13vh, 117px);
+    height: clamp(92px, 13vh, 117px);
     min-height: 0;
     width: 100%;
     display: flex;
@@ -585,6 +590,8 @@
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
     overflow: hidden;
+    container-type: inline-size;
+    container-name: movelist;
   }
 
   .app-footer {
@@ -657,6 +664,37 @@
   background-color: var(--board-hover);
 }
 
+/* Premove square highlights (Phase 9) */
+.chess-square-premove-from {
+  background-color: var(--premove-from);
+  box-shadow: inset 0 0 0 2px var(--premove-from-ring);
+  z-index: var(--z-highlight);
+  transition: background-color var(--duration-fast) var(--ease-default);
+}
+
+.chess-square-premove-from .chess-piece {
+  opacity: 0.5;
+}
+
+.chess-square-premove-to {
+  background-color: var(--premove-to);
+  box-shadow: inset 0 0 0 2px var(--premove-to-ring);
+  z-index: var(--z-highlight);
+  transition: background-color var(--duration-fast) var(--ease-default);
+}
+
+/* Legacy class - kept for backward compatibility */
+.chess-square-premove-origin {
+  background-color: var(--premove-from);
+  box-shadow: inset 0 0 0 2px var(--premove-from-ring);
+  z-index: var(--z-highlight);
+  transition: background-color var(--duration-fast) var(--ease-default);
+}
+
+.chess-square-premove-origin .chess-piece {
+  opacity: 0.5;
+}
+
 .chess-king-check {
   background: var(--board-check);
   box-shadow: inset 0 0 16px 4px rgba(239, 68, 68, 0.75);
@@ -707,9 +745,67 @@
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
 }
 
+/* Premove Ghost Piece (Phase 9) */
+.chess-premove-ghost {
+  position: absolute;
+  inset: 0;
+  opacity: var(--premove-ghost-opacity);
+  z-index: var(--z-piece);
+  /* sizing, pointer-events, user-select, and drop-shadow filter
+     are inherited from the .chess-piece class the ghost img already carries.
+     Never hardcode rgba()/hex in layout.css (token discipline). */
+}
+
+/* CSS Piece Move Animation (Task 3 - Wave 3)
+   Uses FLIP technique: piece renders at new position but transforms to old position initially,
+   then animates to transform: none. Respects prefers-reduced-motion.
+   Frame budget: <17ms (transform-only, no layout thrashing)
+*/
 @media (prefers-reduced-motion: no-preference) {
   .chess-piece-animated {
     transition: transform var(--duration-fast) var(--ease-default);
+  }
+
+  /* Piece entering the board (new piece appearing, e.g. promotion) */
+  .chess-piece-enter {
+    animation: piece-enter var(--duration-fast) var(--ease-default) forwards;
+  }
+
+  /* Piece exiting the board (captured piece) - handled by overlay */
+  .chess-piece-exit {
+    animation: piece-exit var(--duration-fast) var(--ease-default) forwards;
+  }
+}
+
+@keyframes piece-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes piece-exit {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* Reduced motion: disable all piece animations */
+@media (prefers-reduced-motion: reduce) {
+  .chess-piece-animated,
+  .chess-piece-enter,
+  .chess-piece-exit {
+    transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -1139,5 +1235,141 @@ button[data-variant="danger"]:hover {
   max-height: 28px;
   line-height: 24px;
   box-sizing: border-box;
+}
+
+/* Move list rows
+   - `content-visibility: auto` lets the browser skip layout/paint for rows
+     outside the scrollport, so a 1000-ply game does not lay out every row on
+     each arrow-key step.
+   - `contain-intrinsic-size` keeps the scroll height stable for skipped rows.
+*/
+.move-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 27px;
+}
+
+/* Move Inspector Strip (D-04)
+   - Container query driven inspector strip inside move list
+   - Fixed height, scrollable content area
+*/
+.move-inspector-strip {
+  container-type: inline-size;
+  container-name: movelist;
+  flex: 0 0 120px;
+  min-height: 120px;
+  max-height: 120px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface-1);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.move-inspector-strip .inspector-header {
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--surface-2);
+  border-bottom: 1px solid var(--surface-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.move-inspector-strip .inspector-content {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+
+/* Mobile adjustments for inspector strip */
+@media (max-width: 649px) {
+  .move-inspector-strip {
+    flex: 0 0 clamp(100px, 15vh, 140px);
+    min-height: clamp(100px, 15vh, 140px);
+    max-height: clamp(100px, 15vh, 140px);
+  }
+}
+
+/* ==========================================================================
+   REVIEW PANEL LAYOUT (Phase 06 - D-10)
+   Height-first rules inside .side-panel-tab-body to preserve zero-scroll
+   ========================================================================== */
+
+.review-panel {
+  @apply relative flex flex-col h-full min-h-0 bg-[var(--surface-1)];
+}
+
+.review-panel-header {
+  @apply shrink-0 flex items-center justify-between border-b border-[var(--surface-border)] p-3 bg-[var(--surface-2)];
+}
+
+.coach-card {
+  @apply flex-1 overflow-y-auto p-4 min-h-0;
+}
+
+.coach-card-inner {
+  @apply bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-lg p-4;
+}
+
+.review-panel .shrink-0 {
+  @apply flex-shrink-0;
+}
+
+.review-panel .border-t {
+  @apply border-t border-[var(--surface-border)];
+}
+
+.review-panel .border-b {
+  @apply border-b border-[var(--surface-border)];
+}
+
+.review-panel .bg-surface-2 {
+  @apply bg-[var(--surface-2)];
+}
+
+.review-panel .text-text-muted {
+  @apply text-[var(--text-muted)];
+}
+
+.review-panel .text-text-secondary {
+  @apply text-[var(--text-secondary)];
+}
+
+.review-panel .text-text-primary {
+  @apply text-[var(--text-primary)];
+}
+
+/* Progress indicator */
+.review-panel [role="status"] {
+  @apply shrink-0 px-3 py-2 text-xs font-mono;
+}
+
+/* Navigation + Auto-play controls container */
+.review-panel > div:last-child {
+  @apply shrink-0 flex items-center justify-between px-3 py-2 bg-[var(--surface-2)] gap-2;
+}
+
+/* Ensure speed chips use consistent spacing */
+.review-panel [role="radiogroup"] {
+  @apply flex items-center gap-1;
+}
+
+/* Focus management */
+.review-panel:focus-visible {
+  @apply outline-none;
+}
+
+/* Ensure the side panel tab body contains ReviewPanel properly */
+.side-panel-tab-body > .review-panel {
+  @apply h-full min-h-0 flex flex-col;
 }
 

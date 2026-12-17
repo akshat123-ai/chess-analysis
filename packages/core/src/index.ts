@@ -2,6 +2,7 @@ export * from './types/index';
 export * from './errors';
 export * from './fen';
 export * from './position';
+export * from './premove';
 export * from './gametree';
 export * from './pgn';
 export * from './tree-utils';
@@ -14,4 +15,7 @@ export * from './ui-helpers';
 export * from './material';
 export * from './profiles';
 export * from './coach';
+export * from './drill';
+export * from './game-analysis-store';
+export * from './share';
 // Note: eco is exported via package.json "exports" subpath "./eco"

@@ -35,12 +35,20 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm run build && pnpm run start',
+    command: 'node .next/standalone/apps/web/server.js',
     url: 'http://localhost:3000',
     timeout: 120000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: true,
+    stdout: 'ignore',
+    stderr: 'pipe',
+    gracefulShutdown: {
+      signal: 'SIGTERM',
+      timeout: 500,
+    },
     env: {
       NEXT_PUBLIC_E2E: '1',
+      NEXT_PUBLIC_API_URL: 'http://localhost:3001',
+      NODE_ENV: 'production',
     },
   }
 });

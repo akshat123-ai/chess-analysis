@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('D4 Move List State & Empty State', () => {
   test('empty game shows empty state and 0 moves', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // 1. Empty game shows exact empty state message
     const emptyState = page.locator('[data-testid="move-list-empty-state"]');
@@ -21,7 +21,7 @@ test.describe('D4 Move List State & Empty State', () => {
 
   test('after 3 moves shows 3 plies, matching count text', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Play 3 moves: e2e4, e7e5, g1f3
     await page.click('[data-testid="square-e2"]');
@@ -47,7 +47,7 @@ test.describe('D4 Move List State & Empty State', () => {
 
   test('after undo the list matches and returns to empty state', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Play 3 moves
     await page.click('[data-testid="square-e2"]');
@@ -76,7 +76,7 @@ test.describe('D4 Move List State & Empty State', () => {
 
   test('loading a PGN then clicking New Game empties it', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('[data-testid="chess-board"]');
+    await page.waitForSelector('[data-testid="chessboard"]');
 
     // Switch to inputs tab and load Opera Game PGN
     await page.click('[data-testid="tab-inputs"]');

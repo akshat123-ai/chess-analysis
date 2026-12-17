@@ -9,10 +9,15 @@ import { EngineControls } from '../components/EngineControls';
 import { PositionDetailsPanel } from '../components/PositionDetailsPanel';
 import { GameInputs } from '../components/GameInputs';
 import { MoveList } from '../components/MoveList';
+import { ReviewPanel } from '../components/ReviewPanel';
+import { EcoBadge } from '../features/opening/EcoBadge';
 import dynamic from 'next/dynamic';
 import { MultiGamePicker } from '../components/MultiGamePicker';
-import { useChessStore } from '../store/chessStore';
+import { AudioToggle } from '../features/audio/AudioToggle';
+import { DrillMode } from '../features/drill/DrillMode';
+import { useChessStore, centralAnnouncer } from '../store/chessStore';
 import fixtures from '../../../../tests/reference/fixtures.json';
+import { PlyNode, MoveClassification, CLASS_SYMBOLS, getCoachAdvice, CoachOutput, AnalysisVariation, ChessPosition, GameTree, promoteToMainline, promoteUp, deleteVariation, truncateFromNode, exportPgnWithAnnotations, normalizeFenKey } from '@chess/core';
 import {
   Sun,
   Moon,
@@ -30,12 +35,20 @@ import {
   MoreHorizontal,
   Pencil,
   X,
+  Volume2,
+  VolumeX,
+  ClipboardCopy,
+  Download,
+  Share2,
+  List,
+  Search,
 } from 'lucide-react';
 
 const BoardEditor = dynamic(() => import('../components/BoardEditor').then((m) => m.BoardEditor), { ssr: false });
 const AnalysisPanel = dynamic(() => import('../components/AnalysisPanel').then((m) => m.AnalysisPanel), { ssr: false });
 const ImportTab = dynamic(() => import('../components/ImportTab').then((m) => m.ImportTab), { ssr: false });
 const PlayPanel = dynamic(() => import('../components/PlayPanel').then((m) => m.PlayPanel), { ssr: false });
+const OpeningExplorerPanel = dynamic(() => import('../components/OpeningExplorerPanel').then((m) => m.OpeningExplorerPanel), { ssr: false });
 
 interface ReferenceFixture {
   name: string;
@@ -68,10 +81,10 @@ const onProfilerRender: ProfilerOnRenderCallback = (
   }
 };
 
-type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play';
-const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play'];
-const PRIMARY_TABS: ActiveTab[] = ['summary', 'lines', 'play', 'import', 'inputs'];
-const MORE_TABS: ActiveTab[] = ['engine', 'details', 'analysis'];
+type ActiveTab = 'summary' | 'lines' | 'engine' | 'details' | 'inputs' | 'analysis' | 'import' | 'play' | 'review' | 'explorer';
+const TABS: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play', 'review', 'explorer'];
+const PRIMARY_TABS: ActiveTab[] = ['summary', 'lines', 'play', 'import', 'inputs', 'review'];
+const MORE_TABS: ActiveTab[] = ['engine', 'details', 'analysis', 'explorer'];
 
 const TAB_ICONS: Record<ActiveTab, React.ReactNode> = {
   summary: <BarChart2 size={13} aria-hidden="true" />,
@@ -82,6 +95,8 @@ const TAB_ICONS: Record<ActiveTab, React.ReactNode> = {
   analysis: <Zap size={13} aria-hidden="true" />,
   import: <Upload size={13} aria-hidden="true" />,
   play: <Swords size={13} aria-hidden="true" />,
+  review: <List size={13} aria-hidden="true" />,
+  explorer: <Search size={13} aria-hidden="true" />,
 };
 
 const TAB_LABELS: Record<ActiveTab, string> = {
@@ -93,6 +108,8 @@ const TAB_LABELS: Record<ActiveTab, string> = {
   analysis: 'Full Analysis',
   import: 'Import',
   play: 'Play',
+  review: 'Review',
+  explorer: 'Opening Explorer',
 };
 
 export default function Page() {
@@ -100,24 +117,93 @@ export default function Page() {
   const loadPgn = useChessStore((s) => s.loadPgn);
   const error = useChessStore((s) => s.error);
   const clearError = useChessStore((s) => s.clearError);
+  const drillActive = useChessStore((s) => s.drill.active);
+  const drill = useChessStore((s) => s.drill);
   const theme = useChessStore((s) => s.theme);
   const toggleTheme = useChessStore((s) => s.toggleTheme);
   const boardTheme = useChessStore((s) => s.boardTheme);
   const setBoardTheme = useChessStore((s) => s.setBoardTheme);
   const pieceSet = useChessStore((s) => s.pieceSet);
   const setPieceSet = useChessStore((s) => s.setPieceSet);
+  const tree = useChessStore((s) => s.tree);
+  const annotationsByFen = useChessStore((s) => s.annotations.annotationsByFen);
 
   const [selectedGame, setSelectedGame] = useState('');
   const [showEditor, setShowEditor] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('summary');
+  const [showPgnMenu, setShowPgnMenu] = useState(false);
+  const [pgnShareToast, setPgnShareToast] = useState<{ message: string; action?: { label: string; onClick: () => void } } | null>(null);
+  const pgnShareToastTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeTab = useChessStore((s) => s.activeTab);
+  const setActiveTab = useChessStore((s) => s.setActiveTab);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   // Initialize preferences on client mount to prevent SSR hydration mismatch
   useEffect(() => {
     useChessStore.getState().initPreferences();
+    // R11: a #s= share hash takes over initial load — restore the shared game,
+    // ply and annotations; anything unparsable surfaces the UI-SPEC banner.
+    // Otherwise fall back to the most recent locally saved game.
+    const shareHash = typeof window !== 'undefined' ? window.location.hash : '';
+    if (shareHash.startsWith('#s=')) {
+      useChessStore
+        .getState()
+        .loadFromShareHash(shareHash)
+        .catch(() => {
+          useChessStore.setState({
+            error: 'Unsupported share format. The link may be from an older version.',
+          });
+        });
+    } else {
+      useChessStore.getState().initializeFromStore();
+    }
   }, []);
+
+  // Cleanup PGN-menu share toast timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (pgnShareToastTimer.current) clearTimeout(pgnShareToastTimer.current);
+    };
+  }, []);
+
+  // Central announcer regions (Phase 10, D-12/D-13, NFR2-03): the two
+  // sr-only live regions rendered below are wired to the store's
+  // coalescing queue. The polite region receives the rAF-batched queue
+  // (engine moves, graph navigation); the assertive region is reserved
+  // for game results and preempts the polite tail immediately.
+  const announcerPoliteRef = React.useRef<HTMLDivElement>(null);
+  const announcerAssertiveRef = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    centralAnnouncer.mount(announcerPoliteRef.current, announcerAssertiveRef.current);
+    return () => centralAnnouncer.mount(null, null);
+  }, []);
+
+  // TOO_LONG fallback: download the annotated PGN (same filename rule as
+  // SummaryPanel's triggerDownloadPgnFallback).
+  const triggerDownloadPgnFallback = () => {
+    const state = useChessStore.getState();
+    const pgn = exportPgnWithAnnotations(state.tree, state.annotations.annotationsByFen);
+    if (!pgn) return;
+    const whiteName = (state.tree.headers.White || 'White').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'White';
+    const blackName = (state.tree.headers.Black || 'Black').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24) || 'Black';
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const filename = `${whiteName}-${blackName}-${dateStr}.pgn`;
+    const blob = new Blob([pgn], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // Expose store for E2E tests (run on client only)
+  if (typeof window !== 'undefined') {
+    window.useChessStore = useChessStore;
+  }
 
   // Sync theme attributes to root element
   useEffect(() => {
@@ -154,7 +240,7 @@ export default function Page() {
     return () => observer.disconnect();
   }, []);
 
-  const KEYBOARD_NAV_ORDER: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play'];
+  const KEYBOARD_NAV_ORDER: ActiveTab[] = ['summary', 'lines', 'engine', 'details', 'inputs', 'analysis', 'import', 'play', 'review', 'explorer'];
 
   const handleTabKeyDown = (e: React.KeyboardEvent, currentTab: ActiveTab) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -208,6 +294,27 @@ export default function Page() {
 
   return (
     <div className="app-container h-[100dvh] max-h-[100dvh] overflow-hidden bg-[var(--surface-0)] text-[var(--text-primary)]">
+      {/* Central ARIA announcer regions (Phase 10, D-12/D-13/D-15, NFR2-03).
+          sr-only: visually hidden with zero layout/paint cost (protects the
+          D-03 layout invariants). Polite region: coalescing queue for engine
+          moves and user-initiated graph navigation. Assertive region: game
+          results only — preempts the polite tail immediately. */}
+      <div
+        ref={announcerPoliteRef}
+        data-testid="central-live-announcer"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      />
+      <div
+        ref={announcerAssertiveRef}
+        data-testid="game-result-announcer"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        className="sr-only"
+      />
+
       {/* Slim Top App Bar */}
       <header className="app-header h-12 min-h-12 max-h-12 px-2 sm:px-4 bg-[var(--surface-1)] border-b border-[var(--surface-border)] shadow-sm flex items-center justify-between shrink-0 z-30">
         {/* Left: Original Wordmark & Icon */}
@@ -328,6 +435,9 @@ export default function Page() {
             {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
           </button>
 
+          {/* Audio Mute Toggle */}
+          <AudioToggle />
+
           {/* About & Licenses Dialog Button */}
           <button
             data-testid="about-dialog-btn"
@@ -340,11 +450,185 @@ export default function Page() {
             <Info size={15} aria-hidden="true" />
             <span className="hidden sm:inline">About</span>
           </button>
+
+          {/* Header More (PGN) Button */}
+          <div className="relative">
+            <button
+              data-testid="header-more-btn"
+              tabIndex={-1}
+              onClick={() => setShowPgnMenu((prev) => !prev)}
+              aria-label="More actions"
+              aria-haspopup="menu"
+              aria-expanded={showPgnMenu}
+              className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-[var(--surface-border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+              title="PGN actions"
+            >
+              <MoreHorizontal size={15} aria-hidden="true" />
+            </button>
+
+            {showPgnMenu && (
+              <div
+                data-testid="pgn-menu"
+                role="menu"
+                className="absolute right-0 top-full mt-1 bg-[var(--surface-1)] border border-[var(--surface-border)] rounded-lg shadow-xl z-50 p-1 flex flex-col min-w-[160px]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Copy PGN */}
+                <button
+                  data-testid="pgn-menu-copy"
+                  role="menuitem"
+                  onClick={async () => {
+                    try {
+                      const pgnText = exportPgnWithAnnotations(tree, annotationsByFen);
+                      await navigator.clipboard.writeText(pgnText);
+                      setShowPgnMenu(false);
+                    } catch {
+                      // ignore clipboard errors in tests
+                    }
+                  }}
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                >
+                  <ClipboardCopy size={14} aria-hidden="true" />
+                  <span>Copy PGN</span>
+                </button>
+
+                {/* Download .pgn */}
+                <button
+                  data-testid="pgn-menu-download"
+                  role="menuitem"
+                  onClick={() => {
+                    try {
+                      const pgnText = exportPgnWithAnnotations(tree, annotationsByFen);
+                      const headers = tree.headers || {};
+                      const white = (headers['White'] || 'Unknown').replace(/[^A-Za-z0-9-]/g, '');
+                      const black = (headers['Black'] || 'Unknown').replace(/[^A-Za-z0-9-]/g, '');
+                      const today = new Date().toISOString().slice(0, 10);
+                      let filename = `${white}-${black}-${today}.pgn`;
+                      if (filename.length > 24) filename = filename.slice(0, 24);
+                      const blob = new Blob([pgnText], { type: 'text/plain;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = filename;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    } catch {
+                      // ignore download errors
+                    }
+                    setShowPgnMenu(false);
+                  }}
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                >
+                  <Download size={14} aria-hidden="true" />
+                  <span>Download .pgn</span>
+                </button>
+
+                {/* Share Link */}
+                <button
+                  data-testid="pgn-menu-share-link"
+                  role="menuitem"
+                  onClick={async () => {
+                    setShowPgnMenu(false);
+                    try {
+                      const url = await useChessStore.getState().buildShareUrl();
+                      try {
+                        await navigator.clipboard.writeText(url);
+                        setPgnShareToast({ message: 'Link copied' });
+                      } catch {
+                        setPgnShareToast({ message: 'Clipboard blocked. Link ready — press Ctrl+C' });
+                      }
+                      if (pgnShareToastTimer.current) clearTimeout(pgnShareToastTimer.current);
+                      pgnShareToastTimer.current = setTimeout(() => setPgnShareToast(null), 3000);
+                    } catch (err) {
+                      const msg = err instanceof Error ? err.message : String(err);
+                      if (msg === 'TOO_LONG') {
+                        // Persist until the user acts — mirrors SummaryPanel's TOO_LONG toast.
+                        setPgnShareToast({
+                          message: 'Game too long for URL — use Download .pgn',
+                          action: { label: 'Download .pgn', onClick: () => { triggerDownloadPgnFallback(); setPgnShareToast(null); } },
+                        });
+                      } else {
+                        useChessStore.setState({ error: msg });
+                      }
+                    }
+                  }}
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                >
+                  <Share2 size={14} aria-hidden="true" />
+                  <span>Share Link</span>
+                </button>
+              </div>
+            )}
+
+            {/* PGN-menu share toast (same feedback as SummaryPanel/ReviewPanel) */}
+            {pgnShareToast && (
+              <div
+                data-testid="pgn-share-toast"
+                className="absolute right-0 top-full mt-1 z-50 bg-[var(--surface-2)] border border-[var(--surface-border)] text-[var(--text-primary)] text-xs px-3 py-2 rounded-lg shadow-lg"
+                role="status"
+                aria-live="polite"
+              >
+                {pgnShareToast.message}
+                {pgnShareToast.action && (
+                  <button
+                    data-testid="pgn-share-toast-action"
+                    onClick={pgnShareToast.action.onClick}
+                    className="ml-2 text-[var(--accent)] underline cursor-pointer"
+                  >
+                    {pgnShareToast.action.label}
+                  </button>
+                )}
+                {!pgnShareToast.action && pgnShareToast.message === 'Link copied' && (
+                  <button
+                    data-testid="pgn-share-toast-action"
+                    onClick={() => setPgnShareToast(null)}
+                    className="ml-2 text-[var(--accent)] underline cursor-pointer"
+                  >
+                    Undo
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
+      {/* Close PGN menu on outside click / Escape */}
+      {/* PGN menu click-away backdrop — must sit BELOW the header (z-30):
+          the menu lives inside the header's stacking context, so a backdrop
+          above z-30 would swallow clicks on the menu items themselves. */}
+      {showPgnMenu && (
+        <div
+          className="fixed inset-0 z-20"
+          onClick={() => setShowPgnMenu(false)}
+          onKeyDown={(e) => { if (e.key === 'Escape') setShowPgnMenu(false); }}
+          role="presentation"
+        />
+      )}
+
       {/* Error Toast / Banner */}
-      {error && (
+      {/* DEGRADED: shares are a success with a note — route them to a subtle
+          neutral banner instead of the destructive red error banner. */}
+      {error && error.startsWith('DEGRADED:') ? (
+        <div
+          data-testid="degraded-share-banner"
+          className="bg-[var(--surface-2)] border border-[var(--surface-border)] text-[var(--text-secondary)] px-4 py-2 mx-4 mt-2 rounded-lg shadow-md flex items-center justify-between text-xs shrink-0 z-20"
+          role="status"
+        >
+          <div className="flex items-center gap-2">
+            <span className="font-semibold">Note:</span>
+            <span>Share link shortened — some details omitted to fit the URL.</span>
+          </div>
+          <button
+            onClick={clearError}
+            className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline ml-3 transition cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : error ? (
         <div
           data-testid="error-banner"
           className="bg-red-100 dark:bg-[#2d1215] border border-red-300 dark:border-red-900/60 text-red-800 dark:text-red-200 px-4 py-2 mx-4 mt-2 rounded-lg shadow-md flex items-center justify-between text-xs shrink-0 z-20"
@@ -361,7 +645,7 @@ export default function Page() {
             Dismiss
           </button>
         </div>
-      )}
+      ) : null}
 
       {/* App Main Content Area */}
       <main className="app-main flex-1 min-h-0 w-full overflow-hidden">
@@ -379,14 +663,25 @@ export default function Page() {
                 </Profiler>
               </div>
             )}
+            
+            {/* Drill Mode Overlay - renders when drill is active */}
+            {drillActive && (
+              <div key="drill-dialog" className="absolute inset-0 z-40 flex items-center justify-center bg-[var(--surface-0)]/95 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Retry Mistake Drill">
+                <DrillMode />
+              </div>
+            )}
           </section>
 
           {/* Right Column: Side Panels (Eval Graph + Tabs + Move List) */}
           <section className={`side-panels-section flex-col h-full min-h-0 overflow-hidden ${showEditor ? 'editor-open' : 'flex'}`} aria-hidden={showEditor ? 'true' : undefined}>
-          {/* Eval Graph (tabIndex=0 for keyboard test) */}
+          {/* Eval Graph (tabIndex=0 for keyboard test) — the opening badge shares its header row */}
           <div className="eval-graph-wrapper w-full shrink-0">
             <Profiler id="EvalGraph" onRender={onProfilerRender}>
-              <EvalGraph />
+              <EvalGraph
+                headerAccessory={
+                  <EcoBadge maxWidth={Math.max(96, Math.min(280, panelWidth - 260))} />
+                }
+              />
             </Profiler>
           </div>
 
@@ -567,6 +862,16 @@ export default function Page() {
                       setIsCollapsed(false);
                     }}
                   />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'review' ? 'block' : 'hidden'} style={{ display: activeTab === 'review' ? 'block' : 'none' }}>
+                <Profiler id="ReviewPanel" onRender={onProfilerRender}>
+                  <ReviewPanel />
+                </Profiler>
+              </div>
+              <div className={activeTab === 'explorer' ? 'block' : 'hidden'} style={{ display: activeTab === 'explorer' ? 'block' : 'none' }}>
+                <Profiler id="OpeningExplorerPanel" onRender={onProfilerRender}>
+                  <OpeningExplorerPanel isActive={activeTab === 'explorer' && !isCollapsed} />
                 </Profiler>
               </div>
             </div>

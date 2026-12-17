@@ -105,6 +105,7 @@ describe('EngineControls Component (Step 7)', () => {
     useChessStore.setState({
       liveWasm: {
         isRunning: true,
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         depth: 4,
         eval: { kind: 'cp', value: 35, depth: 4, pv: ['g1f3'], multipv: 1 },
         pv: ['g1f3'],
@@ -122,6 +123,7 @@ describe('EngineControls Component (Step 7)', () => {
     useChessStore.setState({
       liveWasm: {
         isRunning: true,
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         depth: 8,
         eval: { kind: 'cp', value: 45, depth: 8, pv: ['g1f3', 'd7d5'], multipv: 1 },
         pv: ['g1f3', 'd7d5'],

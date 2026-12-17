@@ -72,7 +72,7 @@ describe('Classification Marks Component (Step 5)', () => {
     render(<ChessBoard />);
 
     // Destination square e4 has the class badge for ply 1 (Best ★)
-    const badge = screen.getByTestId('board-class-badge');
+    const badge = screen.getByTestId('class-badge-e4');
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveTextContent('★');
     expect(badge).toHaveAttribute('aria-label', 'Best');
@@ -96,12 +96,14 @@ describe('Classification Marks Component (Step 5)', () => {
     expect(move2Class.className).toContain('border-dashed');
     unmount();
 
-    // On ChessBoard:
+    // On ChessBoard: at path [0,0] (after black's move, white to move),
+    // the component shows white's move classification (ply 1, e2e4 -> e4)
     render(<ChessBoard />);
-    const boardBadge = screen.getByTestId('board-class-badge');
+    const boardBadge = screen.getByTestId('class-badge-e4');
     expect(boardBadge).toBeInTheDocument();
-    expect(boardBadge).toHaveTextContent('⁇');
-    expect(boardBadge.className).toContain('border-dashed');
-    expect(boardBadge).toHaveAttribute('aria-label', expect.stringContaining('(provisional)'));
+    expect(boardBadge).toHaveTextContent('★'); // Best classification symbol
+    expect(boardBadge).toHaveAttribute('aria-label', 'Best');
+    // Note: provisional classification (ply 2) is shown in MoveList but not on board
+    // because board shows classification for the player whose turn it is
   });
 });

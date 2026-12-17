@@ -10,6 +10,7 @@ import type { Duplex } from 'stream';
 import { JobStore, JobEvent } from './jobStore';
 import { importRoutes } from './routes/import';
 import { playRoutes } from './routes/play';
+import { explorerRoutes } from './routes/explorer';
 import { getServerConfig, ServerConfig } from './config';
 import { metricsRegistry } from './metrics';
 import { getErrorReporter } from './errorReporter';
@@ -62,6 +63,7 @@ export const getJobStore = () => jobStore;
 export const getOrchestrator = () => orchestrator;
 export const getCache = () => cache;
 export const getPool = () => pool;
+export const getCacheBackend = () => cacheBackend;
 export const getActiveSseCount = () => activeSseResponses.size;
 export const getSseIpCount = (ip: string) => sseIpCounts.get(ip) || 0;
 export const clearSseCounts = () => {
@@ -449,6 +451,7 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
 
   await fastify.register(importRoutes);
   await fastify.register(playRoutes);
+  await fastify.register(explorerRoutes);
 
   // 1. GET /health (liveness, no dependencies, exempt from rate limit)
   fastify.get('/health', { config: { rateLimit: false } }, async () => {
@@ -684,6 +687,8 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
     reply.raw.setHeader('Cache-Control', 'no-cache, no-transform');
     reply.raw.setHeader('Connection', 'keep-alive');
     reply.raw.setHeader('X-Accel-Buffering', 'no');
+    // CORP: cross-origin for COI web app (COOP same-origin + COEP credentialless)
+    reply.raw.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 
     const corsOrigin = resolveCorsOrigin(request.headers.origin as string | undefined);
     if (corsOrigin) {
@@ -692,6 +697,8 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
     }
     reply.raw.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     reply.raw.setHeader('Access-Control-Allow-Headers', 'Content-Type, Last-Event-ID, X-Request-Id');
+    // Expose CORP header for cross-origin fetch from COI web app
+    reply.raw.setHeader('Access-Control-Expose-Headers', 'Cross-Origin-Resource-Policy');
 
     const lastEventId = request.headers['last-event-id'] || request.query.lastEventId;
     let startIndex = 0;
@@ -760,7 +767,11 @@ export const buildApp = async (options?: BuildAppOptions): Promise<FastifyInstan
       clearInterval(heartbeatTimer);
       cleanupSse();
       if (jobStore && (job.status === 'running' || job.status === 'pending')) {
-        jobStore.cancelJob(job.id);
+        try {
+          jobStore.cancelJob(job.id);
+        } catch {
+          // Ignore errors from cancellation (e.g., engine already stopped)
+        }
       }
     });
 

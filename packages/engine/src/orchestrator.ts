@@ -98,6 +98,8 @@ export class AnalysisOrchestrator {
 
   /**
    * Generate deduplication key matching cache key format: ${normFen}|${engineId}|${multipv}
+   * Depth is NOT in the key so that deeper in-flight jobs can satisfy shallower requests.
+   * Depth comparison happens in getOrCreateInFlightJob.
    */
   private makeInFlightKey(fen: string, engineId: string, multipv: number): string {
     const normFen = normalizeFenKey(fen);
@@ -134,9 +136,11 @@ export class AnalysisOrchestrator {
     subscriberSignal.addEventListener('abort', cleanup, { once: true });
 
     // Job completion → resolve all subscribers, cleanup entry
-    entry.promise.finally(() => {
-      this.inFlight.delete(key);
-    });
+    // Use .then with both handlers to avoid unhandled rejection from finally
+    entry.promise.then(
+      () => { this.inFlight.delete(key); },
+      () => { this.inFlight.delete(key); }
+    );
 
     return entry.promise;
   }
@@ -158,10 +162,23 @@ export class AnalysisOrchestrator {
 
     const depth = limits.depth || 1;
 
-    const promise = this.pool
-      .analyze(fen, limits, options, jobSignal)
+    // Wrap pool.analyze in Promise.resolve().then() to ensure the call executes
+    // in a subsequent microtask. This guarantees our .catch(() => {}) handler
+    // is attached BEFORE any synchronous rejection from test mocks that throw
+    // inside an async function (which schedules rejection on the microtask queue).
+    const poolPromise = Promise.resolve().then(() =>
+      this.pool.analyze(fen, limits, options, jobSignal)
+    );
+    // Attach handler to the wrapper promise to mark as handled
+    poolPromise.catch(() => {});
+
+    const promise = poolPromise
+      .then((result) => {
+        // Success - keep the entry for subscribers
+        return result;
+      })
       .catch((err: unknown) => {
-        // Clean up on error
+        // Error - clean up entry and rethrow
         this.inFlight.delete(key);
         throw err;
       });
@@ -188,19 +205,35 @@ export class AnalysisOrchestrator {
     }
 
     // On completion (success or error), clean up
-    promise.finally(() => {
-      // If entry was already replaced or deleted, skip
-      if (!this.inFlight.has(key) || this.inFlight.get(key) !== entry) {
-        return;
+    // Use .then with both handlers to avoid unhandled rejection from finally
+    promise.then(
+      () => {
+        // If entry was already replaced or deleted, skip
+        if (!this.inFlight.has(key) || this.inFlight.get(key) !== entry) {
+          return;
+        }
+        // No subscribers = abort and delete
+        if (entry.subscribers.size === 0) {
+          abortController.abort();
+          this.inFlight.delete(key);
+        }
+        // If there are subscribers, they will be resolved via the shared promise
+        // and the entry will be cleaned up by subscribeToInFlight's finally
+      },
+      () => {
+        // If entry was already replaced or deleted, skip
+        if (!this.inFlight.has(key) || this.inFlight.get(key) !== entry) {
+          return;
+        }
+        // No subscribers = abort and delete
+        if (entry.subscribers.size === 0) {
+          abortController.abort();
+          this.inFlight.delete(key);
+        }
+        // If there are subscribers, they will be resolved via the shared promise
+        // and the entry will be cleaned up by subscribeToInFlight's finally
       }
-      // No subscribers = abort and delete
-      if (entry.subscribers.size === 0) {
-        abortController.abort();
-        this.inFlight.delete(key);
-      }
-      // If there are subscribers, they will be resolved via the shared promise
-      // and the entry will be cleaned up by subscribeToInFlight's finally
-    });
+    );
 
     return promise;
   }
@@ -217,8 +250,8 @@ export class AnalysisOrchestrator {
   ): Promise<AnalysisResult> {
     const engineId = options.engineId || 'default';
     const multipv = limits.multipv || 1;
-    const key = this.makeInFlightKey(fen, engineId, multipv);
     const requestedDepth = limits.depth || 1;
+    const key = this.makeInFlightKey(fen, engineId, multipv);
 
     const existing = this.inFlight.get(key);
     if (existing) {

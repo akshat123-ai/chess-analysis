@@ -37,6 +37,7 @@ const rawConfigSchema = z.object({
   IMPORT_USER_AGENT: z.string().default('ChessAnalysisApp/1.0 (contact: admin@chessanalysis.local)'),
   LICHESS_BASE_URL: z.string().url('Must be a valid URL').refine(u => u.startsWith('http://') || u.startsWith('https://'), 'Must use http or https protocol').default('https://lichess.org'),
   CHESSCOM_BASE_URL: z.string().url('Must be a valid URL').refine(u => u.startsWith('http://') || u.startsWith('https://'), 'Must use http or https protocol').default('https://api.chess.com'),
+  EXPLORER_BASE_URL: z.string().url('Must be a valid URL').refine(u => u.startsWith('http://') || u.startsWith('https://'), 'Must use http or https protocol').default('https://explorer.lichess.ovh'),
   LICHESS_TOKEN: z.string().min(1, 'Must not be empty if provided').optional(),
   METRICS_TOKEN: z.string().min(1, 'Must not be empty if provided').optional(),
   TRUST_PROXY: z.preprocess((val) => {
@@ -107,6 +108,7 @@ export function validateConfig(env: NodeJS.ProcessEnv = process.env): ServerConf
     ...result.data,
     LICHESS_BASE_URL: result.data.LICHESS_BASE_URL.replace(/\/+$/, ''),
     CHESSCOM_BASE_URL: result.data.CHESSCOM_BASE_URL.replace(/\/+$/, ''),
+    EXPLORER_BASE_URL: result.data.EXPLORER_BASE_URL.replace(/\/+$/, ''),
     effectiveStockfishThreads,
   };
 

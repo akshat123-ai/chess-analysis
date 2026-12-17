@@ -13,18 +13,23 @@ describe('MoveArrows Component (Step 3)', () => {
           fen={startFen}
           bestMoveUci="e2e4"
           playedMoveUci="d2d4"
+          threatMoveUci={null}
           showBest={true}
           showPlayed={true}
+          showThreat={false}
           onToggleBest={() => {}}
           onTogglePlayed={() => {}}
+          onToggleThreat={() => {}}
         />
         <div style={{ position: 'relative', width: '400px', height: '400px' }}>
           <MoveArrowsOverlay
             fen={startFen}
             bestMoveUci="e2e4"
             playedMoveUci="d2d4"
+            threatMoveUci={null}
             showBest={true}
             showPlayed={true}
+            showThreat={false}
           />
         </div>
       </div>
@@ -51,6 +56,7 @@ describe('MoveArrows Component (Step 3)', () => {
     const TestContainer = () => {
       const [showBest, setShowBest] = useState(true);
       const [showPlayed, setShowPlayed] = useState(true);
+      const [showThreat, setShowThreat] = useState(false);
 
       return (
         <div>
@@ -58,18 +64,23 @@ describe('MoveArrows Component (Step 3)', () => {
             fen={startFen}
             bestMoveUci="e2e4"
             playedMoveUci="d2d4"
+            threatMoveUci={null}
             showBest={showBest}
             showPlayed={showPlayed}
+            showThreat={showThreat}
             onToggleBest={() => setShowBest(!showBest)}
             onTogglePlayed={() => setShowPlayed(!showPlayed)}
+            onToggleThreat={() => setShowThreat(!showThreat)}
           />
           <div style={{ position: 'relative', width: '400px', height: '400px' }}>
             <MoveArrowsOverlay
               fen={startFen}
               bestMoveUci="e2e4"
               playedMoveUci="d2d4"
+              threatMoveUci={null}
               showBest={showBest}
               showPlayed={showPlayed}
+              showThreat={showThreat}
             />
           </div>
         </div>
@@ -99,18 +110,23 @@ describe('MoveArrows Component (Step 3)', () => {
           fen={startFen}
           bestMoveUci={null}
           playedMoveUci={null}
+          threatMoveUci={null}
           showBest={true}
           showPlayed={true}
+          showThreat={false}
           onToggleBest={() => {}}
           onTogglePlayed={() => {}}
+          onToggleThreat={() => {}}
         />
         <div style={{ position: 'relative', width: '400px', height: '400px' }}>
           <MoveArrowsOverlay
             fen={startFen}
             bestMoveUci={null}
             playedMoveUci={null}
+            threatMoveUci={null}
             showBest={true}
             showPlayed={true}
+            showThreat={false}
           />
         </div>
       </div>

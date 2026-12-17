@@ -15,7 +15,7 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
   test('B4.1: Start position at 1366x768', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const board = page.locator('[data-testid="chess-board"]');
+    const board = page.locator('[data-testid="chessboard"]');
     await board.waitFor({ state: 'visible' });
 
     await expect(board).toHaveScreenshot('start-position-1366x768.png', {
@@ -28,7 +28,7 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
   test('B4.2: Start position at 1024x768', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const board = page.locator('[data-testid="chess-board"]');
+    const board = page.locator('[data-testid="chessboard"]');
     await board.waitFor({ state: 'visible' });
 
     await expect(board).toHaveScreenshot('start-position-1024x768.png', {
@@ -41,7 +41,7 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
   test('B4.3: Start position at 390x844', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const board = page.locator('[data-testid="chess-board"]');
+    const board = page.locator('[data-testid="chessboard"]');
     await board.waitFor({ state: 'visible' });
 
     await expect(board).toHaveScreenshot('start-position-390x844.png', {
@@ -54,7 +54,7 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
   test('B4.4: Selected e2 pawn with dots', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const board = page.locator('[data-testid="chess-board"]');
+    const board = page.locator('[data-testid="chessboard"]');
     await board.waitFor({ state: 'visible' });
 
     await page.click('[data-testid="square-e2"]');
@@ -70,7 +70,7 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
   test('B4.5: Selected e4 pawn after 1.e4 d5 with one dot and a ring', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const board = page.locator('[data-testid="chess-board"]');
+    const board = page.locator('[data-testid="chessboard"]');
     await board.waitFor({ state: 'visible' });
 
     // Load 1.e4 d5 position
@@ -91,7 +91,7 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
   test('B4.6: King in check with red glow', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const board = page.locator('[data-testid="chess-board"]');
+    const board = page.locator('[data-testid="chessboard"]');
     await board.waitFor({ state: 'visible' });
 
     // Fool's mate check position: White King on e1 is in check from Qh4
@@ -108,7 +108,7 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
   test('B4.7: Castling destinations shown', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const board = page.locator('[data-testid="chess-board"]');
+    const board = page.locator('[data-testid="chessboard"]');
     await board.waitFor({ state: 'visible' });
 
     // Position with white king and rooks unmoved, open ranks
@@ -131,7 +131,7 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
   test('B4.8: Promotion dialog', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const board = page.locator('[data-testid="chess-board"]');
+    const board = page.locator('[data-testid="chessboard"]');
     await board.waitFor({ state: 'visible' });
 
     // Position with pawn on e7 ready to promote
@@ -154,7 +154,7 @@ test.describe('Part 4: Visual Checks with Screenshots (B4)', () => {
   test('B4.9: Last-move highlight', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const board = page.locator('[data-testid="chess-board"]');
+    const board = page.locator('[data-testid="chessboard"]');
     await board.waitFor({ state: 'visible' });
 
     // Play 1.e4

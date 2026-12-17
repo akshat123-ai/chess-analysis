@@ -40,10 +40,10 @@ test.describe('Part 1: Responsive Layout & Mid-Size Screens (B1 - B3)', () => {
     test(`B1 Viewport ${vp.name} (${vp.type}): zero page scroll, board squareness, tab bar & active panel visible`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+      await page.waitForSelector('[data-testid="chessboard"]', { state: 'visible' });
 
       const metrics = await page.evaluate(() => {
-        const board = document.querySelector('[data-testid="chess-board"]');
+        const board = document.querySelector('[data-testid="chessboard"]');
         const evalBar = document.querySelector('[data-testid="eval-bar-root"]');
         const tabList = document.querySelector('[role="tablist"]');
         const activePanelFirstRow = document.querySelector('[data-testid="summary-accuracy-card"], [data-testid="accuracy-card-w"], [data-testid="summary-panel"]');
@@ -102,10 +102,10 @@ test.describe('Part 1: Responsive Layout & Mid-Size Screens (B1 - B3)', () => {
     test(`B2 Board Sizing at ${vp.name}: up to 90dvh with sane maximum 900px`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+      await page.waitForSelector('[data-testid="chessboard"]', { state: 'visible' });
 
       const metrics = await page.evaluate(() => {
-        const board = document.querySelector('[data-testid="chess-board"]');
+        const board = document.querySelector('[data-testid="chessboard"]');
         const boardRect = board?.getBoundingClientRect();
         const h = document.querySelector('.app-header');
         const hDiv = h?.firstElementChild as HTMLElement;
@@ -174,10 +174,10 @@ test.describe('Part 1: Responsive Layout & Mid-Size Screens (B1 - B3)', () => {
         });
         const page = await context.newPage();
         await page.goto('/', { waitUntil: 'domcontentloaded' });
-        await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+        await page.waitForSelector('[data-testid="chessboard"]', { state: 'visible' });
 
         const metrics = await page.evaluate(() => {
-          const board = document.querySelector('[data-testid="chess-board"]');
+          const board = document.querySelector('[data-testid="chessboard"]');
           const boardRect = board?.getBoundingClientRect();
           const tabList = document.querySelector('[role="tablist"]');
           const tabRect = tabList?.getBoundingClientRect();
@@ -251,7 +251,7 @@ test.describe('Part 1: Responsive Layout & Mid-Size Screens (B1 - B3)', () => {
     ];
 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="chess-board"]', { state: 'visible' });
+    await page.waitForSelector('[data-testid="chessboard"]', { state: 'visible' });
 
     for (const size of sequence) {
       await page.setViewportSize(size);
@@ -262,7 +262,7 @@ test.describe('Part 1: Responsive Layout & Mid-Size Screens (B1 - B3)', () => {
         innerHeight: window.innerHeight,
         scrollWidth: document.documentElement.scrollWidth,
         scrollHeight: document.documentElement.scrollHeight,
-        board: document.querySelector('[data-testid="chess-board"]')?.getBoundingClientRect(),
+        board: document.querySelector('[data-testid="chessboard"]')?.getBoundingClientRect(),
       }));
 
       expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);

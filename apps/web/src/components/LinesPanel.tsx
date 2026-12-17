@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { useChessStore } from '../store/chessStore';
+import { findPositionEvaluation, isMainlinePath, sameFen } from '../store/positionEval';
 import {
   Evaluation,
   AnalysisVariation,
@@ -35,30 +36,38 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
   const storeTree = useChessStore(s => s.tree);
   const storeCurrentPath = useChessStore(s => (isActive ? s.currentPath : EMPTY_PATH));
   const storePreviewPath = useChessStore(s => s.previewPath);
+  const storePreviewFen = useChessStore(s => s.previewFen);
   const storeSetPreview = useChessStore(s => s.setPreview);
   const storeClearPreview = useChessStore(s => s.clearPreview);
   const storeAddPreviewAsVariation = useChessStore(s => s.addPreviewAsVariation);
   const storeEvaluationsByFen = useChessStore(s => s.evaluationsByFen);
   const storeEvaluationsByPly = useChessStore(s => s.evaluationsByPly);
   const storeLiveWasm = useChessStore(s => s.liveWasm);
+  const storeMultipv = useChessStore(s => s.multipv);
 
   const baseFen = useMemo(() => {
     if (!isActive) return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     if (propFen) return propFen;
+    if (storePreviewFen) return storePreviewFen;
     try {
       const node = getNodeAtPath(storeTree, storeCurrentPath);
       return node.fenAfter || node.fenBefore || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     } catch {
       return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     }
-  }, [isActive, propFen, storeTree, storeCurrentPath]);
+  }, [isActive, propFen, storePreviewFen, storeTree, storeCurrentPath]);
 
   const candidateLines: CandidateLine[] = useMemo(() => {
     if (!isActive) return [];
     if (propLines) return propLines;
 
-    // Live WASM if active
-    if (storeLiveWasm && storeLiveWasm.isRunning && storeLiveWasm.eval) {
+    // Live WASM only when its results belong to the position on screen.
+    if (
+      storeLiveWasm &&
+      storeLiveWasm.isRunning &&
+      storeLiveWasm.eval &&
+      sameFen(storeLiveWasm.fen, baseFen)
+    ) {
       return [
         {
           multipv: 1,
@@ -69,8 +78,15 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
       ];
     }
 
-    // Check store evaluations
-    const cached = storeEvaluationsByFen?.[baseFen] || storeEvaluationsByPly?.[storeCurrentPath.length];
+    // Check store evaluations. `evaluationsByPly` is only meaningful on the
+    // mainline; branching positions must resolve strictly by FEN.
+    const cached = findPositionEvaluation(
+      storeEvaluationsByFen,
+      storeEvaluationsByPly,
+      baseFen,
+      storeCurrentPath.length,
+      isMainlinePath(storeCurrentPath)
+    );
     if (cached?.variations && cached.variations.length > 0) {
       return cached.variations.map((v: AnalysisVariation, idx: number) => {
         const lineMultipv = v.multipv || idx + 1;
@@ -105,6 +121,11 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
 
     return [];
   }, [propLines, storeLiveWasm, storeEvaluationsByFen, storeEvaluationsByPly, baseFen, storeCurrentPath]);
+
+  // Filter lines by multipv setting (Task 1)
+  const displayedLines = useMemo(() => {
+    return candidateLines.filter(line => line.multipv <= storeMultipv);
+  }, [candidateLines, storeMultipv]);
 
   const isPreviewing = Boolean(storePreviewPath && storePreviewPath.length > 0);
 
@@ -156,7 +177,7 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
         </div>
       )}
 
-      {candidateLines.length === 0 ? (
+      {displayedLines.length === 0 ? (
         <div className="flex flex-col items-start gap-2 py-2">
           <div className="text-xs text-[var(--text-secondary)] italic">
             No engine candidate moves available for this position.
@@ -171,8 +192,8 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
-          {candidateLines.map(line => {
+        <div className="flex flex-col gap-2" role="list" aria-label="Candidate lines">
+          {displayedLines.map((line, index) => {
             const evalStr = formatEvalLabel(line.score);
             const first8Uci = line.pv.slice(0, 8);
             const sanMoves = pvToSan(baseFen, first8Uci);
@@ -181,7 +202,12 @@ export const LinesPanel = React.memo<LinesPanelProps>(({
               <div
                 key={`line-${line.multipv}`}
                 data-testid={`candidate-line-${line.multipv}`}
-                className="bg-[var(--surface-2)] border border-[var(--surface-border)] rounded p-2 text-xs flex flex-col gap-1.5"
+                data-multipv-index={index + 1}
+                role="listitem"
+                className="bg-[var(--surface-2)] border border-[var(--surface-border)] rounded p-2 text-xs flex flex-col gap-1.5 animate-slide-in"
+                style={{
+                  animationDelay: `${index * 80}ms`,
+                } as React.CSSProperties}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
