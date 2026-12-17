@@ -97,17 +97,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-04)
+See: .planning/PROJECT.md (updated 2026-12-17)
 
 **Core value:** Lichess-quality game review — accuracy %, phase accuracy, Performance Elo, critical-moment coaching — running fully in the browser with no cloud dependency.
-**Current focus:** Phase 11 (Integration Polish & Release Prep)
+**Current focus:** Milestone v3.0 complete — planning next milestone
 
 ## Current Position
 
 Phase: 11 (Integration Testing, Docs & Release) — **COMPLETE**
 Plan: 4/4
-Status: Phase 10 complete (all verification gates green). Phase 11 context captured with 4 implementation decisions: E2E Happy-Path Scope, Documentation Strategy, Test Baseline & CI, Release Gate.
-Last activity: 2026-12-17 — Phase 11 D-10 release smoke run completed (19 PASS / 1 SKIP), human "Release Ready" sign-off, `v3.0.0` tag created on `master`
+Status: v3.0 Full Release shipped (2026-12-17). All 5 phases (7-11), 26 plans complete. D-10 smoke 19 PASS / 1 SKIP. `v3.0.0` tagged on `master`. All CI gates green (1306 tests, bundle 542.75 KB, ply-step <17ms).
+Last activity: 2026-12-17 — Milestone v3.0 complete, archives created, PROJECT.md evolved, ROADMAP.md collapsed
 
 Progress: [██████████] 100%
 
