@@ -1,22 +1,22 @@
 {
   "@chess/core": {
-    "testFiles": 23,
-    "tests": 174
+    "testFiles": 31,
+    "tests": 336
   },
   "@chess/engine": {
-    "testFiles": 6,
-    "tests": 40
+    "testFiles": 7,
+    "tests": 64
   },
   "@chess/server": {
-    "testFiles": 15,
-    "tests": 131
+    "testFiles": 20,
+    "tests": 198
   },
   "@chess/web-unit": {
-    "testFiles": 17,
-    "tests": 79
+    "testFiles": 44,
+    "tests": 418
   },
   "@chess/web-e2e": {
-    "testFiles": 17,
-    "tests": 149
+    "testFiles": 26,
+    "tests": 290
   }
 }
