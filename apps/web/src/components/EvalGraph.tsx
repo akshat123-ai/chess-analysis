@@ -943,7 +943,7 @@ export const EvalGraph = React.memo<EvalGraphProps>(({
                   key={`hit-${idx}`}
                   data-testid={`graph-point-${p.ply}`}
                   className="cursor-pointer"
-                  tabIndex={0}
+                  tabIndex={-1}
                   onClick={e => {
                     e.stopPropagation();
                     setFocusedIndex(idx);
