@@ -24,3 +24,25 @@
 - Phases 1-2 predate the verification gate (no VERIFICATION.md); Phase 5 verification superseded by Phase 6's passed report
 
 ---
+
+## v3.0 Full Release (Shipped: 2026-12-17)
+
+**Phases completed:** 5 phases (07-11), 26 plans, 32 requirements validated
+
+**Key accomplishments:**
+- **Lichess Opening Explorer** (Phase 7): Server-proxied `/api/explorer` with SQLite cache (7-day TTL), Masters + Online DB with speed filters, ECO fallback, 350ms debounce + AbortController, graceful offline states, full test coverage (21 unit + 9 E2E)
+- **Interactive Eval Graph + Tooltips** (Phase 8): Pan/zoom/click SVG graph (`useGraphViewport` hook, CSS-transform driven), pinch-zoom support (08-GAP `8295a37`), rich hover tooltips with SAN/eval/win%/classification/coach rows, collision-aware positioning <100ms
+- **Play-Mode Premoves** (Phase 9): Single premove with ghost piece (0.45 opacity violet), origin/destination highlights, engine-reply auto-execution with runId guard, Escape/right-click cancel, in-check gate, full design token discipline (no hardcoded hex/rgba)
+- **Theme Parity, Accessibility & Performance** (Phase 10): All v3.0 components token-compliant (zero hardcoded hex), WCAG 2.1 AA via axe-core (0 critical/serious), full keyboard nav (roving tabindex), ARIA live regions (polite + assertive), ply-step <17ms at 4 viewports, first-load JS 542.75 KB (<610 KB budget)
+- **Integration Testing, Docs & Release** (Phase 11): Full E2E coverage for all 3 new v3.0 features (26 specs / 290 tests), legacy suite stabilized, README/ARCHITECTURE/PROGRESS updated, test-baseline.json raised to actual counts, D-10 manual smoke passed (19 PASS / 1 SKIP), `v3.0.0` tagged
+
+**Verification:** verified closeout. All phases verified, all 32 v3.0 requirements validated, D-10 smoke gate passed with human sign-off.
+
+### Known Gaps
+- P13-F01: Multi-premove queue (depth 2+) with sequential execution and fail-cancels-rest semantics — deferred
+- P14-F01: Rating-band and date-range filters for Lichess online database — deferred
+- P14-F02: Per-user Lichess token in settings UI (v3.0 uses shared server-env token) — deferred
+- R6-F01: Double-click fit-to-game zoom reset; vertical eval-range pan — deferred
+- Pre-existing E2E infrastructure flakes in `e2e/` directory (Phase 6 specs, analysis spec, import spec, ux-play spec) — unrelated to v3.0 features
+
+---
