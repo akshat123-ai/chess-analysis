@@ -1,0 +1,12 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Chess Analysis Web App
+Copyright (C) 2026 Akshat
+
+This project is licensed under the GNU General Public License v3.0 or later
+(GPL-3.0-or-later). The full license text is available at:
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+Third-party assets and components (including Stockfish 19 WASM, chess piece
+SVG sets, and Inter variable font) are governed by their respective licenses.
+See docs/LICENSING.md for complete attribution, checksums, and license details.

@@ -13,6 +13,7 @@ RUN corepack enable && corepack prepare pnpm@latest --activate
 # Copy monorepo configuration and lockfile
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/core/package.json ./packages/core/
+COPY packages/engine/package.json ./packages/engine/
 COPY apps/web/package.json ./apps/web/
 
 # Install dependencies (frozen lockfile)
@@ -20,10 +21,16 @@ RUN pnpm install --frozen-lockfile
 
 # Copy source code
 COPY packages/core ./packages/core
+COPY packages/engine ./packages/engine
 COPY apps/web ./apps/web
 
-# Build @chess/core and standalone Next.js web application
+# Optional API base URL for split deployments (empty = same-origin /api via proxy)
+ARG NEXT_PUBLIC_API_URL=""
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+
+# Build workspace dependencies and standalone Next.js web application
 RUN pnpm --filter @chess/core build && \
+    pnpm --filter @chess/engine build && \
     pnpm --filter @chess/web build
 
 # -------------------------------------------------------------
@@ -34,8 +41,8 @@ FROM node:22-bookworm-slim AS runner
 # OCI Standard Labels
 LABEL org.opencontainers.image.title="Chess Analysis Web" \
       org.opencontainers.image.description="Next.js Frontend for Chess Analysis Platform" \
-      org.opencontainers.image.source="https://github.com/org/chess-analysis" \
-      org.opencontainers.image.licenses="NOASSERTION" \# project license pending; contains GPLv3 Stockfish
+      org.opencontainers.image.source="https://github.com/akshat123-ai/chess-analysis" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 WORKDIR /app
 

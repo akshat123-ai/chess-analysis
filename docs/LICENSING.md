@@ -1,10 +1,9 @@
 # Licensing
 
-Project license: DECISION PENDING (owner to decide; see GPL notes)
+Project license: GPL-3.0-or-later (see root `LICENSE`).
 
 ## Code
-All original code in this repository is proprietary and unlicensed unless otherwise specified.
-Decision on final project license is pending owner review regarding GPLv3 (Stockfish engine integration) and CC BY-SA 3.0 (chess pieces).
+Original application code in this repository is licensed under the GNU General Public License v3.0 or later (`GPL-3.0-or-later`), compatible with the bundled Stockfish 19 Lite WASM engine (GPLv3) and Merida piece set (GPLv2+). See root `LICENSE` for details.
 
 ## Assets
 

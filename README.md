@@ -1,6 +1,11 @@
 # Chess Analysis
 
-A web-based chess analysis product.
+[![CI](https://github.com/akshat123-ai/chess-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/akshat123-ai/chess-analysis/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/tag/akshat123-ai/chess-analysis?label=release)](https://github.com/akshat123-ai/chess-analysis/releases)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+
+A Lichess-quality, open-source chess analysis & play web app powered by **Stockfish 19** (native server pool + in-browser WASM fallback), built with Next.js 16, React 19, Fastify, and TypeScript.
 
 ## v3.0 Release Highlights
 
@@ -51,7 +56,7 @@ docker compose up -d
 - [Security Policy](docs/SECURITY.md): Threat modeling, input hardening, audit status, container security.
 
 ## Design System & Tokens
-All styling primitives are centralized in [`apps/web/src/styles/tokens.css`](file:///d:/app/chess%20engine/apps/web/src/styles/tokens.css) with strict WCAG AA compliance (4.5:1 for body text, 3:1 for large text and UI elements):
+All styling primitives are centralized in [`apps/web/src/styles/tokens.css`](apps/web/src/styles/tokens.css) with strict WCAG AA compliance (4.5:1 for body text, 3:1 for large text and UI elements):
 - **Surfaces**: Hierarchical card elevations `surface-0` (page canvas: dark `#161512` / light `#f1f2f4`) through `surface-3` (active selections/popovers), matching board panel and page background tones.
 - **Typography**: Self-hosted variable font Inter (`@fontsource-variable/inter`) loaded locally with `font-display: swap` (zero runtime external network requests). Uses a 1.25 modular ratio scale (`--font-xs` 12px to `--font-xl` 31.25px) and tabular numerals (`tabular-nums`) for clocks, evaluations, move numbers, and plies.
 - **Spacing Scale**: 4px base scale (`--space-0` through `--space-12`), ensuring consistent 8px component rhythm without orphaned text or magic pixel offsets.
@@ -63,7 +68,7 @@ All styling primitives are centralized in [`apps/web/src/styles/tokens.css`](fil
 - **Icons**: Accessible `lucide-react` icons throughout tabs, header buttons, and toolbar controls with explicit `aria-label`s.
 
 ## Responsive Breakpoints & Sizing
-Defined in [`apps/web/src/styles/breakpoints.css`](file:///d:/app/chess%20engine/apps/web/src/styles/breakpoints.css) as the single source of truth for viewport layout:
+Defined in [`apps/web/src/styles/breakpoints.css`](apps/web/src/styles/breakpoints.css) as the single source of truth for viewport layout:
 - **Wide Desktop (`>= 1100px`)**: Two-column layout with the panel column constrained between 360px and 520px (default 420px). The board column and panel column are centered together as a unified group, keeping the gap between board and panel under 64px (measures 32px–35px) at 1920px viewports.
 - **Compact Two-Column / Tablet (`700px` to `1099px`)**: Side-by-side compact layout where board and panels share horizontal space without page scrolling down to 560px window height.
 - **Stacked / Mobile (`< 700px` or portrait orientations `aspect-ratio < 1`)**: Single-column vertical layout with board first, sticky bottom tab navigation, and internal panel scrolling within `100dvh`.
@@ -80,7 +85,7 @@ Defined in [`apps/web/src/styles/breakpoints.css`](file:///d:/app/chess%20engine
   - **Merida**: Authentic high-detail vector piece art by Armando Hernandez Marroquin (GPL-2.0-or-later).
   - **Spatial**: Permissive modern vector piece art by Maurizio Monge (MIT License). 100% byte-identical to upstream.
   - **Chessnut**: Clean high-contrast vector piece art by Alexis Luengas (Apache 2.0). 100% byte-identical to upstream.
-  Full licensing and provenance recorded in [`docs/LICENSING.md`](file:///d:/app/chess%20engine/docs/LICENSING.md) and the in-app About dialog.
+  Full licensing and provenance recorded in [`docs/LICENSING.md`](docs/LICENSING.md) and the in-app About dialog.
 
 ## Features
 - **Interactive Chessboard**: Fully responsive, high-performance chessboard with click-to-move, drag-and-drop with illegal move snapback, board flipping (`f`), Lichess/Chess.com style legal move dots (empty squares) and capture rings, check highlights, promotion dialogs, and SVG pieces.
@@ -157,9 +162,9 @@ Any edits in `packages/core/src` trigger immediate recompilation and Fast Refres
   - Always-visible manual PGN fallback with platform export guides and file upload.
 
 ## Accessibility & Theme Parity (WCAG 2.1 AA)
-- **WCAG 2.1 AA via axe-core**: All v3.0 interactive surfaces (EvalGraph + tooltip, premove highlights, Opening Explorer, CoachCard, ReviewPanel) run through a 12-run axe-core matrix in Playwright (2 viewports × 2 themes × 3 v3.0 states) with **zero critical or serious violations**.
+- **WCAG 2.1 AA via axe-core**: A 12-run axe-core matrix in Playwright (4 whole-page runs at `1280×720` and `360×640` in dark/light + 8 v3.0 region runs across 4 viewports in dark/light) passes with **zero critical or serious violations**.
 - **Full Keyboard Navigation**: Graph pan/zoom/navigate, tooltip, premove cancel, and the explorer panel are all operable by keyboard with visible focus and a sane tab order (the eval graph uses a WAI-ARIA roving tabindex — the `role="region"` container owns arrow-key navigation).
-- **ARIA Live Announcements**: Dynamic content is announced via two live regions — a polite central announcer (`central-live-announcer`) for engine moves in Play mode, premove accepted/cancelled, and graph navigation ("Jumped to move N"), and an assertive game-result announcer (`game-result-announcer`) for checkmate/draw/terminal states.
+- **ARIA Live Announcements**: Dynamic content is announced via polite and assertive live regions — `central-live-announcer` (polite) for engine moves and user-initiated graph navigation ("Jumped to move N"), `board-live-announcer` (polite) for premove status/cancellations, and `game-result-announcer` (assertive) for checkmate/draw/resignation.
 - **Design-Token-Only Colors**: All v3.0 component colors are CSS design tokens (no hardcoded hex), with verified contrast in both dark and light themes. Enforced by `apps/web/test/tokens.no-hex.test.ts` and the axe matrix contrast gate.
 - **Performance Budgets**: Ply-step (arrow-key) interaction stays < 17 ms with the graph and tooltip mounted at 1280×720, 1366×768, 1440×900, and 360×640; first-load JS stays under the 610,092-byte budget; graph pan/zoom is CSS-transform driven with no per-pointer-move React re-render.
 
@@ -195,10 +200,23 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) for full threat modeling and mitigati
 - **Brilliant is a heuristic**: Brilliant move classification is an algorithmic heuristic combining material sacrifice checks, minimal win-rate loss, and high winning prospects.
 - **Classification follows Lichess (not Chess.com)**: Move quality classification methodology is derived from Lichess's open win-percent loss model rather than proprietary Chess.com algorithms.
 - **Jobs and cache are in memory and lost on restart**: Analysis job queue and LRU position cache are resident in process memory; restarts clear active jobs and cache entries.
-- **Project license pending**: Open-source license selection is currently pending.
-- **Docker and compose files written but never built or run**: Dockerfiles and `docker-compose.yml` configurations have been authored according to specifications but have never been built or executed in a production container runtime.
+- **License**: See [`LICENSE`](LICENSE) (`GPL-3.0-or-later`) and [`docs/LICENSING.md`](docs/LICENSING.md) for Stockfish 19 and SVG piece-set attribution details.
+- **Docker and compose files validated via CI**: Dockerfiles and `docker-compose.yml` are validated in GitHub Actions (`docker-build` job); local host testing requires Docker installed.
 - **Browser WASM uses the lite network (evals differ from native)**: The in-browser WebAssembly Stockfish engine uses the lightweight embedded NNUE network (`nn-lite`), which may produce slightly different centipawn evaluations compared to the full 60MB+ native Stockfish NNUE network.
 - **Real-signal graceful shutdown untested on Windows**: Production signal handling (`SIGTERM`/`SIGINT`) relies on POSIX signal semantics; Windows environments terminate processes abruptly, leaving real OS signal propagation untested on Windows.
+
+## Deployment
+
+Because `@chess/server` spawns native **Stockfish 19** Linux child processes, maintains an analysis cache, and streams **SSE** events, deploy it on a container host rather than serverless functions:
+
+- **Recommended (Split — Free Tier Friendly):**
+  - **Backend (`@chess/server`) on [Render](https://render.com):** Connect this repository using the included [`render.yaml`](render.yaml) Blueprint (Docker runtime, `/health` check, memory-safe defaults `ENGINE_POOL_SIZE=1`, `STOCKFISH_HASH=16`).
+  - **Frontend (`@chess/web`) on [Vercel](https://vercel.com):** Import the repository, set Root Directory to `apps/web`, and set `NEXT_PUBLIC_API_URL` to your Render service URL. Update `CORS_ORIGINS` on Render to your Vercel domain.
+- **Self-Hosted / Single-Platform Docker:** Run `docker compose up -d` using `docker-compose.yml` + `apps/server/Dockerfile` + `apps/web/Dockerfile` (with Nginx reverse proxy preserving SSE and COOP/COEP headers).
+
+## Contributing & License
+- Contributions welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Licensed under [`GPL-3.0-or-later`](LICENSE). Third-party asset attributions (Stockfish 19, Cburnett/Merida/Spatial/Chessnut piece sets, Inter font) are documented in [`docs/LICENSING.md`](docs/LICENSING.md).
 
 ## Repo Layout
 - `apps/web`: Next.js frontend

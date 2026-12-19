@@ -1,0 +1,34 @@
+# Render Blueprint for deploying @chess/server (Fastify + native Stockfish 19).
+# Pair with @chess/web deployed on Vercel with:
+#   NEXT_PUBLIC_API_URL=https://<your-render-service>.onrender.com
+services:
+  - type: web
+    name: chess-analysis-server
+    runtime: docker
+    dockerfilePath: ./apps/server/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3001"
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "true"
+      - key: STOCKFISH_PATH
+        value: /usr/local/bin/stockfish
+      - key: STOCKFISH_NUMA_POLICY
+        value: none
+      - key: ENGINE_POOL_SIZE
+        value: "1"
+      - key: STOCKFISH_THREADS
+        value: "1"
+      - key: STOCKFISH_HASH
+        value: "16"
+      - key: CORS_ORIGINS
+        value: https://your-vercel-app.vercel.app
+      - key: LICHESS_TOKEN
+        sync: false

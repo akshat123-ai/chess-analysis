@@ -44,8 +44,8 @@ ARG SF_SHA256=9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f
 # OCI Standard Labels
 LABEL org.opencontainers.image.title="Chess Analysis Server" \
       org.opencontainers.image.description="Fastify chess analysis and Stockfish engine orchestrator" \
-      org.opencontainers.image.source="https://github.com/org/chess-analysis" \
-      org.opencontainers.image.licenses="NOASSERTION" \ # project license pending; contains GPLv3 Stockfish
+      org.opencontainers.image.source="https://github.com/akshat123-ai/chess-analysis" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later" \
       stockfish.version="Stockfish 19" \
       stockfish.license="GPLv3 (https://github.com/official-stockfish/Stockfish/blob/master/Copying.txt)"
 
