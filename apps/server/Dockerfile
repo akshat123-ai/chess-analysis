@@ -65,9 +65,11 @@ RUN curl -fsSL -o /tmp/stockfish.tar.gz "${SF_LINUX_URL}" && \
     chmod 755 /usr/local/bin/stockfish && \
     rm -rf /tmp/stockfish.tar.gz /tmp/sf_extracted
 
-# Create non-root user
+# Create non-root user and writable cache directory
 RUN groupadd --system --gid 1001 nodejs && \
-    useradd --system --uid 1001 --gid 1001 appuser
+    useradd --system --uid 1001 --gid 1001 appuser && \
+    mkdir -p /app/.cache && \
+    chown appuser:nodejs /app/.cache
 
 # Copy deployed application from builder stage
 COPY --from=builder --chown=appuser:nodejs /app/deployed /app
