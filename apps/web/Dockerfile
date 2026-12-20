@@ -30,7 +30,9 @@ ARG NEXT_PUBLIC_API_URL=""
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 
 # Build workspace dependencies and standalone Next.js web application
-RUN pnpm --filter @chess/core build && \
+# (Exclude E2E tests that import @chess/server internals not present in the web build context)
+RUN rm -rf apps/web/test && \
+    pnpm --filter @chess/core build && \
     pnpm --filter @chess/engine build && \
     pnpm --filter @chess/web build
 
