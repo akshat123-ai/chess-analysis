@@ -16,7 +16,7 @@
     "build": "tsc",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --dir test --reporter=default --reporter=json --outputFile=../../.test-results/engine.json",
+    "test": "vitest run --fileParallelism=false --dir test --reporter=default --reporter=json --outputFile=../../.test-results/engine.json",
     "test:orchestrator": "vitest run test/orchestrator.test.ts",
     "test:integration": "vitest run test/integration.test.ts"
   },

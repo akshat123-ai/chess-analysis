@@ -60,6 +60,7 @@ export class NativeStockfishEngine implements ChessEngine {
         reject(err);
       });
       this.process.on('exit', (code, signal) => {
+        this.client?.resetAnalyzingState();
         this.flushReadyWaiters();
         if (this.currentAnalysisReject) {
           this.currentAnalysisReject(new Error(`Process exited with code ${code} signal ${signal}`));
