@@ -43,6 +43,8 @@ describe('NativeStockfishEngine', () => {
     // Analyze black to move FEN
     const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
     const analyzePromise = engine.analyze(fen, { depth: 10 });
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
 
     expect(mockProcess.stdin.write).toHaveBeenCalledWith(`position fen ${fen}\n`);
     expect(mockProcess.stdin.write).toHaveBeenCalledWith('go depth 10\n');
@@ -71,6 +73,8 @@ describe('NativeStockfishEngine', () => {
     // Analyze white to move FEN
     const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     const analyzePromise = engine.analyze(fen, { depth: 10 });
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
 
     // UCI sends positive score for white winning
     mockProcess.stdout.emit('data', 'info depth 10 score cp 50\n');
@@ -98,6 +102,8 @@ describe('NativeStockfishEngine', () => {
 
     // First analyze with multipv=3
     const analyze1 = engine.analyze(fen, { depth: 10, multipv: 3 });
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
     mockProcess.stdout.emit('data', 'info depth 10 score cp 50 multipv 1\n');
     mockProcess.stdout.emit('data', 'info depth 10 score cp 40 multipv 2\n');
     mockProcess.stdout.emit('data', 'info depth 10 score cp 30 multipv 3\n');
@@ -119,6 +125,8 @@ describe('NativeStockfishEngine', () => {
     // Second analyze with multipv=1 (default) - should also send MultiPV=1 explicitly
     mockProcess.stdin.write.mockClear();
     const analyze2 = engine.analyze(fen, { depth: 10 });
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
     mockProcess.stdout.emit('data', 'info depth 10 score cp 60 multipv 1\n');
     mockProcess.stdout.emit('data', 'bestmove d2d4\n');
     await analyze2;
@@ -157,6 +165,8 @@ describe('NativeStockfishEngine', () => {
       }
     );
 
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
     mockProcess.stdout.emit('data', 'info depth 10 score cp 50 multipv 1\n');
     mockProcess.stdout.emit('data', 'info depth 10 score cp 40 multipv 2\n');
     mockProcess.stdout.emit('data', 'bestmove e2e4\n');
@@ -192,6 +202,8 @@ describe('NativeStockfishEngine', () => {
 
     const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     const analyzePromise = engine.analyze(fen, { depth: 10, multipv: 3 });
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
 
     // Send multipv info lines (out of order to test sorting)
     mockProcess.stdout.emit('data', 'info depth 10 score cp 30 multipv 3 pv e2e3\n');
@@ -243,6 +255,8 @@ describe('NativeStockfishEngine', () => {
 
     // Complete first analysis with multipv=3 (populates map, then clears on bestmove)
     const analyzePromise1 = engine.analyze(fen, { depth: 10, multipv: 3 });
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
     mockProcess.stdout.emit('data', 'info depth 10 score cp 30 multipv 3 pv e2e3\n');
     mockProcess.stdout.emit('data', 'info depth 10 score cp 50 multipv 1 pv e2e4\n');
     mockProcess.stdout.emit('data', 'info depth 10 score cp 40 multipv 2 pv d2d4\n');
@@ -255,6 +269,8 @@ describe('NativeStockfishEngine', () => {
 
     // Second analysis with multipv=1 - map should be clean
     const analyzePromise2 = engine.analyze(fen, { depth: 10, multipv: 1 });
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
     mockProcess.stdout.emit('data', 'info depth 10 score cp 60 multipv 1\n');
     mockProcess.stdout.emit('data', 'bestmove d2d4\n');
     const result2 = await analyzePromise2;
@@ -277,6 +293,8 @@ describe('NativeStockfishEngine', () => {
 
     // Start analysis but don't send bestmove
     const analyzePromise = engine.analyze(fen, { depth: 10, multipv: 3 });
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
     
     // Send some info lines (populating the map)
     mockProcess.stdout.emit('data', 'info depth 5 score cp 10 multipv 1\n');
@@ -294,6 +312,8 @@ describe('NativeStockfishEngine', () => {
 
     // Next analysis should work cleanly
     const analyzePromise2 = engine.analyze(fen, { depth: 10, multipv: 1 });
+    mockProcess.stdout.emit('data', 'readyok\n');
+    await Promise.resolve();
     mockProcess.stdout.emit('data', 'info depth 10 score cp 50 multipv 1\n');
     mockProcess.stdout.emit('data', 'bestmove e2e4\n');
     const result = await analyzePromise2;

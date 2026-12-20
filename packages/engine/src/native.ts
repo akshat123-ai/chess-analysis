@@ -37,6 +37,7 @@ export class NativeStockfishEngine implements ChessEngine {
   private currentTurn: 'w' | 'b' = 'w';
   public currentJobId: string | null = null;
   private engineOptions: NativeEngineOptions;
+  private readyWaiters: Array<() => void> = [];
 
   constructor(options: NativeEngineOptions = {}) {
     this.engineOptions = options;
@@ -59,8 +60,11 @@ export class NativeStockfishEngine implements ChessEngine {
         reject(err);
       });
       this.process.on('exit', (code, signal) => {
+        this.flushReadyWaiters();
         if (this.currentAnalysisReject) {
           this.currentAnalysisReject(new Error(`Process exited with code ${code} signal ${signal}`));
+          this.currentAnalysisResolve = null;
+          this.currentAnalysisReject = null;
         }
       });
       this.process.stdin?.on('error', () => {});
@@ -76,7 +80,7 @@ export class NativeStockfishEngine implements ChessEngine {
           }
         },
         {
-          onReady: () => resolve(),
+          onReady: () => this.flushReadyWaiters(),
           onInfo: (info) => this.handleInfo(info),
           onBestMove: (bestMove, ponder) => this.handleBestMove(bestMove, ponder)
         }
@@ -86,6 +90,7 @@ export class NativeStockfishEngine implements ChessEngine {
         this.client!.receive(data.toString());
       });
 
+      this.readyWaiters.push(resolve);
       this.client.sendCommand('uci');
       if (this.engineOptions.threads !== undefined) {
         this.client.sendCommand(`setoption name Threads value ${this.engineOptions.threads}`);
@@ -97,6 +102,22 @@ export class NativeStockfishEngine implements ChessEngine {
         this.client.sendCommand(`setoption name NumaPolicy value ${this.engineOptions.numaPolicy}`);
       }
       this.client.sendCommand('isready');
+    });
+  }
+
+  private flushReadyWaiters() {
+    const waiters = this.readyWaiters;
+    this.readyWaiters = [];
+    for (const waiter of waiters) {
+      waiter();
+    }
+  }
+
+  private waitForReady(): Promise<void> {
+    if (!this.client) return Promise.resolve();
+    return new Promise((resolve) => {
+      this.readyWaiters.push(resolve);
+      this.client!.sendCommand('isready');
     });
   }
 
@@ -179,7 +200,7 @@ export class NativeStockfishEngine implements ChessEngine {
     if (!this.client) {
       throw new Error('Engine not initialized');
     }
-    if (this.client.isAnalyzing()) {
+    if (this.client.isAnalyzing() || this.currentAnalysisResolve) {
       throw new Error('Engine is currently analyzing');
     }
 
@@ -240,18 +261,20 @@ export class NativeStockfishEngine implements ChessEngine {
         this.client!.sendCommand('setoption name UCI_LimitStrength value false');
       }
 
-      // Clear hash via ucinewgame
+      // Clear hash via ucinewgame and wait for readyok before sending position/go
+      // (prevents Stockfish 19 from racing/hanging on go after ucinewgame/setoption)
       this.client!.sendCommand('ucinewgame');
-      this.client!.sendCommand('isready');
-      
-      this.client!.sendCommand(`position fen ${fen}`);
-      let goCmd = 'go';
-      if (limits.depth !== undefined) goCmd += ` depth ${limits.depth}`;
-      if (limits.nodes !== undefined) goCmd += ` nodes ${limits.nodes}`;
-      if (limits.movetime !== undefined) goCmd += ` movetime ${limits.movetime}`;
-      
-      this.engineOptions.onGoCommand?.();
-      this.client!.sendCommand(goCmd);
+      void this.waitForReady().then(() => {
+        if (this.currentAnalysisResolve !== resolve || !this.client) return;
+        this.client.sendCommand(`position fen ${fen}`);
+        let goCmd = 'go';
+        if (limits.depth !== undefined) goCmd += ` depth ${limits.depth}`;
+        if (limits.nodes !== undefined) goCmd += ` nodes ${limits.nodes}`;
+        if (limits.movetime !== undefined) goCmd += ` movetime ${limits.movetime}`;
+        
+        this.engineOptions.onGoCommand?.();
+        this.client.sendCommand(goCmd);
+      });
     });
   }
 
@@ -275,6 +298,7 @@ export class NativeStockfishEngine implements ChessEngine {
     if (this.process) {
       this.process.kill();
     }
+    this.flushReadyWaiters();
     if (this.currentAnalysisReject) {
       this.currentAnalysisReject(new Error('Engine disposed'));
       this.currentAnalysisResolve = null;
