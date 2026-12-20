@@ -475,6 +475,23 @@ test.describe('Real Engine Smoke (serial)', () => {
     await startBtn.click();
     await expect(page.locator('[data-testid="square-e2"] [data-testid="piece-wp"]')).toBeVisible({ timeout: 5000 });
 
+    // Install a MutationObserver before moving so transient 'Premove executed'
+    // announcements (~30ms window before the next engine request clears it)
+    // can never be missed between Playwright poll frames.
+    await page.evaluate(() => {
+      const w = window as unknown as { __premoveAnnouncements: string[] };
+      w.__premoveAnnouncements = [];
+      const el = document.querySelector('[data-testid="board-live-announcer"]');
+      if (!el) return;
+      const record = () => {
+        const text = (el.textContent || '').trim();
+        if (text) w.__premoveAnnouncements.push(text);
+      };
+      record();
+      const observer = new MutationObserver(record);
+      observer.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+
     // User's move 1: e2-e4
     await page.locator('[data-testid="square-e2"]').click();
     await page.locator('[data-testid="square-e4"]').click();
@@ -494,25 +511,28 @@ test.describe('Real Engine Smoke (serial)', () => {
     }
     expect(ghostVisible).toBe(true);
 
-    // 'Premove executed' is TRANSIENT: makeMove's 30ms tick chains the next
-    // engine request, whose start clears premoveNotice. Start BOTH pollers
-    // before the reply arrives (within ~3s of movetime + warm-up): the FEN
-    // check is the deterministic proof of execution, the ARIA poller catches
-    // the ~30ms announcement window on the frame it appears.
-    const fenPromise = expect(
+    // Wait for the premoved knight to arrive on f3 (rank 3: '5N2').
+    await expect(
       page.locator('input[data-testid="fen-display"]'),
-    ).toHaveValue(/5N2/, { timeout: 60000 }); // rank 3: knight now on f3 (premove executed)
-    const announcerPromise = expect(
-      page.locator('[data-testid="board-live-announcer"]'),
-    ).toHaveText(/premove executed/i, { timeout: 60000 });
+    ).toHaveValue(/5N2/, { timeout: 60000 });
 
-    await Promise.all([fenPromise, announcerPromise]);
+    // Confirm the transient 'Premove executed' announcement was emitted
+    // (either already recorded by the observer or arriving shortly after).
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const w = window as unknown as { __premoveAnnouncements?: string[] };
+            return (w.__premoveAnnouncements || []).some((t) => /premove executed/i.test(t));
+          }),
+        { timeout: 10000 },
+      )
+      .toBe(true);
 
-    // Premove executed: ghost gone. (Rank-4 '4P3' is asserted via the FEN
-    // match above as part of the full value; the e4 pawn survives any single
-    // Black reply, so the read is stable.)
+    // Premove executed: ghost gone and knight remains on f3.
+    // (Do NOT assert '4P3' — Stockfish may legally capture on e4 with ...dxe4.)
     await expect(page.locator('[data-testid="premove-ghost"]')).not.toBeVisible({ timeout: 5000 });
     const fenAfter = await page.locator('input[data-testid="fen-display"]').inputValue();
-    expect(fenAfter).toContain('4P3'); // White pawn on e4
+    expect(fenAfter).toContain('5N2'); // White knight on f3 (premoved)
   });
 });
