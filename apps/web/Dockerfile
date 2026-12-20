@@ -19,10 +19,11 @@ COPY apps/web/package.json ./apps/web/
 # Install dependencies (frozen lockfile)
 RUN pnpm install --frozen-lockfile
 
-# Copy source code
+# Copy source code and shared reference fixtures imported by apps/web/src/app/page.tsx
 COPY packages/core ./packages/core
 COPY packages/engine ./packages/engine
 COPY apps/web ./apps/web
+COPY tests/reference/fixtures.json ./tests/reference/fixtures.json
 
 # Optional API base URL for split deployments (empty = same-origin /api via proxy)
 ARG NEXT_PUBLIC_API_URL=""
