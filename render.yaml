@@ -1,6 +1,6 @@
 # Render Blueprint for deploying @chess/server (Fastify + native Stockfish 19).
 # Pair with @chess/web deployed on Vercel with:
-#   NEXT_PUBLIC_API_URL=https://<your-render-service>.onrender.com
+#   NEXT_PUBLIC_API_URL=https://chess-analysis-server.onrender.com
 services:
   - type: web
     name: chess-analysis-server
@@ -29,6 +29,6 @@ services:
       - key: STOCKFISH_HASH
         value: "16"
       - key: CORS_ORIGINS
-        value: https://your-vercel-app.vercel.app
+        value: https://chess-analysis-wine.vercel.app
       - key: LICHESS_TOKEN
         sync: false

@@ -6,7 +6,11 @@ describe('Engine Integration', () => {
   let engine: NativeStockfishEngine;
 
   beforeAll(async () => {
-    process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe');
+    process.env.STOCKFISH_PATH =
+      process.env.STOCKFISH_PATH ||
+      (process.platform === 'win32'
+        ? path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe')
+        : '/usr/local/bin/stockfish');
     engine = new NativeStockfishEngine();
     await engine.init();
   });

@@ -1,11 +1,14 @@
 # Chess Analysis
 
 [![CI](https://github.com/akshat123-ai/chess-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/akshat123-ai/chess-analysis/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/demo-live-success)](https://chess-analysis-wine.vercel.app)
 [![Release](https://img.shields.io/github/v/tag/akshat123-ai/chess-analysis?label=release)](https://github.com/akshat123-ai/chess-analysis/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 
 A Lichess-quality, open-source chess analysis & play web app powered by **Stockfish 19** (native server pool + in-browser WASM fallback), built with Next.js 16, React 19, Fastify, and TypeScript.
+
+**Live Demo:** [chess-analysis-wine.vercel.app](https://chess-analysis-wine.vercel.app) · **API Health:** [chess-analysis-server.onrender.com/health](https://chess-analysis-server.onrender.com/health)
 
 ## v3.0 Release Highlights
 
@@ -27,7 +30,7 @@ The v3.0 milestone layers four pillars on top of the v2.0 interactive review exp
 2. `pnpm dev`
 
 ### Production with Docker Compose
-> **Note**: Docker and Docker Compose files are written but NOT built or run; untested until someone builds them in an environment with Docker installed.
+> **Note**: Both Dockerfiles are validated in GitHub Actions (`docker-build`) and `apps/server/Dockerfile` is deployed live on Render. Full local `docker compose up -d` requires Docker installed.
 
 ```bash
 docker compose up -d
@@ -210,8 +213,8 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) for full threat modeling and mitigati
 Because `@chess/server` spawns native **Stockfish 19** Linux child processes, maintains an analysis cache, and streams **SSE** events, deploy it on a container host rather than serverless functions:
 
 - **Recommended (Split — Free Tier Friendly):**
-  - **Backend (`@chess/server`) on [Render](https://render.com):** Connect this repository using the included [`render.yaml`](render.yaml) Blueprint (Docker runtime, `/health` check, memory-safe defaults `ENGINE_POOL_SIZE=1`, `STOCKFISH_HASH=16`).
-  - **Frontend (`@chess/web`) on [Vercel](https://vercel.com):** Import the repository, set Root Directory to `apps/web`, and set `NEXT_PUBLIC_API_URL` to your Render service URL. Update `CORS_ORIGINS` on Render to your Vercel domain.
+  - **Backend (`@chess/server`) on [Render](https://render.com):** Deployed at [`chess-analysis-server.onrender.com`](https://chess-analysis-server.onrender.com) using the included [`render.yaml`](render.yaml) Blueprint (Docker runtime, `/health` check, memory-safe defaults `ENGINE_POOL_SIZE=1`, `STOCKFISH_HASH=16`).
+  - **Frontend (`@chess/web`) on [Vercel](https://vercel.com):** Deployed at [`chess-analysis-wine.vercel.app`](https://chess-analysis-wine.vercel.app) with Root Directory `apps/web`, `NEXT_PUBLIC_API_URL` pointing to Render, and `CORS_ORIGINS` on Render set to the Vercel domain.
 - **Self-Hosted / Single-Platform Docker:** Run `docker compose up -d` using `docker-compose.yml` + `apps/server/Dockerfile` + `apps/web/Dockerfile` (with Nginx reverse proxy preserving SSE and COOP/COEP headers).
 
 ## Contributing & License

@@ -6,9 +6,11 @@ import { validateConfig } from '../src/config';
 
 describe('Engine Defaults for Containers (Stockfish 19 NumaPolicy & Threads)', () => {
   it('validates NumaPolicy and Threads options against real Stockfish 19 UCI output', async () => {
-    const stockfishPath = process.platform === 'win32'
-      ? path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe')
-      : '/usr/local/bin/stockfish';
+    const stockfishPath =
+      process.env.STOCKFISH_PATH ||
+      (process.platform === 'win32'
+        ? path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe')
+        : '/usr/local/bin/stockfish');
 
     const uciOutput = await new Promise<string>((resolve, reject) => {
       const proc = spawn(stockfishPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
@@ -35,9 +37,11 @@ describe('Engine Defaults for Containers (Stockfish 19 NumaPolicy & Threads)', (
   });
 
   it('proves setting NumaPolicy none is accepted by Stockfish 19', async () => {
-    const stockfishPath = process.platform === 'win32'
-      ? path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe')
-      : '/usr/local/bin/stockfish';
+    const stockfishPath =
+      process.env.STOCKFISH_PATH ||
+      (process.platform === 'win32'
+        ? path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe')
+        : '/usr/local/bin/stockfish');
 
     const response = await new Promise<string>((resolve, reject) => {
       const proc = spawn(stockfishPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });

@@ -237,8 +237,11 @@ describe('EnginePool', () => {
 
   it('real-process test: recovers from external kill', async () => {
     mocks.useReal = true;
-    mocks.useReal = true;
-    process.env.STOCKFISH_PATH = path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe');
+    process.env.STOCKFISH_PATH =
+      process.env.STOCKFISH_PATH ||
+      (process.platform === 'win32'
+        ? path.resolve(__dirname, '../../../engines/stockfish/stockfish.exe')
+        : '/usr/local/bin/stockfish');
     if (!fs.existsSync(process.env.STOCKFISH_PATH)) {
       console.warn('SKIPPING real-process test: binary missing');
       return;
@@ -253,9 +256,12 @@ describe('EnginePool', () => {
     }
 
     // Kill the processes externally
-    // Kill the processes externally
     try {
-      execSync('powershell -Command "Get-Process *stockfish* | Stop-Process -Force"', { stdio: 'ignore' });
+      if (process.platform === 'win32') {
+        execSync('powershell -Command "Get-Process *stockfish* | Stop-Process -Force"', { stdio: 'ignore' });
+      } else {
+        execSync('pkill -9 -x stockfish', { stdio: 'ignore' });
+      }
     } catch (e) {
       // ignore
     }
